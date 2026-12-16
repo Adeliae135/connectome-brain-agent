@@ -1,0 +1,18 @@
+model:
+  name: "Connectome-Seed-Brain-v1"
+  hidden_dim: 1024
+  macro_regions: 64
+  hub_regions: 8
+  top_k_experts: 4
+  block_size: 32
+  h01_sparsity: 0.75
+  sdr_top_k_ratio: 0.05
+dynamics:
+  predictive_error_threshold: 0.35
+  max_recurrent_loops: 3
+  synaptic_fatigue_decay: 0.85
+  hebbian_lr: 0.01
+  cerebellum_confidence_thresh: 0.90
+evolution:
+  idle_sleep_seconds: 300
+  metaplasticity_rigidity: 0.92

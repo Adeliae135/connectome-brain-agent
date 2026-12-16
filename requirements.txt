@@ -1,0 +1,6 @@
+torch>=2.3.0
+numpy>=1.26.0
+pyyaml>=6.0
+opencv-python>=4.9.0
+sounddevice>=0.4.6
+mss>=9.0.1
