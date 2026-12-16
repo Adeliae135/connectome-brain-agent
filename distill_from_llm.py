@@ -22,7 +22,7 @@ def load_teacher_samples(teacher_name: str = None) -> list:
     ]
 
 def run_distillation(teacher_name: str = None, epochs: int = 20, lr: float = 2e-3):
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     persist = BrainPersistenceManager("checkpoints")
     persist.load_all(agent)

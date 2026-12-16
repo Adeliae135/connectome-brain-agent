@@ -97,7 +97,7 @@ class FullConnectomeAGIAgent(nn.Module):
         return act, h, pn, ssm_s, score, f"DUAL_CORTEX_GO(x{loops},b{branches})"
 
 def run_main():
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     ev_cfg = agent.cfg.get("evolution", dict())
     neuro = StructuralPlasticityManager(error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65))

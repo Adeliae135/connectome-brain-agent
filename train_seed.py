@@ -10,7 +10,7 @@ CORPUS = [
 ]
 
 def train_seed(epochs: int = 35, lr: float = 3e-3):
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     persist = BrainPersistenceManager("checkpoints")
     persist.load_all(agent)

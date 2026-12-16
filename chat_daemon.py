@@ -10,7 +10,7 @@ from evolution.strategy_evolver import DarwinianStrategyEvolver
 from evolution.hive_mind_sync import CollectiveHiveMindSync
 
 def run_daemon(max_cycles: int = None):
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     ev_cfg = agent.cfg.get("evolution", dict())
     idle_wait = ev_cfg.get("idle_sleep_seconds", 5)
