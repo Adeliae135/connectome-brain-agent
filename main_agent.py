@@ -115,6 +115,7 @@ def run_main():
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
     reply, t_ctx, ssm_s = agent.process_text_sequence(prompt, max_new_bytes=28)
     print(f"[Brain Output] '{prompt}' => {repr(reply)}")
+    sp.auto_synthesize_from_reply(reply)
 
     buf = list()
     ps, pp = None, None

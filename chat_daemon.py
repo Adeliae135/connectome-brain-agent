@@ -70,6 +70,8 @@ def run_daemon(max_cycles: int = None):
             avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
             evolver.evolve_step(agent, avg_r)
             sleep_eng.consolidate(buf, opt)
+            neuro.maybe_grow_expert(wl, recent_surprise=val if act is not None else 0.2)
+            neuro.maybe_grow_expert(wr, recent_surprise=val if act is not None else 0.2)
             neuro.maybe_prune_expert(wl)
             neuro.maybe_prune_expert(wr)
             persist.save_all(agent, sp.skill_library)
