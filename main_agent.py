@@ -1,4 +1,4 @@
-import torch
+import os, yaml, torch
 import torch.nn as nn
 from data.connectome_loader import ConnectomeGraphBuilder
 from core.brain_model import NeuromodulatorAndMetabolism, HemisphericDualCortex
@@ -16,10 +16,34 @@ from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
 
+# [LOCAL-GPU TODO 체크리스트]
+# 1. Triton 블록 희소 커널: core/connectome_moe.py 의 H01 마스크 연산을 Triton Block-Sparse 커널로 교체
+# 2. 실제 대용량 커넥톰: 구글 H01 시냅스 에지 테이블 및 HCP 360 행렬을 data/empirical/ 에 적용
+# 3. 실제 OS 제어: MotorActionExecutor(dry_run=False) 전환 및 pyautogui / ROS2 연결 (Docker 격리 권장)
+# 4. 샌드박스 격리: evolution/adversarial_curriculum.py 의 subprocess 를 Docker 컨테이너 실행기로 교체
+
+def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return yaml.safe_load(f)
+    return dict()
+
 class FullConnectomeAGIAgent(nn.Module):
-    def __init__(self, hidden_dim: int = 1024, action_dim: int = 128):
+    def __init__(self, hidden_dim: int = None, action_dim: int = 128, config_path: str = "configs/brain_config.yaml"):
         super().__init__()
-        b = ConnectomeGraphBuilder(hidden_dim=hidden_dim)
+        self.cfg = load_brain_config(config_path)
+        m_cfg = self.cfg.get("model", dict())
+        d_cfg = self.cfg.get("dynamics", dict())
+
+        hidden_dim = hidden_dim or m_cfg.get("hidden_dim", 1024)
+        block_size = m_cfg.get("block_size", 32)
+        sparsity = m_cfg.get("h01_sparsity", 0.75)
+
+        self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
+        self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
+        self.max_loops = d_cfg.get("max_recurrent_loops", 3)
+
+        b = ConnectomeGraphBuilder(hidden_dim=hidden_dim, block_size=block_size, sparsity=sparsity)
         self.tokenizer = UniversalByteTokenizer()
         self.lang_io = LanguageCortexIO(hidden_dim)
         self.oscillatory_ssm = MultiTimescaleOscillatorySSM(hidden_dim, theta_period=8)
@@ -45,7 +69,7 @@ class FullConnectomeAGIAgent(nn.Module):
         x_seq = torch.tensor([self.tokenizer.encode(prompt, add_special_tokens=False)], dtype=torch.long, device=dev)
         ssm_out, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(x_seq), ssm_state)
         h = ssm_out[:, -1, :]
-        gen_ids = []
+        gen_ids = list()
         for _ in range(max_new_bytes):
             _, fg, _ = self.modulator(h)
             ch = self.volume_field(self.cortex(h, surprise=0.3, focus_gain=fg))
@@ -65,40 +89,47 @@ class FullConnectomeAGIAgent(nn.Module):
         tot_surp = max(surp, self.world_model.compute_prediction_error(prev_p, fused))
         if tot_surp < 0.05:
             return None, fused, None, ssm_s, 0.0, "IDLE_SKIP"
+
         _, fg, bg = self.modulator(fused)
         ca, conf = self.cerebellum(fused)
-        if conf.mean().item() > 0.90 and tot_surp < 0.35:
+        if conf.mean().item() > self.cereb_thresh and tot_surp < self.err_thresh:
             pn, val = self.world_model.simulate_and_evaluate(fused, ca)
             return ca, fused, pn, ssm_s, val, "CEREBELLUM_FAST"
-        loops = 3 if (tot_surp > 0.65 and bg.mean().item() > 0.4) else 1
+
+        loops = self.max_loops if (tot_surp > 0.65 and bg.mean().item() > 0.4) else 1
         h = fused
         for _ in range(loops):
             h = self.volume_field(self.cortex(h, surprise=tot_surp, focus_gain=fg))
-        act = self.action_head(h)
-        pn, val = self.world_model.simulate_and_evaluate(h, act)
+
+        branches = 4 if loops > 1 else 1
+        act, pn, val = self.world_model.search_best_action(h, self.action_head, num_branches=branches)
         is_go, score = self.basal_ganglia.evaluate_gate(h, act, val)
         if not is_go:
             return None, h, pn, ssm_s, score, "BASAL_GANGLIA_NOGO"
-        return act, h, pn, ssm_s, score, f"DUAL_CORTEX_GO(x{loops})"
+        return act, h, pn, ssm_s, score, f"DUAL_CORTEX_GO(x{loops},b{branches})"
 
 def run_main():
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     agent = FullConnectomeAGIAgent().to(dev)
-    neuro = StructuralPlasticityManager(0.70)
+    ev_cfg = agent.cfg.get("evolution", dict())
+    neuro = StructuralPlasticityManager(error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65))
     persist = BrainPersistenceManager("checkpoints")
-    sp = AdversarialSelfPlayEngine(1024).to(dev)
+    dim = agent.lang_io.token_emb.embedding_dim
+    sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
-    sensors = MultimodalStreamCapture(1024, dev)
+
+    sensors = MultimodalStreamCapture(dim, dev)
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
-    sleep_eng = SleepConsolidator(agent)
+    sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
 
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
     reply, t_ctx, ssm_s = agent.process_text_sequence(prompt, max_new_bytes=28)
     print(f"[Brain Output] '{prompt}' => {repr(reply)}")
 
-    buf = []
+    buf = list()
     ps, pp = None, None
+    wrapper = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
     for t in range(4):
         s, c, a = sensors.read_all()
         act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
@@ -106,13 +137,10 @@ def run_main():
         if act is not None:
             buf.append((ps.detach(), act.detach(), val))
 
-    if sp.verify_code_in_sandbox("def add(a, b): return a + b\nassert add(2, 3) == 5") == 1.0:
-        if not any(x["task"] == "add_fn" for x in sp.skill_library):
-            sp.register_verified_skill("add_fn", "print(2 + 3)")
-
+    neuro.maybe_prune_expert(wrapper)
     sleep_eng.consolidate(buf, opt)
     persist.save_all(agent, sp.skill_library)
-    print(f"[Saved] Checkpoint & {len(sp.skill_library)} skills persisted.")
+    print(f"[Saved] Experts: {len(agent.cortex.left_experts)} | Fisher Masks: {len(sleep_eng.importance_mask)}")
 
 if __name__ == "__main__":
     run_main()

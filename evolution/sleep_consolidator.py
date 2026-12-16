@@ -3,7 +3,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 class SleepConsolidator:
-    """수면 기억 공고화 + 소뇌 지식 증류 + 메타가소성 보호 + 시냅스 항상성 재조정(Homeostasis)"""
     def __init__(self, brain_model: nn.Module, rigidity: float = 0.92, max_weight_norm: float = 2.5):
         self.model = brain_model
         self.rigidity = rigidity
@@ -14,23 +13,30 @@ class SleepConsolidator:
         if not episodic_buffer:
             return
         self.model.train()
+        # [LOCAL-GPU TODO]: 로컬 GPU에서는 수면 시 로컬 LLM(Qwen/Llama 3B~7B) Teacher 모델을 함께 띄워
+        # 낮 동안 실패했던 추론 로그에 대해 지식 증류(KL-Divergence Distillation)를 수행하도록 확장하세요.
         for state_x, target_action, reward in episodic_buffer:
-            if reward <= 0.5:
+            if reward <= 0.45:
                 continue
             optimizer.zero_grad()
             cereb_pred, _ = self.model.cerebellum(state_x)
             loss = F.mse_loss(cereb_pred, target_action.detach())
             loss.backward()
 
-            # 1. 메타가소성(Metaplasticity): 중요 파라미터 경화 보호
+            # 메타가소성(Metaplasticity): Fisher Information(기울기 제곱 누적) 기반 중요 시냅스 자동 경화 보호
             for name, param in self.model.named_parameters():
-                if param.grad is not None and name in self.importance_mask:
+                if param.grad is not None:
+                    grad_sq = param.grad.detach().pow(2)
+                    if name not in self.importance_mask or self.importance_mask[name].shape != param.shape:
+                        self.importance_mask[name] = torch.clamp(grad_sq, 0.0, 1.0)
+                    else:
+                        self.importance_mask[name] = torch.clamp(0.9 * self.importance_mask[name] + 0.1 * grad_sq, 0.0, 1.0)
                     param.grad *= (1.0 - self.rigidity * self.importance_mask[name])
             optimizer.step()
 
-        # 2. 시냅스 항상성 재조정(Synaptic Homeostasis): 장기 진화 시 가중치 폭발/붕괴 방지
+        # 시냅스 항상성 재조정(Synaptic Homeostasis)
         with torch.no_grad():
-            for name, param in self.model.named_parameters():
+            for _, param in self.model.named_parameters():
                 if param.dim() >= 2:
                     norm = param.norm()
                     if norm > self.max_weight_norm:
