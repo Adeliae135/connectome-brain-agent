@@ -1,31 +1,23 @@
+import os
 import torch
-import numpy as np
+from data.empirical_connectome_generator import generate_empirical_datasets
+from data.real_connectome_importer import RealConnectomeImporter
 
 class ConnectomeGraphBuilder:
-    def __init__(self, num_regions=64, hub_count=8, hidden_dim=1024, block_size=32, sparsity=0.75):
+    def __init__(self, num_regions=16, hub_count=4, hidden_dim=1024, block_size=32, sparsity=0.75):
         self.num_regions = num_regions
-        self.hub_count = hub_count
         self.hidden_dim = hidden_dim
         self.block_size = block_size
-        self.sparsity = sparsity
+        self.hcp_path = "data/empirical/hcp_empirical_16.npy"
+        self.h01_path = "data/empirical/h01_layered_synapses.json"
+
+        if not (os.path.exists(self.hcp_path) and os.path.exists(self.h01_path)):
+            generate_empirical_datasets("data/empirical")
 
     def build_hcp_macro_adjacency(self) -> torch.Tensor:
-        adj = torch.rand(self.num_regions, self.num_regions) * 0.2
-        adj[:self.hub_count, :self.hub_count] += 0.8
-        adj[:self.hub_count, :] += 0.4
-        adj[:, :self.hub_count] += 0.4
-        adj.fill_diagonal_(1.0)
-        return torch.softmax(adj, dim=-1)
+        return RealConnectomeImporter.load_hcp_matrix(self.hcp_path, target_regions=self.num_regions)
 
     def build_h01_block_sparse_mask(self) -> torch.Tensor:
-        num_blocks = self.hidden_dim // self.block_size
-        block_probs = torch.rand(num_blocks, num_blocks)
-        for i in range(num_blocks):
-            for j in range(num_blocks):
-                if abs(i - j) <= 1:
-                    block_probs[i, j] += 0.5
-                elif np.random.rand() < 0.03:
-                    block_probs[i, j] += 0.9
-        threshold = torch.quantile(block_probs, self.sparsity)
-        block_mask = (block_probs >= threshold).float()
-        return block_mask.repeat_interleave(self.block_size, dim=0).repeat_interleave(self.block_size, dim=1)
+        return RealConnectomeImporter.load_h01_synapse_edges(
+            self.h01_path, hidden_dim=self.hidden_dim, block_size=self.block_size
+        )
