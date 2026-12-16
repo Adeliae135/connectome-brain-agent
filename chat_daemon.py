@@ -1,4 +1,4 @@
-import os, glob, sys, select, torch
+import glob, sys, select, torch
 from main_agent import FullConnectomeAGIAgent
 from perception.stream_capture import MultimodalStreamCapture
 from effectors.action_executor import MotorActionExecutor
@@ -8,6 +8,7 @@ from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
 from evolution.strategy_evolver import DarwinianStrategyEvolver
 from evolution.hive_mind_sync import CollectiveHiveMindSync
+from evolution.web_forager import AutonomousWebForager
 
 def run_daemon(max_cycles: int = None):
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
@@ -18,6 +19,7 @@ def run_daemon(max_cycles: int = None):
     neuro = StructuralPlasticityManager(ev_cfg.get("neurogenesis_error_thresh", 0.65))
     persist = BrainPersistenceManager("checkpoints")
     evolver = DarwinianStrategyEvolver()
+    forager = AutonomousWebForager()
     dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
@@ -32,7 +34,7 @@ def run_daemon(max_cycles: int = None):
     ps, pp, ssm_s = None, None, None
     wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
     wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
-    print(f"[24/7 Brain Daemon] Started on {dev}. Type prompt or '/quit'.")
+    print(f"[24/7 Brain Daemon] Started on {dev}. Active Curiosity Foraging Enabled.")
 
     cycle = 0
     while True:
@@ -45,9 +47,16 @@ def run_daemon(max_cycles: int = None):
             line = sys.stdin.readline().strip()
             if line in ("/quit", "exit"):
                 break
+            s, c, a = sensors.read_all()
+            # 1. 먼저 현재 놀람/호기심 수준 측정 후, 모르는 개념이면 즉시 웹 자율 탐색 먼저 수행!
+            _, _, pre_surprise = agent.thalamus(s, c, a, ps)
+            hunt_log = forager.active_curiosity_hunt(line, max(pre_surprise, 0.55), agent, opt, sleep_eng)
+            if hunt_log:
+                print(f"  -> {hunt_log}")
+
+            # 2. 방금 웹에서 습득한 최신 지식을 반영해 답변 및 행동 생성
             reply, t_ctx, ssm_s = agent.process_text_sequence(line, ssm_s, max_new_bytes=40)
             sp.auto_synthesize_from_reply(reply)
-            s, c, a = sensors.read_all()
             act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
             print(f"Brain ({mode}) > {reply} | {eff.execute(act, sp.skill_library)}")
             if act is not None:
@@ -59,6 +68,9 @@ def run_daemon(max_cycles: int = None):
                 buf.append((ps.detach(), act.detach(), max(val, 0.6)))
             if ps is not None:
                 sp.train_proposer_step(ps.detach(), solver_success_rate=0.5, optimizer=p_opt)
+
+            # 유휴 상태에서도 호기심 큐에 남은 꼬리 질문들을 스스로 계속 파고듦
+            hunted = forager.digest_into_brain(agent, opt, sleep_eng)
 
             peer_ckpts = glob.glob("checkpoints/peers/*.pt")
             peer_skills = glob.glob("checkpoints/peers/*.json")
@@ -76,7 +88,7 @@ def run_daemon(max_cycles: int = None):
             neuro.maybe_prune_expert(wr)
             persist.save_all(agent, sp.skill_library)
             buf.clear()
-            print(f"[Auto-Sleep] Cycle {cycle} | L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Skills: {len(sp.skill_library)}")
+            print(f"[Auto-Explore & Sleep] Cycle {cycle} | Queue: {len(forager.curiosity_queue)} | Hunted: {hunted > 0}")
 
 if __name__ == "__main__":
     test_mode = 2 if "--test" in sys.argv else None
