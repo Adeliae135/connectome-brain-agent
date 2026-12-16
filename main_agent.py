@@ -15,12 +15,7 @@ from evolution.sleep_consolidator import SleepConsolidator
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
-
-# [LOCAL-GPU TODO 체크리스트]
-# 1. Triton 블록 희소 커널: core/connectome_moe.py 의 H01 마스크 연산을 Triton Block-Sparse 커널로 교체
-# 2. 실제 대용량 커넥톰: 구글 H01 시냅스 에지 테이블 및 HCP 360 행렬을 data/empirical/ 에 적용
-# 3. 실제 OS 제어: MotorActionExecutor(dry_run=False) 전환 및 pyautogui / ROS2 연결 (Docker 격리 권장)
-# 4. 샌드박스 격리: evolution/adversarial_curriculum.py 의 subprocess 를 Docker 컨테이너 실행기로 교체
+from evolution.strategy_evolver import DarwinianStrategyEvolver
 
 def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     if os.path.exists(path):
@@ -34,16 +29,12 @@ class FullConnectomeAGIAgent(nn.Module):
         self.cfg = load_brain_config(config_path)
         m_cfg = self.cfg.get("model", dict())
         d_cfg = self.cfg.get("dynamics", dict())
-
         hidden_dim = hidden_dim or m_cfg.get("hidden_dim", 1024)
-        block_size = m_cfg.get("block_size", 32)
-        sparsity = m_cfg.get("h01_sparsity", 0.75)
-
+        b = ConnectomeGraphBuilder(hidden_dim=hidden_dim, block_size=m_cfg.get("block_size", 32), sparsity=m_cfg.get("h01_sparsity", 0.75))
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
         self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
         self.max_loops = d_cfg.get("max_recurrent_loops", 3)
 
-        b = ConnectomeGraphBuilder(hidden_dim=hidden_dim, block_size=block_size, sparsity=sparsity)
         self.tokenizer = UniversalByteTokenizer()
         self.lang_io = LanguageCortexIO(hidden_dim)
         self.oscillatory_ssm = MultiTimescaleOscillatorySSM(hidden_dim, theta_period=8)
@@ -60,8 +51,8 @@ class FullConnectomeAGIAgent(nn.Module):
         ssm_out, _ = self.oscillatory_ssm(self.lang_io.embed_tokens(token_seq))
         bs, ts, d = ssm_out.shape
         fh = ssm_out.reshape(bs * ts, d)
-        _, fg, _ = self.modulator(fh)
-        out = self.volume_field(self.cortex(fh, surprise=0.3, focus_gain=fg))
+        eg, fg, _ = self.modulator(fh)
+        out = self.volume_field(self.cortex(fh, surprise=0.3, focus_gain=fg, explore_gain=eg))
         return self.lang_io.decode_logits(out).reshape(bs, ts, -1)
 
     def process_text_sequence(self, prompt: str, ssm_state=None, max_new_bytes: int = 32):
@@ -71,8 +62,8 @@ class FullConnectomeAGIAgent(nn.Module):
         h = ssm_out[:, -1, :]
         gen_ids = list()
         for _ in range(max_new_bytes):
-            _, fg, _ = self.modulator(h)
-            ch = self.volume_field(self.cortex(h, surprise=0.3, focus_gain=fg))
+            eg, fg, _ = self.modulator(h)
+            ch = self.volume_field(self.cortex(h, surprise=0.3, focus_gain=fg, explore_gain=eg))
             nid = int(torch.argmax(self.lang_io.decode_logits(ch)[:, :259], dim=-1).item())
             if nid == self.tokenizer.EOS_ID:
                 break
@@ -89,18 +80,15 @@ class FullConnectomeAGIAgent(nn.Module):
         tot_surp = max(surp, self.world_model.compute_prediction_error(prev_p, fused))
         if tot_surp < 0.05:
             return None, fused, None, ssm_s, 0.0, "IDLE_SKIP"
-
-        _, fg, bg = self.modulator(fused)
+        eg, fg, bg = self.modulator(fused)
         ca, conf = self.cerebellum(fused)
         if conf.mean().item() > self.cereb_thresh and tot_surp < self.err_thresh:
             pn, val = self.world_model.simulate_and_evaluate(fused, ca)
             return ca, fused, pn, ssm_s, val, "CEREBELLUM_FAST"
-
         loops = self.max_loops if (tot_surp > 0.65 and bg.mean().item() > 0.4) else 1
         h = fused
         for _ in range(loops):
-            h = self.volume_field(self.cortex(h, surprise=tot_surp, focus_gain=fg))
-
+            h = self.volume_field(self.cortex(h, surprise=tot_surp, focus_gain=fg, explore_gain=eg))
         branches = 4 if loops > 1 else 1
         act, pn, val = self.world_model.search_best_action(h, self.action_head, num_branches=branches)
         is_go, score = self.basal_ganglia.evaluate_gate(h, act, val)
@@ -114,6 +102,7 @@ def run_main():
     ev_cfg = agent.cfg.get("evolution", dict())
     neuro = StructuralPlasticityManager(error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65))
     persist = BrainPersistenceManager("checkpoints")
+    evolver = DarwinianStrategyEvolver()
     dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
@@ -129,7 +118,8 @@ def run_main():
 
     buf = list()
     ps, pp = None, None
-    wrapper = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
+    wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
+    wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
     for t in range(4):
         s, c, a = sensors.read_all()
         act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
@@ -137,10 +127,13 @@ def run_main():
         if act is not None:
             buf.append((ps.detach(), act.detach(), val))
 
-    neuro.maybe_prune_expert(wrapper)
+    neuro.maybe_prune_expert(wl)
+    neuro.maybe_prune_expert(wr)
+    avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
+    ct, et = evolver.evolve_step(agent, avg_r)
     sleep_eng.consolidate(buf, opt)
     persist.save_all(agent, sp.skill_library)
-    print(f"[Saved] Experts: {len(agent.cortex.left_experts)} | Fisher Masks: {len(sleep_eng.importance_mask)}")
+    print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Thresh: ({ct:.2f}, {et:.2f})")
 
 if __name__ == "__main__":
     run_main()

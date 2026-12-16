@@ -8,7 +8,12 @@ class BrainPersistenceManager:
         self.skill_path = os.path.join(save_dir, "skills.json")
 
     def save_all(self, agent: nn.Module, skills: list = None):
-        torch.save({"left_cnt": len(agent.cortex.left_experts), "state_dict": agent.state_dict()}, self.ckpt_path)
+        payload = {
+            "left_cnt": len(agent.cortex.left_experts),
+            "right_cnt": len(agent.cortex.right_experts),
+            "state_dict": agent.state_dict()
+        }
+        torch.save(payload, self.ckpt_path)
         if skills is not None:
             with open(self.skill_path, "w", encoding="utf-8") as f:
                 json.dump(skills, f, ensure_ascii=False, indent=2)
@@ -23,7 +28,10 @@ class BrainPersistenceManager:
         data = torch.load(self.ckpt_path, map_location=next(agent.parameters()).device, weights_only=True)
         if neuro_mgr is not None:
             while len(agent.cortex.left_experts) < data.get("left_cnt", 8):
-                w = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
-                neuro_mgr.maybe_grow_expert(w, recent_surprise=1.0)
+                wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
+                neuro_mgr.maybe_grow_expert(wl, recent_surprise=1.0)
+            while len(agent.cortex.right_experts) < data.get("right_cnt", 8):
+                wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
+                neuro_mgr.maybe_grow_expert(wr, recent_surprise=1.0)
         agent.load_state_dict(data["state_dict"], strict=False)
         return skills
