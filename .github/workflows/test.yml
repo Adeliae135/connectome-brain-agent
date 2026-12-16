@@ -8,5 +8,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install torch numpy pyyaml
+      - run: pip install torch numpy pyyaml --extra-index-url https://pytorch.org
+      - run: python train_seed.py
+      - run: python distill_from_llm.py
       - run: python main_agent.py
+      - run: python chat_daemon.py --test

@@ -1,4 +1,4 @@
-import sys, select, torch
+import os, glob, sys, select, torch
 from main_agent import FullConnectomeAGIAgent
 from perception.stream_capture import MultimodalStreamCapture
 from effectors.action_executor import MotorActionExecutor
@@ -6,9 +6,8 @@ from evolution.sleep_consolidator import SleepConsolidator
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
-
-# [LOCAL-GPU TODO]: 로컬 워크스테이션에서 python chat_daemon.py 로 상시 실행하면
-# 대화 중에는 실시간 추론을, 유휴 시간에는 자동 수면 진화(Sleep + Self-Play + Pruning)를 수행합니다.
+from evolution.strategy_evolver import DarwinianStrategyEvolver
+from evolution.hive_mind_sync import CollectiveHiveMindSync
 
 def run_daemon(max_cycles: int = None):
     dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -16,8 +15,9 @@ def run_daemon(max_cycles: int = None):
     ev_cfg = agent.cfg.get("evolution", dict())
     idle_wait = ev_cfg.get("idle_sleep_seconds", 5)
 
-    neuro = StructuralPlasticityManager(0.68)
+    neuro = StructuralPlasticityManager(ev_cfg.get("neurogenesis_error_thresh", 0.65))
     persist = BrainPersistenceManager("checkpoints")
+    evolver = DarwinianStrategyEvolver()
     dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
@@ -30,7 +30,8 @@ def run_daemon(max_cycles: int = None):
 
     buf = list()
     ps, pp, ssm_s = None, None, None
-    wrapper = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
+    wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
+    wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
     print(f"[24/7 Brain Daemon] Started on {dev}. Type prompt or '/quit'.")
 
     cycle = 0
@@ -45,6 +46,7 @@ def run_daemon(max_cycles: int = None):
             if line in ("/quit", "exit"):
                 break
             reply, t_ctx, ssm_s = agent.process_text_sequence(line, ssm_s, max_new_bytes=40)
+            sp.auto_synthesize_from_reply(reply)
             s, c, a = sensors.read_all()
             act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
             print(f"Brain ({mode}) > {reply} | {eff.execute(act, sp.skill_library)}")
@@ -57,11 +59,22 @@ def run_daemon(max_cycles: int = None):
                 buf.append((ps.detach(), act.detach(), max(val, 0.6)))
             if ps is not None:
                 sp.train_proposer_step(ps.detach(), solver_success_rate=0.5, optimizer=p_opt)
+
+            peer_ckpts = glob.glob("checkpoints/peers/*.pt")
+            peer_skills = glob.glob("checkpoints/peers/*.json")
+            if peer_ckpts:
+                CollectiveHiveMindSync.merge_checkpoints(agent, peer_ckpts)
+            if peer_skills:
+                sp.skill_library = CollectiveHiveMindSync.merge_skill_libraries(sp.skill_library, peer_skills)
+
+            avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
+            evolver.evolve_step(agent, avg_r)
             sleep_eng.consolidate(buf, opt)
-            neuro.maybe_prune_expert(wrapper)
+            neuro.maybe_prune_expert(wl)
+            neuro.maybe_prune_expert(wr)
             persist.save_all(agent, sp.skill_library)
             buf.clear()
-            print(f"[Auto-Sleep Evolution] Cycle {cycle} consolidated & saved.")
+            print(f"[Auto-Sleep] Cycle {cycle} | L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Skills: {len(sp.skill_library)}")
 
 if __name__ == "__main__":
     test_mode = 2 if "--test" in sys.argv else None
