@@ -20,15 +20,15 @@ from evolution.strategy_evolver import DarwinianStrategyEvolver
 def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f)
-    return dict()
+            return yaml.safe_load(f) or {}
+    return {}
 
 class FullConnectomeAGIAgent(nn.Module):
     def __init__(self, hidden_dim: int = None, action_dim: int = 128, config_path: str = "configs/brain_config.yaml"):
         super().__init__()
         self.cfg = load_brain_config(config_path)
-        m_cfg = self.cfg.get("model", dict())
-        d_cfg = self.cfg.get("dynamics", dict())
+        m_cfg = self.cfg.get("model") or {}
+        d_cfg = self.cfg.get("dynamics") or {}
         hidden_dim = hidden_dim or m_cfg.get("hidden_dim", 1024)
         b = ConnectomeGraphBuilder(hidden_dim=hidden_dim, block_size=m_cfg.get("block_size", 32), sparsity=m_cfg.get("h01_sparsity", 0.75))
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
@@ -99,7 +99,7 @@ class FullConnectomeAGIAgent(nn.Module):
 def run_main():
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
-    ev_cfg = agent.cfg.get("evolution", dict())
+    ev_cfg = agent.cfg.get("evolution") or {}
     neuro = StructuralPlasticityManager(error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65))
     persist = BrainPersistenceManager("checkpoints")
     evolver = DarwinianStrategyEvolver()
@@ -128,8 +128,8 @@ def run_main():
         if act is not None:
             buf.append((ps.detach(), act.detach(), val))
 
-    neuro.maybe_prune_expert(wl)
-    neuro.maybe_prune_expert(wr)
+    neuro.maybe_prune_expert(wl, optimizer=opt)
+    neuro.maybe_prune_expert(wr, optimizer=opt)
     avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
     ct, et = evolver.evolve_step(agent, avg_r)
     sleep_eng.consolidate(buf, opt)
