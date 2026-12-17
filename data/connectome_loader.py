@@ -1,6 +1,6 @@
 import os
 import torch
-from data.empirical_connectome_generator import generate_empirical_datasets
+from data.empirical_connectome_generator import generate_synthetic_example_datasets
 from data.real_connectome_importer import RealConnectomeImporter
 
 class ConnectomeGraphBuilder:
@@ -12,7 +12,7 @@ class ConnectomeGraphBuilder:
         self.h01_path = "data/empirical/h01_layered_synapses.json"
 
         if not (os.path.exists(self.hcp_path) and os.path.exists(self.h01_path)):
-            generate_empirical_datasets("data/empirical")
+            generate_synthetic_example_datasets("data/empirical")
 
     def build_hcp_macro_adjacency(self) -> torch.Tensor:
         return RealConnectomeImporter.load_hcp_matrix(self.hcp_path, target_regions=self.num_regions)
