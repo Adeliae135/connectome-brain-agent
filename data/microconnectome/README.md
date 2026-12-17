@@ -24,7 +24,7 @@ Run the importer after identifying the documented source fields. Pre/post field 
 
 ```bash
 python -m data.microconnectome.cli \
-  --input datasets/raw/h01_c3_synapses/export.avro --format avro \
+  --input datasets/raw/h01_c3_synapses --format avro \
   --output datasets/processed/h01_c3 \
   --dataset-id h01-c3-human-cortex --species human --modality ssEM --scale micro \
   --source-url https://h01-release.storage.googleapis.com/data.html \
