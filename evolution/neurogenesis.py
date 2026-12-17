@@ -1,54 +1,123 @@
-import copy, torch
+import copy
+
+import torch
 import torch.nn as nn
 
+
 class StructuralPlasticityManager:
-    def __init__(self, error_threshold: float = 0.65, max_experts: int = 64, min_experts: int = 4):
-        self.error_threshold = error_threshold
-        self.max_experts = max_experts
-        self.min_experts = min_experts
+    def __init__(
+        self,
+        error_threshold: float = 0.65,
+        max_experts: int = 64,
+        min_experts: int = 4,
+    ):
+        self.error_threshold = float(error_threshold)
+        self.max_experts = int(max_experts)
+        self.min_experts = int(min_experts)
+        if not 1 <= self.min_experts <= self.max_experts:
+            raise ValueError("expert limits must satisfy 1 <= min_experts <= max_experts")
 
-    def maybe_grow_expert(self, wrapper, recent_surprise: float) -> bool:
-        cnt = len(wrapper.experts)
-        if recent_surprise < self.error_threshold or cnt >= self.max_experts:
+    @staticmethod
+    def _replace_optimizer_parameters(
+        optimizer: torch.optim.Optimizer,
+        old_parameters,
+        new_parameters,
+    ) -> None:
+        old_ids = {id(p) for p in old_parameters}
+        for group in optimizer.param_groups:
+            group["params"] = [p for p in group["params"] if id(p) not in old_ids]
+        for parameter in old_parameters:
+            optimizer.state.pop(parameter, None)
+
+        existing_ids = {
+            id(p)
+            for group in optimizer.param_groups
+            for p in group["params"]
+        }
+        additions = [p for p in new_parameters if p.requires_grad and id(p) not in existing_ids]
+        if additions:
+            optimizer.add_param_group({"params": additions})
+
+    def maybe_grow_expert(self, wrapper, recent_surprise: float, optimizer=None) -> bool:
+        count = len(wrapper.experts)
+        if not torch.isfinite(torch.tensor(float(recent_surprise))) or recent_surprise < self.error_threshold or count >= self.max_experts:
             return False
-        new_exp = copy.deepcopy(wrapper.experts[0])
-        with torch.no_grad():
-            for p in new_exp.parameters():
-                p.add_(torch.randn_like(p) * 0.01)
-        wrapper.experts.append(new_exp)
+        if count == 0:
+            raise RuntimeError("Cannot grow a hemisphere without a seed expert.")
 
-        old_p = wrapper.router.router_proj
-        new_p = nn.Linear(old_p.in_features, cnt + 1).to(old_p.weight.device)
+        new_expert = copy.deepcopy(wrapper.experts[0])
         with torch.no_grad():
-            new_p.weight[:cnt], new_p.bias[:cnt] = old_p.weight, old_p.bias
-        wrapper.router.router_proj = new_p
+            for parameter in new_expert.parameters():
+                parameter.add_(torch.randn_like(parameter) * 0.01)
+        wrapper.experts.append(new_expert)
 
-        old_a = wrapper.router.hcp_adj
-        new_a = torch.eye(cnt + 1, device=old_a.device) * 0.5
-        new_a[:cnt, :cnt] = old_a
-        wrapper.router.hcp_adj = new_a
-        wrapper.router.synaptic_fatigue = torch.ones(cnt + 1, device=old_a.device)
+        old_router = wrapper.router.router_proj
+        old_parameters = list(old_router.parameters())
+        new_router = nn.Linear(old_router.in_features, count + 1).to(
+            device=old_router.weight.device,
+            dtype=old_router.weight.dtype,
+        )
+        with torch.no_grad():
+            new_router.weight[:count].copy_(old_router.weight)
+            new_router.bias[:count].copy_(old_router.bias)
+            new_router.weight[count].copy_(old_router.weight.mean(dim=0))
+            new_router.bias[count].copy_(old_router.bias.mean())
+        wrapper.router.router_proj = new_router
+
+        old_adj = wrapper.router.hcp_adj
+        new_adj = old_adj.new_zeros((count + 1, count + 1))
+        new_adj[:count, :count].copy_(old_adj)
+        new_adj[count, count] = 0.5
+        wrapper.router.hcp_adj = new_adj
+        wrapper.router.synaptic_fatigue = old_adj.new_ones(count + 1)
+
+        if optimizer is not None:
+            self._replace_optimizer_parameters(
+                optimizer,
+                old_parameters,
+                list(new_expert.parameters()) + list(new_router.parameters()),
+            )
         return True
 
-    def maybe_prune_expert(self, wrapper) -> bool:
-        """시냅스 가지치기(Pruning): 피로도가 전혀 쌓이지 않은(호출 빈도가 가장 낮은) 잉여 전문가 제거"""
-        cnt = len(wrapper.experts)
-        if cnt <= self.min_experts:
-            return False
-        fatigue = wrapper.router.synaptic_fatigue
-        idle_idx = int(torch.argmax(fatigue).item())
-        if fatigue[idle_idx].item() < 0.995:
+    def maybe_prune_expert(self, wrapper, optimizer=None) -> bool:
+        count = len(wrapper.experts)
+        if count <= self.min_experts:
             return False
 
-        keep = [i for i in range(cnt) if i != idle_idx]
-        wrapper.experts = nn.ModuleList([wrapper.experts[i] for i in keep])
-        old_p = wrapper.router.router_proj
-        new_p = nn.Linear(old_p.in_features, cnt - 1).to(old_p.weight.device)
+        fatigue = wrapper.router.synaptic_fatigue
+        # Highest fatigue means least recently/least frequently used because
+        # selected experts are depressed and idle experts recover toward 1.
+        idle_idx = int(torch.argmax(fatigue).item())
+        if float(fatigue[idle_idx].item()) < 0.995:
+            return False
+
+        keep = [i for i in range(count) if i != idle_idx]
+        removed_parameters = list(wrapper.experts[idle_idx].parameters())
+        # Mutate the existing ModuleList so callers holding a reference to the
+        # hemisphere collection (e.g. the agent module) observe the pruning.
+        del wrapper.experts[idle_idx]
+
+        old_router = wrapper.router.router_proj
+        old_router_parameters = list(old_router.parameters())
+        new_router = nn.Linear(old_router.in_features, count - 1).to(
+            device=old_router.weight.device,
+            dtype=old_router.weight.dtype,
+        )
         with torch.no_grad():
-            new_p.weight.copy_(old_p.weight[keep])
-            new_p.bias.copy_(old_p.bias[keep])
-        wrapper.router.router_proj = new_p
-        idx_t = torch.tensor(keep, device=fatigue.device)
-        wrapper.router.hcp_adj = wrapper.router.hcp_adj.index_select(0, idx_t).index_select(1, idx_t)
-        wrapper.router.synaptic_fatigue = fatigue[idx_t]
+            new_router.weight.copy_(old_router.weight[keep])
+            new_router.bias.copy_(old_router.bias[keep])
+        wrapper.router.router_proj = new_router
+
+        indices = torch.tensor(keep, device=fatigue.device, dtype=torch.long)
+        wrapper.router.hcp_adj = (
+            wrapper.router.hcp_adj.index_select(0, indices).index_select(1, indices)
+        )
+        wrapper.router.synaptic_fatigue = fatigue.index_select(0, indices).clone()
+
+        if optimizer is not None:
+            self._replace_optimizer_parameters(
+                optimizer,
+                removed_parameters + old_router_parameters,
+                list(new_router.parameters()),
+            )
         return True

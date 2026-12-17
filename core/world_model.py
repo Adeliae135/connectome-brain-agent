@@ -20,7 +20,12 @@ class LatentWorldModelAndACC(nn.Module):
         return pred_next, val
 
     def search_best_action(self, state: torch.Tensor, action_head: nn.Module, num_branches: int = 4):
-        """전대상피질(ACC) 갈등 감지 시 다중 행동 후보를 병렬 시뮬레이션(Latent MCTS)하여 최적 경로 선택"""
+        """Score a small set of action candidates; this is not tree-search MCTS.
+
+        The transition model and critic require task feedback/training before
+        their scores can be interpreted as meaningful action values.
+        """
+        num_branches = max(1, int(num_branches))
         base_act = action_head(state)
         best_act, best_next, best_val = base_act, None, -1.0
         for b in range(num_branches):

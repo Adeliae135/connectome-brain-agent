@@ -1,44 +1,77 @@
+import math
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+
 class SleepConsolidator:
-    def __init__(self, brain_model: nn.Module, rigidity: float = 0.92, max_weight_norm: float = 2.5):
+    """Apply episodic supervised updates only when genuine feedback is supplied."""
+
+    def __init__(
+        self,
+        brain_model: nn.Module,
+        rigidity: float = 0.92,
+        max_weight_norm: float = 2.5,
+    ):
         self.model = brain_model
-        self.rigidity = rigidity
-        self.max_weight_norm = max_weight_norm
+        self.rigidity = float(rigidity)
+        self.max_weight_norm = float(max_weight_norm)
+        if not 0.0 <= self.rigidity <= 1.0:
+            raise ValueError("rigidity must be between 0 and 1")
+        if self.max_weight_norm <= 0:
+            raise ValueError("max_weight_norm must be positive")
         self.importance_mask = {}
 
     def consolidate(self, episodic_buffer: list, optimizer: torch.optim.Optimizer):
         if not episodic_buffer:
-            return
-        self.model.train()
-        # [LOCAL-GPU TODO]: 로컬 GPU에서는 수면 시 로컬 LLM(Qwen/Llama 3B~7B) Teacher 모델을 함께 띄워
-        # 낮 동안 실패했던 추론 로그에 대해 지식 증류(KL-Divergence Distillation)를 수행하도록 확장하세요.
-        for state_x, target_action, reward in episodic_buffer:
-            if reward <= 0.45:
-                continue
-            optimizer.zero_grad()
-            cereb_pred, _ = self.model.cerebellum(state_x)
-            loss = F.mse_loss(cereb_pred, target_action.detach())
-            loss.backward()
+            return 0
 
-            # 메타가소성(Metaplasticity): Fisher Information(기울기 제곱 누적) 기반 중요 시냅스 자동 경화 보호
-            for name, param in self.model.named_parameters():
-                if param.grad is not None:
-                    grad_sq = param.grad.detach().pow(2)
-                    if name not in self.importance_mask or self.importance_mask[name].shape != param.shape:
-                        self.importance_mask[name] = torch.clamp(grad_sq, 0.0, 1.0)
+        was_training = self.model.training
+        updates = 0
+        try:
+            self.model.train()
+            for state_x, target_action, reward in episodic_buffer:
+                reward = float(reward)
+                if not math.isfinite(reward) or reward <= 0.45:
+                    continue
+
+                optimizer.zero_grad(set_to_none=True)
+                prediction, _ = self.model.cerebellum(state_x)
+                loss = F.mse_loss(prediction, target_action.detach())
+                if not torch.isfinite(loss):
+                    continue
+                loss.backward()
+
+                # Gradient-square importance is an online approximation, not
+                # a full Fisher-information estimate.
+                for name, parameter in self.model.named_parameters():
+                    if parameter.grad is None:
+                        continue
+                    grad_sq = parameter.grad.detach().pow(2)
+                    previous = self.importance_mask.get(name)
+                    if previous is None or previous.shape != parameter.shape:
+                        self.importance_mask[name] = grad_sq.clamp(0.0, 1.0)
                     else:
-                        self.importance_mask[name] = torch.clamp(0.9 * self.importance_mask[name] + 0.1 * grad_sq, 0.0, 1.0)
-                    param.grad *= (1.0 - self.rigidity * self.importance_mask[name])
-            optimizer.step()
+                        self.importance_mask[name] = (
+                            0.9 * previous.to(grad_sq.device)
+                            + 0.1 * grad_sq
+                        ).clamp(0.0, 1.0)
+                    parameter.grad.mul_(
+                        1.0 - self.rigidity * self.importance_mask[name]
+                    )
 
-        # 시냅스 항상성 재조정(Synaptic Homeostasis)
-        with torch.no_grad():
-            for _, param in self.model.named_parameters():
-                if param.dim() >= 2:
-                    norm = param.norm()
-                    if norm > self.max_weight_norm:
-                        param.mul_(self.max_weight_norm / (norm + 1e-8))
-        self.model.eval()
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+                optimizer.step()
+                updates += 1
+
+            if updates:
+                with torch.no_grad():
+                    for parameter in self.model.parameters():
+                        if parameter.dim() >= 2:
+                            norm = parameter.norm()
+                            if norm > self.max_weight_norm:
+                                parameter.mul_(self.max_weight_norm / (norm + 1e-8))
+            return updates
+        finally:
+            self.model.train(was_training)

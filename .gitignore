@@ -1,1 +1,18 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Runtime checkpoints and logs
 checkpoints/*.pt
+checkpoints/peers/
+*.log

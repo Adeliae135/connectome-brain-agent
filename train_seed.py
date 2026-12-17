@@ -2,6 +2,7 @@ import torch
 import torch.nn.functional as F
 from main_agent import FullConnectomeAGIAgent
 from evolution.persistence import BrainPersistenceManager
+from evolution.neurogenesis import StructuralPlasticityManager
 
 CORPUS = [
     "질문: 파이썬 두 수 덧셈 코드 -> def add(a, b): return a + b",
@@ -13,8 +14,10 @@ def train_seed(epochs: int = 35, lr: float = 3e-3):
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     persist = BrainPersistenceManager("checkpoints")
-    persist.load_all(agent)
+    neuro = StructuralPlasticityManager()
+    persist.load_all(agent, neuro)
     opt = torch.optim.AdamW(agent.parameters(), lr=lr)
+    persist.load_optimizer_state(agent, opt)
     agent.train()
     batches = [torch.tensor([agent.tokenizer.encode(t, False) + [agent.tokenizer.EOS_ID]], dtype=torch.long, device=dev) for t in CORPUS]
 
@@ -33,7 +36,7 @@ def train_seed(epochs: int = 35, lr: float = 3e-3):
             print(f"  Epoch {ep:02d}/{epochs} | Loss: {tot / len(batches):.4f}")
 
     agent.eval()
-    persist.save_all(agent)
+    persist.save_all(agent, optimizer=opt)
     out, _, _ = agent.process_text_sequence("질문: 파이썬 두 수 덧셈 코드 -> ", max_new_bytes=32)
     print(f"[Trained Output] => '{out}'")
 

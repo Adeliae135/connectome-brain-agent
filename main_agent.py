@@ -11,26 +11,27 @@ from core.basal_ganglia import BasalGangliaGate
 from perception.thalamus_gate import ThalamusAttentionGate
 from perception.stream_capture import MultimodalStreamCapture
 from effectors.action_executor import MotorActionExecutor
-from evolution.sleep_consolidator import SleepConsolidator
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
-from evolution.strategy_evolver import DarwinianStrategyEvolver
 
 def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f)
-    return dict()
+            return yaml.safe_load(f) or {}
+    return {}
 
 class FullConnectomeAGIAgent(nn.Module):
     def __init__(self, hidden_dim: int = None, action_dim: int = 128, config_path: str = "configs/brain_config.yaml"):
         super().__init__()
         self.cfg = load_brain_config(config_path)
-        m_cfg = self.cfg.get("model", dict())
-        d_cfg = self.cfg.get("dynamics", dict())
+        m_cfg = self.cfg.get("model") or {}
+        d_cfg = self.cfg.get("dynamics") or {}
         hidden_dim = hidden_dim or m_cfg.get("hidden_dim", 1024)
-        b = ConnectomeGraphBuilder(hidden_dim=hidden_dim, block_size=m_cfg.get("block_size", 32), sparsity=m_cfg.get("h01_sparsity", 0.75))
+        num_experts = int(m_cfg.get("num_experts", 16))
+        top_k_experts = int(m_cfg.get("top_k_experts", 2))
+        block_size = int(m_cfg.get("block_size", 32))
+        b = ConnectomeGraphBuilder(num_regions=num_experts, hidden_dim=hidden_dim, block_size=block_size)
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
         self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
         self.max_loops = d_cfg.get("max_recurrent_loops", 3)
@@ -40,7 +41,15 @@ class FullConnectomeAGIAgent(nn.Module):
         self.oscillatory_ssm = MultiTimescaleOscillatorySSM(hidden_dim, theta_period=8)
         self.thalamus = ThalamusAttentionGate(hidden_dim)
         self.modulator = NeuromodulatorAndMetabolism(hidden_dim)
-        self.cortex = HemisphericDualCortex(hidden_dim, 16, b.build_hcp_macro_adjacency()[:16, :16], b.build_h01_block_sparse_mask())
+        self.cortex = HemisphericDualCortex(
+            hidden_dim,
+            num_experts,
+            b.build_hcp_macro_adjacency(),
+            b.build_h01_block_sparse_mask(),
+            top_k=top_k_experts,
+            fatigue_decay=float(d_cfg.get("synaptic_fatigue_decay", 0.85)),
+            memory_lr=float(d_cfg.get("hebbian_lr", 0.01)),
+        )
         self.volume_field = VolumeTransmissionField(hidden_dim)
         self.cerebellum = CerebellumFastTrack(hidden_dim, action_dim)
         self.world_model = LatentWorldModelAndACC(hidden_dim, action_dim)
@@ -55,9 +64,13 @@ class FullConnectomeAGIAgent(nn.Module):
         out = self.volume_field(self.cortex(fh, surprise=0.3, focus_gain=fg, explore_gain=eg))
         return self.lang_io.decode_logits(out).reshape(bs, ts, -1)
 
+    @torch.no_grad()
     def process_text_sequence(self, prompt: str, ssm_state=None, max_new_bytes: int = 32):
         dev = next(self.parameters()).device
-        x_seq = torch.tensor([self.tokenizer.encode(prompt, add_special_tokens=False)], dtype=torch.long, device=dev)
+        token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
+        if not token_ids:
+            token_ids = [self.tokenizer.BOS_ID]
+        x_seq = torch.tensor([token_ids], dtype=torch.long, device=dev)
         ssm_out, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(x_seq), ssm_state)
         h = ssm_out[:, -1, :]
         gen_ids = list()
@@ -72,6 +85,7 @@ class FullConnectomeAGIAgent(nn.Module):
             h, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(torch.tensor([nid], device=dev)), ssm_state)
         return self.tokenizer.decode(gen_ids), h, ssm_state
 
+    @torch.no_grad()
     def step(self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None, ssm_s=None):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
@@ -99,10 +113,13 @@ class FullConnectomeAGIAgent(nn.Module):
 def run_main():
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
-    ev_cfg = agent.cfg.get("evolution", dict())
-    neuro = StructuralPlasticityManager(error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65))
+    ev_cfg = agent.cfg.get("evolution") or {}
+    neuro = StructuralPlasticityManager(
+        error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65),
+        max_experts=ev_cfg.get("max_experts", 64),
+        min_experts=ev_cfg.get("min_experts", 4),
+    )
     persist = BrainPersistenceManager("checkpoints")
-    evolver = DarwinianStrategyEvolver()
     dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
@@ -110,14 +127,14 @@ def run_main():
     sensors = MultimodalStreamCapture(dim, dev)
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
-    sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
+    persist.load_optimizer_state(agent, opt)
+    agent.eval()
 
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
     reply, t_ctx, ssm_s = agent.process_text_sequence(prompt, max_new_bytes=28)
     print(f"[Brain Output] '{prompt}' => {repr(reply)}")
     sp.auto_synthesize_from_reply(reply)
 
-    buf = list()
     ps, pp = None, None
     wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
     wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
@@ -125,16 +142,13 @@ def run_main():
         s, c, a = sensors.read_all()
         act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
         print(f"Tick {t:02d} | {mode} | Score: {val:.3f} | {eff.execute(act, sp.skill_library)}")
-        if act is not None:
-            buf.append((ps.detach(), act.detach(), val))
 
-    neuro.maybe_prune_expert(wl)
-    neuro.maybe_prune_expert(wr)
-    avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
-    ct, et = evolver.evolve_step(agent, avg_r)
-    sleep_eng.consolidate(buf, opt)
-    persist.save_all(agent, sp.skill_library)
-    print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Thresh: ({ct:.2f}, {et:.2f})")
+    changed = neuro.maybe_prune_expert(wl, optimizer=opt)
+    changed = neuro.maybe_prune_expert(wr, optimizer=opt) or changed
+    if changed:
+        print('[Structural plasticity] Pruned low-usage experts based on router fatigue.')
+    persist.save_all(agent, sp.skill_library, optimizer=opt)
+    print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)}")
 
 if __name__ == "__main__":
     run_main()
