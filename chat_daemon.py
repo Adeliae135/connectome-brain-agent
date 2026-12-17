@@ -27,6 +27,7 @@ def run_daemon(max_cycles: int = None):
     sensors = MultimodalStreamCapture(dim, dev)
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
+    persist.load_optimizer_state(agent, opt)
     p_opt = torch.optim.AdamW(sp.proposer.parameters(), lr=1e-4)
     sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
 
@@ -86,7 +87,7 @@ def run_daemon(max_cycles: int = None):
             neuro.maybe_grow_expert(wr, recent_surprise=val if act is not None else 0.2, optimizer=opt)
             neuro.maybe_prune_expert(wl, optimizer=opt)
             neuro.maybe_prune_expert(wr, optimizer=opt)
-            persist.save_all(agent, sp.skill_library)
+            persist.save_all(agent, sp.skill_library, optimizer=opt)
             buf.clear()
             print(f"[Auto-Explore & Sleep] Cycle {cycle} | Queue: {len(forager.curiosity_queue)} | Hunted: {hunted > 0}")
 
