@@ -13,7 +13,7 @@ class AutonomousWebForager:
         "Neuroplasticity",
     ]
     SPAM_PATTERNS = re.compile(
-        r"(#협찬|#광고|bit\\.ly|무료\\s*증정|구독과\\s*좋아요|충격|실화냐)",
+        r"(#협찬|#광고|bit\.ly|무료\s*증정|구독과\s*좋아요|충격|실화냐)",
         re.IGNORECASE,
     )
 
@@ -33,8 +33,8 @@ class AutonomousWebForager:
 
     def _clean_text(self, text: str) -> str:
         text = self.SPAM_PATTERNS.sub("", str(text))
-        text = re.sub(r"(#\\S+\\s*){3,}", "", text)
-        return re.sub(r"\\s+", " ", text).strip()[: self.max_chars]
+        text = re.sub(r"(#\S+\s*){3,}", "", text)
+        return re.sub(r"\s+", " ", text).strip()[: self.max_chars]
 
     def _fetch_wiki(self, topic: str, lang: str = "ko") -> str:
         url = (
@@ -120,7 +120,7 @@ class AutonomousWebForager:
         # independent fact-checking pipeline; web text is untrusted input.
         new_terms = [
             term
-            for term in re.findall(r"\\b[A-Z][a-z]{4,14}\\b|[가-힣]{3,8}", combined)
+            for term in re.findall(r"\b[A-Z][a-z]{4,14}\b|[가-힣]{3,8}", combined)
             if term not in self.visited
         ]
         for term in random.sample(new_terms, min(2, len(new_terms))):
