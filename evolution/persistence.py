@@ -20,6 +20,10 @@ class BrainPersistenceManager:
     ):
         if target_count < 1:
             raise ValueError("Checkpoint must contain at least one expert per hemisphere.")
+        if target_count > len(experts) and neuro_mgr is None:
+            raise ValueError("A StructuralPlasticityManager is required to restore expanded expert topology.")
+        if neuro_mgr is not None and target_count > neuro_mgr.max_experts:
+            raise ValueError("Checkpoint expert count exceeds configured max_experts.")
         while len(experts) < target_count and neuro_mgr is not None:
             wrapper = type("Hemisphere", (), {"experts": experts, "router": router})()
             if not neuro_mgr.maybe_grow_expert(wrapper, recent_surprise=1.0):
@@ -80,6 +84,8 @@ class BrainPersistenceManager:
                     if isinstance(item, dict)
                     and isinstance(item.get("task"), str)
                     and isinstance(item.get("code"), str)
+                    and len(item.get("task", "")) <= 256
+                    and len(item.get("code", "")) <= 100_000
                 ]
 
         if not os.path.exists(self.ckpt_path):
@@ -115,7 +121,6 @@ class BrainPersistenceManager:
         """Restore optimizer moments by parameter name after model topology is rebuilt."""
         if not os.path.exists(self.ckpt_path):
             return 0
-        device = next(agent.parameters()).device
         payload = torch.load(self.ckpt_path, map_location="cpu", weights_only=True)
         saved = payload.get("optimizer_state_by_name", {})
         if not isinstance(saved, dict):
