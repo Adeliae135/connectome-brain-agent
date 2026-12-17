@@ -116,3 +116,45 @@ def test_connectome_importer_rejects_out_of_range_edges(tmp_path):
         RealConnectomeImporter.load_h01_synapse_edges(
             str(edge_file), hidden_dim=32, block_size=8
         )
+
+def test_router_fatigue_updates_in_eval_mode():
+    router = HCPConnectomeRouter(4, 4, 2, torch.eye(4))
+    router.eval()
+    before = router.synaptic_fatigue.clone()
+    router(torch.randn(3, 4))
+    assert torch.any(router.synaptic_fatigue < before)
+
+
+def test_optimizer_moments_round_trip_by_parameter_name(tmp_path):
+    from evolution.persistence import BrainPersistenceManager
+
+    class Cortex(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.left_experts = nn.ModuleList([nn.Linear(2, 2) for _ in range(2)])
+            self.right_experts = nn.ModuleList([nn.Linear(2, 2) for _ in range(2)])
+            self.left_router = HCPConnectomeRouter(2, 2, 1, torch.eye(2))
+            self.right_router = HCPConnectomeRouter(2, 2, 1, torch.eye(2))
+
+    class TinyAgent(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 2)
+            self.cortex = Cortex()
+
+    manager = BrainPersistenceManager(str(tmp_path))
+    original = TinyAgent()
+    optimizer = torch.optim.AdamW(original.parameters(), lr=1e-3)
+    original.linear(torch.ones(1, 2)).sum().backward()
+    optimizer.step()
+    manager.save_all(original, optimizer=optimizer)
+
+    restored = TinyAgent()
+    neuro = StructuralPlasticityManager(max_experts=8, min_experts=1)
+    manager.load_all(restored, neuro)
+    restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=1e-3)
+    count = manager.load_optimizer_state(restored, restored_optimizer)
+
+    assert count > 0
+    assert "exp_avg" in restored_optimizer.state[restored.linear.weight]
+    assert restored_optimizer.state[restored.linear.weight]["exp_avg"].shape == restored.linear.weight.shape
