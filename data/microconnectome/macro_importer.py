@@ -15,7 +15,9 @@ def import_region_matrix(matrix_path, labels_path, output_dir, *, dataset_id, sp
         matrix=np.loadtxt(matrix_path,delimiter=",",dtype=np.float32)
     with labels_path.open(encoding="utf-8-sig",newline="") as f:
         labels=list(csv.DictReader(f))
-    if not labels:\n        raise ValueError("Atlas label file is empty")\n    if matrix.ndim!=2 or matrix.shape[0]!=matrix.shape[1] or matrix.shape[0]!=len(labels):
+    if not labels:
+        raise ValueError("Atlas label file is empty")
+    if matrix.ndim!=2 or matrix.shape[0]!=matrix.shape[1] or matrix.shape[0]!=len(labels):
         raise ValueError("Matrix must be square and match the number of atlas label rows")
     if not np.isfinite(matrix).all():
         raise ValueError("Connectivity matrix contains NaN or infinite values")
