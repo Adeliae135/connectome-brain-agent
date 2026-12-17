@@ -64,9 +64,13 @@ class FullConnectomeAGIAgent(nn.Module):
         out = self.volume_field(self.cortex(fh, surprise=0.3, focus_gain=fg, explore_gain=eg))
         return self.lang_io.decode_logits(out).reshape(bs, ts, -1)
 
+    @torch.no_grad()
     def process_text_sequence(self, prompt: str, ssm_state=None, max_new_bytes: int = 32):
         dev = next(self.parameters()).device
-        x_seq = torch.tensor([self.tokenizer.encode(prompt, add_special_tokens=False)], dtype=torch.long, device=dev)
+        token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
+        if not token_ids:
+            token_ids = [self.tokenizer.BOS_ID]
+        x_seq = torch.tensor([token_ids], dtype=torch.long, device=dev)
         ssm_out, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(x_seq), ssm_state)
         h = ssm_out[:, -1, :]
         gen_ids = list()
@@ -81,6 +85,7 @@ class FullConnectomeAGIAgent(nn.Module):
             h, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(torch.tensor([nid], device=dev)), ssm_state)
         return self.tokenizer.decode(gen_ids), h, ssm_state
 
+    @torch.no_grad()
     def step(self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None, ssm_s=None):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
@@ -123,6 +128,7 @@ def run_main():
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
     persist.load_optimizer_state(agent, opt)
+    agent.eval()
 
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
     reply, t_ctx, ssm_s = agent.process_text_sequence(prompt, max_new_bytes=28)
