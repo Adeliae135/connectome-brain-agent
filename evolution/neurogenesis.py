@@ -91,7 +91,9 @@ class StructuralPlasticityManager:
 
         keep = [i for i in range(count) if i != idle_idx]
         removed_parameters = list(wrapper.experts[idle_idx].parameters())
-        # Mutate the existing ModuleList so callers holding a reference to the\n        # hemisphere collection (e.g. the agent module) observe the pruning.\n        del wrapper.experts[idle_idx]
+        # Mutate the existing ModuleList so callers holding a reference to the
+        # hemisphere collection (e.g. the agent module) observe the pruning.
+        del wrapper.experts[idle_idx]
 
         old_router = wrapper.router.router_proj
         old_router_parameters = list(old_router.parameters())
