@@ -33,9 +33,29 @@ class AstrocyteContextBuffer(nn.Module):
 
 
 class HemisphericDualCortex(nn.Module):
-    def __init__(\n        self,\n        hidden_dim: int,\n        num_experts: int,\n        hcp_adj: torch.Tensor,\n        h01_mask: torch.Tensor,\n        top_k: int = 2,\n        fatigue_decay: float = 0.85,\n        memory_lr: float = 0.01,\n    ):\n        super().__init__()\n        if num_experts < 4 or num_experts % 2:\n            raise ValueError("num_experts must be an even number >= 4")\n        half = num_experts // 2\n        if hcp_adj.shape[0] < num_experts or hcp_adj.shape[1] < num_experts:\n            raise ValueError("hcp_adj is smaller than num_experts")\n        self.left_router = HCPConnectomeRouter(\n            hidden_dim, half, top_k=top_k, hcp_adj=hcp_adj[:half, :half], fatigue_decay=fatigue_decay\n        )
+    def __init__(
+        self,
+        hidden_dim: int,
+        num_experts: int,
+        hcp_adj: torch.Tensor,
+        h01_mask: torch.Tensor,
+        top_k: int = 2,
+        fatigue_decay: float = 0.85,
+        memory_lr: float = 0.01,
+    ):
+        super().__init__()
+        if num_experts < 4 or num_experts % 2:
+            raise ValueError("num_experts must be an even number >= 4")
+        half = num_experts // 2
+        if hcp_adj.shape[0] < num_experts or hcp_adj.shape[1] < num_experts:
+            raise ValueError("hcp_adj is smaller than num_experts")
+        self.left_router = HCPConnectomeRouter(
+            hidden_dim, half, top_k=top_k, hcp_adj=hcp_adj[:half, :half], fatigue_decay=fatigue_decay
+        )
         self.left_experts = nn.ModuleList([H01MicroExpert(hidden_dim, h01_mask) for _ in range(half)])
-        self.right_router = HCPConnectomeRouter(\n            hidden_dim, half, top_k=top_k, hcp_adj=hcp_adj[half:num_experts, half:num_experts], fatigue_decay=fatigue_decay\n        )
+        self.right_router = HCPConnectomeRouter(
+            hidden_dim, half, top_k=top_k, hcp_adj=hcp_adj[half:num_experts, half:num_experts], fatigue_decay=fatigue_decay
+        )
         self.right_experts = nn.ModuleList([H01MicroExpert(hidden_dim, h01_mask) for _ in range(half)])
         self.corpus_callosum = nn.Linear(hidden_dim * 2, hidden_dim)
         self.astrocyte = AstrocyteContextBuffer(hidden_dim)
