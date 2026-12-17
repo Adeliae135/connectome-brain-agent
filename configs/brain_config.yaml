@@ -1,12 +1,9 @@
 model:
   name: "Connectome-Seed-Brain-v1"
   hidden_dim: 1024
-  macro_regions: 16
-  hub_regions: 4
+  num_experts: 16
   top_k_experts: 2
   block_size: 32
-  h01_sparsity: 0.75
-  sdr_top_k_ratio: 0.05
 dynamics:
   predictive_error_threshold: 0.35
   max_recurrent_loops: 3
