@@ -30,7 +30,10 @@ class FullConnectomeAGIAgent(nn.Module):
         m_cfg = self.cfg.get("model") or {}
         d_cfg = self.cfg.get("dynamics") or {}
         hidden_dim = hidden_dim or m_cfg.get("hidden_dim", 1024)
-        num_experts = int(m_cfg.get("num_experts", 16))\n        top_k_experts = int(m_cfg.get("top_k_experts", 2))\n        block_size = int(m_cfg.get("block_size", 32))\n        b = ConnectomeGraphBuilder(num_regions=num_experts, hidden_dim=hidden_dim, block_size=block_size)
+        num_experts = int(m_cfg.get("num_experts", 16))
+        top_k_experts = int(m_cfg.get("top_k_experts", 2))
+        block_size = int(m_cfg.get("block_size", 32))
+        b = ConnectomeGraphBuilder(num_regions=num_experts, hidden_dim=hidden_dim, block_size=block_size)
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
         self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
         self.max_loops = d_cfg.get("max_recurrent_loops", 3)
@@ -40,7 +43,15 @@ class FullConnectomeAGIAgent(nn.Module):
         self.oscillatory_ssm = MultiTimescaleOscillatorySSM(hidden_dim, theta_period=8)
         self.thalamus = ThalamusAttentionGate(hidden_dim)
         self.modulator = NeuromodulatorAndMetabolism(hidden_dim)
-        self.cortex = HemisphericDualCortex(\n            hidden_dim,\n            num_experts,\n            b.build_hcp_macro_adjacency(),\n            b.build_h01_block_sparse_mask(),\n            top_k=top_k_experts,\n            fatigue_decay=float(d_cfg.get("synaptic_fatigue_decay", 0.85)),\n            memory_lr=float(d_cfg.get("hebbian_lr", 0.01)),\n        )
+        self.cortex = HemisphericDualCortex(
+            hidden_dim,
+            num_experts,
+            b.build_hcp_macro_adjacency(),
+            b.build_h01_block_sparse_mask(),
+            top_k=top_k_experts,
+            fatigue_decay=float(d_cfg.get("synaptic_fatigue_decay", 0.85)),
+            memory_lr=float(d_cfg.get("hebbian_lr", 0.01)),
+        )
         self.volume_field = VolumeTransmissionField(hidden_dim)
         self.cerebellum = CerebellumFastTrack(hidden_dim, action_dim)
         self.world_model = LatentWorldModelAndACC(hidden_dim, action_dim)
@@ -100,7 +111,11 @@ def run_main():
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     ev_cfg = agent.cfg.get("evolution") or {}
-    neuro = StructuralPlasticityManager(\n        error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65),\n        max_experts=ev_cfg.get("max_experts", 64),\n        min_experts=ev_cfg.get("min_experts", 4),\n    )
+    neuro = StructuralPlasticityManager(
+        error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65),
+        max_experts=ev_cfg.get("max_experts", 64),
+        min_experts=ev_cfg.get("min_experts", 4),
+    )
     persist = BrainPersistenceManager("checkpoints")
     evolver = DarwinianStrategyEvolver()
     dim = agent.lang_io.token_emb.embedding_dim
