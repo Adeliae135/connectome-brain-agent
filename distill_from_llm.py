@@ -2,6 +2,7 @@ import os, torch
 import torch.nn.functional as F
 from main_agent import FullConnectomeAGIAgent
 from evolution.persistence import BrainPersistenceManager
+from evolution.neurogenesis import StructuralPlasticityManager
 
 # [LOCAL-GPU TODO]: 로컬에서 pip install transformers 설치 후
 # TEACHER_LLM=Qwen/Qwen2.5-Coder-1.5B-Instruct python distill_from_llm.py 실행
@@ -14,7 +15,7 @@ def load_teacher_samples(teacher_name: str = None) -> list:
             prompts = ["파이썬 퀵소트 함수 작성:", "비동기 파일 읽기 코드:", "이진 탐색 구현:"]
             return [pipe(p, max_new_tokens=64)[0]["generated_text"] for p in prompts]
         except Exception as e:
-            print(f"[Fallback] 모델 로드 생략 ({e})")
+            raise RuntimeError(f"Teacher model could not be loaded: {e}") from e
     return [
         "질문: 파이썬 두 수 덧셈 코드 -> def add(a, b): return a + b",
         "질문: 리스트 합계 코드 -> def total(arr): return sum(arr)",
@@ -25,7 +26,8 @@ def run_distillation(teacher_name: str = None, epochs: int = 20, lr: float = 2e-
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
     persist = BrainPersistenceManager("checkpoints")
-    persist.load_all(agent)
+    neuro = StructuralPlasticityManager()
+    persist.load_all(agent, neuro)
     samples = load_teacher_samples(teacher_name)
     opt = torch.optim.AdamW(agent.parameters(), lr=lr)
     persist.load_optimizer_state(agent, opt)
