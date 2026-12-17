@@ -29,6 +29,7 @@ def run_daemon(max_cycles: int = None):
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
     persist.load_optimizer_state(agent, opt)
+    agent.eval()
 
     ps, pp, ssm_s = None, None, None
     wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
@@ -48,7 +49,8 @@ def run_daemon(max_cycles: int = None):
                 break
             s, c, a = sensors.read_all()
             # 1. 먼저 현재 놀람/호기심 수준 측정 후, 모르는 개념이면 즉시 웹 자율 탐색 먼저 수행!
-            _, _, pre_surprise = agent.thalamus(s, c, a, ps)
+            with torch.no_grad():
+                _, _, pre_surprise = agent.thalamus(s, c, a, ps)
             hunt_log = forager.active_curiosity_hunt(line, max(pre_surprise, 0.55), agent, opt, None)
             if hunt_log:
                 print(f"  -> {hunt_log}")
