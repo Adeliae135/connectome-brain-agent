@@ -1,49 +1,87 @@
 import torch
 import numpy as np
 
+
 class MultimodalStreamCapture:
+    """Capture raw sensor inputs and project them to the model width.
+
+    The projections are deterministic random-feature placeholders, not
+    pretrained vision or speech encoders. Missing devices return zero
+    embeddings rather than fabricated random observations.
+    """
+
     def __init__(self, hidden_dim: int = 1024, device: str = "cpu"):
-        self.hidden_dim = hidden_dim
-        self.device = device
-        # [LOCAL-GPU TODO 1]: 로컬 GPU 구동 시 아래 랜덤 투영 행렬 대신 사전학습된 경량 인코더를 연결하세요.
-        #   - 화면/카메라: MobileViT-v2 또는 SigLIP-SO400M 패치 인코더 (고해상도 UI 텍스트 및 객체 인식)
-        #   - 음성 입력: Whisper-tiny/base encoder 또는 Silero VAD 실시간 스트리밍 특징 추출기
-        self.screen_proj = torch.randn(3 * 64 * 64, hidden_dim, device=device) * 0.01
-        self.cam_proj = torch.randn(3 * 64 * 64, hidden_dim, device=device) * 0.01
-        self.audio_proj = torch.randn(1600, hidden_dim, device=device) * 0.01
+        self.hidden_dim = int(hidden_dim)
+        self.device = torch.device(device)
+        generator = torch.Generator(device="cpu").manual_seed(20261217)
+        self.screen_proj = (
+            torch.randn(3 * 64 * 64, hidden_dim, generator=generator) * 0.01
+        ).to(self.device)
+        self.cam_proj = (
+            torch.randn(3 * 64 * 64, hidden_dim, generator=generator) * 0.01
+        ).to(self.device)
+        self.audio_proj = (
+            torch.randn(1600, hidden_dim, generator=generator) * 0.01
+        ).to(self.device)
+
+    def _empty(self) -> torch.Tensor:
+        return torch.zeros(1, self.hidden_dim, device=self.device)
 
     def _capture_screen_tensor(self) -> torch.Tensor:
         try:
-            import mss, cv2
-            with mss.mss() as sct:
-                raw = np.array(sct.grab(sct.monitors[1]))[:, :, :3]
-                resized = cv2.resize(raw, (64, 64)).astype(np.float32) / 255.0
-                flat = torch.from_numpy(resized).permute(2, 0, 1).reshape(1, -1).to(self.device)
-                return flat @ self.screen_proj
+            import mss
+            import cv2
+
+            with mss.mss() as capture:
+                raw = np.asarray(capture.grab(capture.monitors[1]))[:, :, :3]
+            resized = cv2.resize(raw, (64, 64)).astype(np.float32) / 255.0
+            flat = (
+                torch.from_numpy(resized)
+                .permute(2, 0, 1)
+                .reshape(1, -1)
+                .to(self.device)
+            )
+            return flat @ self.screen_proj
         except Exception:
-            return torch.randn(1, self.hidden_dim, device=self.device)
+            return self._empty()
 
     def _capture_camera_tensor(self) -> torch.Tensor:
+        cap = None
         try:
             import cv2
+
             cap = cv2.VideoCapture(0)
             ret, frame = cap.read()
-            cap.release()
-            if ret:
-                resized = cv2.resize(frame, (64, 64)).astype(np.float32) / 255.0
-                flat = torch.from_numpy(resized).permute(2, 0, 1).reshape(1, -1).to(self.device)
-                return flat @ self.cam_proj
+            if not ret or frame is None:
+                return self._empty()
+            resized = cv2.resize(frame, (64, 64)).astype(np.float32) / 255.0
+            flat = (
+                torch.from_numpy(resized)
+                .permute(2, 0, 1)
+                .reshape(1, -1)
+                .to(self.device)
+            )
+            return flat @ self.cam_proj
         except Exception:
-            pass
-        return torch.randn(1, self.hidden_dim, device=self.device)
+            return self._empty()
+        finally:
+            if cap is not None:
+                cap.release()
 
     def _capture_audio_tensor(self) -> torch.Tensor:
         try:
             import sounddevice as sd
-            rec = sd.rec(1600, samplerate=16000, channels=1, dtype="float32", blocking=True)
-            return torch.from_numpy(rec).reshape(1, -1).to(self.device) @ self.audio_proj
+
+            recording = sd.rec(
+                1600, samplerate=16000, channels=1, dtype="float32", blocking=True
+            )
+            return torch.from_numpy(recording).reshape(1, -1).to(self.device) @ self.audio_proj
         except Exception:
-            return torch.randn(1, self.hidden_dim, device=self.device)
+            return self._empty()
 
     def read_all(self):
-        return self._capture_screen_tensor(), self._capture_camera_tensor(), self._capture_audio_tensor()
+        return (
+            self._capture_screen_tensor(),
+            self._capture_camera_tensor(),
+            self._capture_audio_tensor(),
+        )
