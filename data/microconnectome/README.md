@@ -28,7 +28,8 @@ python -m data.microconnectome.cli \
   --output datasets/processed/h01_c3 \
   --dataset-id h01-c3-human-cortex --species human --modality ssEM --scale micro \
   --source-url https://h01-release.storage.googleapis.com/data.html \
-  --license CC-BY-4.0 --pre-field SOURCE_PRE_FIELD --post-field SOURCE_POST_FIELD\n# Add --export-sparse only when you have enough RAM for sparse matrix conversion
+  --license CC-BY-4.0 --pre-field SOURCE_PRE_FIELD --post-field SOURCE_POST_FIELD
+# Add --export-sparse only when you have enough RAM for sparse matrix conversion
 ```
 
 Add polarity-field only when a verified E/I annotation exists. If labels differ, pass a JSON polarity map.
@@ -39,7 +40,8 @@ Add polarity-field only when a verified E/I annotation exists. If labels differ,
 - edges.csv: directed pre→post pairs with separate excitatory, inhibitory and unknown weights.
 - excitatory.npz, inhibitory.npz, unknown_polarity.npz: SciPy CSR matrices.
 - node_index.json: stable node ID to matrix index mapping.
-- manifest.json: source metadata, input SHA-256, counts and limitations.\n- connectome.sqlite: disk-backed aggregate graph; this is the canonical scalable representation.
+- manifest.json: source metadata, input SHA-256, counts and limitations.
+- connectome.sqlite: disk-backed aggregate graph; this is the canonical scalable representation.
 
 Atlas mapping CSV columns: node_id, atlas_id, region_id, region_name, hemisphere, layer, mapping_method, confidence. Pass with --atlas-map. Do not automatically assign H01 cells to HCP-MMP parcels.
 
