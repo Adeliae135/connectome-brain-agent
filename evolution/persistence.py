@@ -76,8 +76,11 @@ class BrainPersistenceManager:
     def load_all(self, agent: nn.Module, neuro_mgr=None) -> list:
         skills = []
         if os.path.exists(self.skill_path):
-            with open(self.skill_path, "r", encoding="utf-8") as file:
-                loaded = json.load(file)
+            try:
+                with open(self.skill_path, "r", encoding="utf-8") as file:
+                    loaded = json.load(file)
+            except (OSError, ValueError):
+                loaded = []
             if isinstance(loaded, list):
                 skills = [
                     item for item in loaded
