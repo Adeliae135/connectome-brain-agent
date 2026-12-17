@@ -51,6 +51,8 @@ class HCPConnectomeRouter(nn.Module):
             raise ValueError(
                 f"hcp_adj must have shape {(num_experts, num_experts)}, got {tuple(hcp_adj.shape)}"
             )
+        if not 0.0 <= float(fatigue_decay) <= 1.0:
+            raise ValueError("fatigue_decay must be between 0 and 1")
         self.top_k = max(1, int(top_k))
         self.fatigue_decay = float(fatigue_decay)
         self.router_proj = nn.Linear(hidden_dim, num_experts)
