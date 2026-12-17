@@ -20,4 +20,6 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Run regression tests
+        env:
+          PYTHONPATH: .
         run: pytest -q
