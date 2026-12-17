@@ -28,7 +28,6 @@ def run_daemon(max_cycles: int = None):
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
     persist.load_optimizer_state(agent, opt)
-    p_opt = torch.optim.AdamW(sp.proposer.parameters(), lr=1e-4)
     sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
 
     buf = list()
@@ -55,7 +54,7 @@ def run_daemon(max_cycles: int = None):
             if hunt_log:
                 print(f"  -> {hunt_log}")
 
-            # 2. 방금 웹에서 습득한 최신 지식을 반영해 답변 및 행동 생성
+            # 2. 외부 자료는 자동 학습하지 않고, 수집 사실만 로그에 남긴 뒤 응답 생성
             reply, t_ctx, ssm_s = agent.process_text_sequence(line, ssm_s, max_new_bytes=40)
             sp.auto_synthesize_from_reply(reply)
             act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
@@ -67,8 +66,8 @@ def run_daemon(max_cycles: int = None):
             act, ps, pp, ssm_s, val, _ = agent.step(s, c, a, None, ps, pp, ssm_s)
             if act is not None:
                 buf.append((ps.detach(), act.detach(), max(val, 0.6)))
-            if ps is not None:
-                sp.train_proposer_step(ps.detach(), solver_success_rate=0.5, optimizer=p_opt)
+            # Do not train the adversarial proposer with a fabricated success label.
+            # A real solver outcome metric must be collected before this is enabled.
 
             # 유휴 상태에서도 호기심 큐에 남은 꼬리 질문들을 스스로 계속 파고듦
             hunted = forager.digest_into_brain(agent, opt, sleep_eng)
