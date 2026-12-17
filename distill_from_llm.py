@@ -28,6 +28,7 @@ def run_distillation(teacher_name: str = None, epochs: int = 20, lr: float = 2e-
     persist.load_all(agent)
     samples = load_teacher_samples(teacher_name)
     opt = torch.optim.AdamW(agent.parameters(), lr=lr)
+    persist.load_optimizer_state(agent, opt)
     agent.train()
     batches = [torch.tensor([agent.tokenizer.encode(s, False) + [agent.tokenizer.EOS_ID]], dtype=torch.long, device=dev) for s in samples]
 
@@ -45,7 +46,7 @@ def run_distillation(teacher_name: str = None, epochs: int = 20, lr: float = 2e-
             print(f"[Distill] Epoch {ep:02d}/{epochs} | Loss: {tot / len(batches):.4f}")
 
     agent.eval()
-    persist.save_all(agent)
+    persist.save_all(agent, optimizer=opt)
     print("[Distill] Saved to checkpoints/brain_state.pt")
 
 if __name__ == "__main__":
