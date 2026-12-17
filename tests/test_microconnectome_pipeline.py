@@ -38,3 +38,18 @@ def test_atlas_mapping_requires_unique_node_ids(tmp_path):
     f=tmp_path/"atlas.csv"
     f.write_text("node_id,atlas_id,region_name\n1,MMP,V1\n",encoding="utf-8")
     assert load_atlas_mapping(f)["1"]["region_name"]=="V1"
+
+from data.microconnectome.streaming import build_connectome_streaming, iter_records
+
+def test_streaming_csv_import_creates_sqlite_graph_and_manifest(tmp_path):
+    source=tmp_path/"edges.csv"
+    source.write_text("pre,post,pol\n1,2,E\n1,2,I\n2,3,?\n",encoding="utf-8")
+    output=tmp_path/"graph"
+    manifest=build_connectome_streaming(
+        iter_records(source),meta(),output,pre_field="pre",post_field="post",
+        polarity_field="pol",polarity_mapping={"?":"unknown"},input_path=source,batch_size=2)
+    assert manifest["counts"]["synapse_records"]==3
+    assert manifest["counts"]["unique_directed_pairs"]==2
+    assert (output/"connectome.sqlite").exists()
+    assert (output/"edges.csv").exists()
+    assert (output/"manifest.json").exists()
