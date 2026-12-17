@@ -100,7 +100,7 @@ def test_static_validator_rejects_imports_and_accepts_simple_function():
 def test_action_executor_never_executes_generated_skill():
     executor = MotorActionExecutor(dry_run=False)
     result = executor.execute(
-        torch.tensor([0.0, 1.0]),
+        torch.tensor([1.0, 0.0]),
         [{"task": "test", "code": "raise RuntimeError('must not run')"}],
     )
     assert result == "SKILL_NOT_EXECUTED:test"
