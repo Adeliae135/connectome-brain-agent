@@ -16,7 +16,11 @@ def run_daemon(max_cycles: int = None):
     ev_cfg = agent.cfg.get("evolution") or {}
     idle_wait = ev_cfg.get("idle_sleep_seconds", 5)
 
-    neuro = StructuralPlasticityManager(ev_cfg.get("neurogenesis_error_thresh", 0.65))
+    neuro = StructuralPlasticityManager(
+        error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65),
+        max_experts=ev_cfg.get("max_experts", 64),
+        min_experts=ev_cfg.get("min_experts", 4),
+    )
     persist = BrainPersistenceManager("checkpoints")
     evolver = DarwinianStrategyEvolver()
     forager = AutonomousWebForager()
