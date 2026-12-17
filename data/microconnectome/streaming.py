@@ -18,7 +18,16 @@ _POLARITY={"e":"excitatory","exc":"excitatory","excitatory":"excitatory",
            "":"unknown","unknown":"unknown","none":"unknown","null":"unknown"}
 
 def iter_records(path, file_format=None):
-    path=Path(path); fmt=(file_format or path.suffix.lstrip(".")).lower()
+    path=Path(path)
+    if path.is_dir():
+        fmt=(file_format or "avro").lower()
+        suffix={"jsonl":".jsonl","ndjson":".ndjson"}.get(fmt,"."+fmt)
+        files=sorted(path.rglob("*"+suffix))
+        if not files: raise ValueError(f"No {fmt} files found in {path}")
+        for item in files:
+            yield from iter_records(item,fmt)
+        return
+    fmt=(file_format or path.suffix.lstrip(".")).lower()
     if fmt=="csv":
         with path.open(encoding="utf-8-sig",newline="") as f:
             yield from csv.DictReader(f)
@@ -48,8 +57,12 @@ def iter_records(path, file_format=None):
 
 def _sha256(path):
     h=hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
+    path=Path(path)
+    files=sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+    for item in files:
+        if path.is_dir(): h.update(str(item.relative_to(path)).encode("utf-8"))
+        with item.open("rb") as f:
+            for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
     return h.hexdigest()
 
 def build_connectome_streaming(records, metadata, output_dir, *, pre_field, post_field,
