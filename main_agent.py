@@ -11,11 +11,9 @@ from core.basal_ganglia import BasalGangliaGate
 from perception.thalamus_gate import ThalamusAttentionGate
 from perception.stream_capture import MultimodalStreamCapture
 from effectors.action_executor import MotorActionExecutor
-from evolution.sleep_consolidator import SleepConsolidator
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
-from evolution.strategy_evolver import DarwinianStrategyEvolver
 
 def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     if os.path.exists(path):
@@ -117,7 +115,6 @@ def run_main():
         min_experts=ev_cfg.get("min_experts", 4),
     )
     persist = BrainPersistenceManager("checkpoints")
-    evolver = DarwinianStrategyEvolver()
     dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
@@ -126,14 +123,12 @@ def run_main():
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
     persist.load_optimizer_state(agent, opt)
-    sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
 
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
     reply, t_ctx, ssm_s = agent.process_text_sequence(prompt, max_new_bytes=28)
     print(f"[Brain Output] '{prompt}' => {repr(reply)}")
     sp.auto_synthesize_from_reply(reply)
 
-    buf = list()
     ps, pp = None, None
     wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
     wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
@@ -141,16 +136,13 @@ def run_main():
         s, c, a = sensors.read_all()
         act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
         print(f"Tick {t:02d} | {mode} | Score: {val:.3f} | {eff.execute(act, sp.skill_library)}")
-        if act is not None:
-            buf.append((ps.detach(), act.detach(), val))
 
-    neuro.maybe_prune_expert(wl, optimizer=opt)
-    neuro.maybe_prune_expert(wr, optimizer=opt)
-    avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
-    ct, et = evolver.evolve_step(agent, avg_r)
-    sleep_eng.consolidate(buf, opt)
+    changed = neuro.maybe_prune_expert(wl, optimizer=opt)
+    changed = neuro.maybe_prune_expert(wr, optimizer=opt) or changed
+    if changed:
+        print('[Structural plasticity] Pruned low-usage experts based on router fatigue.')
     persist.save_all(agent, sp.skill_library, optimizer=opt)
-    print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Thresh: ({ct:.2f}, {et:.2f})")
+    print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)}")
 
 if __name__ == "__main__":
     run_main()
