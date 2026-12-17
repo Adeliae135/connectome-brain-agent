@@ -12,6 +12,7 @@ class SleepConsolidator:
     def consolidate(self, episodic_buffer: list, optimizer: torch.optim.Optimizer):
         if not episodic_buffer:
             return
+        was_training = self.model.training
         self.model.train()
         # [LOCAL-GPU TODO]: 로컬 GPU에서는 수면 시 로컬 LLM(Qwen/Llama 3B~7B) Teacher 모델을 함께 띄워
         # 낮 동안 실패했던 추론 로그에 대해 지식 증류(KL-Divergence Distillation)를 수행하도록 확장하세요.
@@ -41,4 +42,4 @@ class SleepConsolidator:
                     norm = param.norm()
                     if norm > self.max_weight_norm:
                         param.mul_(self.max_weight_norm / (norm + 1e-8))
-        self.model.eval()
+        self.model.train(was_training)
