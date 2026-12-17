@@ -21,6 +21,8 @@ class MotorActionExecutor:
         action_id = int(torch.argmax(action_tensor, dim=-1).item())
         if skill_library and 0 <= action_id < len(skill_library):
             skill = skill_library[action_id]
+            if not isinstance(skill, dict):
+                return f"MOTOR_SIGNAL_QUEUED(channel={action_id}, dry_run={self.dry_run})"
             task = str(skill.get("task", "unnamed_skill"))
             return f"SKILL_NOT_EXECUTED:{task}"
 
