@@ -58,6 +58,8 @@ def generate_synthetic_example_datasets(out_dir: str = "data/empirical"):
     with open(os.path.join(out_dir, "h01_layered_synapses.json"), "w", encoding="utf-8") as f:
         json.dump(edges, f)
 
+generate_empirical_datasets = generate_synthetic_example_datasets
+
 if __name__ == "__main__":
     generate_synthetic_example_datasets()
     print("[Course B] Synthetic HCP-style & H01-style example datasets generated in data/empirical/")
