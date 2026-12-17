@@ -13,7 +13,7 @@ from evolution.web_forager import AutonomousWebForager
 def run_daemon(max_cycles: int = None):
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     agent = FullConnectomeAGIAgent().to(dev)
-    ev_cfg = agent.cfg.get("evolution", dict())
+    ev_cfg = agent.cfg.get("evolution") or {}
     idle_wait = ev_cfg.get("idle_sleep_seconds", 5)
 
     neuro = StructuralPlasticityManager(ev_cfg.get("neurogenesis_error_thresh", 0.65))
@@ -82,10 +82,10 @@ def run_daemon(max_cycles: int = None):
             avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
             evolver.evolve_step(agent, avg_r)
             sleep_eng.consolidate(buf, opt)
-            neuro.maybe_grow_expert(wl, recent_surprise=val if act is not None else 0.2)
-            neuro.maybe_grow_expert(wr, recent_surprise=val if act is not None else 0.2)
-            neuro.maybe_prune_expert(wl)
-            neuro.maybe_prune_expert(wr)
+            neuro.maybe_grow_expert(wl, recent_surprise=val if act is not None else 0.2, optimizer=opt)
+            neuro.maybe_grow_expert(wr, recent_surprise=val if act is not None else 0.2, optimizer=opt)
+            neuro.maybe_prune_expert(wl, optimizer=opt)
+            neuro.maybe_prune_expert(wr, optimizer=opt)
             persist.save_all(agent, sp.skill_library)
             buf.clear()
             print(f"[Auto-Explore & Sleep] Cycle {cycle} | Queue: {len(forager.curiosity_queue)} | Hunted: {hunted > 0}")
