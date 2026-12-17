@@ -24,7 +24,7 @@ class AdversarialSelfPlayEngine(nn.Module):
         optimizer.zero_grad()
         task_vec = self.proposer(seed_state)
         frontier_reward = 1.0 - abs(float(solver_success_rate) - 0.5) * 2.0
-        loss = -frontier_reward * task_vec.norm()
+        # Match a bounded target norm instead of maximizing an unbounded norm.\n        predicted_difficulty = task_vec.norm(dim=-1).mean()\n        loss = (predicted_difficulty - frontier_reward) ** 2
         loss.backward()
         optimizer.step()
         return frontier_reward
