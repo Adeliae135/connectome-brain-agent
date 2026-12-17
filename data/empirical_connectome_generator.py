@@ -2,11 +2,11 @@ import os
 import json
 import numpy as np
 
-def generate_empirical_datasets(out_dir: str = "data/empirical"):
+def generate_synthetic_example_datasets(out_dir: str = "data/empirical"):
     os.makedirs(out_dir, exist_ok=True)
     rng = np.random.default_rng(42)
 
-    # 1. HCP 거시 연결 행렬 (16개 핵심 피질/피질하 기능 허브 실측 토폴로지 반영)
+    # 1. HCP 스타일의 합성 거시 연결 행렬. 실제 HCP 측정 데이터가 아님.
     # 0-3: Prefrontal/Rich-Club Hubs, 4-7: Parietal/Default Mode, 8-11: Occipital(Visual), 12-15: Temporal(Audio/Lang)
     hcp = np.full((16, 16), 0.05, dtype=np.float32)
     # Rich-Club 허브 간 초강력 백본 연결
@@ -24,7 +24,7 @@ def generate_empirical_datasets(out_dir: str = "data/empirical"):
                 hcp[i, j] = max(hcp[i, j], 0.45)
     np.save(os.path.join(out_dir, "hcp_empirical_16.npy"), hcp)
 
-    # 2. H01 인간 측두엽 피질(1mm^3) 1~6층 실측 층간 시냅스 연결 확률 및 다중 시냅스 그래프
+    # 2. H01 스타일의 합성 층간 시냅스 그래프. 실제 H01 측정 데이터가 아님.
     # 피질 층 비율 (L1: 5%, L2/3: 33%, L4: 18%, L5: 24%, L6: 20%) -> 총 32개 블록에 매핑
     layer_bounds = [(0, 2), (2, 12), (12, 18), (18, 26), (26, 32)]
     # 표준 피질 정준 회로(Canonical Microcircuit): L4->L2/3, L2/3->L5, L5->L6, L6->L4 피드백
@@ -46,7 +46,7 @@ def generate_empirical_datasets(out_dir: str = "data/empirical"):
             for bi in range(s_start, s_end):
                 for bj in range(d_start, d_end):
                     if rng.random() < base_p:
-                        # H01 실측 특성: 99%는 1~3개 시냅스, 약 1%는 20~50개 초강력 다중 시냅스
+                        # 예시용 합성 분포: 99%는 1~3개 시냅스, 약 1%는 20~50개 초강력 다중 시냅스
                         syn_count = int(rng.integers(20, 50)) if rng.random() < 0.02 else int(rng.integers(1, 4))
                         edges.append({
                             "pre": int(bi * block_size),
@@ -59,5 +59,5 @@ def generate_empirical_datasets(out_dir: str = "data/empirical"):
         json.dump(edges, f)
 
 if __name__ == "__main__":
-    generate_empirical_datasets()
-    print("[Course B] Empirical HCP & H01 connectome datasets generated in data/empirical/")
+    generate_synthetic_example_datasets()
+    print("[Course B] Synthetic HCP-style & H01-style example datasets generated in data/empirical/")
