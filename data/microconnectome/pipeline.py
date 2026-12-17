@@ -106,7 +106,7 @@ def validate_dataset_compatibility(metadata_items: Iterable[DatasetMetadata]):
         raise ValueError("Cannot merge cell-level graphs across species")
     if len({x.dataset_id for x in items})!=len(items): raise ValueError("dataset_id values must be unique")
     if len({x.scale for x in items})>1:
-        raise ValueError("Cannot merge micro/meso/macro graphs as if node identity were shared")
+        raise ValueError("Cannot merge graphs with different scale (micro/meso/macro) as if node identity were shared")
 
 def build_connectome(synapses,nodes,metadata,output_dir,*,atlas_mapping=None,input_path=None):
     """Write directed edges, separate E/I/unknown CSR matrices, and provenance."""
