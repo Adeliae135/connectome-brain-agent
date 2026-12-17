@@ -53,3 +53,16 @@ def test_streaming_csv_import_creates_sqlite_graph_and_manifest(tmp_path):
     assert (output/"connectome.sqlite").exists()
     assert (output/"edges.csv").exists()
     assert (output/"manifest.json").exists()
+
+def test_streaming_ingests_directory_of_shards(tmp_path):
+    source=tmp_path/"shards"
+    source.mkdir()
+    (source/"part-000.csv").write_text("pre,post\n1,2\n",encoding="utf-8")
+    (source/"part-001.csv").write_text("pre,post\n2,3\n",encoding="utf-8")
+    records=iter_records(source,"csv")
+    output=tmp_path/"graph"
+    result=build_connectome_streaming(records,meta(),output,pre_field="pre",post_field="post",
+        input_path=source,batch_size=1)
+    assert result["counts"]["synapse_records"]==2
+    assert result["counts"]["nodes"]==3
+    assert result["input_sha256"]
