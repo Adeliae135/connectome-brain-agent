@@ -110,6 +110,7 @@ def run_main():
     sensors = MultimodalStreamCapture(dim, dev)
     eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
+    persist.load_optimizer_state(agent, opt)
     sleep_eng = SleepConsolidator(agent, rigidity=ev_cfg.get("metaplasticity_rigidity", 0.92))
 
     prompt = "질문: 파이썬 두 수 덧셈 코드 -> "
@@ -133,7 +134,7 @@ def run_main():
     avg_r = sum(item[2] for item in buf) / max(len(buf), 1)
     ct, et = evolver.evolve_step(agent, avg_r)
     sleep_eng.consolidate(buf, opt)
-    persist.save_all(agent, sp.skill_library)
+    persist.save_all(agent, sp.skill_library, optimizer=opt)
     print(f"[Saved] L/R Experts: {len(agent.cortex.left_experts)}/{len(agent.cortex.right_experts)} | Thresh: ({ct:.2f}, {et:.2f})")
 
 if __name__ == "__main__":
