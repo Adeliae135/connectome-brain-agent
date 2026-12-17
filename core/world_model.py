@@ -20,8 +20,13 @@ class LatentWorldModelAndACC(nn.Module):
         return pred_next, val
 
     def search_best_action(self, state: torch.Tensor, action_head: nn.Module, num_branches: int = 4):
-        """Score a small set of action candidates; this is not tree-search MCTS.\n\n        The transition model and critic require task feedback/training before\n        their scores can be interpreted as meaningful action values.\n        """
-        num_branches = max(1, int(num_branches))\n        base_act = action_head(state)
+        """Score a small set of action candidates; this is not tree-search MCTS.
+
+        The transition model and critic require task feedback/training before
+        their scores can be interpreted as meaningful action values.
+        """
+        num_branches = max(1, int(num_branches))
+        base_act = action_head(state)
         best_act, best_next, best_val = base_act, None, -1.0
         for b in range(num_branches):
             noise = torch.zeros_like(base_act) if b == 0 else torch.randn_like(base_act) * 0.15
