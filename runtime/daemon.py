@@ -150,8 +150,10 @@ class BrainDaemon:
             self.session.previous_sensory_state,
             self.session.previous_prediction,
             ssm_state,
+            cortex_state,
+            return_cortex_state=True,
         )
-        action, next_state, prediction, next_ssm_state, score, mode = result
+        action, next_state, prediction, next_ssm_state, score, mode, next_cortex_state = result
 
         # Commit temporal state only after the complete inference step succeeds.
         self.session.previous_sensory_state = next_state
