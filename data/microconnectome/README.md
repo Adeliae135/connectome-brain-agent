@@ -96,38 +96,38 @@ excitatory/inhibitory polarity without authoritative documentation.
 
 Install the optional Avro reader before ingestion:
 
-\`\`\`bash
+```bash
 pip install fastavro
-\`\`\`
+```
 
 List and estimate the first shard without downloading it:
 
-\`\`\`bash
+```bash
 python -m data.microconnectome.h01_download --output datasets/raw/h01_c3_synapses --dry-run
-\`\`\`
+```
 
 Download a bounded sample (default: at most one shard and 512 MiB):
 
-\`\`\`bash
+```bash
 python -m data.microconnectome.h01_download --output datasets/raw/h01_c3_synapses
-\`\`\`
+```
 
 To explicitly download every object under the H01 C3 synapse export prefix:
 
-\`\`\`bash
+```bash
 python -m data.microconnectome.h01_download --output datasets/raw/h01_c3_synapses --all
-\`\`\`
+```
 
 The downloader follows GCS pagination, pins object generations when available,
 checks expected byte size and GCS MD5, records local SHA-256, and writes
-\`download_manifest.json\`. Interrupted transfers retain a \`.part\` file and
+`download_manifest.json`. Interrupted transfers retain a `.part` file and
 resume with HTTP Range where supported. If the server ignores Range, the
 partial file is discarded and the transfer restarts safely. The downloader
 does not attempt to interpret GCS CRC32C locally; it records the published
 checksum for later tooling. Keep the raw downloads immutable and use the
 manifest to track the exact source object generation.
 
-The \`--all\` option removes both default safeguards and can consume substantial
+The `--all` option removes both default safeguards and can consume substantial
 network bandwidth and disk space. Review the dry-run result and available
 storage before using it. H01 remains a small human tissue sample, not a
 whole-brain connectome.
