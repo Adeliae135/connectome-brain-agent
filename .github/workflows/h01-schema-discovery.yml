@@ -52,7 +52,7 @@ jobs:
           bucket = "h01-release"
           prefix = "data/20210729/c3/synapses/exported/"
           requested = os.environ.get("OBJECT_NAME", "").strip()
-          max_bytes = int(os.environ.get("MAX_DOWNLOAD_MB", "1024")) * 1024 * 1024
+          max_bytes = int(os.environ.get("MAX_DOWNLOAD_MB") or "1024") * 1024 * 1024
 
           params = urllib.parse.urlencode({
               "prefix": prefix,
