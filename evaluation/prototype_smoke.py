@@ -57,6 +57,7 @@ def run_smoke_evaluation(
         hidden_dim=hidden_dim,
         action_dim=action_dim,
         config_path=config_path,
+        data_mode="synthetic_demo",
     ).to(selected_device)
     agent.eval()
 
