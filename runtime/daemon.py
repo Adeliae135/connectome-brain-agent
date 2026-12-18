@@ -133,11 +133,13 @@ class BrainDaemon:
             raise RuntimeError("text processing requires a configured sensor adapter")
         screen, camera, audio = sensory
 
-        reply, text_context, ssm_state = await self._run_model(
+        reply, text_context, ssm_state, cortex_state = await self._run_model(
             self.agent.process_text_sequence,
             text,
             self.session.ssm_state,
             40,
+            self.session.cortex_state,
+            return_cortex_state=True,
         )
         result = await self._run_model(
             self.agent.step,
@@ -155,6 +157,7 @@ class BrainDaemon:
         self.session.previous_sensory_state = next_state
         self.session.previous_prediction = prediction
         self.session.ssm_state = next_ssm_state
+        self.session.cortex_state = next_cortex_state
         self.session.text_context = text_context
         self.session.mark_turn()
 
@@ -196,11 +199,14 @@ class BrainDaemon:
                 self.session.previous_sensory_state,
                 self.session.previous_prediction,
                 self.session.ssm_state,
+                self.session.cortex_state,
+                return_cortex_state=True,
             )
-            _, next_state, prediction, next_ssm_state, _, _ = result
+            _, next_state, prediction, next_ssm_state, _, _, next_cortex_state = result
             self.session.previous_sensory_state = next_state
             self.session.previous_prediction = prediction
             self.session.ssm_state = next_ssm_state
+            self.session.cortex_state = next_cortex_state
 
         if self.idle_callback is not None:
             callback_result = self.idle_callback()
