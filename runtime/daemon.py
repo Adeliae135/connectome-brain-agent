@@ -83,12 +83,17 @@ class BrainDaemon:
                         self._queue.get(), timeout=self.idle_interval
                     )
                 except asyncio.TimeoutError:
-                    await self._run_idle_cycle()
+                    try:
+                        await self._run_idle_cycle()
+                    except Exception:
+                        logger.exception("Brain daemon idle cycle failed")
                 else:
                     try:
                         if item is None:
                             break
                         await self._handle_text(item)
+                    except Exception:
+                        logger.exception("Brain daemon request processing failed")
                     finally:
                         self._queue.task_done()
                 self._cycle_count += 1
