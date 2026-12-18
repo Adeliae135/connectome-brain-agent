@@ -73,3 +73,16 @@ def test_checkpoint_rejects_non_json_metadata(tmp_path):
     model = nn.Linear(2, 2)
     with pytest.raises(TypeError, match="JSON-serializable"):
         save_checkpoint(tmp_path / "bad.pt", model, metadata={"bad": object()})
+
+
+def test_parameterless_buffer_module_checkpoint(tmp_path):
+    class BufferOnly(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.register_buffer("state", torch.tensor([1.0, 2.0]))
+
+    model = BufferOnly()
+    path = save_checkpoint(tmp_path / "buffer-only.pt", model)
+    restored = BufferOnly()
+    load_checkpoint(path, restored)
+    assert torch.equal(restored.state, model.state)
