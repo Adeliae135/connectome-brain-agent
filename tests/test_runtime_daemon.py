@@ -112,19 +112,19 @@ def test_stop_wakes_daemon_waiting_for_input():
     asyncio.run(scenario())
 
 
-def test_daemon_continues_after_a_failed_request():
+def test_daemon_continues_after_a_failed_request_without_partial_state_commit():
     async def scenario():
         agent = FakeAgent()
-        original = agent.process_text_sequence
+        original_step = agent.step
         calls = {"count": 0}
 
-        def flaky(text, ssm_state, max_new_bytes):
+        def flaky_step(*args):
             calls["count"] += 1
             if calls["count"] == 1:
-                raise RuntimeError("temporary model failure")
-            return original(text, ssm_state, max_new_bytes)
+                raise RuntimeError("temporary cortical failure")
+            return original_step(*args)
 
-        agent.process_text_sequence = flaky
+        agent.step = flaky_step
         responses = []
         daemon = BrainDaemon(
             agent=agent,
@@ -138,6 +138,8 @@ def test_daemon_continues_after_a_failed_request():
         await daemon.submit_text("second")
         await runner
         assert [item["reply"] for item in responses] == ["response:second"]
+        assert agent.text_calls[1][1] is None
+        assert daemon.session.ssm_state == "ssm-step-next"
         assert daemon.cycle_count == 2
 
     asyncio.run(scenario())
