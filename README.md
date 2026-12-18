@@ -29,6 +29,17 @@ AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프�
 5. 외부 사전학습 모델은 기준선 또는 임시 어댑터로 활용할 수 있지만, 그 성능을 자체 뇌 기반 코어의 능력으로 오인하지 않습니다.
 6. PC·카메라·마이크·시스템 오디오 및 외부 도구는 권한, 기록, 중단, 확인 절차를 갖춰야 합니다.
 
+## 지원 개발 환경
+
+Windows + NVIDIA GPU(CUDA)와 macOS + Apple Silicon(MPS)을 모두 필수 지원 대상으로 둡니다. Linux CPU는 CI 및 기준 실행 환경으로 유지합니다.
+
+- Windows/NVIDIA: CUDA 가속, CPU fallback
+- macOS/Apple Silicon: MPS 가속, CPU fallback
+- 공통: backend-neutral PyTorch 코드, 이식 가능한 checkpoint, OS별 입출력 어댑터
+- GPU가 없는 CI에서도 CPU 테스트를 필수 실행하고, 실제 CUDA/MPS 가속 테스트는 해당 하드웨어가 제공될 때 별도로 실행합니다.
+
+화면·카메라·마이크·시스템 오디오 캡처는 운영체제별 구현을 공통 인터페이스 뒤에 두어야 합니다. 특히 시스템/루프백 오디오는 Windows와 macOS의 권한 및 장치 방식이 다르므로 별도 어댑터와 검증이 필요합니다. 세부 요구사항은 AGI 로드맵의 Cross-platform hardware support를 참고하세요.
+
 ## 현재 구현 상태
 
 현재 저장소에는 다음 연구 프로토타입이 있습니다.
