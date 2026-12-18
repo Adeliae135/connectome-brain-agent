@@ -33,14 +33,16 @@ def _select_device(requested: str) -> torch.device:
 def run_smoke_evaluation(
     *,
     seed: int = 135,
-    hidden_dim: int = 64,
+    hidden_dim: int = 1024,
     action_dim: int = 16,
     device: str = "auto",
     config_path: str = "configs/brain_config.yaml",
 ) -> dict[str, Any]:
     """Exercise model interfaces with synthetic inputs and return JSON-safe metrics."""
-    if hidden_dim < 32:
-        raise ValueError("hidden_dim must be at least 32 for the configured block size")
+    if hidden_dim < 1024 or hidden_dim % 32:
+        raise ValueError(
+            "hidden_dim must be at least 1024 and divisible by 32 for the bundled 32-block example connectome"
+        )
     if action_dim < 1:
         raise ValueError("action_dim must be positive")
 
@@ -157,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Run a non-AGI diagnostic smoke evaluation of the prototype."
     )
     parser.add_argument("--seed", type=int, default=135)
-    parser.add_argument("--hidden-dim", type=int, default=64)
+    parser.add_argument("--hidden-dim", type=int, default=1024)
     parser.add_argument("--action-dim", type=int, default=16)
     parser.add_argument("--device", default="auto", help="auto, cpu, cuda, or mps")
     parser.add_argument("--config", default="configs/brain_config.yaml")
