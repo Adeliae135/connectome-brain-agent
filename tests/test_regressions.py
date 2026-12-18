@@ -30,8 +30,12 @@ class ScaleExpert(nn.Module):
 def test_hemisphere_routes_each_batch_row_independently():
     x = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
     experts = nn.ModuleList([ScaleExpert(2.0), ScaleExpert(3.0)])
-    out = HemisphericDualCortex._run_hemisphere(
-        x, FixedRouter(), experts, torch.zeros(2, 1)
+    router = FixedRouter()
+    router.route = lambda values, state: router(values)
+    router.update_state = lambda state, indices: state
+    state = torch.ones(2, 2)
+    out, _ = HemisphericDualCortex._run_hemisphere(
+        x, router, experts, torch.zeros(2, 1), state, update_state=False
     )
     assert torch.equal(out, torch.tensor([[2.0, 4.0], [9.0, 12.0]]))
 
@@ -80,8 +84,10 @@ def test_neurogenesis_and_pruning_update_optimizer_and_modulelist():
     assert all(id(p) in params for p in brain.router.router_proj.parameters())
 
     removed_parameters = list(brain.experts[0].parameters())
-    brain.router.synaptic_fatigue.fill_(1.0)
-    assert manager.maybe_prune_expert(wrapper, optimizer=optimizer)
+    fatigue_state = torch.ones(1, 5)
+    assert manager.maybe_prune_expert(
+        wrapper, optimizer=optimizer, fatigue_state=fatigue_state
+    )
     assert len(brain.experts) == 4
     params = _optimizer_parameters(optimizer)
     assert all(id(p) not in params for p in removed_parameters)
@@ -117,12 +123,16 @@ def test_connectome_importer_rejects_out_of_range_edges(tmp_path):
             str(edge_file), hidden_dim=32, block_size=8
         )
 
-def test_router_fatigue_updates_in_eval_mode():
+def test_router_fatigue_changes_only_through_explicit_state_update():
     router = HCPConnectomeRouter(4, 4, 2, torch.eye(4))
     router.eval()
-    before = router.synaptic_fatigue.clone()
-    router(torch.randn(3, 4))
-    assert torch.any(router.synaptic_fatigue < before)
+    state = router.initial_state(3)
+    before = state.fatigue.clone()
+    indices, _ = router.route(torch.randn(3, 4), state)
+    assert torch.equal(state.fatigue, before)
+    next_state = router.update_state(state, indices)
+    assert torch.any(next_state.fatigue < before)
+    assert torch.equal(state.fatigue, before)
 
 
 def test_optimizer_moments_round_trip_by_parameter_name(tmp_path):
