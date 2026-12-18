@@ -28,8 +28,8 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | 0 | Strict empirical/synthetic data separation | Missing or unverified empirical inputs fail closed; synthetic mode is explicit | Merged in PR #23 |
 | 1 | Daemon/runtime ownership | One async scheduler; serialized model access; clean shutdown; cross-platform CLI; lifecycle tests | Merged in PR #24 |
 | 2 | Explicit neural/session state | Astrocyte context, hippocampal fast weights, router fatigue, and SSM state are session-owned; no cross-stream leakage | Merged in PR #25 |
-| 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | PR #26 merged; topology restore in PR #27 |
-| 4 | Unified training/evaluation | Shared seed/teacher training engine; deterministic splits; PAD-masked loss; validation and gradient checks; later retention/transfer benchmark gates | PR #28 training engine implemented; broader evaluation pending |
+| 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | PR #26 and #27 merged |
+| 4 | Unified training and evaluation | Shared seed/teacher training engine plus held-out task benchmark; retention/transfer matrix remains next | PR #28 merged; task benchmark in PR #29 |
 | 5 | Perception adapters | Timestamped modality packets, validity/error states, OS-specific capture, real encoder baselines, system loopback audio | Planned |
 | 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | Planned |
 | 7 | World model and action loop | Grounded transitions/rewards, uncertainty calibration, multi-step evaluation, permissioned tool execution and audit | Planned |
@@ -61,10 +61,9 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 
 - Device selection: core.runtime.select_device is canonical.
 - Process lifecycle and request scheduling: runtime.BrainDaemon is canonical.
-- Checkpoint and skill persistence: planned migration to one versioned,
-  topology-aware persistence contract.
-- Training loops: train_seed.py and distill_from_llm.py become thin front
-  ends to one tested training engine.
+- Checkpoint and skill persistence: one versioned, topology-aware persistence
+  contract is implemented.
+- Training loops: train_seed.py and distill_from_llm.py use one tested engine.
 - CLI entry points: chat_daemon.py remains a compatibility wrapper;
   main_agent.py will become a thin compatibility/import surface after the
   model/session APIs are stabilized.
