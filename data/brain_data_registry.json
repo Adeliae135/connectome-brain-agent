@@ -90,7 +90,7 @@
       "source_url": "https://celltypes.brain-map.org/",
       "access_mode": "public_portal_api_or_download",
       "license": {
-        "status": "terms_reviewed_noncommercial_only",
+        "status": "verify_per_release",
         "label": "Allen Institute Terms of Use (updated 2026-10-23)",
         "notes": "Current Allen Institute Terms of Use permit use, copying, distribution, and derivative works for research or other noncommercial purposes. Commercial use or redistribution requires prior written permission. Review any additional dataset-specific terms, preserve specimen-level provenance, and follow the Allen Institute citation policy. Do not label this source CC-BY or assume unrestricted commercial training rights."
       },
