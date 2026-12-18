@@ -47,7 +47,7 @@ def test_h01_adapter_reads_observed_nested_ids_and_preserves_type(tmp_path, monk
 def test_h01_build_writes_graph_and_annotation_sidecar(tmp_path, monkeypatch):
     source = tmp_path / "shards"
     source.mkdir()
-    (source / "part-00000").write_bytes(b"Obj\x01test")
+    (source / "part-00000").write_bytes(bytes((79, 98, 106, 1)) + b"test")
     _fake_fastavro(monkeypatch, [_source(), _source(101, 303)])
     output = tmp_path / "out"
 
