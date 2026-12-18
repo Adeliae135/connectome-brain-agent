@@ -114,3 +114,43 @@ def test_state_clone_and_detach_preserve_independent_storage():
     assert not detached.fast_weights.requires_grad
     assert AstrocyteState(torch.ones(1, 2)).clone().context.shape == (1, 2)
     assert RouterState(torch.ones(1, 2)).detach().fatigue.shape == (1, 2)
+
+
+def test_cortex_batch_matches_independent_stream_execution():
+    torch.manual_seed(17)
+    hidden_dim = 8
+    cortex = HemisphericDualCortex(
+        hidden_dim=hidden_dim,
+        num_experts=4,
+        hcp_adj=torch.zeros(4, 4),
+        h01_mask=torch.eye(hidden_dim),
+        top_k=1,
+    ).eval()
+    x = torch.randn(2, hidden_dim)
+    focus = torch.ones(2, 1)
+    batch_state = cortex.initial_state(2)
+    batch_out, batch_next = cortex(
+        x, surprise=0.25, focus_gain=focus, state=batch_state,
+        update_state=True, return_state=True,
+    )
+
+    separate_outputs = []
+    separate_states = []
+    for index in range(2):
+        out, state = cortex(
+            x[index:index + 1], surprise=0.25, focus_gain=focus[index:index + 1],
+            state=cortex.initial_state(1), update_state=True, return_state=True,
+        )
+        separate_outputs.append(out)
+        separate_states.append(state)
+
+    torch.testing.assert_close(batch_out, torch.cat(separate_outputs, dim=0))
+    for index, state in enumerate(separate_states):
+        torch.testing.assert_close(
+            batch_next.hippocampus.fast_weights[index:index + 1],
+            state.hippocampus.fast_weights,
+        )
+        torch.testing.assert_close(
+            batch_next.astrocyte.context[index:index + 1],
+            state.astrocyte.context,
+        )
