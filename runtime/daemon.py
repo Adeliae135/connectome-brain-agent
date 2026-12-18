@@ -35,6 +35,8 @@ class BrainDaemon:
         idle_callback: IdleCallback | None = None,
         on_response: ResponseCallback | None = None,
         persistence: Any = None,
+        checkpoint_store: Any = None,
+        checkpoint_metadata: dict[str, Any] | None = None,
         optimizer: Any = None,
     ) -> None:
         if idle_interval <= 0:
@@ -48,6 +50,8 @@ class BrainDaemon:
         self.idle_callback = idle_callback
         self.on_response = on_response
         self.persistence = persistence
+        self.checkpoint_store = checkpoint_store
+        self.checkpoint_metadata = dict(checkpoint_metadata or {})
         self.optimizer = optimizer
         self._queue: asyncio.Queue[str | None] = asyncio.Queue()
         # A single worker keeps CUDA/MPS model calls on one thread and guarantees
@@ -216,11 +220,19 @@ class BrainDaemon:
                 await callback_result
 
     async def _persist(self) -> None:
-        if self.persistence is None:
-            return
-        await self._run_model(
-            self.persistence.save_all,
-            self.agent,
-            self.skill_library,
-            optimizer=self.optimizer,
-        )
+        if self.checkpoint_store is not None:
+            await self._run_model(
+                self.checkpoint_store.save,
+                self.agent,
+                session=self.session,
+                optimizer=self.optimizer,
+                metadata=self.checkpoint_metadata,
+            )
+        # Compatibility path for the legacy skill-library/evolution checkpoint.
+        if self.persistence is not None:
+            await self._run_model(
+                self.persistence.save_all,
+                self.agent,
+                self.skill_library,
+                optimizer=self.optimizer,
+            )
