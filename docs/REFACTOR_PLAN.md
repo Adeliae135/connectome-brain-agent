@@ -26,9 +26,9 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | Stage | Scope | Acceptance gate | Status |
 |---|---|---|---|
 | 0 | Strict empirical/synthetic data separation | Missing or unverified empirical inputs fail closed; synthetic mode is explicit | Merged in PR #23 |
-| 1 | Daemon/runtime ownership | One async scheduler; serialized model access; clean shutdown; cross-platform CLI; lifecycle tests | PR #24 |
-| 2 | Explicit neural/session state | Astrocyte context, hippocampal fast weights, router fatigue, and SSM state are session-owned; no cross-stream leakage | PR #25 in progress |
-| 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | Planned |
+| 1 | Daemon/runtime ownership | One async scheduler; serialized model access; clean shutdown; cross-platform CLI; lifecycle tests | Merged in PR #24 |
+| 2 | Explicit neural/session state | Astrocyte context, hippocampal fast weights, router fatigue, and SSM state are session-owned; no cross-stream leakage | Merged in PR #25 |
+| 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | PR #26 merged; topology restore in PR #27 |
 | 4 | Unified training/evaluation | One training engine for seed and teacher data; deterministic splits; padding masks; validation; gradient/retention/transfer checks | Planned |
 | 5 | Perception adapters | Timestamped modality packets, validity/error states, OS-specific capture, real encoder baselines, system loopback audio | Planned |
 | 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | Planned |
