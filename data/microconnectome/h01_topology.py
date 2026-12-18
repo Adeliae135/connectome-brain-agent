@@ -94,6 +94,10 @@ def analyze_h01_topology(
         if node_count == 0:
             raise ValueError("The graph contains no nodes")
 
+        # Index before correlated degree aggregation: without these indexes the
+        # update would scan the full edge table once per neuron.
+        db.execute("CREATE INDEX edges_pre_idx ON edges(pre_id)")
+        db.execute("CREATE INDEX edges_post_idx ON edges(post_id)")
         db.execute("""
             UPDATE nodes SET
               out_pairs=COALESCE((SELECT COUNT(*) FROM edges e WHERE e.pre_id=nodes.node_id),0),
@@ -101,8 +105,6 @@ def analyze_h01_topology(
               in_pairs=COALESCE((SELECT COUNT(*) FROM edges e WHERE e.post_id=nodes.node_id),0),
               in_synapses=COALESCE((SELECT SUM(synapse_count) FROM edges e WHERE e.post_id=nodes.node_id),0)
         """)
-        db.execute("CREATE INDEX edges_pre_idx ON edges(pre_id)")
-        db.execute("CREATE INDEX edges_post_idx ON edges(post_id)")
         db.execute("CREATE INDEX nodes_out_idx ON nodes(out_synapses)")
         db.execute("CREATE INDEX nodes_in_idx ON nodes(in_synapses)")
         db.commit()
