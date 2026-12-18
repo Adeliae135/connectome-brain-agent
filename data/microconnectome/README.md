@@ -224,3 +224,30 @@ regions or atlas parcels. Coordinates remain in source units. Density and
 coordinate correlations are descriptive spatial statistics; they do not
 establish functional activity, causality, E/I polarity, or cell identity.
 H01 C3 is an approximately 1 mm³ tissue sample, not a whole-brain connectome.
+
+
+
+## H01 3D spatial-density visualization
+
+After running `h01_spatial_density`, create a self-contained interactive Plotly
+HTML dashboard:
+
+```bash
+pip install plotly
+python -m data.microconnectome.h01_spatial_density_visualization \
+  --input datasets/processed/h01_c3/spatial_density \
+  --output datasets/processed/h01_c3/spatial_density/h01_spatial_density_3d.html \
+  --max-sample-points 10000
+```
+
+The dashboard contains a 3D view of occupied grid-cell centers, with marker
+size/color encoding cell counts, plus XY, XZ, and YZ heatmap projections.
+When the reservoir sample CSV is present, a bounded sample of synapse
+coordinates is overlaid in the 3D view. The HTML embeds Plotly.js and can be
+opened locally without a running Python server.
+
+The 3D markers represent geometric grid-cell centers, not individual neurons
+or anatomical structures. Projection heatmaps sum counts along the omitted
+axis. Sampled points are not the full point cloud. Coordinates remain in H01
+source units; no voxel-to-micron conversion or atlas registration is applied.
+H01 C3 is an approximately 1 mm³ tissue sample, not a whole-brain connectome.
