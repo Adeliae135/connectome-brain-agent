@@ -31,7 +31,7 @@ class FullConnectomeAGIAgent(nn.Module):
         num_experts = int(m_cfg.get("num_experts", 16))
         top_k_experts = int(m_cfg.get("top_k_experts", 2))
         block_size = int(m_cfg.get("block_size", 32))
-        b = ConnectomeGraphBuilder(num_regions=num_experts, hidden_dim=hidden_dim, block_size=block_size)
+        b = ConnectomeGraphBuilder(\n            num_regions=num_experts,\n            hidden_dim=hidden_dim,\n            block_size=block_size,\n            data_mode=(self.cfg.get("data") or {}).get("mode", "empirical"),\n        )
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
         self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
         self.max_loops = d_cfg.get("max_recurrent_loops", 3)
