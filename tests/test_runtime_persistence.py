@@ -33,7 +33,9 @@ def test_round_trip_model_session_optimizer_and_metadata(tmp_path):
 
     assert torch.allclose(model(x), restored_model(x))
     assert report["metadata"] == {"data_mode": "synthetic_demo", "seed": 11}
-    assert report["schema_version"] == 1
+    assert report["schema_version"] == 2
+    assert report["source_schema_version"] == 2
+    assert report["migrations_applied"] == []
     assert report["optimizer_parameters_restored"] == len(list(model.parameters()))
     restored = report["session"]
     assert restored.session_id == session.session_id
