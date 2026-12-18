@@ -17,20 +17,26 @@ class FakeAgent:
         self.step_calls = []
         self.worker_threads = []
 
-    def process_text_sequence(self, text, ssm_state, max_new_bytes):
+    def process_text_sequence(
+        self, text, ssm_state, max_new_bytes, cortex_state=None,
+        return_cortex_state=False,
+    ):
         self.worker_threads.append(threading.current_thread().name)
-        self.text_calls.append((text, ssm_state, max_new_bytes))
-        return "response:" + text, "context", "ssm-next"
+        self.text_calls.append((text, ssm_state, max_new_bytes, cortex_state))
+        result = ("response:" + text, "context", "ssm-next")
+        return (*result, "cortex-text-next") if return_cortex_state else result
 
     def step(
         self, screen, camera, audio, text_context,
-        prev_state, prev_prediction, ssm_state
+        prev_state, prev_prediction, ssm_state, cortex_state=None,
+        return_cortex_state=False
     ):
         self.worker_threads.append(threading.current_thread().name)
         self.step_calls.append(
             (screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state)
         )
-        return "action", "state-next", "prediction-next", "ssm-step-next", 0.75, "TEST_MODE"
+        result = ("action", "state-next", "prediction-next", "ssm-step-next", 0.75, "TEST_MODE")
+        return (*result, "cortex-step-next") if return_cortex_state else result
 
 
 class FakeExecutor:
@@ -78,6 +84,9 @@ def test_daemon_serializes_text_and_persists_on_shutdown():
 
         assert [call[0] for call in agent.text_calls] == ["hello", "world"]
         assert agent.text_calls[1][1] == "ssm-step-next"
+        assert agent.text_calls[0][3] is None
+        assert agent.text_calls[1][3] == "cortex-step-next"
+        assert daemon.session.cortex_state == "cortex-step-next"
         assert daemon.session.turn_count == 2
         assert daemon.session.previous_sensory_state == "state-next"
         assert persistence.calls == [(agent, skills, None)]
@@ -145,6 +154,7 @@ def test_daemon_continues_after_a_failed_request_without_partial_state_commit():
         await runner
         assert [item["reply"] for item in responses] == ["response:second"]
         assert agent.text_calls[1][1] is None
+        assert agent.text_calls[1][3] is None
         assert daemon.session.ssm_state == "ssm-step-next"
         assert daemon.cycle_count == 2
 
