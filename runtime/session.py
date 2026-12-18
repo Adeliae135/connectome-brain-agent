@@ -26,6 +26,7 @@ class BrainSessionState:
     previous_prediction: Any = None
     ssm_state: Any = None
     text_context: Any = None
+    cortex_state: Any = None
 
     def mark_turn(self) -> None:
         self.turn_count += 1
@@ -36,4 +37,5 @@ class BrainSessionState:
         self.previous_prediction = None
         self.ssm_state = None
         self.text_context = None
+        self.cortex_state = None
         self.last_activity_at = utc_now()
