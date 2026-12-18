@@ -59,8 +59,7 @@ def test_download_verifies_md5_and_writes_sha256(tmp_path):
         return FakeResponse(content)
 
     item = {"name": "prefix/shard.avro", "size": str(len(content)), "md5Hash": md5}
-    result = download_object(item, tmp_path / "shard.avro", prefix="prefix/" if False else None,
-                             opener=opener) if False else download_object(item, tmp_path / "shard.avro", opener=opener)
+    result = download_object(item, tmp_path / "shard.avro", opener=opener)
     assert result["status"] == "downloaded"
     assert result["sha256"] == hashlib.sha256(content).hexdigest()
     assert (tmp_path / "shard.avro").read_bytes() == content
