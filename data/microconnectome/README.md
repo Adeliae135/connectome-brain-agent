@@ -149,3 +149,46 @@ coverage and source-coordinate bounds. It compares annotation record count
 with aggregated graph synapse count. It never deletes records, infers E/I
 polarity, removes self-loops, calibrates confidence, converts coordinate
 units, or assigns atlas regions.
+
+
+## H01 neuron spatial network analysis
+
+After importing H01 C3, derive per-neuron synapse-location centroid proxies and
+directed neuron-pair geometry:
+
+```bash
+python -m data.microconnectome.h01_spatial \
+  --input datasets/processed/h01_c3 \
+  --output datasets/processed/h01_c3/spatial_network
+```
+
+The command streams `synapse_annotations.csv` into a temporary SQLite
+aggregation database and writes:
+
+- `neuron_spatial_centroids.csv`: mean observed synapse location for each
+  neuron ID, plus the number of endpoint-location observations.
+- `neuron_spatial_connections.csv`: directed pre-to-post neuron pairs,
+  synapse counts, endpoint centroid proxies, and Euclidean distance in source
+  coordinate units.
+- `spatial_network_report.json`: counts, distance summary, output metadata,
+  and scientific limitations.
+- `h01_neuron_spatial_network_3d.html`: interactive Plotly visualization
+  when Plotly is installed. Plot limits default to 20,000 connection segments
+  and 50,000 centroid markers; use `--max-plot-edges` and
+  `--max-plot-nodes` to adjust them.
+
+Install Plotly to enable the HTML visualization:
+
+```bash
+pip install plotly
+```
+
+**Interpretation warning:** the H01 adapter currently exposes one location
+per synapse. That same observed location is used as an endpoint observation
+for each neuron with a known ID. The resulting mean is a synapse-location
+centroid proxy, not a soma position, morphology centroid, or reconstructed
+neurite path. The CSV retains directed edges; the 3D line segments merely join
+the two endpoint proxies. Distances remain in source units and are not atlas
+registered. Spatial proximity does not establish functional connectivity,
+causality, or E/I polarity. H01 C3 remains an approximately 1 mm³ tissue
+sample, not a whole-brain connectome.
