@@ -35,7 +35,7 @@ The repository already contains research prototypes for several pieces. Their ex
 | Area | Current repository evidence | Current limitation |
 |---|---|---|
 | Connectome data | H01 C3 ingestion, quality, spatial, visualization, topology pipeline; neuroscience data registry | H01 C3 is a small human cortical sample, not a whole-brain connectome; structure alone does not provide neural activity |
-| Brain-inspired core | Hemispheric expert routing, H01/HCP-derived masks or routing, astrocyte-like context buffer, neuromodulator outputs | Architectural analogies are not proof of biological equivalence or cognitive function |
+| Brain-inspired core | Hemispheric expert routing, connectome-shaped masks/routing loaded from `data/empirical/*` synthetic example files by default, astrocyte-like context buffer, neuromodulator outputs | The default `data/empirical/*` inputs are synthetic examples, not measured H01/HCP matrices; the real H01 ingestion pipeline is separate and has not yet been validated as the live agent core's connectivity prior. Architectural analogies are not proof of biological equivalence or cognitive function |
 | Memory | Hippocampal fast-weight memory prototype | Needs explicit episodic/semantic representations, retrieval tests, persistence and interference/retention evaluation |
 | World model | Latent transition and value-scoring MLP | Requires task-grounded training data and calibrated prediction/decision evaluation; currently not validated planning |
 | Perception | Screen, camera and microphone capture; thalamic-style modality gate | Fixed random-feature projections are placeholders, not trained visual/audio perception; system audio/loopback capture and timestamp synchronization remain to be engineered |
