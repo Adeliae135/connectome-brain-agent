@@ -18,7 +18,7 @@
 
 AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프로젝트는 범용성, 전이 학습, 지속 학습, 추론, 멀티모달 접지, 장기 자율 작업, 불확실성 인식, 안전성을 포함한 평가 체계를 구축합니다.
 
-전체 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md)을 참고하세요.
+전체 연구 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md), 코드 구조 변경 순서는 [Repository Refactoring Plan](docs/REFACTOR_PLAN.md)을 참고하세요.
 
 ## 개발 원칙
 
