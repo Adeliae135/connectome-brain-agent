@@ -91,3 +91,8 @@ def test_invalid_parameters_rejected():
         LIFParameters(capacitance_pF=0)
     with pytest.raises(ValueError, match="threshold"):
         LIFParameters(threshold_potential_mV=-70.0)
+
+
+def test_lif_module_does_not_shadow_torch_parameter_api():
+    neuron = LIFNeuron()
+    assert list(neuron.parameters()) == []
