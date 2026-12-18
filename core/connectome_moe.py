@@ -99,7 +99,7 @@ class HCPConnectomeRouter(nn.Module):
         if state is None:
             state = self.initial_state(x.shape[0], device=x.device, dtype=x.dtype)
         top_idx, weights = self.route(x, state)
-        if return_state:
+        if return_state or update_state:
             next_state = self.update_state(state, top_idx) if update_state else state
             return top_idx, weights, next_state
         return top_idx, weights
