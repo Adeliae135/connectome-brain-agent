@@ -5,7 +5,7 @@ import os
 import numpy as np
 
 
-def generate_synthetic_example_datasets(out_dir: str = "data/empirical"):
+def generate_synthetic_example_datasets(out_dir: str = "synthetic-demo"):
     """Write deterministic synthetic examples to the caller-selected directory."""
     os.makedirs(out_dir, exist_ok=True)
     rng = np.random.default_rng(42)
