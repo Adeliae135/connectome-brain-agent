@@ -67,3 +67,5 @@ jobs:
             datasets/processed/h01_c3/
           if-no-files-found: warn
           retention-days: 14
+
+# Trigger bounded acquisition run.
