@@ -18,7 +18,7 @@
 
 AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프로젝트는 범용성, 전이 학습, 지속 학습, 추론, 멀티모달 접지, 장기 자율 작업, 불확실성 인식, 안전성을 포함한 평가 체계를 구축합니다.
 
-전체 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md)을 참고하세요.
+전체 연구 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md), 코드 구조 변경 순서는 [Repository Refactoring Plan](docs/REFACTOR_PLAN.md)을 참고하세요.
 
 ## 개발 원칙
 
@@ -108,6 +108,18 @@ pytest -q
 - 생성된 Python 코드는 실행하지 않습니다. 현재 코드 검증기는 보안 샌드박스가 아닙니다.
 - AGI 달성 여부는 단일 데모나 벤치마크로 선언하지 않으며, 독립적인 held-out 평가가 필요합니다.
 
+
+## Daemon runtime
+
+The always-on process coordinator is implemented under `runtime/`. It serializes model access, owns the asynchronous input queue, maintains explicit conversation temporal state, and saves checkpoints on shutdown. `chat_daemon.py` is retained as a compatibility entry point. The daemon deliberately runs one stateful session at a time until astrocyte and hippocampal state are moved out of global model buffers. Peer checkpoint averaging, web-to-weight imprinting, and unsupported online training are excluded from the daemon's critical path. See [Runtime Architecture](docs/RUNTIME_ARCHITECTURE.md).
+
+Interactive daemon:
+
+```bash
+python chat_daemon.py
+python chat_daemon.py --test
+python chat_daemon.py --data-mode synthetic_demo  # development only
+```
 
 ## Cross-platform runtime
 
