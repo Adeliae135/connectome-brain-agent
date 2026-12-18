@@ -192,3 +192,35 @@ the two endpoint proxies. Distances remain in source units and are not atlas
 registered. Spatial proximity does not establish functional connectivity,
 causality, or E/I polarity. H01 C3 remains an approximately 1 mm³ tissue
 sample, not a whole-brain connectome.
+
+
+## H01 3D spatial synapse-density analysis
+
+Run a reproducible 3D grid-density analysis after importing H01 C3:
+
+```bash
+python -m data.microconnectome.h01_spatial_density \
+  --input datasets/processed/h01_c3 \
+  --output datasets/processed/h01_c3/spatial_density \
+  --bins 24 24 12 --sample-size 30000 --seed 135
+```
+
+The bounded-memory two-pass analysis writes:
+
+- `spatial_density_bins.csv`: occupied grid cells and their synapse counts.
+- `spatial_point_sample.csv`: deterministic reservoir sample of valid graph synapse coordinates.
+- `spatial_density_report.json`: annotation/graph counts, coordinate bounds,
+  occupied-cell density statistics, pairwise coordinate correlations,
+  sampling metadata, and interpretation limits.
+
+Only rows with both neuron IDs and finite XYZ coordinates contribute. The
+default grid is 24×24×12 over the observed coordinate bounding box. Empty
+cells are omitted from the CSV; the report records total and occupied cells.
+Use `--bins X Y Z` to change resolution and `--sample-size` / `--seed`
+to control the point sample.
+
+**Interpretation warning:** grid cells are geometric bins, not anatomical
+regions or atlas parcels. Coordinates remain in source units. Density and
+coordinate correlations are descriptive spatial statistics; they do not
+establish functional activity, causality, E/I polarity, or cell identity.
+H01 C3 is an approximately 1 mm³ tissue sample, not a whole-brain connectome.
