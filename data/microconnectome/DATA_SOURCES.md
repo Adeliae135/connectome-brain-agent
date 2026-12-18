@@ -26,7 +26,7 @@ gsutil ls gs://h01-release/data/20210729/c3/synapses/exported/
 gsutil -m cp -r gs://h01-release/data/20210729/c3/synapses/exported/ ./datasets/raw/h01_c3_synapses/
 ```
 
-Inspect the Avro writer schema and a few records from every shard before import using `python -m data.microconnectome.inspect_avro PATH --samples 2`. The directory reader discovers Avro object-container files by their `Obj\\x01` magic bytes, including extensionless shard names. Supply exact pre/post and optional polarity field paths; nested fields use dot notation. The export shards are arbitrary, approximately size-balanced partitions, not neuron- or cortical-layer partitions. Read all shards to build an export-level graph. Do not assume MICrONS/CAVE field names are valid for H01. If no verified E/I field exists, omit polarity-field: it will remain unknown. Never treat a generic field called type as E/I without checking its documented meaning.
+Inspect the Avro writer schema and a few records from every shard before import using `python -m data.microconnectome.inspect_avro PATH --samples 2`. The directory reader discovers Avro object-container files by their `Obj\x01` magic bytes, including extensionless shard names. Supply exact pre/post and optional polarity field paths; nested fields use dot notation. The export shards are arbitrary, approximately size-balanced partitions, not neuron- or cortical-layer partitions. Read all shards to build an export-level graph. Do not assume MICrONS/CAVE field names are valid for H01. If no verified E/I field exists, omit polarity-field: it will remain unknown. Never treat a generic field called type as E/I without checking its documented meaning.
 
 ## MICrONS
 
