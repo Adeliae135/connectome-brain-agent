@@ -79,3 +79,94 @@ def test_rejects_unknown_schema_version(tmp_path):
 
     with pytest.raises(ValueError, match="schema"):
         store.load(nn.Linear(2, 2))
+
+
+class _DynamicBrain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        from core.brain_model import HemisphericDualCortex
+
+        self.cortex = HemisphericDualCortex(
+            hidden_dim=8,
+            num_experts=4,
+            hcp_adj=torch.zeros(4, 4),
+            h01_mask=torch.eye(8),
+            top_k=1,
+        )
+        self.readout = nn.Linear(8, 3)
+
+
+def _grow_left_hemisphere(model):
+    from types import SimpleNamespace
+    from evolution.neurogenesis import StructuralPlasticityManager
+
+    wrapper = SimpleNamespace(
+        experts=model.cortex.left_experts,
+        router=model.cortex.left_router,
+    )
+    manager = StructuralPlasticityManager(max_experts=8, min_experts=1)
+    assert manager.maybe_grow_expert(wrapper, recent_surprise=1.0)
+
+
+def test_dynamic_cortical_topology_is_reconstructed_before_weights(tmp_path):
+    torch.manual_seed(31)
+    source = _DynamicBrain().eval()
+    _grow_left_hemisphere(source)
+    source_state = {
+        name: value.detach().clone()
+        for name, value in source.state_dict().items()
+    }
+    store = RuntimeCheckpointStore(tmp_path / "dynamic.pt")
+    store.save(source)
+
+    restored = _DynamicBrain().eval()
+    assert len(restored.cortex.left_experts) == 2
+    report = store.load(restored)
+
+    assert len(restored.cortex.left_experts) == 3
+    assert len(restored.cortex.right_experts) == 2
+    assert report["topology_restored"] is True
+    assert report["topology_fingerprint"]
+    for name, expected in source_state.items():
+        assert torch.equal(restored.state_dict()[name], expected)
+
+
+def test_legacy_schema_v1_checkpoint_migrates_without_topology_guessing(tmp_path):
+    from runtime.persistence import _payload_digest
+
+    store = RuntimeCheckpointStore(tmp_path / "legacy-v1.pt")
+    source = nn.Linear(3, 2)
+    store.save(source)
+    payload = torch.load(store.path, map_location="cpu", weights_only=True)
+    payload["schema_version"] = 1
+    payload.pop("topology")
+    payload.pop("topology_fingerprint")
+    payload["integrity_sha256"] = _payload_digest(payload)
+    torch.save(payload, store.path)
+
+    restored = nn.Linear(3, 2)
+    report = store.load(restored)
+    assert report["source_schema_version"] == 1
+    assert report["schema_version"] == 2
+    assert report["migrations_applied"] == ["1->2"]
+    assert report["topology_restored"] is False
+    for name, expected in source.state_dict().items():
+        assert torch.equal(restored.state_dict()[name], expected)
+
+
+def test_rejects_topology_fingerprint_mismatch_before_reconstruction(tmp_path):
+    from runtime.persistence import _payload_digest
+
+    source = _DynamicBrain()
+    store = RuntimeCheckpointStore(tmp_path / "bad-topology.pt")
+    store.save(source)
+    payload = torch.load(store.path, map_location="cpu", weights_only=True)
+    payload["topology"]["hemispheres"]["left"]["experts"] = 7
+    payload["integrity_sha256"] = _payload_digest(payload)
+    torch.save(payload, store.path)
+
+    restored = _DynamicBrain()
+    before = len(restored.cortex.left_experts)
+    with pytest.raises(ValueError, match="topology fingerprint"):
+        store.load(restored)
+    assert len(restored.cortex.left_experts) == before
