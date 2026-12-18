@@ -17,7 +17,7 @@ def _raw_sweep():
         "stimulus": np.array([1e-12, 2e-12, 3e-12, 4e-12]),
         "response": np.array([-0.065, -0.064, -0.063, -0.062]),
         "sampling_rate": 20000.0,
-        "index_range": [1, 4],
+        "index_range": [1, 3],
     }
 
 
@@ -28,7 +28,7 @@ def test_normalize_sweep_converts_units_and_preserves_sample_window():
     np.testing.assert_allclose(stimulus, [2.0, 3.0, 4.0])
     np.testing.assert_allclose(response, [-64.0, -63.0, -62.0])
     assert metadata["dt_ms"] == pytest.approx(0.05)
-    assert metadata["selected_index_range"] == [1, 4]
+    assert metadata["selected_index_range"] == [1, 3]
     assert metadata["split"] == split_for_sweep(123, 7)
 
 
@@ -66,16 +66,18 @@ class FakeCache:
             {"sweep_number": 4, "stimulus_name": "Short Square"},
         ]
 
-    def get_ephys_data(self, specimen_id):
+    def get_ephys_data(self, specimen_id, file_name=None):
+        if file_name:
+            target = Path(file_name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"mock-nwb-payload")
         return FakeNwbData()
 
 
 def test_acquire_specimen_writes_npz_and_provenance_manifest(tmp_path):
     specimen_id = 12345
-    nwb_dir = tmp_path / str(specimen_id)
-    nwb_dir.mkdir()
+    nwb_dir = tmp_path / "raw" / str(specimen_id)
     nwb_file = nwb_dir / "ephys.nwb"
-    nwb_file.write_bytes(b"mock-nwb-payload")
 
     manifest = acquire_specimen(
         FakeCache(),
@@ -89,6 +91,7 @@ def test_acquire_specimen_writes_npz_and_provenance_manifest(tmp_path):
     artifact_path = tmp_path / f"specimen_{specimen_id}_derived_sweeps.npz"
     assert manifest_path.is_file()
     assert artifact_path.is_file()
+    assert nwb_file.is_file()
     assert manifest["source_nwb"]["sha256"] == sha256_file(nwb_file)
     assert manifest["source_nwb"]["status"] == "hashed"
     assert len(manifest["sweeps"]) == 2
