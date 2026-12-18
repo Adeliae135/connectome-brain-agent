@@ -169,13 +169,9 @@ def acquire_specimen(
 
     raw_nwb_path = out / "raw" / str(specimen_id) / "ephys.nwb"
     raw_nwb_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        nwb_data = cache.get_ephys_data(
-            specimen_id, file_name=str(raw_nwb_path)
-        )
-    except TypeError:
-        # Keep lightweight test doubles and older compatible wrappers usable.
-        nwb_data = cache.get_ephys_data(specimen_id)
+    nwb_data = cache.get_ephys_data(
+        specimen_id, file_name=str(raw_nwb_path)
+    )
     sweep_metadata: list[dict[str, Any]] = []
     arrays: dict[str, np.ndarray] = {}
     seen: set[int] = set()
@@ -275,7 +271,9 @@ def create_allen_cache(manifest_file: str | Path) -> tuple[Any, list[dict[str, A
         raise RuntimeError(
             "AllenSDK is optional; install it with: pip install allensdk"
         ) from exc
-    cache = CellTypesCache(manifest_file=str(manifest_file))
+    manifest_path = Path(manifest_file)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    cache = CellTypesCache(manifest_file=str(manifest_path))
     cells = cache.get_cells(species=[CellTypesApi.MOUSE])
     return cache, list(cells)
 
