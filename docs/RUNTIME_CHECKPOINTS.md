@@ -24,6 +24,8 @@ before mutating the model, and accept an explicit `map_location`.
 ## Usage
 
 ```python
+import torch
+
 from runtime import BrainDaemon, BrainSessionState, RuntimeCheckpointStore
 
 store = RuntimeCheckpointStore("checkpoints/runtime.pt")
