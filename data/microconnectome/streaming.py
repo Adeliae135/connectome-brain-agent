@@ -17,17 +17,68 @@ _POLARITY={"e":"excitatory","exc":"excitatory","excitatory":"excitatory",
            "i":"inhibitory","inh":"inhibitory","inhibitory":"inhibitory",
            "":"unknown","unknown":"unknown","none":"unknown","null":"unknown"}
 
+def _avro_files(path):
+    """Find Avro object-container files by magic bytes, not filename suffix."""
+    path=Path(path)
+    if path.is_file():
+        candidates=[path]
+    elif path.is_dir():
+        candidates=sorted(p for p in path.rglob("*") if p.is_file())
+    else:
+        raise FileNotFoundError(path)
+    files=[]
+    for item in candidates:
+        with item.open("rb") as f:
+            magic=f.read(4)
+        if magic==b"Obj\x01":
+            files.append(item)
+        elif item.suffix.lower()==".avro":
+            raise ValueError(f"File has .avro suffix but is not an Avro object-container file: {item}")
+    if not files:
+        raise ValueError(f"No Avro object-container files found in {path}")
+    return files
+
+
+def _get_field(row, field):
+    """Read a top-level or dot-separated nested field from an Avro record."""
+    if field in row:
+        return row[field]
+    value=row
+    for part in field.split("."):
+        if isinstance(value, dict):
+            if part not in value:
+                return None
+            value=value[part]
+        elif isinstance(value, (list, tuple)) and part.isdigit():
+            index=int(part)
+            if index>=len(value):
+                return None
+            value=value[index]
+        else:
+            return None
+    return value
+
+
 def iter_records(path, file_format=None):
     path=Path(path)
+    fmt=(file_format or ("avro" if path.is_dir() else path.suffix.lstrip("."))).lower()
+    if fmt=="avro":
+        try:
+            from fastavro import reader
+        except ImportError as exc:
+            raise RuntimeError("Avro requires pip install fastavro") from exc
+        for item in _avro_files(path):
+            with item.open("rb") as f:
+                for row in reader(f):
+                    yield dict(row)
+        return
     if path.is_dir():
-        fmt=(file_format or "avro").lower()
         suffix={"jsonl":".jsonl","ndjson":".ndjson"}.get(fmt,"."+fmt)
         files=sorted(path.rglob("*"+suffix))
         if not files: raise ValueError(f"No {fmt} files found in {path}")
         for item in files:
             yield from iter_records(item,fmt)
         return
-    fmt=(file_format or path.suffix.lstrip(".")).lower()
     if fmt=="csv":
         with path.open(encoding="utf-8-sig",newline="") as f:
             yield from csv.DictReader(f)
@@ -41,17 +92,10 @@ def iter_records(path, file_format=None):
                     yield row
         return
     if fmt=="json":
-        # JSON arrays are not streamable with the standard library. Prefer JSONL or Avro.
         value=json.loads(path.read_text(encoding="utf-8"))
         if isinstance(value,dict): value=value.get("records",value.get("data"))
         if not isinstance(value,list): raise ValueError("JSON must be a list or contain records/data list")
         yield from value
-        return
-    if fmt=="avro":
-        try: from fastavro import reader
-        except ImportError as exc: raise RuntimeError("Avro requires pip install fastavro") from exc
-        with path.open("rb") as f:
-            for row in reader(f): yield dict(row)
         return
     raise ValueError(f"Unsupported input format: {fmt}")
 
@@ -86,19 +130,22 @@ def build_connectome_streaming(records, metadata, output_dir, *, pre_field, post
     batch=[]; node_batch=set(); total=0; polarity_counts={"excitatory":0,"inhibitory":0,"unknown":0}
     try:
         for n,row in enumerate(records,1):
-            pre=row.get(pre_field); post=row.get(post_field)
+            pre=_get_field(row,pre_field); post=_get_field(row,post_field)
             if pre is None or post is None: raise ValueError(f"Record {n}: missing pre/post IDs")
             pre,post=str(pre),str(post)
-            sid=str(row.get(synapse_id_field,f"row:{n}")) if synapse_id_field else f"row:{n}"
+            sid_value=_get_field(row,synapse_id_field) if synapse_id_field else None
+            if synapse_id_field and sid_value is None:
+                raise ValueError(f"Record {n}: missing synapse ID field {synapse_id_field!r}")
+            sid=str(sid_value) if synapse_id_field else f"row:{n}"
             if synapse_id_field:
                 try: db.execute("INSERT INTO synapse_ids VALUES (?)",(sid,))
                 except sqlite3.IntegrityError as exc: raise ValueError(f"Duplicate synapse identifier: {sid}") from exc
-            raw=row.get(polarity_field) if polarity_field else None
+            raw=_get_field(row,polarity_field) if polarity_field else None
             key=str(raw if raw is not None else "unknown").strip().lower()
             if polarity_mapping and key in polarity_mapping: key=str(polarity_mapping[key]).strip().lower()
             if key not in _POLARITY: raise ValueError(f"Unknown polarity {raw!r}; supply an explicit mapping")
             polarity=_POLARITY[key]
-            raw_weight=row.get(weight_field,1.0) if weight_field else 1.0
+            raw_weight=_get_field(row,weight_field) if weight_field else 1.0
             try: weight=float(raw_weight)
             except (TypeError,ValueError) as exc: raise ValueError(f"Record {n}: invalid weight") from exc
             if not math.isfinite(weight) or weight<=0: raise ValueError(f"Record {n}: weight must be finite and positive")
