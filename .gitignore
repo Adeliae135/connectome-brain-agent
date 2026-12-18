@@ -16,3 +16,10 @@ venv/
 checkpoints/*.pt
 checkpoints/peers/
 *.log
+
+# Local Allen Institute cache and derived pilot data (never commit raw NWB)
+allen_cache/
+allen-cache/
+data/derived/allen_cell_types/
+allen-derived-pilot/
+*.nwb
