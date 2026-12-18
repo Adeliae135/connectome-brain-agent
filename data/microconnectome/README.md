@@ -131,3 +131,21 @@ The `--all` option removes both default safeguards and can consume substantial
 network bandwidth and disk space. Review the dry-run result and available
 storage before using it. H01 remains a small human tissue sample, not a
 whole-brain connectome.
+
+
+## H01 graph quality audit
+
+After importing the downloaded shards, run:
+
+```bash
+python -m data.microconnectome.h01_quality --input datasets/processed/h01_c3
+```
+
+This read-only, bounded-memory audit reads `connectome.sqlite` and
+`synapse_annotations.csv`, then writes `quality_report.json`. It reports
+annotation/graph counts, unique directed neuron pairs, in/out degree ranges,
+self-loops, confidence distribution, source synapse-type counts, coordinate
+coverage and source-coordinate bounds. It compares annotation record count
+with aggregated graph synapse count. It never deletes records, infers E/I
+polarity, removes self-loops, calibrates confidence, converts coordinate
+units, or assigns atlas regions.
