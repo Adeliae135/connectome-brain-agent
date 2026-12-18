@@ -119,6 +119,7 @@ def _download_once(item: dict[str, Any], destination: Path, *, bucket: str,
         params["generation"] = str(generation)
     url = (f"{GCS_API}/b/{urllib.parse.quote(bucket, safe='')}/o/"
            f"{urllib.parse.quote(name, safe='')}?{urllib.parse.urlencode(params)}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
     part = destination.with_name(destination.name + ".part")
     offset = part.stat().st_size if resume and part.exists() else 0
     headers = {"Range": f"bytes={offset}-"} if offset else {}
@@ -143,7 +144,6 @@ def _download_once(item: dict[str, Any], destination: Path, *, bucket: str,
         raise DownloadError(f"Size mismatch for {name}: expected {expected_size}, got {actual_size}")
     if not _md5_matches(part, item.get("md5Hash")):
         raise DownloadError(f"GCS MD5 mismatch for {name}")
-    destination.parent.mkdir(parents=True, exist_ok=True)
     os.replace(part, destination)
 
 
