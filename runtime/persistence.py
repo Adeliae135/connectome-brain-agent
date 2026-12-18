@@ -249,6 +249,11 @@ class RuntimeCheckpointStore:
         payload = torch.load(self.path, map_location="cpu", weights_only=True)
         if not isinstance(payload, dict):
             raise ValueError("malformed runtime checkpoint payload")
+        # Reject unsupported schema versions before integrity verification so a
+        # malformed/future format is reported as a schema error, not a digest error.
+        source_schema = payload.get("schema_version")
+        if type(source_schema) is not int or source_schema < 1 or source_schema > SCHEMA_VERSION:
+            raise ValueError(f"unsupported runtime checkpoint schema: {source_schema!r}")
         expected = payload.get("integrity_sha256")
         if not isinstance(expected, str) or _payload_digest(payload) != expected:
             raise ValueError("runtime checkpoint integrity verification failed")
