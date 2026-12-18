@@ -1,8 +1,8 @@
-"""Per-conversation temporal state for the brain runtime.
+"""Per-conversation temporal and cortical plasticity state for the runtime.
 
-The current cognitive core still contains module-global plasticity buffers. Until
-those are made explicit, the daemon serializes all requests through one active
-session and does not claim cross-session isolation.
+Tensor-valued cortical state is held by this session and passed explicitly to
+model calls. Model modules do not own mutable fast-memory, glial, or router
+fatigue buffers.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ class BrainSessionState:
     previous_prediction: Any = None
     ssm_state: Any = None
     text_context: Any = None
+    cortex_state: Any = None
 
     def mark_turn(self) -> None:
         self.turn_count += 1
@@ -36,4 +37,5 @@ class BrainSessionState:
         self.previous_prediction = None
         self.ssm_state = None
         self.text_context = None
+        self.cortex_state = None
         self.last_activity_at = utc_now()

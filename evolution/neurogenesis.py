@@ -69,7 +69,7 @@ class StructuralPlasticityManager:
         new_adj[:count, :count].copy_(old_adj)
         new_adj[count, count] = 0.5
         wrapper.router.hcp_adj = new_adj
-        wrapper.router.synaptic_fatigue = old_adj.new_ones(count + 1)
+        wrapper.router.num_experts = count + 1
 
         if optimizer is not None:
             self._replace_optimizer_parameters(
@@ -79,12 +79,23 @@ class StructuralPlasticityManager:
             )
         return True
 
-    def maybe_prune_expert(self, wrapper, optimizer=None) -> bool:
-        count = len(wrapper.experts)
-        if count <= self.min_experts:
-            return False
+    def maybe_prune_expert(self, wrapper, optimizer=None, fatigue_state=None) -> bool:
+        """Prune only when the caller supplies explicit single-stream fatigue.
 
-        fatigue = wrapper.router.synaptic_fatigue
+        Module-global fatigue no longer exists. A topology change invalidates
+        the supplied stream state; callers must reinitialize it afterwards.
+        """
+        count = len(wrapper.experts)
+        if count <= self.min_experts or fatigue_state is None:
+            return False
+        if fatigue_state.ndim == 2:
+            if fatigue_state.shape[0] != 1:
+                raise ValueError("pruning requires an explicitly selected single stream")
+            fatigue = fatigue_state[0]
+        else:
+            fatigue = fatigue_state
+        if fatigue.ndim != 1 or fatigue.shape[0] != count:
+            raise ValueError("fatigue_state must match the current expert count")
         # Highest fatigue means least recently/least frequently used because
         # selected experts are depressed and idle experts recover toward 1.
         idle_idx = int(torch.argmax(fatigue).item())
@@ -112,7 +123,7 @@ class StructuralPlasticityManager:
         wrapper.router.hcp_adj = (
             wrapper.router.hcp_adj.index_select(0, indices).index_select(1, indices)
         )
-        wrapper.router.synaptic_fatigue = fatigue.index_select(0, indices).clone()
+        wrapper.router.num_experts = count - 1
 
         if optimizer is not None:
             self._replace_optimizer_parameters(
