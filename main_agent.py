@@ -85,7 +85,10 @@ class FullConnectomeAGIAgent(nn.Module):
         return (result, cortex_state) if return_state else result
 
         @torch.no_grad()
-    def process_text_sequence(self, prompt: str, ssm_state=None, max_new_bytes: int = 32):
+    def process_text_sequence(
+        self, prompt: str, ssm_state=None, max_new_bytes: int = 32,
+        cortex_state=None, *, return_cortex_state: bool = False,
+    ):
         dev = next(self.parameters()).device
         token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
         if not token_ids:
@@ -93,42 +96,67 @@ class FullConnectomeAGIAgent(nn.Module):
         x_seq = torch.tensor([token_ids], dtype=torch.long, device=dev)
         ssm_out, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(x_seq), ssm_state)
         h = ssm_out[:, -1, :]
-        gen_ids = list()
+        if cortex_state is None:
+            cortex_state = self.cortex.initial_state(1, device=dev, dtype=h.dtype)
+        gen_ids = []
         for _ in range(max_new_bytes):
             eg, fg, _ = self.modulator(h)
-            ch = self.volume_field(self.cortex(h, surprise=0.3, focus_gain=fg, explore_gain=eg))
+            cortical, cortex_state = self.cortex(
+                h, surprise=0.3, focus_gain=fg, explore_gain=eg,
+                state=cortex_state, update_state=True, return_state=True,
+            )
+            ch = self.volume_field(cortical)
             nid = int(torch.argmax(self.lang_io.decode_logits(ch)[:, :259], dim=-1).item())
             if nid == self.tokenizer.EOS_ID:
                 break
             if nid < 256:
                 gen_ids.append(nid)
-            h, ssm_state = self.oscillatory_ssm(self.lang_io.embed_tokens(torch.tensor([nid], device=dev)), ssm_state)
-        return self.tokenizer.decode(gen_ids), h, ssm_state
+            h, ssm_state = self.oscillatory_ssm(
+                self.lang_io.embed_tokens(torch.tensor([nid], device=dev)), ssm_state
+            )
+        result = (self.tokenizer.decode(gen_ids), h, ssm_state)
+        return (*result, cortex_state) if return_cortex_state else result
 
     @torch.no_grad()
-    def step(self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None, ssm_s=None):
+    def step(
+        self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
+        ssm_s=None, cortex_state=None, *, return_cortex_state: bool = False,
+    ):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
             fused = fused + 0.5 * text_ctx
         fused, ssm_s = self.oscillatory_ssm(fused, ssm_s)
+        if cortex_state is None:
+            cortex_state = self.cortex.initial_state(
+                fused.shape[0], device=fused.device, dtype=fused.dtype
+            )
+
+        def pack(action, state, prediction, next_ssm, score, mode, next_cortex):
+            base = (action, state, prediction, next_ssm, score, mode)
+            return (*base, next_cortex) if return_cortex_state else base
+
         tot_surp = max(surp, self.world_model.compute_prediction_error(prev_p, fused))
         if tot_surp < 0.05:
-            return None, fused, None, ssm_s, 0.0, "IDLE_SKIP"
+            return pack(None, fused, None, ssm_s, 0.0, "IDLE_SKIP", cortex_state)
         eg, fg, bg = self.modulator(fused)
         ca, conf = self.cerebellum(fused)
         if conf.mean().item() > self.cereb_thresh and tot_surp < self.err_thresh:
             pn, val = self.world_model.simulate_and_evaluate(fused, ca)
-            return ca, fused, pn, ssm_s, val, "CEREBELLUM_FAST"
+            return pack(ca, fused, pn, ssm_s, val, "CEREBELLUM_FAST", cortex_state)
         loops = self.max_loops if (tot_surp > 0.65 and bg.mean().item() > 0.4) else 1
         h = fused
         for _ in range(loops):
-            h = self.volume_field(self.cortex(h, surprise=tot_surp, focus_gain=fg, explore_gain=eg))
+            cortical, cortex_state = self.cortex(
+                h, surprise=tot_surp, focus_gain=fg, explore_gain=eg,
+                state=cortex_state, update_state=True, return_state=True,
+            )
+            h = self.volume_field(cortical)
         branches = 4 if loops > 1 else 1
         act, pn, val = self.world_model.search_best_action(h, self.action_head, num_branches=branches)
         is_go, score = self.basal_ganglia.evaluate_gate(h, act, val)
         if not is_go:
-            return None, h, pn, ssm_s, score, "BASAL_GANGLIA_NOGO"
-        return act, h, pn, ssm_s, score, f"DUAL_CORTEX_GO(x{loops},b{branches})"
+            return pack(None, h, pn, ssm_s, score, "BASAL_GANGLIA_NOGO", cortex_state)
+        return pack(act, h, pn, ssm_s, score, f"DUAL_CORTEX_GO(x{loops},b{branches})", cortex_state)
 
 def run_main():
     dev = ("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
