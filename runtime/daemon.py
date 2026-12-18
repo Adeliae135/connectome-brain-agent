@@ -8,6 +8,8 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -48,7 +50,7 @@ class BrainDaemon:
         self.persistence = persistence
         self.optimizer = optimizer
         self._queue: asyncio.Queue[str | None] = asyncio.Queue()
-        self._running = False
+        self._model_executor = ThreadPoolExecutor(\n            max_workers=1, thread_name_prefix="brain-model"\n        )\n        self._has_run = False\n        self._running = False
         self._stop_requested = False
         self._cycle_count = 0
 
@@ -72,8 +74,9 @@ class BrainDaemon:
         await self._queue.put(None)
 
     async def run(self, *, max_cycles: int | None = None) -> None:
-        if self._running:
-            raise RuntimeError("daemon is already running")
+        if self._running or self._has_run:
+            raise RuntimeError("daemon instances are single-use")
+        self._has_run = True
         self._running = True
         self._stop_requested = False
         logger.info("Brain daemon started (session=%s)", self.session.session_id)
@@ -102,8 +105,15 @@ class BrainDaemon:
                 self._cycle_count += 1
         finally:
             self._running = False
-            await self._persist()
-            logger.info("Brain daemon stopped after %d cycles", self._cycle_count)
+            try:
+                await self._persist()
+            finally:
+                self._model_executor.shutdown(wait=True)\n            logger.info("Brain daemon stopped after %d cycles", self._cycle_count)
+
+    async def _run_model(self, function, *args, **kwargs):
+        loop = asyncio.get_running_loop()
+        call = partial(function, *args, **kwargs)
+        return await loop.run_in_executor(self._model_executor, call)
 
     async def _read_sensors(self):
         if self.sensors is None:
@@ -116,13 +126,13 @@ class BrainDaemon:
             raise RuntimeError("text processing requires a configured sensor adapter")
         screen, camera, audio = sensory
 
-        reply, text_context, ssm_state = await asyncio.to_thread(
+        reply, text_context, ssm_state = await self._run_model(
             self.agent.process_text_sequence,
             text,
             self.session.ssm_state,
             40,
         )
-        result = await asyncio.to_thread(
+        result = await self._run_model(
             self.agent.step,
             screen,
             camera,
@@ -167,7 +177,7 @@ class BrainDaemon:
         sensory = await self._read_sensors()
         if sensory is not None:
             screen, camera, audio = sensory
-            result = await asyncio.to_thread(
+            result = await self._run_model(
                 self.agent.step,
                 screen,
                 camera,
@@ -190,7 +200,7 @@ class BrainDaemon:
     async def _persist(self) -> None:
         if self.persistence is None:
             return
-        await asyncio.to_thread(
+        await self._run_model(
             self.persistence.save_all,
             self.agent,
             self.skill_library,
