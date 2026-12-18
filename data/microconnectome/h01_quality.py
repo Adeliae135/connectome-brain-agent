@@ -27,8 +27,8 @@ def audit_h01_connectome(input_dir, *, output_path=None):
         self_edges=db.execute("SELECT COUNT(*) FROM edges WHERE pre_id=post_id").fetchone()[0]
         self_synapses=int(db.execute("SELECT COALESCE(SUM(synapse_count),0) FROM edges WHERE pre_id=post_id").fetchone()[0])
         polarity={r[0]:int(r[1]) for r in db.execute("SELECT polarity,SUM(synapse_count) FROM edges GROUP BY polarity")}
-        indeg=[int(r[0]) for r in db.execute("SELECT SUM(synapse_count) FROM edges GROUP BY post_id")]
-        outdeg=[int(r[0]) for r in db.execute("SELECT SUM(synapse_count) FROM edges GROUP BY pre_id")]
+        indeg=db.execute("SELECT COUNT(*),MIN(degree),MAX(degree) FROM (SELECT post_id,SUM(synapse_count) AS degree FROM edges GROUP BY post_id)").fetchone()
+        outdeg=db.execute("SELECT COUNT(*),MIN(degree),MAX(degree) FROM (SELECT pre_id,SUM(synapse_count) AS degree FROM edges GROUP BY pre_id)").fetchone()
     finally: db.close()
     required={"synapse_key","pre_id","post_id"}
     types=Counter(); hist={b[2]:0 for b in BINS}
@@ -60,7 +60,7 @@ def audit_h01_connectome(input_dir, *, output_path=None):
       "confidence":{"valid_count":conf_n,"invalid_or_missing_count":conf_invalid,"mean":conf_sum/conf_n if conf_n else None,"min":conf_min,"max":conf_max,"histogram":hist},
       "coordinates":{"missing_or_partial_records":coord_partial,"invalid_records":coord_invalid,"min":dict(zip("xyz",cmin)),"max":dict(zip("xyz",cmax)),"units":"source units; not converted or atlas-registered"},
       "source_synapse_type_counts":dict(sorted(types.items())),
-      "degree":{"in_degree_neurons":len(indeg),"out_degree_neurons":len(outdeg),"in_degree_min":min(indeg) if indeg else None,"in_degree_max":max(indeg) if indeg else None,"out_degree_min":min(outdeg) if outdeg else None,"out_degree_max":max(outdeg) if outdeg else None},
+      "degree":{"in_degree_neurons":indeg[0],"out_degree_neurons":outdeg[0],"in_degree_min":indeg[1],"in_degree_max":indeg[2],"out_degree_min":outdeg[1],"out_degree_max":outdeg[2]},
       "scientific_limitations":["H01 C3 is an approximately 1 mm3 human tissue sample, not a whole-brain connectome.","Source synapse type is counted but not interpreted as excitatory or inhibitory.","Confidence is a source annotation, not a calibrated probability unless defined as such by the source.","Coordinates remain in source units; no atlas registration or physical-unit conversion is inferred.","Self-loops and repeated neuron pairs are reported, not automatically removed.","EM connectivity does not establish functional activity."]}
     target=Path(output_path) if output_path else root/"quality_report.json"; target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(report,indent=2,sort_keys=True),encoding="utf-8"); report["report_path"]=str(target)
