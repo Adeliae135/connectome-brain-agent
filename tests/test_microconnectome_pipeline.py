@@ -75,7 +75,7 @@ def test_avro_directory_discovers_extensionless_shards(tmp_path, monkeypatch):
 
     shards = tmp_path / "avro"
     shards.mkdir()
-    (shards / "part-00000").write_bytes(b"Obj\\x01fake-avro")
+    (shards / "part-00000").write_bytes(b"Obj\x01fake-avro")
     (shards / "_SUCCESS").write_text("", encoding="utf-8")
 
     fake = types.ModuleType("fastavro")
