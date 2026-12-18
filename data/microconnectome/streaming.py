@@ -30,7 +30,7 @@ def _avro_files(path):
     for item in candidates:
         with item.open("rb") as f:
             magic=f.read(4)
-        if magic==b"Obj\\x01":
+        if magic==b"Obj\x01":
             files.append(item)
         elif item.suffix.lower()==".avro":
             raise ValueError(f"File has .avro suffix but is not an Avro object-container file: {item}")
