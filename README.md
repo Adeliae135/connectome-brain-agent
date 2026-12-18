@@ -107,3 +107,12 @@ pytest -q
 - 외부 보상/정답 피드백이 없는 상태에서는 reward 기반 자기학습, proposer 학습, 자동 신경발생을 실행하지 않습니다.
 - 생성된 Python 코드는 실행하지 않습니다. 현재 코드 검증기는 보안 샌드박스가 아닙니다.
 - AGI 달성 여부는 단일 데모나 벤치마크로 선언하지 않으며, 독립적인 held-out 평가가 필요합니다.
+
+
+## Cross-platform runtime
+
+The runtime utilities in [docs/CROSS_PLATFORM_RUNTIME.md](docs/CROSS_PLATFORM_RUNTIME.md)
+provide CUDA → Apple MPS → CPU device selection, explicit accelerator validation,
+portable state-dict checkpoints, and reproducibility metadata. CI covers Linux,
+Windows, and Apple Silicon macOS; accelerator smoke tests use hardware available
+on the runner and do not imply that every model operator is backend-compatible.
