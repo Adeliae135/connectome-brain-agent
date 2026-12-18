@@ -1,8 +1,7 @@
 """Versioned, integrity-checked persistence for model and runtime session state.
 
-This store is intentionally separate from the legacy evolution skill library.
-Only tensors and primitive containers are serialized; arbitrary Python objects
-are rejected so checkpoints remain compatible with torch.load(weights_only=True).
+Dynamic cortical topology is restored before tensor weights. Schema migrations
+are explicit and fail closed; arbitrary Python objects are never deserialized.
 """
 from __future__ import annotations
 
@@ -18,8 +17,14 @@ from typing import Any, Mapping
 import torch
 
 from runtime.session import BrainSessionState
+from runtime.topology import (
+    describe_topology,
+    restore_topology,
+    topology_fingerprint,
+    validate_state_dict_compatibility,
+)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _encode(value: Any) -> Any:
@@ -80,6 +85,37 @@ def _payload_digest(payload: Mapping[str, Any]) -> str:
     return hasher.hexdigest()
 
 
+def _migrate_v1_to_v2(payload: dict[str, Any]) -> dict[str, Any]:
+    """Preserve legacy fixed-topology checkpoints without guessing structure."""
+    migrated = dict(payload)
+    migrated["schema_version"] = 2
+    migrated["topology"] = None
+    migrated["topology_fingerprint"] = None
+    return migrated
+
+
+MIGRATION_REGISTRY = {1: _migrate_v1_to_v2}
+
+
+def _migrate_payload(payload: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    version = payload.get("schema_version")
+    if not isinstance(version, int) or version < 1 or version > SCHEMA_VERSION:
+        raise ValueError(f"unsupported runtime checkpoint schema: {version!r}")
+    migrated = dict(payload)
+    applied = []
+    while version < SCHEMA_VERSION:
+        migration = MIGRATION_REGISTRY.get(version)
+        if migration is None:
+            raise ValueError(f"no checkpoint migration registered from schema {version}")
+        migrated = migration(migrated)
+        next_version = migrated.get("schema_version")
+        if next_version != version + 1:
+            raise ValueError("checkpoint migration did not advance exactly one schema version")
+        applied.append(f"{version}->{next_version}")
+        version = next_version
+    return migrated, applied
+
+
 def _named_optimizer_state(model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> dict:
     names = {id(parameter): name for name, parameter in model.named_parameters()}
     result = {}
@@ -88,6 +124,16 @@ def _named_optimizer_state(model: torch.nn.Module, optimizer: torch.optim.Optimi
         if name is not None:
             result[name] = _encode(state)
     return result
+
+
+def _optimizer_matches_model(model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> bool:
+    model_ids = {id(parameter) for parameter in model.parameters()}
+    optimizer_ids = {
+        id(parameter)
+        for group in optimizer.param_groups
+        for parameter in group["params"]
+    }
+    return bool(optimizer_ids) and optimizer_ids.issubset(model_ids)
 
 
 def _restore_named_optimizer_state(
@@ -109,8 +155,6 @@ def _restore_named_optimizer_state(
         restored_state = {}
         for key, value in state.items():
             if torch.is_tensor(value):
-                # PyTorch Adam-family optimizers keep the scalar step counter on CPU
-                # unless capturable/fused execution is explicitly configured.
                 if key == "step" and value.ndim == 0:
                     restored_state[key] = value.cpu()
                 else:
@@ -123,7 +167,7 @@ def _restore_named_optimizer_state(
 
 
 class RuntimeCheckpointStore:
-    """Save and restore model weights, optimizer moments, session and RNG state."""
+    """Save and restore model weights, dynamic topology, optimizer, session and RNG."""
 
     def __init__(self, path: str | Path):
         self.path = Path(path).expanduser()
@@ -138,14 +182,17 @@ class RuntimeCheckpointStore:
     ) -> Path:
         try:
             safe_metadata = json.loads(
-                json.dumps(dict(metadata or {}), sort_keys=True, ensure_ascii=False)
+                json.dumps(dict(metadata or {}), sort_keys=True, ensure_ascii=False, allow_nan=False)
             )
         except (TypeError, ValueError) as exc:
-            raise TypeError("checkpoint metadata must be JSON-serializable") from exc
+            raise TypeError("checkpoint metadata must be finite JSON-serializable values") from exc
 
+        topology = describe_topology(model)
         payload: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "model_state_dict": model.state_dict(),
+            "topology": topology,
+            "topology_fingerprint": topology_fingerprint(topology),
             "metadata": safe_metadata,
             "saved_at": datetime.now().astimezone().isoformat(),
             "torch_rng_state": torch.get_rng_state().cpu(),
@@ -199,26 +246,50 @@ class RuntimeCheckpointStore:
         if not self.path.is_file():
             raise FileNotFoundError(self.path)
         target = torch.device(map_location)
-        # Load storage on CPU for backend-neutral deserialization; load_state_dict
-        # copies model tensors to the model device and session tensors use target.
         payload = torch.load(self.path, map_location="cpu", weights_only=True)
-        if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
-            raise ValueError("unsupported or malformed runtime checkpoint schema")
+        if not isinstance(payload, dict):
+            raise ValueError("malformed runtime checkpoint payload")
         expected = payload.get("integrity_sha256")
         if not isinstance(expected, str) or _payload_digest(payload) != expected:
             raise ValueError("runtime checkpoint integrity verification failed")
 
-        state = payload["model_state_dict"]
-        model.load_state_dict(state, strict=strict)
-        optimizer_restored = 0
-        if optimizer is not None:
-            optimizer_restored = _restore_named_optimizer_state(
-                model, optimizer, payload.get("optimizer_state_by_name", {})
-            )
+        original_schema = payload.get("schema_version")
+        payload, migrations = _migrate_payload(payload)
+        state = payload.get("model_state_dict")
+        if not isinstance(state, dict):
+            raise ValueError("runtime checkpoint is missing model_state_dict")
 
+        topology = payload.get("topology")
+        fingerprint = payload.get("topology_fingerprint")
+        if topology is not None:
+            if not isinstance(topology, dict) or fingerprint != topology_fingerprint(topology):
+                raise ValueError("runtime checkpoint topology fingerprint mismatch")
+            restore_topology(model, topology)
+        # Validate before load_state_dict: PyTorch may copy compatible tensors
+        # before reporting a later shape/key mismatch.
+        validate_state_dict_compatibility(model, state)
+        model.load_state_dict(state, strict=strict)
+
+        optimizer_restored = 0
+        optimizer_status = "not_requested"
+        if optimizer is not None:
+            if _optimizer_matches_model(model, optimizer):
+                optimizer_restored = _restore_named_optimizer_state(
+                    model, optimizer, payload.get("optimizer_state_by_name", {})
+                )
+                optimizer_status = "restored"
+            else:
+                optimizer_status = "skipped_stale_parameter_references"
         session_data = payload.get("session")
         restored_session = None
         if isinstance(session_data, dict):
+            required = {
+                "session_id", "created_at", "last_activity_at", "turn_count",
+                "previous_sensory_state", "previous_prediction", "ssm_state",
+                "text_context", "cortex_state",
+            }
+            if set(session_data) != required:
+                raise ValueError("malformed runtime checkpoint session payload")
             restored_session = BrainSessionState(
                 session_id=session_data["session_id"],
                 created_at=datetime.fromisoformat(session_data["created_at"]),
@@ -241,9 +312,14 @@ class RuntimeCheckpointStore:
 
         return {
             "schema_version": SCHEMA_VERSION,
+            "source_schema_version": original_schema,
+            "migrations_applied": migrations,
+            "topology_fingerprint": fingerprint,
+            "topology_restored": topology is not None,
             "metadata": payload.get("metadata", {}),
             "saved_at": payload.get("saved_at"),
             "session": restored_session,
             "optimizer_parameters_restored": optimizer_restored,
+            "optimizer_status": optimizer_status,
             "rng_restored": bool(restore_rng),
         }
