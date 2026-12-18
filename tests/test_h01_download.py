@@ -83,7 +83,7 @@ def test_dataset_download_defaults_to_one_shard_and_dry_run(tmp_path):
                                   opener=opener)
     assert result["object_count"] == 1
     assert result["objects"][0]["status"] == "planned"
-    assert not tmp_path.exists()
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_dataset_download_enforces_total_size_limit(tmp_path):
