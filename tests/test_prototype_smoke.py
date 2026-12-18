@@ -6,7 +6,7 @@ from evaluation.prototype_smoke import run_smoke_evaluation
 def test_smoke_evaluation_reports_only_diagnostic_checks():
     report = run_smoke_evaluation(
         seed=7,
-        hidden_dim=32,
+        hidden_dim=1024,
         action_dim=8,
         device="cpu",
     )
@@ -20,11 +20,11 @@ def test_smoke_evaluation_reports_only_diagnostic_checks():
     assert "synthetic tensors only" in report["interpretation"]["input_policy"]
 
 
-def test_smoke_evaluation_rejects_hidden_dim_below_block_size():
+def test_smoke_evaluation_rejects_dimensions_incompatible_with_example_connectome():
     import pytest
 
-    with pytest.raises(ValueError, match="at least 32"):
-        run_smoke_evaluation(hidden_dim=16, device="cpu")
+    with pytest.raises(ValueError, match="at least 1024"):
+        run_smoke_evaluation(hidden_dim=512, device="cpu")
 
 
 def test_smoke_evaluation_is_seed_reproducible_for_model_outputs():
