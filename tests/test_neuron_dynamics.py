@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from core.neuron_dynamics import LIFNeuron, LIFParameters
+from core.neuron_dynamics import LIFNeuron, LIFParameters, LIFState
 
 
 def test_passive_membrane_relaxes_toward_rest():
@@ -96,3 +96,21 @@ def test_invalid_parameters_rejected():
 def test_lif_module_does_not_shadow_torch_parameter_api():
     neuron = LIFNeuron()
     assert list(neuron.parameters()) == []
+
+
+def test_refractory_expiry_inside_step_integrates_remaining_fraction():
+    neuron = LIFNeuron(LIFParameters(
+        capacitance_pF=10.0,
+        leak_conductance_nS=10.0,
+        resting_potential_mV=-65.0,
+        reset_potential_mV=-65.0,
+        threshold_potential_mV=-50.0,
+        refractory_period_ms=0.5,
+    ))
+    state = LIFState(
+        voltage_mV=torch.tensor([-65.0]),
+        refractory_remaining_ms=torch.tensor([0.5]),
+    )
+    next_state, spike = neuron.step(torch.tensor([500.0]), state, dt_ms=1.0)
+    assert spike.item()
+    assert next_state.voltage_mV.item() == -65.0
