@@ -34,7 +34,7 @@ def _fake_fastavro(monkeypatch, rows):
 
 def test_h01_adapter_reads_observed_nested_ids_and_preserves_type(tmp_path, monkeypatch):
     shard = tmp_path / "part-00000"
-    shard.write_bytes(b"Obj\x01test")
+    (source / "part-00000").write_bytes(bytes((79, 98, 106, 1)) + b"test")
     _fake_fastavro(monkeypatch, [_source()])
     record = next(iter_h01_records(shard))
     assert record["pre_id"] == "101"
