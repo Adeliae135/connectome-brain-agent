@@ -14,7 +14,7 @@ from typing import Any
 from runtime.session import BrainSessionState
 
 logger = logging.getLogger(__name__)
-IdleCallback = Callable[[], Any | Awaitable[Any]]
+IdleCallback = Callable[[], Any | Awaitable[Any]]\nResponseCallback = Callable[[dict[str, Any]], Any | Awaitable[Any]]
 
 
 class BrainDaemon:
