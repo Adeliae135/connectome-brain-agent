@@ -66,3 +66,36 @@ def test_streaming_ingests_directory_of_shards(tmp_path):
     assert result["counts"]["synapse_records"]==2
     assert result["counts"]["nodes"]==3
     assert result["input_sha256"]
+
+
+def test_avro_directory_discovers_extensionless_shards(tmp_path, monkeypatch):
+    import sys
+    import types
+    from data.microconnectome.streaming import iter_records
+
+    shards = tmp_path / "avro"
+    shards.mkdir()
+    (shards / "part-00000").write_bytes(b"Obj\\x01fake-avro")
+    (shards / "_SUCCESS").write_text("", encoding="utf-8")
+
+    fake = types.ModuleType("fastavro")
+    fake.reader = lambda handle: [{"pre": handle.name, "post": "target"}]
+    monkeypatch.setitem(sys.modules, "fastavro", fake)
+
+    records = list(iter_records(shards, "avro"))
+    assert len(records) == 1
+    assert records[0]["post"] == "target"
+
+
+def test_streaming_supports_nested_avro_field_paths(tmp_path):
+    from data.microconnectome.streaming import build_connectome_streaming
+
+    output = tmp_path / "nested-graph"
+    rows = [{"pre": {"root": 11}, "post": {"root": 22}, "syn": {"id": "s1"}}]
+    result = build_connectome_streaming(
+        iter(rows), meta(), output,
+        pre_field="pre.root", post_field="post.root",
+        synapse_id_field="syn.id", batch_size=1,
+    )
+    assert result["counts"]["synapse_records"] == 1
+    assert result["counts"]["nodes"] == 2
