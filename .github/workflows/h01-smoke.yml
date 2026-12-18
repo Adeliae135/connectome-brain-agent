@@ -1,9 +1,18 @@
 name: H01 bounded acquisition and quality audit
 
 on:
+  pull_request:
+    paths:
+      - "data/microconnectome/h01.py"
+      - "data/microconnectome/h01_quality.py"
+      - "data/microconnectome/h01_download.py"
+      - ".github/workflows/h01-smoke.yml"
   push:
     branches: [main]
     paths:
+      - "data/microconnectome/h01.py"
+      - "data/microconnectome/h01_quality.py"
+      - "data/microconnectome/h01_download.py"
       - ".github/workflows/h01-smoke.yml"
   workflow_dispatch:
 
