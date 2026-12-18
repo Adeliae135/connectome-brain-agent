@@ -41,24 +41,24 @@ def test_empirical_mode_fails_closed_when_sources_are_missing(tmp_path):
 
 def test_synthetic_demo_is_explicit_and_does_not_write_to_empirical_dir(tmp_path):
     builder = ConnectomeGraphBuilder(
-        hidden_dim=64, block_size=8, data_mode="synthetic_demo", data_dir=tmp_path
+        hidden_dim=1024, block_size=32, data_mode="synthetic_demo", data_dir=tmp_path
     )
     assert builder.hcp_path.is_file()
     assert builder.h01_path.is_file()
     assert builder.hcp_path.parent != tmp_path
     assert not list(tmp_path.iterdir())
     assert builder.build_hcp_macro_adjacency().shape == (16, 16)
-    assert builder.build_h01_block_sparse_mask().shape == (64, 64)
+    assert builder.build_h01_block_sparse_mask().shape == (1024, 1024)
 
 
 def test_empirical_mode_accepts_only_manifest_verified_sources(tmp_path):
     generate_synthetic_example_datasets(str(tmp_path))
     _write_manifest(tmp_path)
     builder = ConnectomeGraphBuilder(
-        hidden_dim=64, block_size=8, data_mode="empirical", data_dir=tmp_path
+        hidden_dim=1024, block_size=32, data_mode="empirical", data_dir=tmp_path
     )
     assert builder.build_hcp_macro_adjacency().shape == (16, 16)
-    assert builder.build_h01_block_sparse_mask().shape == (64, 64)
+    assert builder.build_h01_block_sparse_mask().shape == (1024, 1024)
 
 
 def test_empirical_mode_rejects_synthetic_provenance(tmp_path):
@@ -70,7 +70,7 @@ def test_empirical_mode_rejects_synthetic_provenance(tmp_path):
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="source_type"):
         ConnectomeGraphBuilder(
-            hidden_dim=64, block_size=8, data_mode="empirical", data_dir=tmp_path
+            hidden_dim=1024, block_size=32, data_mode="empirical", data_dir=tmp_path
         )
 
 
@@ -81,7 +81,7 @@ def test_empirical_mode_rejects_checksum_mismatch(tmp_path):
         stream.write(b"tampered")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         ConnectomeGraphBuilder(
-            hidden_dim=64, block_size=8, data_mode="empirical", data_dir=tmp_path
+            hidden_dim=1024, block_size=32, data_mode="empirical", data_dir=tmp_path
         )
 
 
