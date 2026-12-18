@@ -25,9 +25,10 @@ class ThalamusAttentionGate(nn.Module):
         weights = torch.softmax(logits.masked_fill(~valid, torch.finfo(logits.dtype).min), dim=-1)
         fused = (weights.unsqueeze(-1) * torch.stack([s, c, a], dim=1)).sum(dim=1)
         if prev_state is None:
-            surprise = torch.ones(fused.shape[0], device=fused.device, dtype=fused.dtype)
+            surprise = 1.0
         else:
             if prev_state.shape != fused.shape:
                 raise ValueError("prev_state must match fused embedding shape")
-            surprise = torch.linalg.vector_norm(fused - prev_state, dim=-1)
+            # Keep the scalar API expected by the world-model/action path.
+            surprise = torch.linalg.vector_norm(fused - prev_state, dim=-1).mean().item()
         return fused, weights, surprise
