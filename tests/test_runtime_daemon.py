@@ -1,4 +1,5 @@
 import asyncio
+import threading
 
 import pytest
 
@@ -14,8 +15,10 @@ class FakeAgent:
     def __init__(self):
         self.text_calls = []
         self.step_calls = []
+        self.worker_threads = []
 
     def process_text_sequence(self, text, ssm_state, max_new_bytes):
+        self.worker_threads.append(threading.current_thread().name)
         self.text_calls.append((text, ssm_state, max_new_bytes))
         return "response:" + text, "context", "ssm-next"
 
@@ -23,6 +26,7 @@ class FakeAgent:
         self, screen, camera, audio, text_context,
         prev_state, prev_prediction, ssm_state
     ):
+        self.worker_threads.append(threading.current_thread().name)
         self.step_calls.append(
             (screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state)
         )
@@ -78,7 +82,7 @@ def test_daemon_serializes_text_and_persists_on_shutdown():
         assert daemon.session.previous_sensory_state == "state-next"
         assert persistence.calls == [(agent, skills, None)]
         assert daemon.cycle_count == 2
-        assert [item["reply"] for item in responses] == [
+        assert len(set(agent.worker_threads)) == 1\n        assert agent.worker_threads[0].startswith("brain-model")\n        assert [item["reply"] for item in responses] == [
             "response:hello", "response:world"
         ]
         assert not daemon.is_running
