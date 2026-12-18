@@ -251,3 +251,22 @@ or anatomical structures. Projection heatmaps sum counts along the omitted
 axis. Sampled points are not the full point cloud. Coordinates remain in H01
 source units; no voxel-to-micron conversion or atlas registration is applied.
 H01 C3 is an approximately 1 mm³ tissue sample, not a whole-brain connectome.
+
+## H01 integrated 3D spatial explorer
+
+Combine the density grid, per-neuron synapse-location centroid proxies, and
+directed pre→post centroid segments in one interactive Plotly scene. Each layer
+can be toggled independently from the legend.
+
+Install Plotly and run:
+
+    python -m data.microconnectome.h01_integrated_visualization --density-input datasets/processed/h01_c3/spatial_density --network-input datasets/processed/h01_c3/spatial_network --output datasets/processed/h01_c3/h01_integrated_3d.html --max-density-cells 10000 --max-neurons 25000 --max-edges 7000
+
+The command writes the HTML dashboard and integrated_report.json beside it.
+Rendering limits bound displayed rows; they do not change source analysis
+outputs. Density cells are geometric bins. Neuron coordinates are means of
+observed synapse locations, not soma positions or morphology centroids.
+Directed lines connect endpoint proxies and are not reconstructed neurites or
+functional activity. Coordinates remain in source units; no atlas registration
+or E/I inference is performed. H01 C3 is an approximately 1 mm³ sample, not a
+whole-brain connectome.
