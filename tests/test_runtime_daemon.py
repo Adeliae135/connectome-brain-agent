@@ -101,3 +101,34 @@ def test_stop_wakes_daemon_waiting_for_input():
         assert not daemon.is_running
 
     asyncio.run(scenario())
+
+
+def test_daemon_continues_after_a_failed_request(caplog):
+    async def scenario():
+        agent = FakeAgent()
+        original = agent.process_text_sequence
+        calls = {"count": 0}
+
+        def flaky(text, ssm_state, max_new_bytes):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise RuntimeError("temporary model failure")
+            return original(text, ssm_state, max_new_bytes)
+
+        agent.process_text_sequence = flaky
+        responses = []
+        daemon = BrainDaemon(
+            agent=agent,
+            sensors=FakeSensors(),
+            executor=FakeExecutor(),
+            on_response=responses.append,
+            idle_interval=10,
+        )
+        runner = asyncio.create_task(daemon.run(max_cycles=2))
+        await daemon.submit_text("first")
+        await daemon.submit_text("second")
+        await runner
+        assert [item["reply"] for item in responses] == ["response:second"]
+        assert daemon.cycle_count == 2
+
+    asyncio.run(scenario())
