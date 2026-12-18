@@ -109,6 +109,18 @@ pytest -q
 - AGI 달성 여부는 단일 데모나 벤치마크로 선언하지 않으며, 독립적인 held-out 평가가 필요합니다.
 
 
+## Daemon runtime
+
+The always-on process coordinator is implemented under `runtime/`. It serializes model access, owns the asynchronous input queue, maintains explicit conversation temporal state, and saves checkpoints on shutdown. `chat_daemon.py` is retained as a compatibility entry point. The daemon deliberately runs one stateful session at a time until astrocyte and hippocampal state are moved out of global model buffers. Peer checkpoint averaging, web-to-weight imprinting, and unsupported online training are excluded from the daemon's critical path. See [Runtime Architecture](docs/RUNTIME_ARCHITECTURE.md).
+
+Interactive daemon:
+
+```bash
+python chat_daemon.py
+python chat_daemon.py --test
+python chat_daemon.py --data-mode synthetic_demo  # development only
+```
+
 ## Cross-platform runtime
 
 The runtime utilities in [docs/CROSS_PLATFORM_RUNTIME.md](docs/CROSS_PLATFORM_RUNTIME.md)
