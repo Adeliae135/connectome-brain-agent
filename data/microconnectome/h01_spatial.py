@@ -27,15 +27,11 @@ def analyze_h01_spatial_network(
     output_dir: str | Path | None = None,
     *,
     max_plot_edges: int = 20000,
+    max_plot_nodes: int = 50000,
 ) -> dict:
-    """Aggregate synapse-location centroids and directed neuron-pair geometry.
-
-    The annotation CSV is streamed into a temporary SQLite database, keeping
-    memory bounded for large H01 exports. A synapse contributes its location
-    once to each endpoint neuron that has an ID. Edges require both IDs.
-    """
-    if max_plot_edges < 0:
-        raise ValueError("max_plot_edges must be non-negative")
+    """Aggregate endpoint centroids and directed-pair geometry with bounded memory."""
+    if max_plot_edges < 0 or max_plot_nodes < 0:
+        raise ValueError("plot limits must be non-negative")
     source = Path(input_dir)
     annotations = source / "synapse_annotations.csv"
     if not annotations.is_file():
@@ -61,6 +57,7 @@ def analyze_h01_spatial_network(
                 synapse_count INTEGER NOT NULL,
                 PRIMARY KEY(pre_id, post_id)
             );
+            CREATE TABLE distances(distance REAL NOT NULL);
         """)
         annotation_count = graph_eligible = spatial_eligible = 0
         with annotations.open("r", encoding="utf-8", newline="") as handle:
@@ -96,20 +93,24 @@ def analyze_h01_spatial_network(
         db.commit()
 
         neurons_path = out / "neuron_spatial_centroids.csv"
-        centroids = {}
         with neurons_path.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.writer(handle)
             writer.writerow(["neuron_id", "centroid_x", "centroid_y", "centroid_z", "synapse_location_count"])
             for neuron_id, sx, sy, sz, count in db.execute(
                 "SELECT neuron_id,x_sum,y_sum,z_sum,location_count FROM neuron_stats ORDER BY neuron_id"
             ):
-                point = (sx / count, sy / count, sz / count)
-                centroids[neuron_id] = point
-                writer.writerow([neuron_id, *point, count])
+                writer.writerow([neuron_id, sx / count, sy / count, sz / count, count])
 
         connections_path = out / "neuron_spatial_connections.csv"
-        edge_rows = []
-        distances = []
+        edge_count = 0
+        edge_query = """
+            SELECT p.pre_id,p.post_id,p.synapse_count,
+                   a.x_sum,a.y_sum,a.z_sum,a.location_count,
+                   b.x_sum,b.y_sum,b.z_sum,b.location_count
+            FROM pair_stats p
+            JOIN neuron_stats a ON a.neuron_id=p.pre_id
+            JOIN neuron_stats b ON b.neuron_id=p.post_id
+        """
         with connections_path.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.writer(handle)
             writer.writerow([
@@ -118,50 +119,59 @@ def analyze_h01_spatial_network(
                 "post_centroid_x", "post_centroid_y", "post_centroid_z",
                 "centroid_distance_source_units",
             ])
-            query = """
-                SELECT p.pre_id,p.post_id,p.synapse_count,
-                       a.x_sum,a.y_sum,a.z_sum,a.location_count,
-                       b.x_sum,b.y_sum,b.z_sum,b.location_count
-                FROM pair_stats p
-                JOIN neuron_stats a ON a.neuron_id=p.pre_id
-                JOIN neuron_stats b ON b.neuron_id=p.post_id
-                ORDER BY p.synapse_count DESC,p.pre_id,p.post_id
-            """
-            for row in db.execute(query):
+            for row in db.execute(edge_query + " ORDER BY p.pre_id,p.post_id"):
                 pre, post, count = row[:3]
                 a = tuple(row[i] / row[6] for i in (3, 4, 5))
                 b = tuple(row[i] / row[10] for i in (7, 8, 9))
                 distance = math.dist(a, b)
-                distances.append(distance)
-                edge_rows.append((pre, post, count, a, b, distance))
+                db.execute("INSERT INTO distances VALUES (?)", (distance,))
                 writer.writerow([pre, post, count, *a, *b, distance])
+                edge_count += 1
+        db.commit()
 
-        plot_edges = edge_rows[:max_plot_edges]
+        def quantile(q):
+            n = db.execute("SELECT COUNT(*) FROM distances").fetchone()[0]
+            if not n:
+                return None
+            pos = (n - 1) * q
+            lo, hi = math.floor(pos), math.ceil(pos)
+            vlo = db.execute("SELECT distance FROM distances ORDER BY distance LIMIT 1 OFFSET ?", (lo,)).fetchone()[0]
+            if lo == hi:
+                return vlo
+            vhi = db.execute("SELECT distance FROM distances ORDER BY distance LIMIT 1 OFFSET ?", (hi,)).fetchone()[0]
+            return vlo * (hi - pos) + vhi * (pos - lo)
+
+        min_distance = db.execute("SELECT MIN(distance) FROM distances").fetchone()[0]
+        max_distance = db.execute("SELECT MAX(distance) FROM distances").fetchone()[0]
         html_path = out / "h01_neuron_spatial_network_3d.html"
         plot_status = "not_generated"
         try:
             import plotly.graph_objects as go
             fig = go.Figure()
-            if plot_edges:
+            edge_rows = db.execute(edge_query + " ORDER BY p.synapse_count DESC,p.pre_id,p.post_id LIMIT ?", (max_plot_edges,)).fetchall()
+            if edge_rows:
                 xs, ys, zs = [], [], []
-                for _, _, _, a, b, _ in plot_edges:
+                for row in edge_rows:
+                    a = tuple(row[i] / row[6] for i in (3, 4, 5))
+                    b = tuple(row[i] / row[10] for i in (7, 8, 9))
                     xs.extend([a[0], b[0], None])
                     ys.extend([a[1], b[1], None])
                     zs.extend([a[2], b[2], None])
                 fig.add_trace(go.Scatter3d(
                     x=xs, y=ys, z=zs, mode="lines",
-                    line={"width": 2}, name="Directed connections (undirected display)",
+                    line={"width": 2}, name="Pre-to-post centroid segments",
                     hoverinfo="skip",
                 ))
-            # Nodes are the synapse-location centroids, not neuronal soma.
-            node_ids = list(centroids)
+            node_rows = db.execute(
+                "SELECT neuron_id,x_sum,y_sum,z_sum,location_count FROM neuron_stats ORDER BY neuron_id LIMIT ?",
+                (max_plot_nodes,),
+            ).fetchall()
             fig.add_trace(go.Scatter3d(
-                x=[centroids[n][0] for n in node_ids],
-                y=[centroids[n][1] for n in node_ids],
-                z=[centroids[n][2] for n in node_ids],
-                mode="markers",
-                marker={"size": 2},
-                text=node_ids,
+                x=[r[1] / r[4] for r in node_rows],
+                y=[r[2] / r[4] for r in node_rows],
+                z=[r[3] / r[4] for r in node_rows],
+                mode="markers", marker={"size": 2},
+                text=[r[0] for r in node_rows],
                 name="Neuron synapse-location centroids",
                 hovertemplate="Neuron %{text}<extra></extra>",
             ))
@@ -174,16 +184,6 @@ def analyze_h01_spatial_network(
         except ImportError:
             plot_status = "plotly_missing; CSV outputs are available"
 
-        sorted_distances = sorted(distances)
-        def quantile(q):
-            if not sorted_distances:
-                return None
-            index = (len(sorted_distances) - 1) * q
-            lo, hi = math.floor(index), math.ceil(index)
-            if lo == hi:
-                return sorted_distances[lo]
-            return sorted_distances[lo] * (hi - index) + sorted_distances[hi] * (index - lo)
-
         report = {
             "schema_version": "1.0",
             "dataset_id": "h01-c3-human-cortex",
@@ -191,15 +191,14 @@ def analyze_h01_spatial_network(
                 "annotation_records": annotation_count,
                 "graph_eligible_records_with_both_neuron_ids": graph_eligible,
                 "records_with_valid_xyz_and_at_least_one_neuron_id": spatial_eligible,
-                "neurons_with_synapse_location_centroids": len(centroids),
-                "directed_neuron_pairs_with_both_centroids": len(edge_rows),
-                "plot_edges_rendered": len(plot_edges),
+                "neurons_with_synapse_location_centroids": db.execute("SELECT COUNT(*) FROM neuron_stats").fetchone()[0],
+                "directed_neuron_pairs_with_both_centroids": edge_count,
+                "plot_edges_rendered": min(edge_count, max_plot_edges),
+                "plot_nodes_rendered": min(db.execute("SELECT COUNT(*) FROM neuron_stats").fetchone()[0], max_plot_nodes),
             },
             "distance_source_units": {
-                "min": min(distances) if distances else None,
-                "median": quantile(0.5),
-                "p95": quantile(0.95),
-                "max": max(distances) if distances else None,
+                "min": min_distance, "median": quantile(0.5),
+                "p95": quantile(0.95), "max": max_distance,
             },
             "outputs": {
                 "neuron_centroids_csv": neurons_path.name,
@@ -240,9 +239,12 @@ def main(argv=None):
     parser.add_argument("--input", required=True, help="Directory containing synapse_annotations.csv")
     parser.add_argument("--output", help="Output directory (default: INPUT/spatial_network)")
     parser.add_argument("--max-plot-edges", type=int, default=20000)
+    parser.add_argument("--max-plot-nodes", type=int, default=50000)
     args = parser.parse_args(argv)
     print(json.dumps(analyze_h01_spatial_network(
-        args.input, args.output, max_plot_edges=args.max_plot_edges
+        args.input, args.output,
+        max_plot_edges=args.max_plot_edges,
+        max_plot_nodes=args.max_plot_nodes,
     ), indent=2))
     return 0
 
