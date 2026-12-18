@@ -28,6 +28,37 @@ There is no universally accepted single AGI test. The project will therefore mai
 7. **Safe agency by construction.** Tool actions use explicit capabilities, scoped permissions, dry-run defaults, confirmation for consequential actions, audit logs, and stop controls.
 8. **Reproducibility.** Record dataset versions, licenses, checksums, preprocessing, model configuration, random seeds, hardware, and evaluation results.
 
+## Cross-platform hardware support
+
+Windows with NVIDIA GPUs and macOS on Apple Silicon are first-class supported development targets. Linux CPU is retained as a CI/reference environment, not as the only supported platform.
+
+### Required execution backends
+
+| Environment | Preferred backend | Required fallback |
+|---|---|---|
+| Windows x86-64 + NVIDIA GPU | PyTorch CUDA | PyTorch CPU |
+| macOS ARM64 + Apple Silicon | PyTorch MPS | PyTorch CPU |
+| Linux x86-64 CI/reference | CUDA when an explicitly provisioned GPU runner exists | PyTorch CPU |
+
+Implementation requirements:
+- Keep core model, tensor, data, and evaluation APIs backend-neutral; do not make CUDA imports or CUDA-only kernels mandatory.
+- Centralize device selection (CUDA → MPS → CPU, with explicit user override and validation) rather than scattering device assumptions across modules.
+- Use PyTorch-supported operators and provide CPU fallbacks for operations unavailable or unsupported on MPS/CUDA.
+- Avoid hard-coded CUDA device strings, NVIDIA-only dependencies, shell-specific path assumptions, and case-sensitive path assumptions.
+- Use pathlib and platform-neutral process/path handling; test file locking, multiprocessing, audio/video capture, and optional dependencies separately on each OS.
+- Save checkpoints with portable state dictionaries and metadata; load with explicit map_location. Do not require optimizer/device-specific state to be portable.
+- Record OS, architecture, Python, PyTorch, accelerator backend, device name, precision mode, and deterministic settings in every experiment report.
+- Treat mixed precision, deterministic kernels, and numerical equivalence as backend-specific capabilities to test, not assumptions.
+- Make camera, microphone, screen capture, and system/loopback audio adapters OS-specific behind common interfaces. System audio capture must have an explicit platform adapter and documented permissions; do not assume one library works identically across Windows and macOS.
+
+### Cross-platform validation
+
+- Run compile and regression tests on Windows, macOS, and Linux in CI.
+- Add accelerator smoke tests that run only when the matching hardware/backend is available: CUDA on NVIDIA; MPS on Apple Silicon.
+- Keep CPU-only tests mandatory on all platforms so CI remains reliable without GPU hardware.
+- Compare numerical outputs using declared tolerances rather than requiring bitwise equality across different GPU kernels.
+- Publish a support matrix for Python/PyTorch versions and test each supported combination before changing minimum versions.
+
 ## 3. Current repository baseline
 
 The repository already contains research prototypes for several pieces. Their existence must not be confused with validated capability.
@@ -213,7 +244,8 @@ After the H01 topology analysis and Brain Data Registry have merged:
 4. Select one versioned electrophysiology dataset and build the first LIF/AdEx calibration experiment.
 5. Connect calibrated neural dynamics to a small, well-characterized circuit before attempting large-scale H01 simulation.
 6. Add a task-feedback loop and measure memory, prediction, transfer, and retention.
-7. Only then expand agentic desktop actions behind permission and safety gates.
+7. Add and maintain Windows/NVIDIA CUDA and macOS/Apple Silicon MPS execution paths, with CPU fallbacks and cross-platform CI; hardware-specific optimization must not fork the model semantics.
+8. Only then expand agentic desktop actions behind permission and safety gates.
 
 This sequence intentionally prioritizes measurable capability over adding more architecture names or visualizations.
 
