@@ -122,7 +122,6 @@ class BrainDaemon:
             self.session.ssm_state,
             40,
         )
-        self.session.ssm_state = ssm_state
         result = await asyncio.to_thread(
             self.agent.step,
             screen,
@@ -131,7 +130,7 @@ class BrainDaemon:
             text_context,
             self.session.previous_sensory_state,
             self.session.previous_prediction,
-            self.session.ssm_state,
+            ssm_state,
         )
         action, next_state, prediction, next_ssm_state, score, mode = result
         self.session.previous_sensory_state = next_state
