@@ -72,7 +72,7 @@ def iter_gcs_objects(*, bucket: str = DEFAULT_BUCKET, prefix: str = DEFAULT_PREF
             raise DownloadError("GCS object listing returned a non-list items field")
         for item in items:
             name = item.get("name")
-            if not isinstance(name, str) or not name.startswith(prefix):
+            if not isinstance(name, str) or not name.startswith(prefix) or name == prefix or name.endswith("/"):
                 continue
             yield item
         token = payload.get("nextPageToken")
@@ -122,10 +122,24 @@ def _download_once(item: dict[str, Any], destination: Path, *, bucket: str,
     destination.parent.mkdir(parents=True, exist_ok=True)
     part = destination.with_name(destination.name + ".part")
     offset = part.stat().st_size if resume and part.exists() else 0
+    expected_size = int(item.get("size", -1))
+    if expected_size >= 0 and offset >= expected_size:
+        part.unlink(missing_ok=True)
+        offset = 0
     headers = {"Range": f"bytes={offset}-"} if offset else {}
     with _request(url, headers=headers, timeout=timeout, opener=opener) as response:
         status = getattr(response, "status", response.getcode())
-        if offset and status != 206:
+        if offset and status == 206:
+            response_headers = getattr(response, "headers", None)
+            content_range = response_headers.get("Content-Range") if response_headers else None
+            if content_range:
+                try:
+                    range_start = int(content_range.split(" ", 1)[1].split("-", 1)[0])
+                except (IndexError, ValueError):
+                    raise DownloadError(f"Invalid Content-Range for resumed object {name}")
+                if range_start != offset:
+                    raise DownloadError(f"Unexpected Content-Range start for {name}: {range_start}, expected {offset}")
+        elif offset:
             # Server ignored Range: discard partial data and restart from byte zero.
             offset = 0
             part.unlink(missing_ok=True)
