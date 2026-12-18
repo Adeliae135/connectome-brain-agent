@@ -103,7 +103,7 @@ def test_stop_wakes_daemon_waiting_for_input():
     asyncio.run(scenario())
 
 
-def test_daemon_continues_after_a_failed_request(caplog):
+def test_daemon_continues_after_a_failed_request():
     async def scenario():
         agent = FakeAgent()
         original = agent.process_text_sequence
