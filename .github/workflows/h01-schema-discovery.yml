@@ -3,6 +3,9 @@ name: H01 Public Avro Schema Discovery
 on:
   push:
     branches: [feat/h01-gcs-schema-workflow]
+  pull_request:
+    paths:
+      - .github/workflows/h01-schema-discovery.yml
   workflow_dispatch:
     inputs:
       object_name:
