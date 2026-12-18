@@ -136,9 +136,13 @@ class HemisphericDualCortex(nn.Module):
             update_state=update_state,
         )
         merged = torch.tanh(self.corpus_callosum(torch.cat([lh + 0.5 * lh2, rh], dim=-1))) * focus_gain
-        merged, astro_state = self.astrocyte(
-            h + merged, state.astrocyte, update_state=update_state
-        )
+        if update_state:
+            merged, astro_state = self.astrocyte(
+                h + merged, state.astrocyte, update_state=True
+            )
+        else:
+            merged = self.astrocyte(h + merged, state.astrocyte)
+            astro_state = state.astrocyte
         memory_out = self.hippocampus.read(merged, state.hippocampus)
         memory_state = (
             self.hippocampus.update(merged, state.hippocampus, surprise)
