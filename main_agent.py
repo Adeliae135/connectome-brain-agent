@@ -22,7 +22,7 @@ def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     return {}
 
 class FullConnectomeAGIAgent(nn.Module):
-    def __init__(self, hidden_dim: int = None, action_dim: int = 128, config_path: str = "configs/brain_config.yaml"):
+    def __init__(self, hidden_dim: int = None, action_dim: int = 128, config_path: str = "configs/brain_config.yaml", *, data_mode: str | None = None):
         super().__init__()
         self.cfg = load_brain_config(config_path)
         m_cfg = self.cfg.get("model") or {}
@@ -35,7 +35,7 @@ class FullConnectomeAGIAgent(nn.Module):
             num_regions=num_experts,
             hidden_dim=hidden_dim,
             block_size=block_size,
-            data_mode=(self.cfg.get("data") or {}).get("mode", "empirical"),
+            data_mode=data_mode or (self.cfg.get("data") or {}).get("mode", "empirical"),
         )
         self.cereb_thresh = d_cfg.get("cerebellum_confidence_thresh", 0.90)
         self.err_thresh = d_cfg.get("predictive_error_threshold", 0.35)
