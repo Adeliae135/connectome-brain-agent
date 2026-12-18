@@ -101,18 +101,30 @@ class LIFNeuron(nn.Module):
             raise ValueError("current and voltage must be on the same device")
         if state.voltage_mV.dtype != current_pA.dtype:
             raise ValueError("current and voltage must have the same dtype")
+        if state.refractory_remaining_ms.device != current_pA.device:
+            raise ValueError("refractory state and current must be on the same device")
+        if state.refractory_remaining_ms.dtype != current_pA.dtype:
+            raise ValueError("refractory state and current must have the same dtype")
 
         p = self.config
-        was_refractory = state.refractory_remaining_ms > 0
+        remaining = state.refractory_remaining_ms
+        still_refractory = remaining > dt_ms
+        # If refractoriness ends inside this time step, integrate only the
+        # remaining active fraction rather than extending the refractory period.
+        active_dt = torch.where(
+            remaining > 0,
+            torch.clamp(dt_ms - remaining, min=0.0),
+            current_pA.new_full((), dt_ms),
+        )
         tau_ms = p.capacitance_pF / p.leak_conductance_nS
         steady_voltage = p.resting_potential_mV + current_pA / p.leak_conductance_nS
-        decay = torch.exp(current_pA.new_tensor(-dt_ms / tau_ms))
+        decay = torch.exp(-active_dt / tau_ms)
         integrated_voltage = steady_voltage + (
             state.voltage_mV - steady_voltage
         ) * decay
 
         voltage_before_threshold = torch.where(
-            was_refractory,
+            still_refractory,
             current_pA.new_full((), p.reset_potential_mV),
             integrated_voltage,
         )
@@ -124,9 +136,7 @@ class LIFNeuron(nn.Module):
             current_pA.new_full((), p.reset_potential_mV),
             voltage_before_threshold,
         )
-        elapsed_refractory = torch.clamp(
-            state.refractory_remaining_ms - dt_ms, min=0.0
-        )
+        elapsed_refractory = torch.clamp(remaining - dt_ms, min=0.0)
         next_refractory = torch.where(
             spikes,
             current_pA.new_full((), p.refractory_period_ms),
