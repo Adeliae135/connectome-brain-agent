@@ -133,7 +133,10 @@ def build_connectome_streaming(records, metadata, output_dir, *, pre_field, post
             pre=_get_field(row,pre_field); post=_get_field(row,post_field)
             if pre is None or post is None: raise ValueError(f"Record {n}: missing pre/post IDs")
             pre,post=str(pre),str(post)
-            sid=str(_get_field(row,synapse_id_field)) if synapse_id_field else f"row:{n}"
+            sid_value=_get_field(row,synapse_id_field) if synapse_id_field else None
+            if synapse_id_field and sid_value is None:
+                raise ValueError(f"Record {n}: missing synapse ID field {synapse_id_field!r}")
+            sid=str(sid_value) if synapse_id_field else f"row:{n}"
             if synapse_id_field:
                 try: db.execute("INSERT INTO synapse_ids VALUES (?)",(sid,))
                 except sqlite3.IntegrityError as exc: raise ValueError(f"Duplicate synapse identifier: {sid}") from exc
