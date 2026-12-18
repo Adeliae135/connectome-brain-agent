@@ -70,7 +70,7 @@ def select_device(
     try:
         device = torch.device(requested)
     except (TypeError, RuntimeError) as exc:
-        raise ValueError(f"Invalid device request: {requested!r}") from exc
+        raise ValueError(f"Unsupported device request: {requested!r}") from exc
 
     if device.type not in availability:
         raise ValueError(
