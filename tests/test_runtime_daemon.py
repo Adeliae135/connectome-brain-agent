@@ -56,9 +56,11 @@ def test_session_reset_clears_only_temporal_fields():
     session = BrainSessionState(session_id="test")
     session.turn_count = 3
     session.ssm_state = "state"
+    session.cortex_state = "cortical-state"
     session.reset_temporal_state()
     assert session.turn_count == 3
     assert session.ssm_state is None
+    assert session.cortex_state is None
     assert session.session_id == "test"
 
 
