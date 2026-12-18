@@ -5,6 +5,7 @@ import types
 import pytest
 
 from data.microconnectome.h01 import build_h01_connectome, iter_h01_records
+from data.microconnectome.h01_quality import audit_h01_connectome
 
 
 def _source(pre=101, post=202):
@@ -64,11 +65,25 @@ def test_h01_build_writes_graph_and_annotation_sidecar(tmp_path, monkeypatch):
     assert rows[0]["location_x"] == "1000"
 
 
-def test_h01_adapter_rejects_missing_neuron_ids(tmp_path, monkeypatch):
-    shard = tmp_path / "part-00000"
-    shard.write_bytes(b"Obj\x01test")
-    bad = _source()
-    bad["pre_synaptic_site"]["neuron_id"] = None
-    _fake_fastavro(monkeypatch, [bad])
-    with pytest.raises(ValueError, match="missing"):
-        list(iter_h01_records(shard))
+def test_h01_build_preserves_incomplete_annotations_and_excludes_them_from_graph(
+    tmp_path, monkeypatch
+):
+    source = tmp_path / "shards"
+    source.mkdir()
+    (source / "part-00000").write_bytes(b"Obj\\x01test")
+    incomplete = _source()
+    incomplete["pre_synaptic_site"]["neuron_id"] = None
+    _fake_fastavro(monkeypatch, [_source(), incomplete])
+    output = tmp_path / "out"
+
+    manifest = build_h01_connectome(source, output, batch_size=1)
+    report = audit_h01_connectome(output)
+
+    assert manifest["counts"]["synapse_records"] == 1
+    assert report["counts"]["synapse_annotation_records"] == 2
+    assert report["counts"]["graph_synapse_count"] == 1
+    assert report["integrity"]["missing_pre_ids"] == 1
+    with (output / "synapse_annotations.csv").open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 2
+    assert rows[1]["pre_id"] == ""
