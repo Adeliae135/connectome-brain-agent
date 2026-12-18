@@ -28,6 +28,34 @@ There is no universally accepted single AGI test. The project will therefore mai
 7. **Safe agency by construction.** Tool actions use explicit capabilities, scoped permissions, dry-run defaults, confirmation for consequential actions, audit logs, and stop controls.
 8. **Reproducibility.** Record dataset versions, licenses, checksums, preprocessing, model configuration, random seeds, hardware, and evaluation results.
 
+## Cross-platform hardware support
+
+Windows with NVIDIA GPUs and macOS on Apple Silicon are first-class development
+targets. Linux CPU remains the CI/reference environment.
+
+| Environment | Preferred backend | Required fallback |
+|---|---|---|
+| Windows x86-64 + NVIDIA GPU | PyTorch CUDA | PyTorch CPU |
+| macOS ARM64 + Apple Silicon | PyTorch MPS | PyTorch CPU |
+| Linux x86-64 CI/reference | CUDA only on provisioned GPU runners | PyTorch CPU |
+
+Requirements:
+- Keep model, tensor, data, and evaluation APIs backend-neutral.
+- Centralize device selection (CUDA → MPS → CPU) and validate explicit overrides.
+- Provide tested CPU fallback paths for operations unsupported on CUDA or MPS.
+- Use pathlib and platform-neutral process/path handling; isolate OS-specific screen,
+  camera, microphone, and system/loopback-audio capture behind common interfaces.
+- Save portable state-dict checkpoints with explicit `map_location`.
+- Record OS, architecture, Python, PyTorch, backend/device, precision, and deterministic
+  settings in experiment reports.
+- Compare numerical outputs with declared tolerances, not bitwise equality across
+  different accelerator kernels.
+
+Validation:
+- Run compile and regression tests on Linux, Windows, and Apple Silicon macOS.
+- Run CUDA/MPS smoke tests only when matching hardware is available.
+- Keep CPU tests mandatory on every CI platform.
+
 ## 3. Current repository baseline
 
 The repository already contains research prototypes for several pieces. Their existence must not be confused with validated capability.
