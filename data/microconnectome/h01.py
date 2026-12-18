@@ -49,16 +49,14 @@ def iter_h01_records(path: str | Path) -> Iterator[dict]:
             for ordinal, source in enumerate(reader(handle), start=1):
                 pre = _get_field(source, H01_PRE_FIELD)
                 post = _get_field(source, H01_POST_FIELD)
-                if pre is None or post is None:
-                    raise ValueError(
-                        f"{shard_key} record {ordinal}: missing "
-                        "pre_synaptic_site.neuron_id or post_synaptic_partner.neuron_id"
-                    )
+                # Preserve incomplete annotations for the quality audit. Records
+                # without both neuron IDs are excluded from the graph below, not
+                # silently assigned synthetic neuron identities.
                 location = source.get("location") or {}
                 yield {
                     "_h01_synapse_key": f"{shard_key}:{ordinal}",
-                    "pre_id": str(pre),
-                    "post_id": str(post),
+                    "pre_id": None if pre is None else str(pre),
+                    "post_id": None if post is None else str(post),
                     "source_synapse_type": source.get("type"),
                     "source_confidence": source.get("confidence"),
                     "location_x": _get_field(location, "x"),
@@ -102,6 +100,10 @@ def build_h01_connectome(
                     "synapse_key": record["_h01_synapse_key"],
                     **{field: record.get(field) for field in fields if field != "synapse_key"},
                 })
+                # Preserve every source annotation, but only graph records with
+                # both neuron IDs can form a valid directed edge.
+                if record.get("pre_id") is None or record.get("post_id") is None:
+                    continue
                 # The source type is deliberately not mapped to polarity.
                 yield record
 
