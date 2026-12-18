@@ -60,7 +60,7 @@ class LIFNeuron(nn.Module):
 
     def __init__(self, parameters: LIFParameters | None = None) -> None:
         super().__init__()
-        self.parameters = parameters or LIFParameters()
+        self.config = parameters or LIFParameters()
 
     def initial_state(
         self,
@@ -73,7 +73,7 @@ class LIFNeuron(nn.Module):
         if batch_size < 1:
             raise ValueError("batch_size must be at least 1")
         voltage = (
-            self.parameters.resting_potential_mV
+            self.config.resting_potential_mV
             if initial_voltage_mV is None
             else float(initial_voltage_mV)
         )
