@@ -4,6 +4,8 @@ model:
   num_experts: 16
   top_k_experts: 2
   block_size: 32
+data:
+  mode: "empirical"  # Use synthetic_demo only for local demonstrations/tests.
 dynamics:
   predictive_error_threshold: 0.35
   max_recurrent_loops: 3
