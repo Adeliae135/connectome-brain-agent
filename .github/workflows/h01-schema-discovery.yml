@@ -109,7 +109,7 @@ jobs:
                   target.write(chunk)
           with open("h01_sample.avro", "rb") as source:
               magic = source.read(4)
-          if magic != b"Obj\\x01":
+          if magic != bytes((79, 98, 106, 1)):
               raise SystemExit(f"Downloaded object is not an Avro OCF file (magic={magic!r})")
           print(f"Downloaded {os.path.getsize('h01_sample.avro')} bytes")
           PY
