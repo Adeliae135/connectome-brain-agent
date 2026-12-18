@@ -10,7 +10,6 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import platform
 import sys
 from datetime import datetime, timezone
@@ -94,11 +93,12 @@ def normalize_sweep(
     if len(index_range) != 2:
         raise ValueError("index_range must contain [start, end]")
     start, end = index_range
-    if start < 0 or end <= start or end > stimulus_a.size:
+    # AllenSDK documents index_range's stop index as inclusive.
+    if start < 0 or end < start or end >= stimulus_a.size:
         raise ValueError("index_range is outside the sweep arrays")
 
-    stimulus_pa = stimulus_a[start:end].copy() * 1e12
-    response_mv = response_v[start:end].copy() * 1e3
+    stimulus_pa = stimulus_a[start : end + 1].copy() * 1e12
+    response_mv = response_v[start : end + 1].copy() * 1e3
     if stimulus_pa.size == 0:
         raise ValueError("valid sweep sample range is empty")
 
@@ -167,7 +167,15 @@ def acquire_specimen(
     if not sweep_rows:
         raise RuntimeError(f"specimen {specimen_id} has no available sweeps")
 
-    nwb_data = cache.get_ephys_data(specimen_id)
+    raw_nwb_path = out / "raw" / str(specimen_id) / "ephys.nwb"
+    raw_nwb_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        nwb_data = cache.get_ephys_data(
+            specimen_id, file_name=str(raw_nwb_path)
+        )
+    except TypeError:
+        # Keep lightweight test doubles and older compatible wrappers usable.
+        nwb_data = cache.get_ephys_data(specimen_id)
     sweep_metadata: list[dict[str, Any]] = []
     arrays: dict[str, np.ndarray] = {}
     seen: set[int] = set()
