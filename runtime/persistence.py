@@ -106,7 +106,18 @@ def _restore_named_optimizer_state(
                 break
         if not compatible:
             continue
-        optimizer.state[parameter] = _decode(state, parameter.device)
+        restored_state = {}
+        for key, value in state.items():
+            if torch.is_tensor(value):
+                # PyTorch Adam-family optimizers keep the scalar step counter on CPU
+                # unless capturable/fused execution is explicitly configured.
+                if key == "step" and value.ndim == 0:
+                    restored_state[key] = value.cpu()
+                else:
+                    restored_state[key] = value.to(device=parameter.device)
+            else:
+                restored_state[key] = value
+        optimizer.state[parameter] = restored_state
         restored += 1
     return restored
 
@@ -188,7 +199,9 @@ class RuntimeCheckpointStore:
         if not self.path.is_file():
             raise FileNotFoundError(self.path)
         target = torch.device(map_location)
-        payload = torch.load(self.path, map_location=target, weights_only=True)
+        # Load storage on CPU for backend-neutral deserialization; load_state_dict
+        # copies model tensors to the model device and session tensors use target.
+        payload = torch.load(self.path, map_location="cpu", weights_only=True)
         if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("unsupported or malformed runtime checkpoint schema")
         expected = payload.get("integrity_sha256")
@@ -224,7 +237,7 @@ class RuntimeCheckpointStore:
             if torch.cuda.is_available() and "cuda_rng_states" in payload:
                 states = payload["cuda_rng_states"]
                 if len(states) == torch.cuda.device_count():
-                    torch.cuda.set_rng_state_all(states)
+                    torch.cuda.set_rng_state_all([state.cpu() for state in states])
 
         return {
             "schema_version": SCHEMA_VERSION,
