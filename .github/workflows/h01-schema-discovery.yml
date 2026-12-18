@@ -1,0 +1,140 @@
+name: H01 Public Avro Schema Discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      object_name:
+        description: "Optional exact object name within the H01 export prefix; leave empty to select a small shard automatically"
+        required: false
+        type: string
+      max_download_mb:
+        description: "Maximum shard size to download when auto-selecting"
+        required: false
+        default: "1024"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-h01:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Avro inspector dependency
+        run: python -m pip install --upgrade pip fastavro requests
+
+      - name: List public H01 export and select a shard
+        id: select
+        env:
+          OBJECT_NAME: ${{ inputs.object_name }}
+          MAX_DOWNLOAD_MB: ${{ inputs.max_download_mb }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          bucket = "h01-release"
+          prefix = "data/20210729/c3/synapses/exported/"
+          requested = os.environ.get("OBJECT_NAME", "").strip()
+          max_bytes = int(os.environ.get("MAX_DOWNLOAD_MB", "1024")) * 1024 * 1024
+
+          params = urllib.parse.urlencode({
+              "prefix": prefix,
+              "maxResults": "1000",
+              "fields": "items(name,size,contentType),nextPageToken"
+          })
+          url = f"https://storage.googleapis.com/storage/v1/b/{bucket}/o?{params}"
+          request = urllib.request.Request(url, headers={"User-Agent": "connectome-brain-agent/1.0"})
+          with urllib.request.urlopen(request, timeout=60) as response:
+              listing = json.load(response)
+
+          items = listing.get("items", [])
+          if requested:
+              matches = [item for item in items if item["name"] == requested]
+              if not matches:
+                  raise SystemExit(f"Requested object not found in first listing page: {requested}")
+              chosen = matches[0]
+          else:
+              candidates = [
+                  item for item in items
+                  if int(item.get("size", 0)) > 0
+                  and int(item.get("size", 0)) <= max_bytes
+              ]
+              if not candidates:
+                  raise SystemExit(
+                      "No shard within the configured size limit was found on the first listing page. "
+                      "Provide object_name explicitly or raise max_download_mb."
+                  )
+              chosen = min(candidates, key=lambda item: int(item.get("size", 0)))
+
+          name = chosen["name"]
+          size = int(chosen.get("size", 0))
+          print(f"Selected gs://{bucket}/{name} ({size} bytes)")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"object_name={name}\n")
+              output.write(f"object_size={size}\n")
+          PY
+
+      - name: Download selected public Avro shard
+        env:
+          OBJECT_NAME: ${{ steps.select.outputs.object_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import urllib.parse
+          import urllib.request
+
+          name = os.environ["OBJECT_NAME"]
+          encoded = urllib.parse.quote(name, safe="")
+          url = f"https://storage.googleapis.com/h01-release/{encoded}"
+          request = urllib.request.Request(url, headers={"User-Agent": "connectome-brain-agent/1.0"})
+          with urllib.request.urlopen(request, timeout=300) as response, open("h01_sample.avro", "wb") as target:
+              while True:
+                  chunk = response.read(8 * 1024 * 1024)
+                  if not chunk:
+                      break
+                  target.write(chunk)
+          with open("h01_sample.avro", "rb") as source:
+              magic = source.read(4)
+          if magic != b"Obj\\x01":
+              raise SystemExit(f"Downloaded object is not an Avro OCF file (magic={magic!r})")
+          print(f"Downloaded {os.path.getsize('h01_sample.avro')} bytes")
+          PY
+
+      - name: Inspect writer schema and sample records
+        run: |
+          python -m data.microconnectome.inspect_avro h01_sample.avro --samples 3 > h01_schema_report.json
+          python - <<'PY'
+          import json
+          with open("h01_schema_report.json", encoding="utf-8") as source:
+              report = json.load(source)
+          print(json.dumps({
+              "shard_count": report["shard_count"],
+              "schema_variant_count": report["schema_variant_count"],
+              "top_level_fields": report["shards"][0]["top_level_fields"],
+              "sample_records": report["shards"][0]["sample_records"],
+              "warning": report["warning"],
+          }, indent=2, default=str))
+          PY
+
+      - name: Upload schema report and sample
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: h01-avro-schema-discovery
+          path: |
+            h01_schema_report.json
+            h01_sample.avro
+          if-no-files-found: warn
+          retention-days: 7
