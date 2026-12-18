@@ -14,7 +14,8 @@ from typing import Any
 from runtime.session import BrainSessionState
 
 logger = logging.getLogger(__name__)
-IdleCallback = Callable[[], Any | Awaitable[Any]]\nResponseCallback = Callable[[dict[str, Any]], Any | Awaitable[Any]]
+IdleCallback = Callable[[], Any | Awaitable[Any]]
+ResponseCallback = Callable[[dict[str, Any]], Any | Awaitable[Any]]
 
 
 class BrainDaemon:
@@ -30,6 +31,7 @@ class BrainDaemon:
         session: BrainSessionState | None = None,
         idle_interval: float = 5.0,
         idle_callback: IdleCallback | None = None,
+        on_response: ResponseCallback | None = None,
         persistence: Any = None,
         optimizer: Any = None,
     ) -> None:
@@ -42,6 +44,7 @@ class BrainDaemon:
         self.session = session or BrainSessionState()
         self.idle_interval = float(idle_interval)
         self.idle_callback = idle_callback
+        self.on_response = on_response
         self.persistence = persistence
         self.optimizer = optimizer
         self._queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -147,7 +150,18 @@ class BrainDaemon:
             "session_id": self.session.session_id,
             "turn": self.session.turn_count,
         }
-        logger.info("Brain response: %s", response)
+        # Do not put prompt or response text into persistent logs.
+        logger.info(
+            "Processed session=%s turn=%d mode=%s score=%.4f",
+            self.session.session_id,
+            self.session.turn_count,
+            mode,
+            float(score),
+        )
+        if self.on_response is not None:
+            callback_result = self.on_response(response)
+            if inspect.isawaitable(callback_result):
+                await callback_result
         return response
 
     async def _run_idle_cycle(self) -> None:
