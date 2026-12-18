@@ -116,7 +116,7 @@ class LIFNeuron(nn.Module):
             current_pA.new_full((), p.reset_potential_mV),
             integrated_voltage,
         )
-        spikes = (~was_refractory) & (
+        spikes = (~still_refractory) & (
             voltage_before_threshold >= p.threshold_potential_mV
         )
         next_voltage = torch.where(
