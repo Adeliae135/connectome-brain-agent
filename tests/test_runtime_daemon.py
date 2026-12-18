@@ -133,11 +133,11 @@ def test_daemon_continues_after_a_failed_request_without_partial_state_commit():
         original_step = agent.step
         calls = {"count": 0}
 
-        def flaky_step(*args):
+        def flaky_step(*args, **kwargs):
             calls["count"] += 1
             if calls["count"] == 1:
                 raise RuntimeError("temporary cortical failure")
-            return original_step(*args)
+            return original_step(*args, **kwargs)
 
         agent.step = flaky_step
         responses = []
