@@ -270,3 +270,23 @@ Directed lines connect endpoint proxies and are not reconstructed neurites or
 functional activity. Coordinates remain in source units; no atlas registration
 or E/I inference is performed. H01 C3 is an approximately 1 mm³ sample, not a
 whole-brain connectome.
+
+
+## H01 graph topology analysis
+
+Analyze structural graph topology directly from the canonical SQLite graph without loading the full graph into RAM:
+
+```bash
+python -m data.microconnectome.h01_topology \
+  --input datasets/processed/h01_c3 \
+  --output datasets/processed/h01_c3/topology \
+  --pagerank-iterations 30 --community-iterations 10 --top-k 100
+```
+
+The analysis writes:
+
+- `neuron_topology_metrics.csv`: per-neuron in/out degree, both by distinct directed neuron pairs and by synapse multiplicity, weighted PageRank, and weak-community label.
+- `community_summary.csv`: neuron counts per label-propagation group.
+- `topology_report.json`: graph counts, degree ranges, reciprocal-pair statistics, hub rankings, PageRank parameters, community metadata, and limitations.
+
+PageRank uses synapse multiplicity as transition weight and redistributes dangling-node rank uniformly. Community detection uses deterministic synchronous label propagation on the undirected projection of the directed graph. Neither metric represents functional activity, causal influence, anatomical regions, or E/I polarity. Exact all-source betweenness centrality is intentionally not computed at this graph scale. H01 C3 remains an approximately 1 mm³ tissue sample, not a whole-brain connectome.
