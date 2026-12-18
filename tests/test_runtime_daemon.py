@@ -1,0 +1,103 @@
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from runtime import BrainDaemon, BrainSessionState
+
+
+class FakeSensors:
+    def read_all(self):
+        return ("screen", "camera", "audio")
+
+
+class FakeAgent:
+    def __init__(self):
+        self.text_calls = []
+        self.step_calls = []
+
+    def process_text_sequence(self, text, ssm_state, max_new_bytes):
+        self.text_calls.append((text, ssm_state, max_new_bytes))
+        return "response:" + text, "context", "ssm-next"
+
+    def step(self, screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state):
+        self.step_calls.append((screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state))
+        return "action", "state-next", "prediction-next", "ssm-step-next", 0.75, "TEST_MODE"
+
+
+class FakeExecutor:
+    def execute(self, action, skills):
+        return f"{action}:{len(skills)}"
+
+
+class FakePersistence:
+    def __init__(self):
+        self.calls = []
+
+    def save_all(self, agent, skills, optimizer=None):
+        self.calls.append((agent, list(skills), optimizer))
+
+
+def test_session_reset_clears_only_temporal_fields():
+    session = BrainSessionState(session_id="test")
+    session.turn_count = 3
+    session.ssm_state = "state"
+    session.reset_temporal_state()
+    assert session.turn_count == 3
+    assert session.ssm_state is None
+    assert session.session_id == "test"
+
+
+def test_daemon_serializes_text_and_persists_on_shutdown():
+    async def scenario():
+        agent = FakeAgent()
+        persistence = FakePersistence()
+        skills = [{"task": "demo"}]
+        daemon = BrainDaemon(
+            agent=agent,
+            sensors=FakeSensors(),
+            executor=FakeExecutor(),
+            skill_library=skills,
+            persistence=persistence,
+            idle_interval=10,
+        )
+        runner = asyncio.create_task(daemon.run(max_cycles=2))
+        await daemon.submit_text("hello")
+        await daemon.submit_text("world")
+        await runner
+
+        assert [call[0] for call in agent.text_calls] == ["hello", "world"]
+        assert agent.text_calls[1][1] == "ssm-step-next"
+        assert daemon.session.turn_count == 2
+        assert daemon.session.previous_sensory_state == "state-next"
+        assert persistence.calls == [(agent, skills, None)]
+        assert daemon.cycle_count == 2
+        assert not daemon.is_running
+
+    asyncio.run(scenario())
+
+
+def test_daemon_rejects_empty_input_and_invalid_interval():
+    with pytest.raises(ValueError, match="idle_interval"):
+        BrainDaemon(agent=None, sensors=None, executor=None, idle_interval=0)
+
+    daemon = BrainDaemon(agent=None, sensors=None, executor=None)
+    with pytest.raises(ValueError, match="non-empty"):
+        asyncio.run(daemon.submit_text("  "))
+
+
+def test_stop_wakes_daemon_waiting_for_input():
+    async def scenario():
+        daemon = BrainDaemon(
+            agent=FakeAgent(),
+            sensors=FakeSensors(),
+            executor=FakeExecutor(),
+            idle_interval=60,
+        )
+        runner = asyncio.create_task(daemon.run())
+        await asyncio.sleep(0)
+        await daemon.stop()
+        await asyncio.wait_for(runner, timeout=1)
+        assert not daemon.is_running
+
+    asyncio.run(scenario())
