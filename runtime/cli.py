@@ -35,23 +35,6 @@ def build_daemon(
     executor = MotorActionExecutor(dry_run=True)
     agent.eval()
 
-    def idle_maintenance():
-        # Pruning is retained as a structural maintenance operation. Growth and
-        # weight training stay disabled until independently measured task feedback
-        # is available.
-        left = type("Hemisphere", (), {
-            "experts": agent.cortex.left_experts,
-            "router": agent.cortex.left_router,
-        })()
-        right = type("Hemisphere", (), {
-            "experts": agent.cortex.right_experts,
-            "router": agent.cortex.right_router,
-        })()
-        changed = neuro.maybe_prune_expert(left)
-        changed = neuro.maybe_prune_expert(right) or changed
-        if changed:
-            logging.info("Pruned experts based on observed router activity.")
-
     def display_response(response):
         print(
             "Brain ({}) > {} | {}".format(
@@ -65,7 +48,6 @@ def build_daemon(
         executor=executor,
         skill_library=skill_library,
         idle_interval=idle_interval,
-        idle_callback=idle_maintenance,
         on_response=display_response,
         persistence=persistence,
     )
