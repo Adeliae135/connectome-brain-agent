@@ -28,8 +28,8 @@ def test_smoke_evaluation_rejects_dimensions_incompatible_with_example_connectom
 
 
 def test_smoke_evaluation_is_seed_reproducible_for_model_outputs():
-    first = run_smoke_evaluation(seed=19, hidden_dim=32, action_dim=8, device="cpu")
-    second = run_smoke_evaluation(seed=19, hidden_dim=32, action_dim=8, device="cpu")
+    first = run_smoke_evaluation(seed=19, hidden_dim=1024, action_dim=8, device="cpu")
+    second = run_smoke_evaluation(seed=19, hidden_dim=1024, action_dim=8, device="cpu")
 
     assert first["summary"]["attention_weights"] == second["summary"]["attention_weights"]
     assert first["summary"]["world_model_score"] == second["summary"]["world_model_score"]
