@@ -1,5 +1,4 @@
 import asyncio
-from types import SimpleNamespace
 
 import pytest
 
@@ -20,8 +19,13 @@ class FakeAgent:
         self.text_calls.append((text, ssm_state, max_new_bytes))
         return "response:" + text, "context", "ssm-next"
 
-    def step(self, screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state):
-        self.step_calls.append((screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state))
+    def step(
+        self, screen, camera, audio, text_context,
+        prev_state, prev_prediction, ssm_state
+    ):
+        self.step_calls.append(
+            (screen, camera, audio, text_context, prev_state, prev_prediction, ssm_state)
+        )
         return "action", "state-next", "prediction-next", "ssm-step-next", 0.75, "TEST_MODE"
 
 
@@ -52,6 +56,7 @@ def test_daemon_serializes_text_and_persists_on_shutdown():
     async def scenario():
         agent = FakeAgent()
         persistence = FakePersistence()
+        responses = []
         skills = [{"task": "demo"}]
         daemon = BrainDaemon(
             agent=agent,
@@ -59,6 +64,7 @@ def test_daemon_serializes_text_and_persists_on_shutdown():
             executor=FakeExecutor(),
             skill_library=skills,
             persistence=persistence,
+            on_response=responses.append,
             idle_interval=10,
         )
         runner = asyncio.create_task(daemon.run(max_cycles=2))
@@ -72,6 +78,9 @@ def test_daemon_serializes_text_and_persists_on_shutdown():
         assert daemon.session.previous_sensory_state == "state-next"
         assert persistence.calls == [(agent, skills, None)]
         assert daemon.cycle_count == 2
+        assert [item["reply"] for item in responses] == [
+            "response:hello", "response:world"
+        ]
         assert not daemon.is_running
 
     asyncio.run(scenario())
