@@ -52,6 +52,13 @@ def build_daemon(
         if changed:
             logging.info("Pruned experts based on observed router activity.")
 
+    def display_response(response):
+        print(
+            "Brain ({}) > {} | {}".format(
+                response["mode"], response["reply"], response["action"]
+            )
+        )
+
     return BrainDaemon(
         agent=agent,
         sensors=sensors,
@@ -59,6 +66,7 @@ def build_daemon(
         skill_library=skill_library,
         idle_interval=idle_interval,
         idle_callback=idle_maintenance,
+        on_response=display_response,
         persistence=persistence,
     )
 
