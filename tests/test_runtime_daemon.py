@@ -161,3 +161,35 @@ def test_daemon_continues_after_a_failed_request_without_partial_state_commit():
         assert daemon.cycle_count == 2
 
     asyncio.run(scenario())
+
+
+
+def test_daemon_persists_versioned_session_checkpoint_on_shutdown():
+    class Store:
+        def __init__(self):
+            self.calls = []
+
+        def save(self, model, *, session, optimizer=None, metadata=None):
+            self.calls.append((model, session, optimizer, metadata))
+
+    async def scenario():
+        store = Store()
+        session = BrainSessionState(session_id="persistent-session")
+        session.turn_count = 4
+        daemon = BrainDaemon(
+            agent=object(),
+            sensors=None,
+            executor=object(),
+            session=session,
+            checkpoint_store=store,
+            checkpoint_metadata={"data_mode": "empirical", "dataset_id": "human-connectome"},
+        )
+        await daemon.run(max_cycles=0)
+        assert len(store.calls) == 1
+        model, saved_session, optimizer, metadata = store.calls[0]
+        assert model is daemon.agent
+        assert saved_session is session
+        assert optimizer is None
+        assert metadata == {"data_mode": "empirical", "dataset_id": "human-connectome"}
+
+    asyncio.run(scenario())
