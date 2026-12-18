@@ -64,7 +64,7 @@ def test_spike_reset_and_refractory_period():
 
 def test_batched_simulation_keeps_independent_neurons():
     neuron = LIFNeuron()
-    currents = torch.tensor([[0.0, 300.0], [0.0, 300.0], [0.0, 0.0]])
+    currents = torch.tensor([[0.0, 5000.0], [0.0, 5000.0], [0.0, 0.0]])
     trace = neuron.simulate(currents, dt_ms=1.0)
     assert trace.voltage_mV.shape == (3, 2)
     assert trace.spikes.shape == (3, 2)
