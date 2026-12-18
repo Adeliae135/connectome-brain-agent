@@ -45,3 +45,22 @@ Add polarity-field only when a verified E/I annotation exists. If labels differ,
 Atlas mapping CSV columns: node_id, atlas_id, region_id, region_name, hemisphere, layer, mapping_method, confidence. Pass with --atlas-map. Do not automatically assign H01 cells to HCP-MMP parcels.
 
 The default CLI writes SQLite and CSV outputs. Sparse NPZ matrices are optional because converting a very large graph can consume substantial RAM. The first release establishes a canonical data contract and reproducible ingestion. It does not yet query CAVE tables directly; the next adapter must be pinned to an exact source table/version and schema. The model integration should consume sparse matrices through a separate adapter and must not treat a 1 mm³ sample as a whole-brain wiring diagram.
+
+## Automated H01 Avro schema discovery
+
+The repository includes a manually triggered GitHub Actions workflow at
+`.github/workflows/h01-schema-discovery.yml`. It accesses the public H01 GCS
+export without credentials, selects the smallest listed shard under the
+configured size limit (or downloads an explicitly named object), checks the
+Avro object-container magic bytes, runs the repository's schema inspector,
+and uploads the report plus the sample shard as a short-lived Actions artifact.
+
+Run it from **Actions → H01 Public Avro Schema Discovery → Run workflow**.
+The default maximum auto-selected shard size is 1024 MiB. If the bucket listing
+does not expose a suitable shard on its first page, provide an exact
+`object_name` from the official H01 listing or raise the limit.
+
+This workflow inspects one shard only. Before a production import, compare
+writer schemas across all shards and verify the semantic meaning of every
+annotation field. In particular, do not interpret an integer synapse type as
+excitatory/inhibitory polarity without authoritative documentation.
