@@ -61,15 +61,30 @@ class FullConnectomeAGIAgent(nn.Module):
         self.basal_ganglia = BasalGangliaGate(hidden_dim, action_dim, go_threshold=0.45)
         self.action_head = nn.Linear(hidden_dim, action_dim)
 
-    def forward_language_logits(self, token_seq: torch.Tensor) -> torch.Tensor:
+    def forward_language_logits(
+        self, token_seq: torch.Tensor, cortex_state=None, *,
+        update_state: bool = False, return_state: bool = False,
+    ):
+        """Process tokens in temporal order without flattening batch and time."""
         ssm_out, _ = self.oscillatory_ssm(self.lang_io.embed_tokens(token_seq))
-        bs, ts, d = ssm_out.shape
-        fh = ssm_out.reshape(bs * ts, d)
-        eg, fg, _ = self.modulator(fh)
-        out = self.volume_field(self.cortex(fh, surprise=0.3, focus_gain=fg, explore_gain=eg))
-        return self.lang_io.decode_logits(out).reshape(bs, ts, -1)
+        batch_size, seq_len, _ = ssm_out.shape
+        if cortex_state is None:
+            cortex_state = self.cortex.initial_state(
+                batch_size, device=ssm_out.device, dtype=ssm_out.dtype
+            )
+        logits = []
+        for token_index in range(seq_len):
+            h = ssm_out[:, token_index, :]
+            eg, fg, _ = self.modulator(h)
+            cortical, cortex_state = self.cortex(
+                h, surprise=0.3, focus_gain=fg, explore_gain=eg,
+                state=cortex_state, update_state=update_state, return_state=True,
+            )
+            logits.append(self.lang_io.decode_logits(self.volume_field(cortical)))
+        result = torch.stack(logits, dim=1)
+        return (result, cortex_state) if return_state else result
 
-    @torch.no_grad()
+        @torch.no_grad()
     def process_text_sequence(self, prompt: str, ssm_state=None, max_new_bytes: int = 32):
         dev = next(self.parameters()).device
         token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
