@@ -8,9 +8,9 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+from collections.abc import Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 from runtime.session import BrainSessionState
@@ -50,7 +50,13 @@ class BrainDaemon:
         self.persistence = persistence
         self.optimizer = optimizer
         self._queue: asyncio.Queue[str | None] = asyncio.Queue()
-        self._model_executor = ThreadPoolExecutor(\n            max_workers=1, thread_name_prefix="brain-model"\n        )\n        self._has_run = False\n        self._running = False
+        # A single worker keeps CUDA/MPS model calls on one thread and guarantees
+        # that mutable model buffers are never accessed concurrently.
+        self._model_executor = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="brain-model"
+        )
+        self._has_run = False
+        self._running = False
         self._stop_requested = False
         self._cycle_count = 0
 
@@ -108,7 +114,8 @@ class BrainDaemon:
             try:
                 await self._persist()
             finally:
-                self._model_executor.shutdown(wait=True)\n            logger.info("Brain daemon stopped after %d cycles", self._cycle_count)
+                self._model_executor.shutdown(wait=True)
+            logger.info("Brain daemon stopped after %d cycles", self._cycle_count)
 
     async def _run_model(self, function, *args, **kwargs):
         loop = asyncio.get_running_loop()
@@ -143,11 +150,14 @@ class BrainDaemon:
             ssm_state,
         )
         action, next_state, prediction, next_ssm_state, score, mode = result
+
+        # Commit temporal state only after the complete inference step succeeds.
         self.session.previous_sensory_state = next_state
         self.session.previous_prediction = prediction
         self.session.ssm_state = next_ssm_state
         self.session.text_context = text_context
         self.session.mark_turn()
+
         action_result = await asyncio.to_thread(
             self.executor.execute, action, self.skill_library
         )
