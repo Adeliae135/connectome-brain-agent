@@ -6,81 +6,85 @@
 
 ## Contents
 
-Schema version 1 stores:
+Schema version 2 stores:
 
 - Model `state_dict`.
-- Optimizer moments keyed by model parameter name, allowing safe restoration
-  after the optimizer is reconstructed.
+- Explicit topology descriptor and SHA-256 topology fingerprint.
+- Optimizer moments keyed by model parameter name.
 - Optional `BrainSessionState`, including cortical, SSM, sensory, prediction,
   and text-context state, session ID, timestamps, and turn count.
 - PyTorch CPU RNG state and Python RNG state; CUDA RNG states when available.
-- JSON-compatible experiment metadata and a save timestamp.
+- Finite JSON-compatible experiment metadata and a save timestamp.
 - SHA-256 integrity digest over the serialized payload content.
 
 Writes use a temporary file in the destination directory, flush/fsync, and
-atomic replacement. Loads use `weights_only=True`, verify schema and digest
-before mutating the model, and accept an explicit `map_location`.
+atomic replacement. Loads use `weights_only=True`, verify integrity and
+topology metadata, and validate state-dict keys/shapes before copying weights.
+
+## Dynamic topology restore
+
+The built-in `hemispheric_dual_cortex` adapter records the left/right expert
+counts, router output sizes, top-k values, and hidden dimension. During restore,
+it rebuilds expert ModuleLists and router projection/buffer dimensions before
+loading the saved tensors. The saved state_dict then supplies the actual
+weights and adjacency values; newly allocated modules are not treated as
+biological reconstructions.
+
+Unknown adapters, invalid dimensions, fingerprint mismatches, and incompatible
+state-dict shapes fail closed. Static models use a descriptor of state-dict
+keys and shapes. No topology is inferred from tensor names or guessed from
+missing weights.
+
+Schema v1 checkpoints are migrated explicitly to v2 as legacy static-topology
+checkpoints. They can only load when the constructed model's state-dict keys and
+shapes already match. The migration does not infer dynamic topology.
 
 ## Usage
 
-```python
-import torch
+Construct the model with its baseline topology, then restore. If the checkpoint
+changes expert counts, create the optimizer *after* topology restoration:
 
-from runtime import BrainDaemon, BrainSessionState, RuntimeCheckpointStore
+```python
+from runtime import RuntimeCheckpointStore
 
 store = RuntimeCheckpointStore("checkpoints/runtime.pt")
-session = BrainSessionState()
-
-# On shutdown, BrainDaemon calls store.save(agent, session=session, ...)
-daemon = BrainDaemon(
-    agent=agent,
-    sensors=sensors,
-    executor=executor,
-    session=session,
-    checkpoint_store=store,
-    optimizer=optimizer,
-    checkpoint_metadata={
-        "data_mode": "empirical",
-        "dataset_id": "replace-with-verified-dataset-id",
-        "manifest_sha256": "replace-with-actual-manifest-hash",
-        "config_sha256": "replace-with-actual-config-hash",
-    },
-)
-
-# Restore after constructing the same model topology and optimizer:
-report = store.load(
-    agent,
-    optimizer=optimizer,
-    map_location="cuda" if torch.cuda.is_available() else "cpu",
-)
+report = store.load(agent, map_location=device)
 session = report["session"]
+
+# Build optimizer only after topology restoration, then restore its moments.
+optimizer = torch.optim.AdamW(agent.parameters(), lr=1e-4)
+report = store.load(agent, optimizer=optimizer, map_location=device)
 ```
 
-The metadata example uses placeholders deliberately. Dataset IDs and hashes
-must come from the actual input manifest/configuration; they are never inferred
-or fabricated by the persistence layer.
+If an optimizer created before topology reconstruction is supplied, optimizer
+restoration is skipped and the report says
+`optimizer_status="skipped_stale_parameter_references"`. Recreate it from
+`agent.parameters()` and call `load` again.
+
+Dataset IDs and hashes in metadata must come from the actual input
+manifest/configuration; they are never inferred or fabricated by persistence.
 
 ## Restore contract and limitations
 
-- Model topology must already match the saved checkpoint. Dynamic expert
-  topology reconstruction remains the responsibility of the model/evolution
-  layer and must occur before `load`.
-- Optimizer moments are restored only when parameter names and tensor shapes
-  match. The report exposes the number of restored parameter states.
+- The built-in topology adapter currently supports
+  `HemisphericDualCortex` expert growth/pruning only. Other dynamic architectures
+  require a separately registered, tested adapter; unsupported topologies fail
+  closed.
+- Optimizer moments are restored by parameter name and compatible tensor shape.
+  Optimizer hyperparameters/groups are not reconstructed; instantiate the
+  intended optimizer configuration first.
 - Session values are restricted to tensors and primitive values nested in
   lists, tuples, and string-keyed dictionaries. Arbitrary Python objects,
   modules, callables, and custom classes are rejected.
 - RNG restoration is opt-in (`restore_rng=True`) because it changes process
   global random streams.
-- CUDA RNG state is restored only when the saved and current CUDA device counts
+- CUDA RNG state is restored only when saved and current CUDA device counts
   match. MPS currently uses the PyTorch CPU RNG state; backend-specific exact
   reproducibility is not promised.
-- This is a trusted local checkpoint integrity check, not an authenticity
-  signature or protection against a malicious party able to rewrite both the
-  checkpoint and its digest.
-- Schema migrations are explicit: unsupported versions fail closed. No
-  automatic lossy migration is attempted.
+- The digest detects accidental payload changes but is not an authenticity
+  signature against an attacker who can rewrite both the payload and digest.
+- Schema migrations are explicit. Unsupported versions and missing migration
+  paths fail closed.
 
 The legacy `BrainPersistenceManager` remains for backward compatibility and
-skill-library persistence. New daemon deployments should use
-`RuntimeCheckpointStore` for canonical model/session checkpoints.
+skill-library persistence.
