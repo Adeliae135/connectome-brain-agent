@@ -102,7 +102,7 @@ class LIFNeuron(nn.Module):
         if state.voltage_mV.dtype != current_pA.dtype:
             raise ValueError("current and voltage must have the same dtype")
 
-        p = self.parameters
+        p = self.config
         was_refractory = state.refractory_remaining_ms > 0
         tau_ms = p.capacitance_pF / p.leak_conductance_nS
         steady_voltage = p.resting_potential_mV + current_pA / p.leak_conductance_nS
