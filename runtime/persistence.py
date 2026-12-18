@@ -11,7 +11,6 @@ import json
 import os
 import random
 import tempfile
-from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
@@ -57,7 +56,7 @@ def _digest(value: Any, hasher: "hashlib._Hash") -> None:
         hasher.update(b"T")
         hasher.update(str(tensor.dtype).encode())
         hasher.update(json.dumps(list(tensor.shape)).encode())
-        hasher.update(tensor.view(torch.uint8).numpy().tobytes())
+        hasher.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
     elif isinstance(value, dict):
         hasher.update(b"D")
         for key in sorted(value):
