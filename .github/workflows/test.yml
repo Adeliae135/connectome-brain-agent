@@ -28,6 +28,9 @@ jobs:
       - name: Report platform and accelerator availability
         run: |
           python -c "import platform, torch; print('platform=', platform.platform()); print('machine=', platform.machine()); print('torch=', torch.__version__); print('cuda_available=', torch.cuda.is_available()); print('mps_available=', bool(getattr(torch.backends, 'mps', None) and torch.backends.mps.is_available()))"
+      - name: Run available accelerator smoke test
+        run: |
+          python -c "import torch; mps = getattr(torch.backends, 'mps', None); device = 'cuda' if torch.cuda.is_available() else ('mps' if mps and mps.is_available() else 'cpu'); model = torch.nn.Sequential(torch.nn.Linear(32, 64), torch.nn.GELU(), torch.nn.Linear(64, 32)).to(device); x = torch.randn(4, 32, device=device); y = model(x); y.square().mean().backward(); assert torch.isfinite(y).all(); print('accelerator_smoke_device=', device)"
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Run regression tests
