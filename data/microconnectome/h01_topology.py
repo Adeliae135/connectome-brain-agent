@@ -75,11 +75,6 @@ def analyze_h01_topology(
                        src.execute("SELECT node_id FROM nodes"))
         # Aggregate polarity-specific rows to one directed pair. The graph is
         # treated as a structural directed graph; polarity is not interpreted.
-        db.execute("""
-            INSERT INTO edges
-            SELECT pre_id, post_id, SUM(synapse_count)
-            FROM edges_source GROUP BY pre_id, post_id
-        """) if False else None
         db.executemany(
             "INSERT INTO edges VALUES (?,?,?)",
             src.execute("""
@@ -170,7 +165,8 @@ def analyze_h01_topology(
 
         reciprocity = db.execute("""
             SELECT COUNT(*) FROM edges e
-            WHERE EXISTS (SELECT 1 FROM edges r
+            WHERE e.pre_id <> e.post_id
+              AND EXISTS (SELECT 1 FROM edges r
                           WHERE r.pre_id=e.post_id AND r.post_id=e.pre_id)
         """).fetchone()[0]
         self_pairs = db.execute("SELECT COUNT(*) FROM edges WHERE pre_id=post_id").fetchone()[0]
