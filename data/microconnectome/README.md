@@ -11,16 +11,15 @@ pip install fastavro  # only for Avro input
 
 ## H01 C3 example
 
-Acquire a bounded export as described in DATA_SOURCES.md. Inspect its Avro keys:
+Acquire the bounded C3 connection export as described in DATA_SOURCES.md. First inspect every shard's writer schema and a small number of records:
 
-```python
-from data.microconnectome.pipeline import load_records
-rows = load_records("datasets/raw/h01_c3_synapses/export.avro")
-print(rows[0].keys())
-print(rows[0])
+```bash
+python -m data.microconnectome.inspect_avro datasets/raw/h01_c3_synapses --samples 2
 ```
 
-Run the importer after identifying the documented source fields. Pre/post field names are required rather than guessed:
+The inspector reports each shard's writer schema and sample records without reading the full dataset. Review the output to identify the exact presynaptic and postsynaptic neuron-ID paths and any verified polarity annotation. The importer accepts nested dot-separated paths (for example, `parent.child_id`). Do not assume MICrONS/CAVE field names are also H01 Avro field names.
+
+Run the importer only after identifying the source fields. Pre/post field names are required rather than guessed:
 
 ```bash
 python -m data.microconnectome.cli \
