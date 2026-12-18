@@ -33,6 +33,32 @@ python -m data.microconnectome.cli \
 
 Add polarity-field only when a verified E/I annotation exists. If labels differ, pass a JSON polarity map.
 
+## Native H01 C3 ingestion
+
+The inspected public H01 C3 Avro writer schema has the nested neuron identifiers
+`pre_synaptic_site.neuron_id` and `post_synaptic_partner.neuron_id`. The
+`data.microconnectome.h01` adapter uses these observed paths directly:
+
+```bash
+python -m data.microconnectome.h01_cli \
+  --input datasets/raw/h01_c3_synapses \
+  --output datasets/processed/h01_c3
+```
+
+It streams every detected Avro shard, creates a SQLite directed graph, and
+writes `synapse_annotations.csv` with the source integer `type`, confidence,
+location coordinates, object IDs, class labels, and base neuron IDs. The
+observed schema does not expose a top-level source synapse ID, so the adapter
+creates a deterministic shard-relative record key for internal provenance;
+it is not represented as an original H01 identifier. Source `type` is retained
+without interpreting it as excitatory/inhibitory polarity. E/I therefore stays
+unknown unless a separately verified annotation mapping is supplied.
+
+The source coordinate is preserved as-is. No voxel-to-physical-unit conversion
+or atlas registration is assumed by this adapter. Check the release metadata
+before redistribution; the manifest intentionally leaves the license as
+`verify-source-license`.
+
 ## Output
 
 - nodes.csv: source neuron IDs and optional atlas annotations.
