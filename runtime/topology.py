@@ -95,6 +95,8 @@ def restore_topology(model: nn.Module, spec: dict[str, Any]) -> None:
             raise ValueError(f"invalid {side} hemisphere dimensions in checkpoint topology")
         experts = getattr(cortex, f"{side}_experts")
         router = getattr(cortex, f"{side}_router")
+        if _hemisphere_spec(experts, router) == details:
+            continue
         if len(experts) == 0:
             raise ValueError(f"cannot reconstruct {side} hemisphere without an expert template")
         reference = experts[0]
