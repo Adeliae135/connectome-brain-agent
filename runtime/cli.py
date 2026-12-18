@@ -106,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         level=getattr(logging, args.log_level.upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    daemon = build_daemon(args.idle_interval, data_mode=args.data_mode)
+    selected_data_mode = args.data_mode or ("synthetic_demo" if args.test else None)
+    daemon = build_daemon(args.idle_interval, data_mode=selected_data_mode)
     if args.test:
         asyncio.run(daemon.run(max_cycles=2))
     else:
