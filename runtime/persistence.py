@@ -134,7 +134,7 @@ class RuntimeCheckpointStore:
 
         payload: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
-            "model_state_dict": _encode(model.state_dict()),
+            "model_state_dict": model.state_dict(),
             "metadata": safe_metadata,
             "saved_at": datetime.now().astimezone().isoformat(),
             "torch_rng_state": torch.get_rng_state().cpu(),
@@ -187,15 +187,15 @@ class RuntimeCheckpointStore:
     ) -> dict[str, Any]:
         if not self.path.is_file():
             raise FileNotFoundError(self.path)
-        payload = torch.load(self.path, map_location="cpu", weights_only=True)
+        target = torch.device(map_location)
+        payload = torch.load(self.path, map_location=target, weights_only=True)
         if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("unsupported or malformed runtime checkpoint schema")
         expected = payload.get("integrity_sha256")
         if not isinstance(expected, str) or _payload_digest(payload) != expected:
             raise ValueError("runtime checkpoint integrity verification failed")
 
-        target = torch.device(map_location)
-        state = _decode(payload["model_state_dict"], target)
+        state = payload["model_state_dict"]
         model.load_state_dict(state, strict=strict)
         optimizer_restored = 0
         if optimizer is not None:
