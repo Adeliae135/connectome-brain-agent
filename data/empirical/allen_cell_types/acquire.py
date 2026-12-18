@@ -121,9 +121,9 @@ def normalize_sweep(
 def _find_nwb_file(cache: Any, specimen_id: int, data_dir: Path) -> Path | None:
     """Best-effort locate AllenSDK's cached NWB file for provenance hashing."""
     candidates: list[Path] = [
+        data_dir / "raw" / str(specimen_id) / "ephys.nwb",
         data_dir / str(specimen_id) / "ephys.nwb",
         data_dir / f"{specimen_id}.nwb",
-        data_dir / "manifest.json",
     ]
     get_cache_path = getattr(cache, "get_cache_path", None)
     if callable(get_cache_path):
