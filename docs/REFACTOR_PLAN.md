@@ -29,7 +29,7 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | 1 | Daemon/runtime ownership | One async scheduler; serialized model access; clean shutdown; cross-platform CLI; lifecycle tests | Merged in PR #24 |
 | 2 | Explicit neural/session state | Astrocyte context, hippocampal fast weights, router fatigue, and SSM state are session-owned; no cross-stream leakage | Merged in PR #25 |
 | 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | PR #26 merged; topology restore in PR #27 |
-| 4 | Unified training/evaluation | One training engine for seed and teacher data; deterministic splits; padding masks; validation; gradient/retention/transfer checks | Planned |
+| 4 | Unified training/evaluation | Shared seed/teacher training engine; deterministic splits; PAD-masked loss; validation and gradient checks; later retention/transfer benchmark gates | PR #28 training engine implemented; broader evaluation pending |
 | 5 | Perception adapters | Timestamped modality packets, validity/error states, OS-specific capture, real encoder baselines, system loopback audio | Planned |
 | 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | Planned |
 | 7 | World model and action loop | Grounded transitions/rewards, uncertainty calibration, multi-step evaluation, permissioned tool execution and audit | Planned |
