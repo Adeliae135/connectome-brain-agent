@@ -84,7 +84,7 @@ class FullConnectomeAGIAgent(nn.Module):
         result = torch.stack(logits, dim=1)
         return (result, cortex_state) if return_state else result
 
-        @torch.no_grad()
+    @torch.no_grad()
     def process_text_sequence(
         self, prompt: str, ssm_state=None, max_new_bytes: int = 32,
         cortex_state=None, *, return_cortex_state: bool = False,
