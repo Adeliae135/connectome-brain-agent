@@ -28,6 +28,10 @@ def test_profile_uses_measured_median_rate_and_builds_scheduler_costs():
     profile = HardwareCostProfile.from_samples(complete_samples())
     assert profile.backend == "torch"
     assert profile.device == "cpu"
+    assert profile.is_monotonic
+    assert profile.measured_cost_order == (
+        ResolutionTier.MACRO, ResolutionTier.MESO, ResolutionTier.MICRO
+    )
     assert profile.estimate_seconds(ResolutionTier.MESO, 200) == pytest.approx(0.08)
     assert profile.scheduler_costs(100) == {
         "macro_cost": pytest.approx(0.01),
@@ -60,14 +64,23 @@ def test_profile_rejects_mixed_backend_device_or_workload():
         HardwareCostProfile.from_samples(samples)
 
 
-def test_profile_rejects_non_monotonic_measurements_instead_of_smoothing():
+def test_profile_preserves_non_monotonic_measurements_without_smoothing():
     samples = [
-        sample(ResolutionTier.MACRO, 0.01),
+        sample(ResolutionTier.MACRO, 0.10),
         sample(ResolutionTier.MESO, 0.20),
         sample(ResolutionTier.MICRO, 0.15),
     ]
-    with pytest.raises(CalibrationError, match="not monotonic"):
-        HardwareCostProfile.from_samples(samples)
+    profile = HardwareCostProfile.from_samples(samples)
+    assert not profile.is_monotonic
+    assert profile.measured_cost_order == (
+        ResolutionTier.MACRO, ResolutionTier.MICRO, ResolutionTier.MESO
+    )
+    assert profile.costs[ResolutionTier.MESO].seconds_per_work_unit == pytest.approx(0.002)
+    assert profile.scheduler_costs(100) == {
+        "macro_cost": pytest.approx(0.10),
+        "meso_cost": pytest.approx(0.20),
+        "micro_cost": pytest.approx(0.15),
+    }
 
 
 @pytest.mark.parametrize("seconds", [0, -1, float("nan"), float("inf")])
