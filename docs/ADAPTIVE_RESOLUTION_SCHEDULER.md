@@ -12,6 +12,9 @@ for selecting Macro, Meso, and Micro simulation tiers for named circuits.
   prediction error, uncertainty, and task criticality.
 - Equal priorities are resolved by circuit ID for deterministic output.
 - Tier costs are caller-supplied estimates, not universal hardware timings.
+- Costs must be positive and finite, but need not increase with nominal
+  resolution. The planner considers every higher tier and may skip an
+  intermediate tier when the more detailed tier is cheaper or fits the budget.
 
 ## Important boundaries
 
