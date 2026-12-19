@@ -168,7 +168,7 @@ def run_trial(
                     ).state
                 state = three_factor.step(
                     torch.zeros_like(pre), torch.zeros_like(post), state,
-                    dt_ms=config.dt_ms, modulator=advantage,
+                    dt_ms=config.dt_ms, modulator=delivered_modulator,
                 ).state
             weights = state.weights.reshape(2, 2).detach().clone()
         elif learner == "pair_stdp":
@@ -176,6 +176,8 @@ def run_trial(
             pre = torch.zeros((1, 2), dtype=torch.bool)
             post = torch.zeros((1, 2), dtype=torch.bool)
             pre[0, cue] = True
+            if distractor_active:
+                pre[0, other_cue] = True
             post[0, action] = True
             state, _ = pair.step(pre, torch.zeros_like(post), state, dt_ms=config.dt_ms)
             state, _ = pair.step(torch.zeros_like(pre), post, state, dt_ms=config.dt_ms)
@@ -256,17 +258,17 @@ def run_benchmark(
                         and trial["config"]["distractor_probability"] == distractor_probability
                         and trial["learner"] == learner
                     ]
-            mean = sum(values) / len(values)
-            variance = sum((value - mean) ** 2 for value in values) / len(values)
+                    mean = sum(values) / len(values)
+                    variance = sum((value - mean) ** 2 for value in values) / len(values)
                     summaries.append({
                         "delay_ms": delay,
                         "reward_condition": reward_condition,
                         "distractor_probability": distractor_probability,
                         "learner": learner,
-                "mean_last_100_accuracy": mean,
-                "std_last_100_accuracy": math.sqrt(variance),
-                "seeds": len(values),
-            })
+                        "mean_last_100_accuracy": mean,
+                        "std_last_100_accuracy": math.sqrt(variance),
+                        "seeds": len(values),
+                    })
     return {
         "benchmark": "two_cue_two_action_delayed_reward_v1",
         "task": {
