@@ -40,7 +40,7 @@ def test_benchmark_rejects_invalid_dimensions_and_unstable_dt():
             compartment_count=4,
             time_steps=2,
             batch_size=1,
-            dt_ms=1.0,
+            dt_ms=20.0,
             warmup_runs=0,
             measured_runs=1,
         )
