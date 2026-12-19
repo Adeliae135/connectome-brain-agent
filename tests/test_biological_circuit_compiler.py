@@ -13,11 +13,11 @@ def evidence():
                               "observed population projection", "dataset", "v1", "r1")
 
 
-def make_spec(probability=1.0, polarity=CellPolarity.EXCITATORY, include_inhibitory=False):
+def make_spec(probability=1.0, polarity=CellPolarity.EXCITATORY, include_inhibitory=False, source_polarity=CellPolarity.EXCITATORY):
     regions = (BrainRegion("v1", Species.MOUSE, "primary visual cortex"),)
     populations = [
         CellPopulation("l4", Species.MOUSE, "v1", "spiny_stellate",
-                       CellPolarity.EXCITATORY, "VISp", CorticalLayer.L4),
+                       source_polarity, "VISp", CorticalLayer.L4),
         CellPopulation("l23", Species.MOUSE, "v1", "pyramidal",
                        polarity, "VISp", CorticalLayer.L2_3),
     ]
@@ -44,8 +44,11 @@ def test_probability_one_compiles_all_cross_population_pairs():
     graph = result.connectivity
     assert graph.n_pre == graph.n_post == 7
     assert graph.edge_count == 12
-    assert torch.all(graph.pre_indices < 4)
-    assert torch.all((graph.post_indices >= 4) & (graph.post_indices < 7))
+    offsets = {population_id: (start, stop) for population_id, start, stop in result.population_offsets}
+    l4_start, l4_stop = offsets["l4"]
+    l23_start, l23_stop = offsets["l23"]
+    assert torch.all((graph.pre_indices >= l4_start) & (graph.pre_indices < l4_stop))
+    assert torch.all((graph.post_indices >= l23_start) & (graph.post_indices < l23_stop))
     assert torch.allclose(graph.weights_nS, torch.full((12,), 0.4))
     assert torch.allclose(result.edge_delays_ms, torch.full((12,), 1.2))
     assert set(result.edge_connection_ids) == {"l4-l23"}
@@ -103,7 +106,7 @@ def test_missing_parameters_are_not_guessed(missing):
 
 def test_unknown_presynaptic_polarity_is_rejected():
     with pytest.raises(CircuitCompilationError, match="polarity is unknown"):
-        compile(make_spec(polarity=CellPolarity.UNKNOWN))
+        compile(make_spec(source_polarity=CellPolarity.UNKNOWN))
 
 
 def test_requires_population_sizes_and_candidate_bound():
