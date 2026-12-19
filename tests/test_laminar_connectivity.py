@@ -56,7 +56,7 @@ def test_expands_rule_to_all_matching_population_pairs_and_keeps_provenance():
     assert {edge.post_population_id for edge in expanded.connections} == {"l23p"}
     assert all(edge.connection_probability == 0.2 for edge in expanded.connections)
     assert all(edge.evidence == rules.rules[0].evidence for edge in expanded.connections)
-    assert expanded.dataset_manifest == ("fixture",)
+    assert expanded.dataset_manifest == ()
 
 
 def test_cell_class_filter_limits_target_population():
