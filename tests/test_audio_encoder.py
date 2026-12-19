@@ -12,7 +12,8 @@ def test_preprocessor_downmixes_resamples_and_pads():
         samples, {"sample_rate_hz": 8000}
     )
     assert result.shape == (1, 1024)
-    assert torch.allclose(result, torch.full((1, 1024), 0.25), atol=1e-5)
+    assert torch.allclose(result[:, :800], torch.full((1, 800), 0.25), atol=1e-5)
+    assert torch.count_nonzero(result[:, 800:]) == 0
 
 
 def test_preprocessor_validates_metadata_and_samples():
