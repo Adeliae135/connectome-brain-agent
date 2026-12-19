@@ -149,12 +149,19 @@ class VisionSensorEncoder:
             SensorModality.SCREEN: None, SensorModality.CAMERA: None,
         }
         sequences = []
+        latest: dict[SensorModality, SensorPacket] = {}
         for packet in batch.packets:
             sequences.append((packet.modality.value, packet.sequence, packet.status.value))
             if packet.modality not in encoded or not packet.is_valid:
                 continue
+            previous = latest.get(packet.modality)
+            if previous is None or (packet.timestamp_ns, packet.sequence) > (
+                previous.timestamp_ns, previous.sequence
+            ):
+                latest[packet.modality] = packet
+        for modality, packet in latest.items():
             image = self.preprocess(packet.payload, packet.metadata).to(self.device)
-            encoded[packet.modality] = self.model.encode(image).squeeze(0).detach()
+            encoded[modality] = self.model.encode(image).squeeze(0).detach()
         return VisionEmbeddingBatch(
             screen=encoded[SensorModality.SCREEN],
             camera=encoded[SensorModality.CAMERA],
