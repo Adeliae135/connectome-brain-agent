@@ -16,7 +16,8 @@ def test_reward_and_eligibility_join_by_trial_id_and_update_shared_weights():
     first = queue.deliver_reward("trial-a", 1.0, current_step=2)
     second = queue.deliver_reward("trial-b", 1.0, current_step=2)
     assert first.applied and second.applied
-    assert queue.weights[0, 0].item() == pytest.approx(0.6)
+    expected = 0.5 + 2 * 0.1 * 0.5 * torch.exp(torch.tensor(-2.0 / 500.0)).item()
+    assert queue.weights[0, 0].item() == pytest.approx(expected)
     assert queue.pending_count == 0
 
 
@@ -50,7 +51,8 @@ def test_delayed_updates_never_overwrite_newer_shared_weight_updates():
     after_first = queue.weights.clone()
     queue.deliver_reward("newer", 1.0, current_step=1)
     assert queue.weights[0, 0].item() > after_first[0, 0].item()
-    assert queue.weights[0, 0].item() == pytest.approx(0.6)
+    expected = 0.5 + 2 * 0.1 * 0.5 * torch.exp(torch.tensor(-1.0 / 500.0)).item()
+    assert queue.weights[0, 0].item() == pytest.approx(expected)
 
 
 def test_duplicate_or_completed_trial_events_are_rejected():
