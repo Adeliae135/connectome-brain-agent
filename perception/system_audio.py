@@ -130,19 +130,21 @@ class MacOSVirtualLoopbackCapture:
         device_index: int,
         expected_device_name: str = "BlackHole",
         duration_seconds: float = 0.1,
-        sample_rate_hz: int = 16000,
+        sample_rate_hz: int | None = None,
         channels: int = 2,
     ) -> None:
         if device_index < 0:
             raise ValueError("device_index must be non-negative")
         if not expected_device_name or not expected_device_name.strip():
             raise ValueError("expected_device_name must be non-empty")
-        if duration_seconds <= 0 or sample_rate_hz <= 0 or channels <= 0:
-            raise ValueError("duration, sample rate, and channels must be positive")
+        if duration_seconds <= 0 or channels <= 0:
+            raise ValueError("duration and channels must be positive")
+        if sample_rate_hz is not None and sample_rate_hz <= 0:
+            raise ValueError("sample_rate_hz must be positive")
         self.device_index = int(device_index)
         self.expected_device_name = expected_device_name.strip()
         self.duration_seconds = float(duration_seconds)
-        self.sample_rate_hz = int(sample_rate_hz)
+        self.sample_rate_hz = sample_rate_hz
         self.channels = int(channels)
 
     def __call__(self) -> tuple[Any, dict[str, Any]]:
@@ -172,10 +174,11 @@ class MacOSVirtualLoopbackCapture:
                 f"supports {max_channels}"
             )
 
-        frames = max(1, round(self.duration_seconds * self.sample_rate_hz))
+        sample_rate = self.sample_rate_hz or int(device["default_samplerate"])
+        frames = max(1, round(self.duration_seconds * sample_rate))
         samples = sd.rec(
             frames,
-            samplerate=self.sample_rate_hz,
+            samplerate=sample_rate,
             channels=self.channels,
             dtype="float32",
             device=self.device_index,
@@ -185,7 +188,7 @@ class MacOSVirtualLoopbackCapture:
             "backend": "macos_virtual_loopback",
             "device_name": device_name,
             "device_index": self.device_index,
-            "sample_rate_hz": self.sample_rate_hz,
+            "sample_rate_hz": sample_rate,
             "channels": self.channels,
             "duration_seconds": frames / self.sample_rate_hz,
             "dtype": str(samples.dtype),
