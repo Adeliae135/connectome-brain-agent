@@ -69,7 +69,7 @@ adapter = PlatformSensorAdapter.default(
     system_audio_capture=MacOSVirtualLoopbackCapture(
         device_index=4,  # Replace with the locally discovered BlackHole input index.
         duration_seconds=0.1,
-        sample_rate_hz=16000,
+        # Defaults to the virtual device's configured sample rate.
         channels=2,
     )
 )
