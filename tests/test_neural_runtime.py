@@ -243,3 +243,15 @@ def test_conductance_benchmark_workload_is_seed_reproducible():
     assert torch.equal(first.current_pA, second.current_pA)
     assert torch.equal(first.excitatory_events_nS, second.excitatory_events_nS)
     assert torch.equal(first.inhibitory_events_nS, second.inhibitory_events_nS)
+
+
+def test_active_lif_benchmark_generates_spikes_and_reports_drive():
+    backend = TorchReferenceBackend(device="cpu")
+    request = make_request(
+        model="lif", time_steps=512, batch_size=16, seed=22, device="cpu"
+    )
+    report = benchmark_backend(
+        backend, request, warmup_runs=0, measured_runs=1
+    )
+    assert report.drive_current_pA > 150.0
+    assert report.spike_count > 0
