@@ -102,8 +102,6 @@ class SimulationRequest:
             raise ValueError(
                 "use either current-based synaptic_current_pA or conductance events, not both"
             )
-        if self.initial_synapse_state is not None and not has_conductance_events:
-            raise ValueError("initial_synapse_state requires conductance event input")
         if self.initial_state is not None:
             expected = LIFState if self.model == "lif" else AdExState
             if not isinstance(self.initial_state, expected):
@@ -184,6 +182,7 @@ class TorchReferenceBackend:
         has_conductance_events = (
             request.excitatory_events_nS is not None
             or request.inhibitory_events_nS is not None
+            or request.initial_synapse_state is not None
         )
         synaptic_trace = None
         excitatory_trace = None
