@@ -82,5 +82,6 @@ def test_current_source_uses_preloaded_egp_trace():
 
     assert captured["name"] == "ConnectomePreloadedCurrentTrace"
     assert captured["extra_global_params"] == [("currentTrace", "scalar*")]
-    assert "stepIndex * num_neurons + id" in captured["injection_code"]
+    assert "stepIndex * num_neurons" in captured["injection_code"]
+    assert "traceOffset + id" in captured["injection_code"]
     assert "push_to_device" not in captured["injection_code"]
