@@ -54,7 +54,7 @@ class WindowsWasapiLoopbackCapture:
             import numpy as np
             import pyaudiowpatch as pyaudio
         except ImportError as exc:
-            raise RuntimeError(
+            raise ImportError(
                 "Windows loopback requires the optional PyAudioWPatch package"
             ) from exc
 
@@ -102,12 +102,14 @@ class WindowsWasapiLoopbackCapture:
                 "sample_format": "normalized_pcm",
             }
         finally:
-            if stream is not None:
-                try:
-                    stream.stop_stream()
-                finally:
-                    stream.close()
-            audio.terminate()
+            try:
+                if stream is not None:
+                    try:
+                        stream.stop_stream()
+                    finally:
+                        stream.close()
+            finally:
+                audio.terminate()
 
 
 class MacOSVirtualLoopbackCapture:
@@ -152,7 +154,7 @@ class MacOSVirtualLoopbackCapture:
         try:
             import sounddevice as sd
         except ImportError as exc:
-            raise RuntimeError(
+            raise ImportError(
                 "macOS virtual loopback requires the optional sounddevice package"
             ) from exc
 
