@@ -5,7 +5,9 @@ state so a simulation can pause, checkpoint, migrate devices, and resume.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import hashlib
+import json
 import math
 from typing import Any, Mapping
 
@@ -36,12 +38,14 @@ class PopulationRuntimeState:
     pending_excitatory_nS: torch.Tensor
     pending_inhibitory_nS: torch.Tensor
     logical_step: int = 0
+    config_fingerprint: str = ""
 
     def to_sections(self) -> dict[str, Any]:
         """Export state tensors into a BrainStateSnapshot-compatible section."""
         return {
             "recurrent_population": {
                 "logical_step": self.logical_step,
+                "config_fingerprint": self.config_fingerprint,
                 "neuron_voltage_mV": self.neuron.voltage_mV,
                 "neuron_refractory_remaining_ms": self.neuron.refractory_remaining_ms,
                 "synapse_excitatory_nS": self.synapse.excitatory_nS,
@@ -66,7 +70,7 @@ class PopulationRuntimeState:
         try:
             values = sections["recurrent_population"]
             logical_step = values["logical_step"]
-            if not isinstance(logical_step, int) or logical_step < 0:
+            if isinstance(logical_step, bool) or not isinstance(logical_step, int) or logical_step < 0:
                 raise ValueError("recurrent population logical_step is invalid")
 
             def tensor(name: str, *, tensor_dtype: torch.dtype = dtype) -> torch.Tensor:
@@ -92,6 +96,7 @@ class PopulationRuntimeState:
                 pending_excitatory_nS=tensor("pending_excitatory_nS"),
                 pending_inhibitory_nS=tensor("pending_inhibitory_nS"),
                 logical_step=logical_step,
+                config_fingerprint=values["config_fingerprint"],
             )
         except KeyError as exc:
             raise ValueError(f"missing recurrent population state field: {exc.args[0]}") from exc
@@ -156,6 +161,28 @@ class PopulationSimulationResult:
     metadata: dict[str, object]
 
 
+def _population_config_fingerprint(request: PopulationSimulationRequest) -> str:
+    """Hash topology and dynamics configuration, excluding evolving runtime weights."""
+    graph = request.connectivity
+    digest = hashlib.sha256()
+    config = {
+        "schema": 1,
+        "n_pre": graph.n_pre,
+        "n_post": graph.n_post,
+        "dt_ms": request.dt_ms,
+        "stdp": asdict(request.stdp_parameters or PairSTDPParameters()),
+        "conductance": asdict(request.conductance_parameters or ConductanceSynapseParameters()),
+        "neuron_model": "lif-default-v1",
+        "event_delay_steps": 1,
+    }
+    digest.update(json.dumps(config, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+    for tensor in (graph.pre_indices, graph.post_indices, graph.is_inhibitory):
+        canonical = tensor.detach().to(device="cpu").contiguous()
+        digest.update(str(canonical.dtype).encode("ascii"))
+        digest.update(canonical.numpy().tobytes())
+    return digest.hexdigest()
+
+
 class TorchRecurrentPopulationBackend:
     """Reference recurrent population backend for homogeneous LIF neurons."""
 
@@ -168,6 +195,7 @@ class TorchRecurrentPopulationBackend:
         neuron = LIFNeuron()
         synapses = ConductanceSynapses(request.conductance_parameters)
         projector = SparseEventProjector(graph)
+        config_fingerprint = _population_config_fingerprint(request)
 
         if request.initial_runtime_state is None:
             plasticity_state = stdp.initial_state(
@@ -197,6 +225,10 @@ class TorchRecurrentPopulationBackend:
             logical_step = 0
         else:
             restored = request.initial_runtime_state
+            if not restored.config_fingerprint:
+                raise ValueError("restored state is missing its configuration fingerprint")
+            if restored.config_fingerprint != config_fingerprint:
+                raise ValueError("restored state configuration does not match request")
             expected_population = batch_size * neuron_count
             tensors = (
                 restored.neuron.voltage_mV,
@@ -285,6 +317,7 @@ class TorchRecurrentPopulationBackend:
             pending_excitatory_nS=pending_exc,
             pending_inhibitory_nS=pending_inh,
             logical_step=logical_step + time_steps,
+            config_fingerprint=config_fingerprint,
         )
         return PopulationSimulationResult(
             voltage_mV=torch.stack(voltage_steps),
