@@ -34,7 +34,7 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | PR #22 acquisition foundation; PR #32 metadata discovery merged; real specimen acquisition and atlas integration pending |
 | 7 | World model and action loop | Grounded transitions/rewards, uncertainty calibration, multi-step evaluation, permissioned tool execution and audit | Planned |
 | 8 | Biological circuit integration | LIF baseline plus AdEx dynamics, conductance-based synapses, E/I evidence, plasticity, and held-out electrophysiology fitting | LIF baseline in PR #21; AdEx/conductance engineering baselines in PR #34; empirical fitting, plasticity, and circuit integration pending |
-| 9 | Package/API cleanup | Thin compatibility entry points; stable module boundaries; remove dead/duplicated modules after reference and migration checks | Planned |
+| 9 | Package/API cleanup | Thin compatibility entry points; stable module boundaries; remove dead/duplicated modules after reference and migration checks | Planned |\n| 10 | Neural Runtime and simulation backend evaluation | Backend-neutral contracts, PyTorch reference preservation, GeNN/Arbor/MLX proof-of-concepts, equivalence and performance benchmarks | Planned; strategy documented in `docs/NEURAL_RUNTIME_BACKENDS.md` |
 
 ## Current refactoring decisions
 
@@ -76,3 +76,22 @@ Each stage is delivered as a focused PR. Merge only after the complete
 Linux/Windows/macOS CI matrix passes, relevant regression tests pass, and the
 PR documents what is implemented versus still unverified. Do not combine a
 large scientific model change with unrelated formatting or file movement.
+
+
+## Neural simulation backend direction
+
+Do not replace PyTorch wholesale. Preserve the current LIF and AdEx/synapse
+implementations as portable correctness references, then introduce a backend-
+neutral Neural Runtime. GeNN, Arbor, and MLX are optional measured candidates
+for different workload/hardware classes; Brian 2 is a prototyping option, while
+NEST and NEURON/CoreNEURON remain specialized future candidates.
+
+The first engineering milestone is a benchmark contract and reference fixtures,
+not a dependency migration. Every backend must declare supported dynamics and
+must pass numerical and neural-behavior equivalence checks before dispatch.
+Performance is evaluated per workload using throughput, memory, initialization,
+transfer overhead, latency, and energy where measurable. Unsupported features
+must fail explicitly rather than silently changing simulation semantics.
+
+See `docs/NEURAL_RUNTIME_BACKENDS.md` for the complete selection matrix and
+staged acceptance plan.

@@ -256,3 +256,105 @@ A feature is considered implemented only when it has:
 - Explicit limitations and provenance.
 
 A feature is considered biologically supported only when its mechanism and parameterization are linked to appropriate empirical evidence. A feature is considered generally intelligent only when its capability generalizes to new tasks and environments under independent evaluation.
+
+
+## 7. Neural simulation backend and hardware execution strategy
+
+The project will use a **backend-neutral Neural Runtime with specialized
+simulation engines**, not a single-framework architecture. Framework selection
+is a measured implementation decision and may differ by model type and hardware.
+
+### Responsibility split
+
+| Component | Intended responsibility | Status |
+|---|---|---|
+| PyTorch | High-level learning, memory, reasoning, world model, cognition, portable reference dynamics | Existing baseline; preserve |
+| GeNN | NVIDIA CUDA execution for large point-neuron SNNs, sparse synaptic events, and suitable plasticity rules | Candidate; benchmark before adoption |
+| Arbor | Morphology-aware multi-compartment neurons and detailed cable/electrophysiology simulation | Candidate; CPU first on Apple Silicon; CUDA/HIP only where supported |
+| MLX | Apple Silicon tensor/array operations, custom neural kernels, and learning experiments | Candidate; not a dedicated SNN simulator |
+| Brian 2 | Equation-first circuit prototyping, reference models, and optional code-generation experiments | Research/prototyping tool |
+| NEST | Large sparse network CPU/MPI execution and future cluster-scale experiments | Future candidate |
+| NEURON / CoreNEURON | Detailed biological cell models and large electrophysiology workloads | Specialized candidate |
+
+These are not interchangeable engines. GeNN is aimed primarily at point-neuron
+GPU workloads; Arbor and NEURON/CoreNEURON address morphology and multi-compartment
+models; MLX is a general Apple Silicon compute framework. No framework is
+assumed to be universally fastest or to support every model feature.
+
+### Neural Runtime contract
+
+A backend-neutral layer will own:
+- Neuron model definitions and parameter validation (initially LIF and AdEx).
+- Explicit neuron, synapse, and plasticity state, including serialization.
+- Synaptic connectivity, delays, external stimuli, event queues, and recordings.
+- Backend capability declarations (device, precision, supported dynamics,
+  delays, plasticity, batching, and recording behavior).
+- Deterministic experiment configuration and reproducibility metadata.
+- Explicit transfer/synchronization boundaries between simulation and learning.
+
+The existing `core/neuron_dynamics.py` and
+`core/adaptive_dynamics.py` remain correctness/reference implementations.
+Specialized engines must match their declared semantics within documented
+numerical tolerances before being eligible for runtime dispatch. The first
+implementation should wrap and benchmark existing code, not replace it.
+
+### Hardware mapping
+
+- Windows/Linux with NVIDIA: benchmark GeNN CUDA against PyTorch CUDA and CPU.
+- macOS ARM64 / Apple Silicon: benchmark PyTorch MPS/CPU, MLX, and Arbor CPU
+  (including ARM vectorization where available). Do not assume MLX and PyTorch
+  can share device buffers without explicit conversion or synchronization.
+- Linux CPU: mandatory reference and CI path.
+- AMD GPU or distributed multi-node execution: future optional backends; do not
+  compromise the initial Windows/NVIDIA and Apple Silicon support matrix.
+
+### Benchmark and acceptance protocol
+
+All candidate backends must receive equivalent:
+- Model equations and parameters, connectivity, initial state, external input,
+  timestep, duration, random seed, and recording configuration.
+- Warm-up policy, synchronization policy, precision, and hardware disclosure.
+
+Measure:
+- Neurons/second, synaptic events/second, simulation steps/second, and wall time.
+- Peak host RAM/device memory, initialization/compilation cost, and transfer cost.
+- Numerical error and time-step convergence.
+- Firing-rate distributions, spike timing, E/I balance, adaptation, synaptic
+  currents, and STDP outcomes where applicable.
+- Energy/task and latency when reliable measurement is available.
+
+A faster backend is not accepted if it changes the scientific behavior beyond
+predeclared tolerances. Report model-specific results; never generalize a single
+benchmark to all neural workloads. Include failed or unsupported features in
+the report.
+
+### Staged implementation
+
+1. Freeze current PyTorch LIF, AdEx, conductance-synapse, and plasticity behavior
+   as reference fixtures and add a common benchmark schema.
+2. Define the minimal Neural Runtime API and capability registry without
+   introducing mandatory third-party engines.
+3. Implement a GeNN proof of concept for a bounded LIF/AdEx point-neuron and
+   sparse-synapse workload on NVIDIA hardware.
+4. Implement an Arbor proof of concept for a bounded multi-compartment model;
+   validate CPU execution on Apple Silicon and supported GPU execution only on
+   matching hardware.
+5. Implement an MLX custom-kernel experiment for selected tensorized dynamics
+   on Apple Silicon; compare with PyTorch MPS and CPU.
+6. Add Brian 2 as a model-prototyping/reference adapter if it reduces duplication.
+7. Select default backends per workload only after correctness, compatibility,
+   and performance results are reviewed. Keep PyTorch as the portable fallback.
+8. Consider NEST/MPI, NEURON/CoreNEURON, and heterogeneous distributed
+   execution only after single-node scaling and reproducible benchmarks exist.
+
+### Exit criteria
+
+- Linux, Windows, and macOS CPU regression suites remain green.
+- Backend adapters expose equivalent contracts and explicit unsupported-feature
+  errors; no silent semantic downgrade.
+- Numerical and neural-dynamics comparisons pass predeclared tolerances.
+- Performance reports include complete environment and workload metadata.
+- Optional dependencies are isolated and lazy-loaded; base installation remains
+  usable without GeNN, Arbor, MLX, Brian 2, NEST, or NEURON.
+- No candidate becomes the default solely because of a vendor benchmark or
+  theoretical peak throughput.
