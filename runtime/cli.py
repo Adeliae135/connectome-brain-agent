@@ -10,7 +10,6 @@ from effectors.action_executor import MotorActionExecutor
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
 from main_agent import FullConnectomeAGIAgent
-from perception.stream_capture import MultimodalStreamCapture
 from runtime import BrainDaemon
 
 
@@ -30,8 +29,9 @@ def build_daemon(
     persistence = BrainPersistenceManager("checkpoints")
     skill_library = persistence.load_all(agent, neuro)
 
-    hidden_dim = agent.lang_io.token_emb.embedding_dim
-    sensors = MultimodalStreamCapture(hidden_dim, device)
+    # No trained sensory encoder is available yet. Keep the default daemon
+    # text-only rather than feeding random-feature placeholders as perception.
+    sensors = None
     executor = MotorActionExecutor(dry_run=True)
     agent.eval()
 
