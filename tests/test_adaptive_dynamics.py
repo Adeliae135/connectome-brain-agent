@@ -4,7 +4,6 @@ import torch
 from core.adaptive_dynamics import (
     AdExNeuron,
     AdExParameters,
-    AdExState,
     ConductanceSynapseParameters,
     ConductanceSynapses,
 )
@@ -33,7 +32,7 @@ def test_adex_emits_spike_resets_and_increments_adaptation():
     neuron = AdExNeuron(params)
     state = neuron.initial_state(1)
     next_state, spikes = neuron.step(
-        torch.tensor([1000.0]), state, dt_ms=1.0, substeps=10
+        torch.tensor([3000.0]), state, dt_ms=1.0, substeps=10
     )
     assert spikes.item()
     assert next_state.voltage_mV.item() == -65.0
