@@ -71,6 +71,7 @@ def save_coordinated_runtime_checkpoint(
 
     with quiesce:
         captured: dict[str, CheckpointableRuntimeState] = {}
+        captured_sections: dict[str, dict[str, Any]] = {}
         for participant in participants:
             name = participant.checkpoint_name
             if not isinstance(name, str) or not name or "/" in name or "\\" in name:
@@ -88,6 +89,7 @@ def save_coordinated_runtime_checkpoint(
             if not isinstance(sections, Mapping) or not sections:
                 raise ValueError(f"participant {name!r} exported no state sections")
             captured[name] = state
+            captured_sections[name] = dict(sections)
 
         steps = {state.logical_step for state in captured.values()}
         if len(steps) != 1:
@@ -95,7 +97,7 @@ def save_coordinated_runtime_checkpoint(
             raise ValueError(f"checkpoint participants are not at one logical step: {detail}")
 
         participant_sections = {
-            name: dict(state.to_sections()) for name, state in captured.items()
+            name: sections for name, sections in captured_sections.items()
         }
         descriptors = {
             name: {
