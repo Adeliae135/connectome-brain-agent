@@ -358,3 +358,19 @@ the report.
   usable without GeNN, Arbor, MLX, Brian 2, NEST, or NEURON.
 - No candidate becomes the default solely because of a vendor benchmark or
   theoretical peak throughput.
+
+
+## 8. Consciousness-like architecture research track
+
+The project now maintains a separate, theory-aware research track for functional
+mechanisms associated with conscious access: recurrent processing, capacity-
+limited global broadcast, temporal binding, persistent self/world state,
+metacognitive monitoring, memory continuity, and action feedback. This is not a
+claim that these mechanisms produce subjective experience. Each mechanism
+requires competing baselines, ablations, held-out tasks, and explicit limits on
+what its results can establish.
+
+See [Consciousness-Like Architecture Research](CONSCIOUSNESS_LIKE_ARCHITECTURE.md)
+for the proposed architecture, falsifiable hypotheses, metrics, and staged
+implementation plan. The work is integrated with Phases 4–8 rather than treated
+as a shortcut around sensory grounding, learning, or independent evaluation.
