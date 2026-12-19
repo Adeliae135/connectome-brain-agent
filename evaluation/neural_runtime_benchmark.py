@@ -26,6 +26,7 @@ class BenchmarkReport:
     time_steps: int
     batch_size: int
     dt_ms: float
+    drive_current_pA: float
     warmup_runs: int
     measured_runs: int
     median_seconds: float
@@ -61,6 +62,8 @@ def make_request(
     device: str | torch.device = "cpu",
     dtype: torch.dtype = torch.float32,
     conductance_synapses: bool = False,
+    drive_current_pA: float = 200.0,
+    noise_std_pA: float = 30.0,
 ) -> SimulationRequest:
     """Create a deterministic workload shared by all candidate backends."""
     if time_steps < 1 or batch_size < 1:
@@ -69,9 +72,14 @@ def make_request(
         raise ValueError("model must be 'lif' or 'adex'")
     generator = torch.Generator(device="cpu")
     generator.manual_seed(seed)
-    current = torch.randn(
-        (time_steps, batch_size), generator=generator, dtype=dtype
-    ) * 150.0
+    if noise_std_pA < 0:
+        raise ValueError("noise_std_pA must be non-negative")
+    current = (
+        torch.randn(
+            (time_steps, batch_size), generator=generator, dtype=dtype
+        ) * noise_std_pA
+        + drive_current_pA
+    )
     current = current.to(device=device)
     synaptic = None
     excitatory_events = None
@@ -149,6 +157,7 @@ def benchmark_backend(
         time_steps=time_steps,
         batch_size=batch_size,
         dt_ms=request.dt_ms,
+        drive_current_pA=float(request.current_pA.mean().item()),
         warmup_runs=warmup_runs,
         measured_runs=measured_runs,
         median_seconds=median_seconds,
@@ -171,6 +180,8 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--dt-ms", type=float, default=0.1)
+    parser.add_argument("--drive-pA", type=float, default=200.0)
+    parser.add_argument("--noise-std-pA", type=float, default=30.0)
     parser.add_argument("--seed", type=int, default=1234)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--warmup", type=int, default=1)
@@ -187,6 +198,8 @@ def main() -> None:
         model=args.model, time_steps=args.steps, batch_size=args.batch_size,
         dt_ms=args.dt_ms, seed=args.seed, device=backend.device,
         conductance_synapses=args.conductance_synapses,
+        drive_current_pA=args.drive_pA,
+        noise_std_pA=args.noise_std_pA,
     )
     report = benchmark_backend(
         backend, request, warmup_runs=args.warmup, measured_runs=args.runs
