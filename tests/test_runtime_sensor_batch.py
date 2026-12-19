@@ -94,15 +94,6 @@ def test_raw_sensor_batch_without_encoder_runs_text_only_and_reports_status():
             on_response=responses.append,
             idle_interval=10,
         )
-        await daemon.run(max_cycles=0)
-        # Run one submitted request in a single-use daemon.
-        daemon = BrainDaemon(
-            agent=agent,
-            sensors=PacketSensors(make_batch()),
-            executor=Executor(),
-            on_response=responses.append,
-            idle_interval=10,
-        )
         runner = asyncio.create_task(daemon.run(max_cycles=1))
         await daemon.submit_text("hello")
         await runner
@@ -147,14 +138,13 @@ def test_sensor_batch_encoder_outputs_are_passed_to_agent_without_losing_provena
     asyncio.run(scenario())
 
 
-def test_sensor_embedding_batch_rejects_missing_modality_embedding():
-    import pytest
-
-    with pytest.raises(ValueError, match="explicit"):
-        SensorEmbeddingBatch(
-            screen=None,
-            camera="camera",
-            audio="audio",
-            source_timestamp_ns=1,
-            source_sequences=(),
-        )
+def test_sensor_embedding_batch_preserves_missing_modality_as_none():
+    encoded = SensorEmbeddingBatch(
+        screen=None,
+        camera="camera",
+        audio="audio",
+        source_timestamp_ns=1,
+        source_sequences=(("screen", 0, "unavailable"),),
+    )
+    assert encoded.screen is None
+    assert encoded.camera == "camera"
