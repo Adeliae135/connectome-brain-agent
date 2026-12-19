@@ -114,3 +114,26 @@ def test_benchmark_rejects_unsupported_device_declaration():
     )
     with pytest.raises(NotImplementedError, match="does not declare support"):
         benchmark_backend(CpuOnlyBackend(), request, measured_runs=1)
+
+
+def test_reference_backend_rejects_implicit_device_transfer():
+    backend = TorchReferenceBackend(device="cpu")
+    request = SimulationRequest(
+        model="lif", current_pA=torch.zeros((2, 1), device="meta"), dt_ms=0.1
+    )
+    with pytest.raises(ValueError, match="move inputs explicitly"):
+        backend.simulate(request)
+
+
+def test_request_rejects_empty_batch():
+    with pytest.raises(ValueError, match="batch dimension"):
+        SimulationRequest(
+            model="lif", current_pA=torch.zeros((3, 0)), dt_ms=0.1
+        )
+
+
+def test_request_rejects_non_finite_timestep():
+    with pytest.raises(ValueError, match="finite and positive"):
+        SimulationRequest(
+            model="lif", current_pA=torch.zeros(3), dt_ms=float("nan")
+        )
