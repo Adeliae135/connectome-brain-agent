@@ -250,6 +250,7 @@ def test_restored_population_state_rejects_incompatible_shapes():
         pending_excitatory_nS=torch.zeros((1, 3)),
         pending_inhibitory_nS=valid.pending_inhibitory_nS,
         logical_step=valid.logical_step,
+        config_fingerprint=valid.config_fingerprint,
     )
     with pytest.raises(ValueError, match="pending excitatory"):
         TorchRecurrentPopulationBackend().simulate(
@@ -259,4 +260,38 @@ def test_restored_population_state_rejects_incompatible_shapes():
                 graph(),
                 initial_runtime_state=invalid,
             )
+        )
+
+
+def test_resume_rejects_changed_topology_or_dynamics_configuration():
+    request = PopulationSimulationRequest(
+        torch.zeros((2, 1, 2)), 0.1, graph(),
+        stdp_parameters=PairSTDPParameters(a_plus=0.03),
+    )
+    state = TorchRecurrentPopulationBackend().simulate(request).final_runtime_state
+
+    changed_topology = SparseConnectivity(
+        pre_indices=torch.tensor([1, 0], dtype=torch.int64),
+        post_indices=torch.tensor([0, 1], dtype=torch.int64),
+        weights_nS=torch.tensor([0.2, 0.2]),
+        is_inhibitory=torch.tensor([False, True]),
+        n_pre=2,
+        n_post=2,
+    )
+    with pytest.raises(ValueError, match="configuration does not match"):
+        TorchRecurrentPopulationBackend().simulate(
+            PopulationSimulationRequest(torch.zeros((1, 1, 2)), 0.1, changed_topology,
+                stdp_parameters=PairSTDPParameters(a_plus=0.03), initial_runtime_state=state)
+        )
+
+    with pytest.raises(ValueError, match="configuration does not match"):
+        TorchRecurrentPopulationBackend().simulate(
+            PopulationSimulationRequest(torch.zeros((1, 1, 2)), 0.2, graph(),
+                stdp_parameters=PairSTDPParameters(a_plus=0.03), initial_runtime_state=state)
+        )
+
+    with pytest.raises(ValueError, match="configuration does not match"):
+        TorchRecurrentPopulationBackend().simulate(
+            PopulationSimulationRequest(torch.zeros((1, 1, 2)), 0.1, graph(),
+                stdp_parameters=PairSTDPParameters(a_plus=0.04), initial_runtime_state=state)
         )
