@@ -46,14 +46,23 @@ def test_morphology_requires_one_soma_and_connected_acyclic_tree():
         )
 
 
-def test_dendritic_current_changes_local_voltage_and_propagates_to_soma():
+def test_dendritic_current_propagates_to_soma_on_following_explicit_step():
     neuron = MultiCompartmentDendriticNeuron(morphology())
     state = neuron.initial_state(1)
     current = torch.tensor([[0.0, 100.0, 0.0]])
-    updated, spikes = neuron.step(current, state, dt_ms=0.1)
+
+    after_input, spikes = neuron.step(current, state, dt_ms=0.1)
     assert not spikes.any()
-    assert updated.voltage_mV[0, 1] > state.voltage_mV[0, 1]
-    assert updated.voltage_mV[0, 0] > state.voltage_mV[0, 0]
+    assert after_input.voltage_mV[0, 1] > state.voltage_mV[0, 1]
+    # Axial currents use the previous voltage state, so the soma receives
+    # the dendritic voltage change on the next explicit integration step.
+    assert after_input.voltage_mV[0, 0] == state.voltage_mV[0, 0]
+
+    after_propagation, spikes = neuron.step(
+        torch.zeros_like(current), after_input, dt_ms=0.1
+    )
+    assert not spikes.any()
+    assert after_propagation.voltage_mV[0, 0] > after_input.voltage_mV[0, 0]
 
 
 def test_simulation_returns_time_batch_compartment_traces():
