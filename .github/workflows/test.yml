@@ -36,6 +36,8 @@ jobs:
         run: |
           python -m evaluation.neural_runtime_benchmark --model lif --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/lif.json
           python -m evaluation.neural_runtime_benchmark --model adex --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/adex.json
+          python -m evaluation.neural_runtime_benchmark --model lif --conductance-synapses --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/lif-conductance.json
+          python -m evaluation.neural_runtime_benchmark --model adex --conductance-synapses --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/adex-conductance.json
       - name: Upload neural runtime benchmark reports
         uses: actions/upload-artifact@v4
         with:
