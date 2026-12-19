@@ -57,25 +57,24 @@ def test_adex_checkpoint_round_trip_resumes_identically(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "kwargs",
+    "dt_ms,substeps,parameters",
     [
-        {"dt_ms": 0.2, "substeps": 4},
-        {"dt_ms": 0.1, "substeps": 8},
-        {
-            "dt_ms": 0.1,
-            "substeps": 4,
-            "parameters": AdExParameters(spike_adaptation_pA=30.0),
-        },
+        (0.2, 4, None),
+        (0.1, 8, None),
+        (0.1, 4, AdExParameters(spike_adaptation_pA=30.0)),
     ],
 )
-def test_adex_checkpoint_rejects_incompatible_configuration(kwargs):
+def test_adex_checkpoint_rejects_incompatible_configuration(dt_ms, substeps, parameters):
     neuron = AdExNeuron()
     state = AdExRuntimeState.capture(
         neuron.initial_state(2), logical_step=0, dt_ms=0.1, substeps=4
     )
     with pytest.raises(ValueError, match="configuration does not match"):
         AdExRuntimeState.from_sections(
-            state.to_sections(), dt_ms=0.1, substeps=4, **kwargs
+            state.to_sections(),
+            dt_ms=dt_ms,
+            substeps=substeps,
+            parameters=parameters,
         )
 
 
