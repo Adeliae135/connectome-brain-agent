@@ -1,16 +1,25 @@
 import torch
 import numpy as np
+import warnings
 
 
 class MultimodalStreamCapture:
-    """Capture raw sensor inputs and project them to the model width.
+    """Deprecated legacy capture path using deterministic random projections.
 
-    The projections are deterministic random-feature placeholders, not
-    pretrained vision or speech encoders. Missing devices return zero
-    embeddings rather than fabricated random observations.
+    This class is retained temporarily for external compatibility only. It is
+    not a trained perception model and is not used by the default daemon or
+    main demo. New integrations must use SensorBatch plus an explicit,
+    evaluated SensorBatchEncoder. Missing devices still yield zero placeholders
+    here, which is another reason this legacy API must not be used for inference.
     """
 
     def __init__(self, hidden_dim: int = 1024, device: str = "cpu"):
+        warnings.warn(
+            "MultimodalStreamCapture is deprecated; use timestamped SensorBatch "
+            "adapters and an evaluated SensorBatchEncoder instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self.hidden_dim = int(hidden_dim)
         self.device = torch.device(device)
         generator = torch.Generator(device="cpu").manual_seed(20261217)

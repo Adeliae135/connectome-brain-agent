@@ -148,3 +148,26 @@ def test_sensor_embedding_batch_preserves_missing_modality_as_none():
     )
     assert encoded.screen is None
     assert encoded.camera == "camera"
+
+
+def test_daemon_without_sensor_source_reports_text_only_reason():
+    async def scenario():
+        agent = Agent()
+        responses = []
+        daemon = BrainDaemon(
+            agent=agent,
+            sensors=None,
+            executor=Executor(),
+            on_response=responses.append,
+            idle_interval=10,
+        )
+        runner = asyncio.create_task(daemon.run(max_cycles=1))
+        await daemon.submit_text("hello")
+        await runner
+
+        assert agent.text_calls == ["hello"]
+        assert agent.step_calls == []
+        assert responses[0]["sensor_input_state"] == "NO_SENSOR_SOURCE"
+        assert responses[0]["action"] == "NOT_EXECUTED: no sensor source is configured"
+
+    asyncio.run(scenario())

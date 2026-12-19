@@ -193,7 +193,15 @@ class BrainDaemon:
             self.session.mark_turn()
             mode = "TEXT_ONLY_SENSOR_ENCODER_UNAVAILABLE"
             score = 0.0
-            action_result = "NOT_EXECUTED: no sensor encoder is configured"
+            if sensory is None:
+                sensor_input_state = "NO_SENSOR_SOURCE"
+                action_result = "NOT_EXECUTED: no sensor source is configured"
+            elif isinstance(sensory, SensorBatch) and self.sensor_encoder is None:
+                sensor_input_state = "ENCODER_UNAVAILABLE"
+                action_result = "NOT_EXECUTED: no sensor encoder is configured"
+            else:
+                sensor_input_state = "REQUIRED_MODALITY_UNAVAILABLE"
+                action_result = "NOT_EXECUTED: required modality embedding is unavailable"
         else:
             screen, camera, audio = embeddings
             result = await self._run_model(
@@ -229,6 +237,7 @@ class BrainDaemon:
             "session_id": self.session.session_id,
             "turn": self.session.turn_count,
             "sensor_packets": self._sensor_status_summary(sensory),
+            "sensor_input_state": sensor_input_state if embeddings is None else "READY",
         }
         # Do not put prompt or response text into persistent logs.
         logger.info(
