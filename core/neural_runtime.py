@@ -7,6 +7,7 @@ Optional simulator packages are not imported by this module.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Literal, Protocol, runtime_checkable
 
 import torch
@@ -54,10 +55,12 @@ class SimulationRequest:
             raise ValueError("current_pA must have shape [time] or [time, batch]")
         if self.current_pA.shape[0] < 1:
             raise ValueError("current_pA must contain at least one time step")
+        if self.current_pA.ndim == 2 and self.current_pA.shape[1] < 1:
+            raise ValueError("current_pA batch dimension must be positive")
         if not self.current_pA.is_floating_point():
             raise TypeError("current_pA must use a floating-point dtype")
-        if self.dt_ms <= 0:
-            raise ValueError("dt_ms must be positive")
+        if not math.isfinite(self.dt_ms) or self.dt_ms <= 0:
+            raise ValueError("dt_ms must be finite and positive")
         if self.adex_substeps < 1:
             raise ValueError("adex_substeps must be at least 1")
         if self.synaptic_current_pA is not None:
@@ -135,10 +138,21 @@ class TorchReferenceBackend:
             raise NotImplementedError(
                 f"{self.capabilities.name} does not support {request.model}"
             )
-        current = request.current_pA.to(device=self.device)
-        initial_state = _move_state(
-            request.initial_state, self.device, current.dtype
-        )
+        if request.current_pA.device != self.device:
+            raise ValueError(
+                f"request tensors must already be on backend device {self.device}; "
+                "move inputs explicitly to keep transfer costs visible"
+            )
+        current = request.current_pA
+        initial_state = request.initial_state
+        if initial_state is not None:
+            state_tensors = (
+                (initial_state.voltage_mV, initial_state.refractory_remaining_ms)
+                if isinstance(initial_state, LIFState)
+                else (initial_state.voltage_mV, initial_state.adaptation_pA)
+            )
+            if any(t.device != self.device or t.dtype != current.dtype for t in state_tensors):
+                raise ValueError("initial state must match backend device and input dtype")
         if request.model == "lif":
             trace = LIFNeuron().simulate(
                 current, dt_ms=request.dt_ms, initial_state=initial_state
@@ -148,10 +162,7 @@ class TorchReferenceBackend:
             voltage = trace.voltage_mV
             spikes = trace.spikes
         else:
-            synaptic = (
-                None if request.synaptic_current_pA is None
-                else request.synaptic_current_pA.to(device=self.device)
-            )
+            synaptic = request.synaptic_current_pA
             trace = AdExNeuron().simulate(
                 current,
                 dt_ms=request.dt_ms,
