@@ -166,6 +166,7 @@ def run_main():
         min_experts=ev_cfg.get("min_experts", 4),
     )
     persist = BrainPersistenceManager("checkpoints")
+    dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
 
