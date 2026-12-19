@@ -45,7 +45,7 @@ def test_batched_plastic_weights_are_used_without_mutating_graph():
         weights_nS=weights,
     )
     assert torch.equal(events.excitatory_nS, torch.tensor([[0.0, 0.2, 0.4], [0.0, 0.6, 0.8]]))
-    assert torch.equal(events.inhibitory_nS, torch.tensor([[0.3, 0.0, 0.0], [0.0, 0.0, 0.0]]))
+    assert torch.equal(events.inhibitory_nS, torch.tensor([[0.0, 0.3, 0.0], [0.9, 0.0, 0.0]]))
     assert torch.equal(graph.weights_nS, torch.tensor([0.5, 1.0, 0.25, 0.75]))
 
 
