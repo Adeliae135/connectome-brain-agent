@@ -150,11 +150,17 @@ class AdExNeuron(nn.Module):
                 - adaptation
             ) / p.adaptation_time_constant_ms
 
-            voltage = voltage + dt * dv
+            candidate_voltage = voltage + dt * dv
             adaptation = adaptation + dt * dw
-            crossing = voltage >= p.spike_cutoff_mV
+            crossing = (~spiked) & (candidate_voltage >= p.spike_cutoff_mV)
+            reset_voltage = voltage.new_full((), p.reset_potential_mV)
+            # Once a neuron spikes within this outer time step, hold it at reset
+            # for the remaining numerical substeps. This prevents the reset
+            # voltage from being integrated again before the next outer step.
             voltage = torch.where(
-                crossing, voltage.new_full((), p.reset_potential_mV), voltage
+                spiked | crossing,
+                reset_voltage,
+                candidate_voltage,
             )
             adaptation = torch.where(
                 crossing,
