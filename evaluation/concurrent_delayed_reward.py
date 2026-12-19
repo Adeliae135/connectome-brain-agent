@@ -106,20 +106,16 @@ def run_concurrent_trial(config: ConcurrentRewardConfig) -> dict[str, Any]:
     baseline = 0.0
     correct: list[int] = []
     rewards: list[float] = []
-    applied = 0
     peak_pending = 0
     pending_statuses = {"awaiting_reward": 0, "awaiting_eligibility": 0}
 
     def deliver_due(now_step: int) -> None:
-        nonlocal applied
         while events and events[0][0] <= now_step:
             due_step, _, target_trial, modulator = heapq.heappop(events)
             result = queue.deliver_reward(
                 str(target_trial), modulator, current_step=due_step
             )
-            if result.applied:
-                applied += 1
-            else:
+            if not result.applied:
                 pending_statuses[result.status] += 1
 
     for trial_id in range(config.episodes):
@@ -163,9 +159,7 @@ def run_concurrent_trial(config: ConcurrentRewardConfig) -> dict[str, Any]:
     while events:
         due_step, _, target_trial, modulator = heapq.heappop(events)
         result = queue.deliver_reward(str(target_trial), modulator, current_step=due_step)
-        if result.applied:
-            applied += 1
-        else:
+        if not result.applied:
             pending_statuses[result.status] += 1
 
     accuracy = sum(correct) / len(correct)
@@ -177,7 +171,7 @@ def run_concurrent_trial(config: ConcurrentRewardConfig) -> dict[str, Any]:
         "mean_reward": sum(rewards) / len(rewards),
         "final_weights": queue.weights.reshape(2, 2).tolist(),
         "scheduled_reward_events": config.episodes if config.reward_condition != "omitted" else 0,
-        "applied_updates": applied,
+        "applied_updates": queue.applied_updates,
         "pending_at_end": queue.pending_count,
         "peak_pending": peak_pending,
         "queue_pending_peak": queue.peak_pending,
