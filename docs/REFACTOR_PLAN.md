@@ -33,7 +33,7 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | 5 | Perception adapters | Timestamped modality packets, validity/error states, OS-specific capture, real encoder baselines, system loopback audio | Planned |
 | 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | PR #22 acquisition foundation; PR #32 metadata discovery merged; real specimen acquisition and atlas integration pending |
 | 7 | World model and action loop | Grounded transitions/rewards, uncertainty calibration, multi-step evaluation, permissioned tool execution and audit | Planned |
-| 8 | Biological circuit integration | LIF baseline plus conductance-based synapses, E/I evidence, plasticity, and held-out electrophysiology fitting | LIF baseline in PR #21; empirical fitting and circuit integration pending |
+| 8 | Biological circuit integration | LIF baseline plus AdEx dynamics, conductance-based synapses, E/I evidence, plasticity, and held-out electrophysiology fitting | LIF baseline in PR #21; AdEx/conductance engineering baselines in PR #34; empirical fitting, plasticity, and circuit integration pending |
 | 9 | Package/API cleanup | Thin compatibility entry points; stable module boundaries; remove dead/duplicated modules after reference and migration checks | Planned |
 
 ## Current refactoring decisions
@@ -44,6 +44,8 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 - H01/HCP/MICrONS pipelines: retained as separate dataset-specific data products.
 - LIF neuron model: retained as a baseline component; integration into cortical
   computation is a later scientific milestone.
+- AdEx and conductance synapses: retained as point-neuron engineering baselines;
+  calibrate only against versioned empirical traces.
 - Web discovery: may remain a separate retrieval service, but collected content
   is untrusted and is not automatically used for gradient updates.
 
