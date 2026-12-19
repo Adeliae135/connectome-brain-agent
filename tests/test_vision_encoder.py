@@ -66,3 +66,32 @@ def test_vision_sensor_encoder_skips_invalid_packets():
         SensorBatch((packet,), timestamp_ns=20)
     )
     assert encoded.camera is None
+
+
+def test_vision_sensor_encoder_selects_newest_packet_not_batch_order():
+    older = SensorPacket(
+        modality=SensorModality.SCREEN, timestamp_ns=10, sequence=9,
+        source="display", status=SensorStatus.VALID,
+        payload=np.zeros((32, 32, 3), dtype=np.uint8),
+        metadata={"channel_order": "BGR"},
+    )
+    newer_frame = np.zeros((32, 32, 3), dtype=np.uint8)
+    newer_frame[..., 1] = 255
+    newer = SensorPacket(
+        modality=SensorModality.SCREEN, timestamp_ns=20, sequence=10,
+        source="display", status=SensorStatus.VALID,
+        payload=newer_frame, metadata={"channel_order": "BGR"},
+    )
+    model = SelfSupervisedVisionEncoder(image_size=64)
+    encoder = VisionSensorEncoder(model, image_size=64)
+    captured = []
+    original_encode = model.encode
+
+    def capture(images):
+        captured.append(images.detach().clone())
+        return original_encode(images)
+
+    model.encode = capture
+    encoder.encode(SensorBatch((newer, older), timestamp_ns=21))
+    assert len(captured) == 1
+    assert torch.allclose(captured[0][:, 1], torch.ones_like(captured[0][:, 1]))
