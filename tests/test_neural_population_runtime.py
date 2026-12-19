@@ -39,7 +39,7 @@ def test_recurrent_population_runtime_shapes_and_state():
 def test_emitted_spikes_are_delayed_before_affecting_synaptic_current():
     weights = torch.tensor([2.0, 0.0])
     request = PopulationSimulationRequest(
-        current_pA=torch.tensor([[[400.0, 0.0]], [[0.0, 0.0]], [[0.0, 0.0]]]),
+        current_pA=torch.tensor([[[4000.0, 0.0]], [[0.0, 0.0]], [[0.0, 0.0]]]),
         dt_ms=1.0,
         connectivity=SparseConnectivity(
             pre_indices=torch.tensor([0]),
@@ -60,7 +60,7 @@ def test_stdp_changes_weights_after_causal_pre_post_spikes():
     # Force neuron 0 to spike first and neuron 1 on the following step.
     request = PopulationSimulationRequest(
         current_pA=torch.tensor(
-            [[[400.0, 0.0]], [[0.0, 400.0]], [[0.0, 0.0]], [[0.0, 0.0]]]
+            [[[4000.0, 0.0]], [[0.0, 4000.0]], [[0.0, 0.0]], [[0.0, 0.0]]]
         ),
         dt_ms=1.0,
         connectivity=SparseConnectivity(
@@ -87,8 +87,8 @@ def test_batch_lanes_have_independent_plasticity_weights():
     request = PopulationSimulationRequest(
         current_pA=torch.tensor(
             [
-                [[400.0, 0.0], [0.0, 0.0]],
-                [[0.0, 400.0], [0.0, 0.0]],
+                [[4000.0, 0.0], [0.0, 0.0]],
+                [[0.0, 4000.0], [0.0, 0.0]],
                 [[0.0, 0.0], [0.0, 0.0]],
             ]
         ),
