@@ -26,6 +26,7 @@ class BenchmarkReport:
     time_steps: int
     batch_size: int
     dt_ms: float
+    drive_current_pA: float
     warmup_runs: int
     measured_runs: int
     median_seconds: float
@@ -34,6 +35,7 @@ class BenchmarkReport:
     neuron_steps_per_second: float
     spike_count: int
     peak_device_memory_bytes: int | None
+    conductance_synapses: bool
     runtime: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
@@ -59,6 +61,9 @@ def make_request(
     seed: int = 1234,
     device: str | torch.device = "cpu",
     dtype: torch.dtype = torch.float32,
+    conductance_synapses: bool = False,
+    drive_current_pA: float = 200.0,
+    noise_std_pA: float = 30.0,
 ) -> SimulationRequest:
     """Create a deterministic workload shared by all candidate backends."""
     if time_steps < 1 or batch_size < 1:
@@ -67,16 +72,34 @@ def make_request(
         raise ValueError("model must be 'lif' or 'adex'")
     generator = torch.Generator(device="cpu")
     generator.manual_seed(seed)
-    current = torch.randn(
-        (time_steps, batch_size), generator=generator, dtype=dtype
-    ) * 150.0
+    if noise_std_pA < 0:
+        raise ValueError("noise_std_pA must be non-negative")
+    current = (
+        torch.randn(
+            (time_steps, batch_size), generator=generator, dtype=dtype
+        ) * noise_std_pA
+        + drive_current_pA
+    )
     current = current.to(device=device)
     synaptic = None
-    if model == "adex":
+    excitatory_events = None
+    inhibitory_events = None
+    if conductance_synapses:
+        excitatory_events = (
+            (torch.rand((time_steps, batch_size), generator=generator) < 0.01)
+            .to(dtype=dtype) * 0.5
+        ).to(device=device)
+        inhibitory_events = (
+            (torch.rand((time_steps, batch_size), generator=generator) < 0.005)
+            .to(dtype=dtype) * 0.5
+        ).to(device=device)
+    elif model == "adex":
         synaptic = torch.zeros_like(current)
     return SimulationRequest(
         model=model, current_pA=current, dt_ms=dt_ms,
         synaptic_current_pA=synaptic,
+        excitatory_events_nS=excitatory_events,
+        inhibitory_events_nS=inhibitory_events,
     )
 
 
@@ -134,6 +157,7 @@ def benchmark_backend(
         time_steps=time_steps,
         batch_size=batch_size,
         dt_ms=request.dt_ms,
+        drive_current_pA=float(request.current_pA.mean().item()),
         warmup_runs=warmup_runs,
         measured_runs=measured_runs,
         median_seconds=median_seconds,
@@ -142,6 +166,10 @@ def benchmark_backend(
         neuron_steps_per_second=total_neuron_steps / median_seconds,
         spike_count=int(last_result.spikes.sum().item()),
         peak_device_memory_bytes=peak_memory,
+        conductance_synapses=(
+            request.excitatory_events_nS is not None
+            or request.inhibitory_events_nS is not None
+        ),
         runtime=runtime_metadata,
     )
 
@@ -152,10 +180,16 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--dt-ms", type=float, default=0.1)
+    parser.add_argument("--drive-pA", type=float, default=200.0)
+    parser.add_argument("--noise-std-pA", type=float, default=30.0)
     parser.add_argument("--seed", type=int, default=1234)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument(
+        "--conductance-synapses", action="store_true",
+        help="include deterministic excitatory/inhibitory conductance events",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -163,6 +197,9 @@ def main() -> None:
     request = make_request(
         model=args.model, time_steps=args.steps, batch_size=args.batch_size,
         dt_ms=args.dt_ms, seed=args.seed, device=backend.device,
+        conductance_synapses=args.conductance_synapses,
+        drive_current_pA=args.drive_pA,
+        noise_std_pA=args.noise_std_pA,
     )
     report = benchmark_backend(
         backend, request, warmup_runs=args.warmup, measured_runs=args.runs
