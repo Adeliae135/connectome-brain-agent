@@ -137,3 +137,141 @@ def test_request_rejects_non_finite_timestep():
         SimulationRequest(
             model="lif", current_pA=torch.zeros(3), dt_ms=float("nan")
         )
+
+
+def test_lif_runtime_integrates_excitatory_conductance_events():
+    backend = TorchReferenceBackend(device="cpu")
+    current = torch.zeros((6, 2), dtype=torch.float32)
+    excitatory = torch.zeros_like(current)
+    excitatory[0] = 2.0
+    result = backend.simulate(
+        SimulationRequest(
+            model="lif",
+            current_pA=current,
+            dt_ms=0.1,
+            excitatory_events_nS=excitatory,
+        )
+    )
+    assert result.synaptic_current_pA is not None
+    assert result.excitatory_current_pA is not None
+    assert result.inhibitory_current_pA is not None
+    assert result.final_synapse_state is not None
+    assert result.synaptic_current_pA.shape == current.shape
+    assert torch.all(result.excitatory_current_pA[0] > 0)
+    assert torch.all(result.inhibitory_current_pA == 0)
+    assert torch.all(result.final_synapse_state.excitatory_nS > 0)
+
+
+def test_adex_runtime_integrates_excitatory_and_inhibitory_events():
+    backend = TorchReferenceBackend(device="cpu")
+    current = torch.zeros((5, 3), dtype=torch.float32)
+    excitatory = torch.zeros_like(current)
+    inhibitory = torch.zeros_like(current)
+    excitatory[0] = 1.5
+    inhibitory[1] = 0.75
+    result = backend.simulate(
+        SimulationRequest(
+            model="adex",
+            current_pA=current,
+            dt_ms=0.1,
+            excitatory_events_nS=excitatory,
+            inhibitory_events_nS=inhibitory,
+        )
+    )
+    assert result.adaptation_pA is not None
+    assert result.synaptic_current_pA is not None
+    assert result.final_synapse_state is not None
+    assert torch.all(result.excitatory_current_pA[0] > 0)
+    assert torch.all(result.inhibitory_current_pA[1] < 0)
+
+
+def test_conductance_event_contract_rejects_shape_and_negative_values():
+    backend = TorchReferenceBackend(device="cpu")
+    current = torch.zeros((4, 2))
+    with pytest.raises(ValueError, match="match current_pA shape"):
+        SimulationRequest(
+            model="lif",
+            current_pA=current,
+            dt_ms=0.1,
+            excitatory_events_nS=torch.zeros((4, 1)),
+        )
+    negative = torch.zeros_like(current)
+    negative[0, 0] = -1.0
+    with pytest.raises(ValueError, match="non-negative"):
+        backend.simulate(
+            SimulationRequest(
+                model="lif",
+                current_pA=current,
+                dt_ms=0.1,
+                excitatory_events_nS=negative,
+            )
+        )
+
+
+def test_runtime_without_conductance_preserves_original_result_contract():
+    result = TorchReferenceBackend(device="cpu").simulate(
+        SimulationRequest(
+            model="lif", current_pA=torch.zeros((4, 2)), dt_ms=0.1
+        )
+    )
+    assert result.synaptic_current_pA is None
+    assert result.final_synapse_state is None
+
+
+def test_current_based_and_conductance_synapse_inputs_are_mutually_exclusive():
+    with pytest.raises(ValueError, match="not both"):
+        SimulationRequest(
+            model="adex",
+            current_pA=torch.zeros((4, 2)),
+            dt_ms=0.1,
+            synaptic_current_pA=torch.zeros((4, 2)),
+            excitatory_events_nS=torch.zeros((4, 2)),
+        )
+
+
+def test_conductance_benchmark_workload_is_seed_reproducible():
+    from evaluation.neural_runtime_benchmark import make_request
+
+    first = make_request(
+        model="lif", time_steps=20, batch_size=5, seed=991,
+        device="cpu", conductance_synapses=True,
+    )
+    second = make_request(
+        model="lif", time_steps=20, batch_size=5, seed=991,
+        device="cpu", conductance_synapses=True,
+    )
+    assert torch.equal(first.current_pA, second.current_pA)
+    assert torch.equal(first.excitatory_events_nS, second.excitatory_events_nS)
+    assert torch.equal(first.inhibitory_events_nS, second.inhibitory_events_nS)
+
+
+def test_active_lif_benchmark_generates_spikes_and_reports_drive():
+    backend = TorchReferenceBackend(device="cpu")
+    request = make_request(
+        model="lif", time_steps=512, batch_size=16, seed=22, device="cpu"
+    )
+    report = benchmark_backend(
+        backend, request, warmup_runs=0, measured_runs=1
+    )
+    assert report.drive_current_pA > 150.0
+    assert report.spike_count > 0
+
+
+def test_conductance_state_decays_without_new_events():
+    from core.adaptive_dynamics import ConductanceState
+
+    initial = ConductanceState(
+        excitatory_nS=torch.tensor([1.0, 0.5]),
+        inhibitory_nS=torch.tensor([0.25, 0.75]),
+    )
+    result = TorchReferenceBackend(device="cpu").simulate(
+        SimulationRequest(
+            model="lif",
+            current_pA=torch.zeros((3, 2)),
+            dt_ms=0.1,
+            initial_synapse_state=initial,
+        )
+    )
+    assert result.final_synapse_state is not None
+    assert torch.all(result.final_synapse_state.excitatory_nS < initial.excitatory_nS)
+    assert torch.all(result.final_synapse_state.inhibitory_nS < initial.inhibitory_nS)
