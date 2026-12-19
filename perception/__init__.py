@@ -1,6 +1,13 @@
 """Perception input contracts and sensor adapters."""
 
 from .adapters import UnavailableSensorAdapter
+from .audio import (
+    AudioEmbeddingBatch,
+    AudioPreprocessor,
+    AudioSensorEncoder,
+    SelfSupervisedAudioEncoder,
+    audio_reconstruction_loss,
+)
 from .alignment import AlignedSensorPacket, SensorWindow, TimestampedSensorWindowAssembler
 from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket, SensorStatus
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
@@ -24,6 +31,11 @@ from .vision import (
 
 __all__ = [
     "AlignedSensorPacket",
+    "AudioEmbeddingBatch",
+    "AudioPreprocessor",
+    "AudioSensorEncoder",
+    "SelfSupervisedAudioEncoder",
+    "audio_reconstruction_loss",
     "FramePreprocessor",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
