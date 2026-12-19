@@ -80,9 +80,9 @@ class TimestampedSensorWindowAssembler:
         clock_offsets_ns: Mapping[str, int] | None = None,
         required_modalities: tuple[SensorModality, ...] = tuple(SensorModality),
     ) -> None:
-        if isinstance(window_duration_ns, bool) or window_duration_ns <= 0:
+        if isinstance(window_duration_ns, bool) or not isinstance(window_duration_ns, int) or window_duration_ns <= 0:
             raise ValueError("window_duration_ns must be a positive integer")
-        if isinstance(max_lateness_ns, bool) or max_lateness_ns < 0:
+        if isinstance(max_lateness_ns, bool) or not isinstance(max_lateness_ns, int) or max_lateness_ns < 0:
             raise ValueError("max_lateness_ns must be a non-negative integer")
         offsets = dict(clock_offsets_ns or {})
         if any(not isinstance(source, str) or not source.strip() for source in offsets):
@@ -113,7 +113,16 @@ class TimestampedSensorWindowAssembler:
         if not isinstance(batch, SensorBatch):
             raise TypeError("batch must be a SensorBatch")
         accepted = 0
-        for packet in batch.packets:
+        ordered_packets = sorted(
+            batch.packets,
+            key=lambda packet: (
+                packet.timestamp_ns + self.clock_offsets_ns.get(packet.source, 0),
+                packet.modality.value,
+                packet.source,
+                packet.sequence,
+            ),
+        )
+        for packet in ordered_packets:
             identity = (packet.modality, packet.source, packet.sequence)
             if identity in self._seen:
                 self.duplicate_count += 1
