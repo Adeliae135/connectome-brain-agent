@@ -255,3 +255,23 @@ def test_active_lif_benchmark_generates_spikes_and_reports_drive():
     )
     assert report.drive_current_pA > 150.0
     assert report.spike_count > 0
+
+
+def test_conductance_state_decays_without_new_events():
+    from core.adaptive_dynamics import ConductanceState
+
+    initial = ConductanceState(
+        excitatory_nS=torch.tensor([1.0, 0.5]),
+        inhibitory_nS=torch.tensor([0.25, 0.75]),
+    )
+    result = TorchReferenceBackend(device="cpu").simulate(
+        SimulationRequest(
+            model="lif",
+            current_pA=torch.zeros((3, 2)),
+            dt_ms=0.1,
+            initial_synapse_state=initial,
+        )
+    )
+    assert result.final_synapse_state is not None
+    assert torch.all(result.final_synapse_state.excitatory_nS < initial.excitatory_nS)
+    assert torch.all(result.final_synapse_state.inhibitory_nS < initial.inhibitory_nS)
