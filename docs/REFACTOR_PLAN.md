@@ -29,11 +29,11 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 | 1 | Daemon/runtime ownership | One async scheduler; serialized model access; clean shutdown; cross-platform CLI; lifecycle tests | Merged in PR #24 |
 | 2 | Explicit neural/session state | Astrocyte context, hippocampal fast weights, router fatigue, and SSM state are session-owned; no cross-stream leakage | Merged in PR #25 |
 | 3 | Canonical persistence | Versioned schema; topology-aware model restore; named optimizer restore; RNG/config/data provenance; explicit restore report | PR #26 and #27 merged |
-| 4 | Unified training and evaluation | Shared seed/teacher training engine plus held-out task benchmark; retention/transfer matrix remains next | PR #28 merged; task benchmark in PR #29 |
+| 4 | Unified training and evaluation | Shared training engine, held-out task benchmark, and retention/transfer evaluation | PR #28, #29, and #30 merged |
 | 5 | Perception adapters | Timestamped modality packets, validity/error states, OS-specific capture, real encoder baselines, system loopback audio | Planned |
-| 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | Planned |
+| 6 | Empirical data integration | Dataset-specific acquisition and validation; atlas transforms; explicit neuron identity; no arbitrary neuron-to-hidden mapping | PR #22 acquisition foundation; PR #32 metadata discovery merged; real specimen acquisition and atlas integration pending |
 | 7 | World model and action loop | Grounded transitions/rewards, uncertainty calibration, multi-step evaluation, permissioned tool execution and audit | Planned |
-| 8 | Biological circuit integration | LIF populations, synapse dynamics, E/I evidence, plasticity, and held-out electrophysiology fitting | Planned |
+| 8 | Biological circuit integration | LIF baseline plus conductance-based synapses, E/I evidence, plasticity, and held-out electrophysiology fitting | LIF baseline in PR #21; empirical fitting and circuit integration pending |
 | 9 | Package/API cleanup | Thin compatibility entry points; stable module boundaries; remove dead/duplicated modules after reference and migration checks | Planned |
 
 ## Current refactoring decisions

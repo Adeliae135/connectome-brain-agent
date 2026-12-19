@@ -1,5 +1,11 @@
+import hashlib
+
+import pytest
+
 from data.empirical.allen_cell_types.discover import (
+    DEFAULT_SELECTION_SEED,
     discover_pilot_candidates,
+    select_specimen_metadata,
     summarize_specimen,
 )
 
@@ -24,7 +30,29 @@ def test_summarize_specimen_reports_protocol_coverage_deterministically():
     assert result["has_ramp"]
 
 
-def test_discovery_limits_metadata_queries_and_sorts_by_sweep_count():
+def test_seeded_selection_is_reproducible_and_independent_of_input_order():
+    cells = [{"id": value, "species": "mouse"} for value in range(1, 101)]
+    first = select_specimen_metadata(cells, limit=12, seed=42)
+    second = select_specimen_metadata(reversed(cells), limit=12, seed=42)
+    expected = sorted(
+        range(1, 101),
+        key=lambda specimen_id: hashlib.sha256(
+            f"allen-cell-types-pilot:42:{specimen_id}".encode()
+        ).hexdigest(),
+    )[:12]
+    assert [cell["id"] for cell in first] == expected
+    assert [cell["id"] for cell in second] == expected
+    assert all(cell["id"] > 0 for cell in first)
+
+
+def test_seed_changes_the_bounded_sample():
+    cells = [{"id": value} for value in range(1, 101)]
+    first = select_specimen_metadata(cells, limit=12, seed=42)
+    second = select_specimen_metadata(cells, limit=12, seed=43)
+    assert [cell["id"] for cell in first] != [cell["id"] for cell in second]
+
+
+def test_discovery_limits_metadata_queries_and_sorts_candidates():
     class FakeCache:
         def __init__(self):
             self.queried = []
@@ -36,16 +64,20 @@ def test_discovery_limits_metadata_queries_and_sorts_by_sweep_count():
                 for n in range(specimen_id % 4 + 1)
             ]
 
+    cells = [{"id": value, "species": "mouse"} for value in range(1, 21)]
+    selected = select_specimen_metadata(cells, limit=6, seed=7)
     cache = FakeCache()
-    cells = [{"id": value, "species": "mouse"} for value in [9, 2, 7, 1]]
-    result = discover_pilot_candidates(cache, cells, limit=3, min_sweeps=3)
-    assert cache.queried == [1, 2, 7]
-    assert [item["specimen_id"] for item in result] == [7, 2]
+    result = discover_pilot_candidates(
+        cache, selected, limit=6, min_sweeps=1, seed=7
+    )
+    assert cache.queried == [cell["id"] for cell in selected]
+    assert [item["specimen_id"] for item in result] == sorted(
+        [cell["id"] for cell in selected],
+        key=lambda specimen_id: (-(specimen_id % 4 + 1), specimen_id),
+    )
 
 
-def test_discovery_rejects_invalid_limits():
-    import pytest
-
+def test_discovery_rejects_invalid_limits_and_duplicate_specimen_ids():
     class EmptyCache:
         def get_ephys_sweeps(self, specimen_id):
             return []
@@ -54,11 +86,11 @@ def test_discovery_rejects_invalid_limits():
         discover_pilot_candidates(EmptyCache(), [], limit=0)
     with pytest.raises(ValueError, match="min_sweeps"):
         discover_pilot_candidates(EmptyCache(), [], min_sweeps=0)
+    with pytest.raises(ValueError, match="duplicate specimen"):
+        select_specimen_metadata([{"id": 1}, {"id": 1}], limit=1)
 
 
 def test_duplicate_sweep_numbers_are_rejected():
-    import pytest
-
     with pytest.raises(ValueError, match="duplicate"):
         summarize_specimen(
             {"id": 1},
@@ -67,3 +99,7 @@ def test_duplicate_sweep_numbers_are_rejected():
                 {"sweep_number": 1, "stimulus_name": "Ramp"},
             ],
         )
+
+
+def test_default_selection_seed_is_explicit_and_stable():
+    assert DEFAULT_SELECTION_SEED == 20261219
