@@ -6,10 +6,47 @@ recordings or writes derived electrophysiology arrays.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
+
+
+DEFAULT_SELECTION_SEED = 20261219
+
+
+def _specimen_rank(specimen_id: int, seed: int) -> str:
+    """Return a stable pseudo-random rank independent of input ordering."""
+    payload = f"allen-cell-types-pilot:{int(seed)}:{int(specimen_id)}".encode()
+    return hashlib.sha256(payload).hexdigest()
+
+
+def select_specimen_metadata(
+    mouse_cells: Iterable[dict[str, Any]],
+    *,
+    limit: int,
+    seed: int = DEFAULT_SELECTION_SEED,
+) -> list[dict[str, Any]]:
+    """Select a reproducible bounded sample, not the lowest specimen IDs.
+
+    Hash ranking avoids systematic selection of the earliest IDs. It is a
+    reproducible sampling aid, not a probability sample or a guarantee of
+    biological representativeness.
+    """
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+    cells = [dict(cell) for cell in mouse_cells]
+    ids = [int(cell["id"]) for cell in cells]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate specimen IDs in mouse specimen metadata")
+    return sorted(
+        cells,
+        key=lambda cell: (
+            _specimen_rank(int(cell["id"]), seed),
+            int(cell["id"]),
+        ),
+    )[:limit]
 
 
 def summarize_specimen(
@@ -53,19 +90,19 @@ def discover_pilot_candidates(
     *,
     limit: int = 25,
     min_sweeps: int = 5,
+    seed: int = DEFAULT_SELECTION_SEED,
 ) -> list[dict[str, Any]]:
-    """Inspect sweep metadata for at most limit mouse cells; no NWB fetch."""
+    """Inspect sweep metadata for a seeded bounded mouse sample; no NWB fetch."""
     if limit < 1:
         raise ValueError("limit must be at least 1")
     if min_sweeps < 1:
         raise ValueError("min_sweeps must be at least 1")
 
-    cells = sorted(
-        (dict(cell) for cell in mouse_cells),
-        key=lambda cell: int(cell["id"]),
-    )[:limit]
+    selected_cells = select_specimen_metadata(
+        mouse_cells, limit=limit, seed=seed
+    )
     candidates = []
-    for cell in cells:
+    for cell in selected_cells:
         specimen_id = int(cell["id"])
         rows = cache.get_ephys_sweeps(specimen_id)
         if rows is None:
@@ -90,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache-manifest", type=Path, default=Path("allen_cache/manifest.json"))
     parser.add_argument("--limit", type=int, default=25)
     parser.add_argument("--min-sweeps", type=int, default=5)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SELECTION_SEED)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
 
@@ -99,8 +137,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from .acquire import create_allen_cache
         cache, mouse_cells = create_allen_cache(args.cache_manifest)
+        selected = select_specimen_metadata(
+            mouse_cells, limit=args.limit, seed=args.seed
+        )
         candidates = discover_pilot_candidates(
-            cache, mouse_cells, limit=args.limit, min_sweeps=args.min_sweeps
+            cache,
+            selected,
+            limit=args.limit,
+            min_sweeps=args.min_sweeps,
+            seed=args.seed,
         )
     except RuntimeError as exc:
         parser.error(str(exc))
@@ -111,11 +156,15 @@ def main(argv: list[str] | None = None) -> int:
         "operation": "metadata_only_no_nwb_download",
         "requested_cell_limit": args.limit,
         "minimum_sweeps": args.min_sweeps,
+        "selection_method": "sha256_seeded_specimen_rank",
+        "selection_seed": args.seed,
+        "sampled_specimen_ids": [int(cell["id"]) for cell in selected],
         "candidate_count": len(candidates),
         "candidates": candidates,
         "selection_note": (
-            "Choose specimen IDs explicitly after reviewing protocol coverage. "
-            "This report does not establish biological representativeness."
+            "Hash-ranked sampling avoids selecting only the lowest specimen IDs, "
+            "but is not a probability sample and does not establish biological "
+            "representativeness. Review metadata before explicit specimen selection."
         ),
     }
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
