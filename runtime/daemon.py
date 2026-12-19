@@ -144,8 +144,11 @@ class BrainDaemon:
                 return None
             encoded = await self._run_model(self.sensor_encoder.encode, sensory)
             if not all(hasattr(encoded, name) for name in ("screen", "camera", "audio")):
-                raise TypeError("sensor encoder must return screen, camera, and audio embeddings")
-            return encoded.screen, encoded.camera, encoded.audio
+                raise TypeError("sensor encoder must return screen, camera, and audio fields")
+            embeddings = (encoded.screen, encoded.camera, encoded.audio)
+            if any(value is None for value in embeddings):
+                return None
+            return embeddings
         if isinstance(sensory, (tuple, list)) and len(sensory) == 3:
             # Temporary compatibility for the pre-contract capture interface.
             if any(value is None for value in sensory):
