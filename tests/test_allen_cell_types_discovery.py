@@ -38,9 +38,9 @@ def test_discovery_limits_metadata_queries_and_sorts_by_sweep_count():
 
     cache = FakeCache()
     cells = [{"id": value, "species": "mouse"} for value in [9, 2, 7, 1]]
-    result = discover_pilot_candidates(cache, cells, limit=3, min_sweeps=2)
+    result = discover_pilot_candidates(cache, cells, limit=3, min_sweeps=3)
     assert cache.queried == [1, 2, 7]
-    assert [item["specimen_id"] for item in result] == [2, 7]
+    assert [item["specimen_id"] for item in result] == [7, 2]
 
 
 def test_discovery_rejects_invalid_limits():
