@@ -48,9 +48,19 @@ class DelayedRewardConfig:
             raise ValueError("baseline_rate must be in (0, 1]")
         if self.reward_condition not in ("aligned", "shuffled", "omitted"):
             raise ValueError("reward_condition must be aligned, shuffled, or omitted")
-        if not 0.0 <= self.distractor_probability <= 1.0:
-            raise ValueError("distractor_probability must be in [0, 1]")
-        if not math.isfinite(self.distractor_gain) or self.distractor_gain < 0:
+        if (
+            isinstance(self.distractor_probability, bool)
+            or not isinstance(self.distractor_probability, (int, float))
+            or not math.isfinite(self.distractor_probability)
+            or not 0.0 <= self.distractor_probability <= 1.0
+        ):
+            raise ValueError("distractor_probability must be finite and in [0, 1]")
+        if (
+            isinstance(self.distractor_gain, bool)
+            or not isinstance(self.distractor_gain, (int, float))
+            or not math.isfinite(self.distractor_gain)
+            or self.distractor_gain < 0
+        ):
             raise ValueError("distractor_gain must be finite and non-negative")
 
 
