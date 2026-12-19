@@ -1,20 +1,100 @@
-"""Recurrent LIF population runtime with conductance and pair-STDP feedback.
+"""Resumable recurrent LIF population runtime with conductance and pair-STDP.
 
-This is a correctness-oriented PyTorch reference. It deliberately keeps sparse
-projection, conductance dynamics, neuron integration, and plasticity as separate
-components with explicit one-step event propagation.
+The runtime preserves one-step event propagation and exposes a portable logical
+state so a simulation can pause, checkpoint, migrate devices, and resume.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from typing import Any, Mapping
 
 import torch
 
-from core.adaptive_dynamics import ConductanceState, ConductanceSynapseParameters, ConductanceSynapses
+from core.adaptive_dynamics import (
+    ConductanceState,
+    ConductanceSynapseParameters,
+    ConductanceSynapses,
+)
 from core.neuron_dynamics import LIFNeuron, LIFState
 from core.sparse_connectivity import SparseConnectivity, SparseEventProjector
 from core.synaptic_plasticity import PairSTDP, PairSTDPParameters, PairSTDPState
+
+
+@dataclass
+class PopulationRuntimeState:
+    """Complete dynamic state required to resume the recurrent population.
+
+    Connectivity topology and model parameters are immutable configuration and
+    must be supplied separately. All tensors are logical state, not backend
+    objects, and can be exported to a portable BrainStateSnapshot.
+    """
+
+    neuron: LIFState
+    synapse: ConductanceState
+    plasticity: PairSTDPState
+    pending_excitatory_nS: torch.Tensor
+    pending_inhibitory_nS: torch.Tensor
+    logical_step: int = 0
+
+    def to_sections(self) -> dict[str, Any]:
+        """Export state tensors into a BrainStateSnapshot-compatible section."""
+        return {
+            "recurrent_population": {
+                "logical_step": self.logical_step,
+                "neuron_voltage_mV": self.neuron.voltage_mV,
+                "neuron_refractory_remaining_ms": self.neuron.refractory_remaining_ms,
+                "synapse_excitatory_nS": self.synapse.excitatory_nS,
+                "synapse_inhibitory_nS": self.synapse.inhibitory_nS,
+                "stdp_pre_trace": self.plasticity.pre_trace,
+                "stdp_post_trace": self.plasticity.post_trace,
+                "stdp_weights_nS": self.plasticity.weights,
+                "pending_excitatory_nS": self.pending_excitatory_nS,
+                "pending_inhibitory_nS": self.pending_inhibitory_nS,
+            }
+        }
+
+    @classmethod
+    def from_sections(
+        cls,
+        sections: Mapping[str, Any],
+        *,
+        device: str | torch.device = "cpu",
+        dtype: torch.dtype = torch.float32,
+    ) -> "PopulationRuntimeState":
+        """Restore a population state on the selected execution device."""
+        try:
+            values = sections["recurrent_population"]
+            logical_step = values["logical_step"]
+            if not isinstance(logical_step, int) or logical_step < 0:
+                raise ValueError("recurrent population logical_step is invalid")
+
+            def tensor(name: str, *, tensor_dtype: torch.dtype = dtype) -> torch.Tensor:
+                value = values[name]
+                if not torch.is_tensor(value):
+                    raise TypeError(f"{name} must be a tensor")
+                return value.to(device=device, dtype=tensor_dtype).contiguous()
+
+            return cls(
+                neuron=LIFState(
+                    voltage_mV=tensor("neuron_voltage_mV"),
+                    refractory_remaining_ms=tensor("neuron_refractory_remaining_ms"),
+                ),
+                synapse=ConductanceState(
+                    excitatory_nS=tensor("synapse_excitatory_nS"),
+                    inhibitory_nS=tensor("synapse_inhibitory_nS"),
+                ),
+                plasticity=PairSTDPState(
+                    pre_trace=tensor("stdp_pre_trace"),
+                    post_trace=tensor("stdp_post_trace"),
+                    weights=tensor("stdp_weights_nS"),
+                ),
+                pending_excitatory_nS=tensor("pending_excitatory_nS"),
+                pending_inhibitory_nS=tensor("pending_inhibitory_nS"),
+                logical_step=logical_step,
+            )
+        except KeyError as exc:
+            raise ValueError(f"missing recurrent population state field: {exc.args[0]}") from exc
 
 
 @dataclass(frozen=True)
@@ -25,6 +105,7 @@ class PopulationSimulationRequest:
     initial_weights_nS: torch.Tensor | None = None
     stdp_parameters: PairSTDPParameters | None = None
     conductance_parameters: ConductanceSynapseParameters | None = None
+    initial_runtime_state: PopulationRuntimeState | None = None
 
     def __post_init__(self) -> None:
         if self.current_pA.ndim != 3:
@@ -55,6 +136,8 @@ class PopulationSimulationRequest:
                 raise ValueError("initial_weights_nS must share current device")
             if self.initial_weights_nS.dtype != self.current_pA.dtype:
                 raise ValueError("initial_weights_nS must share current dtype")
+        if self.initial_runtime_state is not None and self.initial_weights_nS is not None:
+            raise ValueError("initial_weights_nS cannot be combined with initial_runtime_state")
 
 
 @dataclass
@@ -69,6 +152,7 @@ class PopulationSimulationResult:
     final_neuron_state: LIFState
     final_synapse_state: ConductanceState
     final_plasticity_state: PairSTDPState
+    final_runtime_state: PopulationRuntimeState
     metadata: dict[str, object]
 
 
@@ -80,39 +164,79 @@ class TorchRecurrentPopulationBackend:
         time_steps, batch_size, neuron_count = current.shape
         graph = request.connectivity
 
-        stdp = PairSTDP(
-            graph.pre_indices,
-            graph.post_indices,
-            request.stdp_parameters,
-        )
-        plasticity_state = stdp.initial_state(
-            batch_size,
-            neuron_count,
-            neuron_count,
-            device=current.device,
-            dtype=current.dtype,
-            initial_weights=(
-                graph.weights_nS
-                if request.initial_weights_nS is None
-                else request.initial_weights_nS
-            ),
-        )
-        projector = SparseEventProjector(graph)
+        stdp = PairSTDP(graph.pre_indices, graph.post_indices, request.stdp_parameters)
         neuron = LIFNeuron()
-        neuron_state = neuron.initial_state(
-            batch_size * neuron_count,
-            device=current.device,
-            dtype=current.dtype,
-        )
         synapses = ConductanceSynapses(request.conductance_parameters)
-        synapse_state = synapses.initial_state(
-            batch_size * neuron_count,
-            device=current.device,
-            dtype=current.dtype,
-        )
+        projector = SparseEventProjector(graph)
 
-        pending_exc = current.new_zeros((batch_size, neuron_count))
-        pending_inh = current.new_zeros((batch_size, neuron_count))
+        if request.initial_runtime_state is None:
+            plasticity_state = stdp.initial_state(
+                batch_size,
+                neuron_count,
+                neuron_count,
+                device=current.device,
+                dtype=current.dtype,
+                initial_weights=(
+                    graph.weights_nS
+                    if request.initial_weights_nS is None
+                    else request.initial_weights_nS
+                ),
+            )
+            neuron_state = neuron.initial_state(
+                batch_size * neuron_count,
+                device=current.device,
+                dtype=current.dtype,
+            )
+            synapse_state = synapses.initial_state(
+                batch_size * neuron_count,
+                device=current.device,
+                dtype=current.dtype,
+            )
+            pending_exc = current.new_zeros((batch_size, neuron_count))
+            pending_inh = current.new_zeros((batch_size, neuron_count))
+            logical_step = 0
+        else:
+            restored = request.initial_runtime_state
+            expected_population = batch_size * neuron_count
+            tensors = (
+                restored.neuron.voltage_mV,
+                restored.neuron.refractory_remaining_ms,
+                restored.synapse.excitatory_nS,
+                restored.synapse.inhibitory_nS,
+            )
+            if any(t.shape != (expected_population,) for t in tensors):
+                raise ValueError("restored neuron and synapse state must match batch*neuron count")
+            if any(t.device != current.device or t.dtype != current.dtype for t in tensors):
+                raise ValueError("restored neuron and synapse state must match current device and dtype")
+            if restored.plasticity.pre_trace.shape != (batch_size, neuron_count):
+                raise ValueError("restored STDP pre_trace shape does not match population")
+            if restored.plasticity.post_trace.shape != (batch_size, neuron_count):
+                raise ValueError("restored STDP post_trace shape does not match population")
+            if restored.plasticity.weights.shape != (batch_size, graph.edge_count):
+                raise ValueError("restored STDP weights shape does not match batch and graph")
+            plasticity_tensors = (
+                restored.plasticity.pre_trace,
+                restored.plasticity.post_trace,
+                restored.plasticity.weights,
+            )
+            if any(t.device != current.device or t.dtype != current.dtype for t in plasticity_tensors):
+                raise ValueError("restored STDP state must match current device and dtype")
+            if restored.pending_excitatory_nS.shape != (batch_size, neuron_count):
+                raise ValueError("pending excitatory events must match [batch, neuron]")
+            if restored.pending_inhibitory_nS.shape != (batch_size, neuron_count):
+                raise ValueError("pending inhibitory events must match [batch, neuron]")
+            if any(
+                t.device != current.device or t.dtype != current.dtype
+                for t in (restored.pending_excitatory_nS, restored.pending_inhibitory_nS)
+            ):
+                raise ValueError("pending events must match current device and dtype")
+            neuron_state = restored.neuron
+            synapse_state = restored.synapse
+            plasticity_state = restored.plasticity
+            pending_exc = restored.pending_excitatory_nS
+            pending_inh = restored.pending_inhibitory_nS
+            logical_step = restored.logical_step
+
         voltage_steps: list[torch.Tensor] = []
         spike_steps: list[torch.Tensor] = []
         synaptic_steps: list[torch.Tensor] = []
@@ -122,9 +246,8 @@ class TorchRecurrentPopulationBackend:
         delta_steps: list[torch.Tensor] = []
 
         for step_current in current.unbind(0):
-            flat_voltage = neuron_state.voltage_mV
             synaptic = synapses.step(
-                flat_voltage,
+                neuron_state.voltage_mV,
                 synapse_state,
                 dt_ms=request.dt_ms,
                 excitatory_events_nS=pending_exc.reshape(-1),
@@ -133,9 +256,7 @@ class TorchRecurrentPopulationBackend:
             synapse_state = synaptic.state
             total_current = step_current.reshape(-1) + synaptic.total_pA
             neuron_state, emitted_flat = neuron.step(
-                total_current,
-                neuron_state,
-                dt_ms=request.dt_ms,
+                total_current, neuron_state, dt_ms=request.dt_ms
             )
             emitted = emitted_flat.reshape(batch_size, neuron_count)
 
@@ -146,10 +267,7 @@ class TorchRecurrentPopulationBackend:
 
             # Pair-STDP updates after transmission, affecting subsequent spikes.
             plasticity_state, delta = stdp.step(
-                emitted,
-                emitted,
-                plasticity_state,
-                dt_ms=request.dt_ms,
+                emitted, emitted, plasticity_state, dt_ms=request.dt_ms
             )
 
             voltage_steps.append(neuron_state.voltage_mV.reshape(batch_size, neuron_count))
@@ -160,6 +278,14 @@ class TorchRecurrentPopulationBackend:
             weight_steps.append(plasticity_state.weights)
             delta_steps.append(delta)
 
+        final_runtime_state = PopulationRuntimeState(
+            neuron=neuron_state,
+            synapse=synapse_state,
+            plasticity=plasticity_state,
+            pending_excitatory_nS=pending_exc,
+            pending_inhibitory_nS=pending_inh,
+            logical_step=logical_step + time_steps,
+        )
         return PopulationSimulationResult(
             voltage_mV=torch.stack(voltage_steps),
             spikes=torch.stack(spike_steps),
@@ -171,6 +297,7 @@ class TorchRecurrentPopulationBackend:
             final_neuron_state=neuron_state,
             final_synapse_state=synapse_state,
             final_plasticity_state=plasticity_state,
+            final_runtime_state=final_runtime_state,
             metadata={
                 "backend": "torch-recurrent-population-reference",
                 "model": "lif",
@@ -181,5 +308,7 @@ class TorchRecurrentPopulationBackend:
                 "dt_ms": request.dt_ms,
                 "event_delay_steps": 1,
                 "plasticity": "pair_stdp",
+                "initial_logical_step": logical_step,
+                "final_logical_step": logical_step + time_steps,
             },
         )
