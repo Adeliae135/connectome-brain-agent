@@ -91,7 +91,11 @@ class TorchRecurrentPopulationBackend:
             neuron_count,
             device=current.device,
             dtype=current.dtype,
-            initial_weights=(\n                graph.weights_nS\n                if request.initial_weights_nS is None\n                else request.initial_weights_nS\n            ),
+            initial_weights=(
+                graph.weights_nS
+                if request.initial_weights_nS is None
+                else request.initial_weights_nS
+            ),
         )
         projector = SparseEventProjector(graph)
         neuron = LIFNeuron()
