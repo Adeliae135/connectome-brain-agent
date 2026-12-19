@@ -180,3 +180,20 @@ A mouse V1 pilot is a bounded experimental system, not a human brain model. Succ
 - MICrONS Explorer: https://www.microns-explorer.org/
 - Harris et al., *The organization of the cortical microcircuit*: https://pmc.ncbi.nlm.nih.gov/articles/PMC6342189/
 - Review of cortical laminar pathways and exceptions: https://pmc.ncbi.nlm.nih.gov/articles/PMC6402587/
+
+# M1 implementation status: anatomical circuit schema
+
+The first implementation milestone is available in `core/biological_circuit.py`.
+
+It adds immutable, backend-neutral records for species, brain regions, cortical
+layers, cell populations, connection evidence, circuit connections, and a
+versioned circuit specification. Validation covers identifiers, region
+hierarchies, species boundaries, connection endpoints, evidence provenance,
+and numeric connection metadata. Deterministic JSON serialization and a
+SHA-256 fingerprint support reproducible specifications and compatibility
+checks.
+
+This is a data model and validation layer, not a circuit simulator or an
+empirical V1 reconstruction. Unknown biological attributes remain unknown.
+The next milestone is a deterministic builder that consumes an explicit
+specification and distinguishes synthetic topology from empirical edges.
