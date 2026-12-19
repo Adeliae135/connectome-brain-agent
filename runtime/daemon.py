@@ -1,7 +1,8 @@
 """Async orchestration layer for the Connectome Brain Agent.
 
 The daemon owns lifecycle, input scheduling, serialized model access and
-checkpoint shutdown. It deliberately does not own neural computations.
+checkpoint shutdown. Raw SensorBatch inputs require an explicitly injected
+encoder; missing modalities are never replaced with synthetic zero tensors.
 """
 from __future__ import annotations
 
@@ -13,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from typing import Any
 
+from perception.contracts import SensorBatch
+from perception.encoding import SensorBatchEncoder
 from runtime.session import BrainSessionState
 
 logger = logging.getLogger(__name__)
@@ -38,11 +41,15 @@ class BrainDaemon:
         checkpoint_store: Any = None,
         checkpoint_metadata: dict[str, Any] | None = None,
         optimizer: Any = None,
+        sensor_encoder: SensorBatchEncoder | None = None,
     ) -> None:
         if idle_interval <= 0:
             raise ValueError("idle_interval must be positive")
+        if sensor_encoder is not None and not callable(getattr(sensor_encoder, "encode", None)):
+            raise TypeError("sensor_encoder must implement encode(SensorBatch)")
         self.agent = agent
         self.sensors = sensors
+        self.sensor_encoder = sensor_encoder
         self.executor = executor
         self.skill_library = skill_library if skill_library is not None else []
         self.session = session or BrainSessionState()
@@ -54,8 +61,7 @@ class BrainDaemon:
         self.checkpoint_metadata = dict(checkpoint_metadata or {})
         self.optimizer = optimizer
         self._queue: asyncio.Queue[str | None] = asyncio.Queue()
-        # A single worker keeps CUDA/MPS model calls on one thread and guarantees
-        # that mutable model buffers are never accessed concurrently.
+        # A single worker keeps accelerator/model calls serialized.
         self._model_executor = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="brain-model"
         )
@@ -131,12 +137,40 @@ class BrainDaemon:
             return None
         return await asyncio.to_thread(self.sensors.read_all)
 
+    async def _encode_sensors(self, sensory: Any):
+        """Return legacy embeddings or encode a raw SensorBatch explicitly."""
+        if isinstance(sensory, SensorBatch):
+            if self.sensor_encoder is None:
+                return None
+            encoded = await self._run_model(self.sensor_encoder.encode, sensory)
+            if not all(hasattr(encoded, name) for name in ("screen", "camera", "audio")):
+                raise TypeError("sensor encoder must return screen, camera, and audio embeddings")
+            return encoded.screen, encoded.camera, encoded.audio
+        if isinstance(sensory, (tuple, list)) and len(sensory) == 3:
+            # Temporary compatibility for the pre-contract capture interface.
+            if any(value is None for value in sensory):
+                raise ValueError("legacy sensor tuples must contain three explicit embeddings")
+            return tuple(sensory)
+        raise TypeError("sensor adapter must return SensorBatch or a legacy three-embedding tuple")
+
+    @staticmethod
+    def _sensor_status_summary(sensory: Any) -> list[dict[str, Any]]:
+        if not isinstance(sensory, SensorBatch):
+            return []
+        return [
+            {
+                "modality": packet.modality.value,
+                "status": packet.status.value,
+                "source": packet.source,
+                "sequence": packet.sequence,
+                "timestamp_ns": packet.timestamp_ns,
+                "error": packet.error,
+            }
+            for packet in sensory.packets
+        ]
+
     async def _handle_text(self, text: str) -> dict[str, Any]:
         sensory = await self._read_sensors()
-        if sensory is None:
-            raise RuntimeError("text processing requires a configured sensor adapter")
-        screen, camera, audio = sensory
-
         reply, text_context, ssm_state, cortex_state = await self._run_model(
             self.agent.process_text_sequence,
             text,
@@ -145,31 +179,45 @@ class BrainDaemon:
             self.session.cortex_state,
             return_cortex_state=True,
         )
-        result = await self._run_model(
-            self.agent.step,
-            screen,
-            camera,
-            audio,
-            text_context,
-            self.session.previous_sensory_state,
-            self.session.previous_prediction,
-            ssm_state,
-            cortex_state,
-            return_cortex_state=True,
-        )
-        action, next_state, prediction, next_ssm_state, score, mode, next_cortex_state = result
 
-        # Commit temporal state only after the complete inference step succeeds.
-        self.session.previous_sensory_state = next_state
-        self.session.previous_prediction = prediction
-        self.session.ssm_state = next_ssm_state
-        self.session.cortex_state = next_cortex_state
-        self.session.text_context = text_context
-        self.session.mark_turn()
+        embeddings = await self._encode_sensors(sensory) if sensory is not None else None
+        if embeddings is None:
+            # Text generation is valid independently. Do not invent visual or
+            # audio vectors merely to force the action/perception path to run.
+            self.session.ssm_state = ssm_state
+            self.session.cortex_state = cortex_state
+            self.session.text_context = text_context
+            self.session.mark_turn()
+            mode = "TEXT_ONLY_SENSOR_ENCODER_UNAVAILABLE"
+            score = 0.0
+            action_result = "NOT_EXECUTED: no sensor encoder is configured"
+        else:
+            screen, camera, audio = embeddings
+            result = await self._run_model(
+                self.agent.step,
+                screen,
+                camera,
+                audio,
+                text_context,
+                self.session.previous_sensory_state,
+                self.session.previous_prediction,
+                ssm_state,
+                cortex_state,
+                return_cortex_state=True,
+            )
+            action, next_state, prediction, next_ssm_state, score, mode, next_cortex_state = result
 
-        action_result = await asyncio.to_thread(
-            self.executor.execute, action, self.skill_library
-        )
+            # Commit temporal state only after the complete inference step succeeds.
+            self.session.previous_sensory_state = next_state
+            self.session.previous_prediction = prediction
+            self.session.ssm_state = next_ssm_state
+            self.session.cortex_state = next_cortex_state
+            self.session.text_context = text_context
+            self.session.mark_turn()
+            action_result = await asyncio.to_thread(
+                self.executor.execute, action, self.skill_library
+            )
+
         response = {
             "reply": reply,
             "mode": mode,
@@ -177,14 +225,16 @@ class BrainDaemon:
             "action": action_result,
             "session_id": self.session.session_id,
             "turn": self.session.turn_count,
+            "sensor_packets": self._sensor_status_summary(sensory),
         }
         # Do not put prompt or response text into persistent logs.
         logger.info(
-            "Processed session=%s turn=%d mode=%s score=%.4f",
+            "Processed session=%s turn=%d mode=%s score=%.4f sensor_packets=%d",
             self.session.session_id,
             self.session.turn_count,
             mode,
             float(score),
+            len(response["sensor_packets"]),
         )
         if self.on_response is not None:
             callback_result = self.on_response(response)
@@ -194,8 +244,9 @@ class BrainDaemon:
 
     async def _run_idle_cycle(self) -> None:
         sensory = await self._read_sensors()
-        if sensory is not None:
-            screen, camera, audio = sensory
+        embeddings = await self._encode_sensors(sensory) if sensory is not None else None
+        if embeddings is not None:
+            screen, camera, audio = embeddings
             result = await self._run_model(
                 self.agent.step,
                 screen,
