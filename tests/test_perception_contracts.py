@@ -24,7 +24,7 @@ def test_valid_packet_preserves_modality_specific_payload_and_metadata():
 
     assert packet.is_valid
     assert packet.payload is payload
-    assert packet.metadata["sample_rate_hz"] if "sample_rate_hz" in packet.metadata else True
+    assert packet.metadata["dtype"] == "float32"
     assert packet.metadata["channels"] == 1
     with pytest.raises(TypeError):
         packet.metadata["channels"] = 2
