@@ -66,7 +66,7 @@ The repository already contains research prototypes for several pieces. Their ex
 | Brain-inspired core | Hemispheric expert routing, connectome-shaped masks/routing loaded from `data/empirical/*` synthetic example files by default, astrocyte-like context buffer, neuromodulator outputs | The default `data/empirical/*` inputs are synthetic examples, not measured H01/HCP matrices; the real H01 ingestion pipeline is separate and has not yet been validated as the live agent core's connectivity prior. Architectural analogies are not proof of biological equivalence or cognitive function |
 | Memory | Hippocampal fast-weight memory prototype | Needs explicit episodic/semantic representations, retrieval tests, persistence and interference/retention evaluation |
 | World model | Latent transition and value-scoring MLP | Requires task-grounded training data and calibrated prediction/decision evaluation; currently not validated planning |
-| Perception | Screen, camera and microphone capture; thalamic-style modality gate | Fixed random-feature projections are placeholders, not trained visual/audio perception; system audio/loopback capture and timestamp synchronization remain to be engineered |
+| Perception | Screen, camera, microphone and system-audio capture foundations; timestamp-aware sensor windows; self-supervised vision and raw-audio encoder baselines | Encoder architectures and training scripts exist, but trained checkpoints and held-out sensory competence are not yet established; audio/vision latent spaces are not yet aligned |
 | Language | Byte-level input/output and LLM distillation utility | Not yet evidence of robust language understanding, grounded semantics, or general language competence |
 | Action | Action executor with dry-run/inert action descriptions | No general-purpose, safely permissioned desktop control loop is established |
 | Learning/evolution | Feedback-gated consolidation and heuristic strategy/evolution modules | Must distinguish genuine learning from parameter mutation; require external/task feedback and retention/transfer tests |
@@ -129,18 +129,24 @@ Exit criteria:
 
 ### Phase 3 — Synaptic plasticity, learning, and memory
 
-**Goal:** Demonstrate learning from experience rather than static parameter routing.
+**Goal:** Demonstrate learning from experience, including biologically motivated local learning that does not depend on end-to-end backpropagation.
 
 Deliverables:
 - Explicit Hebbian and STDP experiments, with LTP/LTD where supported by the chosen model/data.
-- Homeostatic plasticity and stability controls.
+- Eligibility traces and three-factor learning rules that combine pre/post synaptic activity with delayed modulatory or reward signals.
+- Homeostatic plasticity, inhibitory/excitatory balance controls, and stability constraints.
 - Reward-modulated plasticity experiments, clearly separated from unsupervised/local learning.
+- Predictive-coding and recurrent/local credit-assignment experiments, compared with gradient-based alternatives.
 - Episodic, semantic, and procedural memory interfaces with persistence and retrieval.
 - Consolidation experiments that measure retention, interference, forgetting, and transfer.
 
+Backpropagation remains an allowed engineering baseline and may be useful for encoder warm-starts or comparison. It must not be assumed to be the final or mandatory learning mechanism. Biological plausibility is not established merely by removing gradients; every local rule must demonstrate a valid learning signal and measurable capability.
+
 Exit criteria:
-- Learning improves held-out task performance over fixed-weight baselines.
+- Local-learning methods improve held-out task performance over fixed-weight baselines and are compared fairly with backpropagation baselines.
+- Delayed reward can assign credit to causally relevant earlier activity in controlled tasks.
 - New learning does not cause unacceptable regression on previously learned tasks, measured by a continual-learning matrix.
+- Results report sample efficiency, stability, compute/energy cost, and transfer, not only training loss.
 
 ### Phase 4 — Real multimodal perception
 
@@ -374,3 +380,105 @@ See [Consciousness-Like Architecture Research](CONSCIOUSNESS_LIKE_ARCHITECTURE.m
 for the proposed architecture, falsifiable hypotheses, metrics, and staged
 implementation plan. The work is integrated with Phases 4–8 rather than treated
 as a shortcut around sensory grounding, learning, or independent evaluation.
+
+
+## 9. Biological learning architecture and credit assignment
+
+### Objective
+
+Develop learning mechanisms inspired by experimentally studied neural plasticity,
+while retaining gradient-based learning as a transparent engineering baseline.
+The target is not to remove backpropagation for ideological reasons; it is to
+determine which capabilities can be learned through local synaptic information,
+recurrent dynamics, eligibility traces, and modulatory signals, and where
+gradient-based optimization remains more effective.
+
+A biological-learning implementation must specify the information available
+locally at each synapse, the source and timing of modulatory signals, the update
+equation, stability constraints, and the task-level learning signal. "Local"
+must not be used as a label for an algorithm that secretly depends on a global
+error gradient.
+
+### Learning pathways
+
+1. **Hebbian / anti-Hebbian plasticity:** local co-activity-dependent updates,
+   paired with normalization or homeostatic controls to prevent unbounded growth.
+2. **Pair-based and triplet STDP:** spike-timing-dependent updates with explicit
+   pre/post traces and declared event-order semantics.
+3. **Eligibility traces:** retain a decaying record of recent synaptic activity
+   so a later modulatory event can change the relevant synapses.
+4. **Three-factor learning:** combine pre-synaptic activity, post-synaptic
+   activity, and a third factor such as dopamine-like reward prediction error.
+5. **Homeostatic plasticity:** regulate firing rates and E/I balance without
+   erasing task-relevant learned structure.
+6. **Predictive coding / local error learning:** test hierarchical prediction
+   errors and local recurrent updates against matched gradient-based models.
+7. **Developmental and structural plasticity:** only later, after stable
+   synaptic learning and checkpoint/rollback behavior are demonstrated.
+
+### Credit assignment experiments
+
+Start with bounded tasks whose causal structure is known:
+- delayed-reward temporal association;
+- sequence prediction and continuation;
+- cue-outcome association with distractors;
+- sensory feature learning under changing input statistics;
+- continual learning across sequential task distributions.
+
+For each task compare:
+- fixed-weight control;
+- local Hebbian/STDP;
+- eligibility-trace plus three-factor update;
+- predictive/local-error learning;
+- conventional backpropagation baseline;
+- where feasible, a hybrid model with local recurrent learning and a gradient-trained encoder.
+
+Keep parameter count, data exposure, compute budget, and evaluation splits as comparable as practical. Include random-label and shuffled-timing controls to detect spurious correlations.
+
+### Required measurements
+
+- Held-out accuracy or task reward, not training loss alone.
+- Learning speed and sample efficiency.
+- Delayed-credit performance as a function of reward delay.
+- Retention, catastrophic interference, and forward/backward transfer.
+- Firing-rate distributions, E/I balance, weight distributions, and saturation.
+- Robustness to noise, missing modalities, and distribution shift.
+- Wall-clock time, memory use, energy/task where measurable.
+- Sensitivity to timestep, trace constants, reward scale, and random seed.
+
+### Integration boundaries
+
+- Keep learning rules independent from the simulator backend through explicit state/update contracts.
+- Reuse the existing LIF/AdEx, conductance-synapse, sparse projection, STDP, and resumable runtime-state foundations.
+- Ensure checkpoints include all traces, modulatory state, optimizer/baseline state, and pending events needed for exact or tolerance-bounded continuation.
+- Do not let a local-learning module silently mutate unrelated model state.
+- Preserve a no-learning evaluation mode and deterministic replay fixtures.
+
+### Staged implementation
+
+1. Add a generic eligibility-trace state and update API with unit tests for decay,
+   event ordering, batching, and checkpoint/resume.
+2. Add a three-factor reward-modulated STDP rule with explicit reward timing and
+   signed prediction-error semantics.
+3. Establish small controlled delayed-reward tasks and compare against fixed,
+   random, and backpropagation baselines.
+4. Add homeostatic constraints and measure stability over long simulations.
+5. Test local predictive-coding updates in a small recurrent circuit.
+6. Expand to sensory representation learning only after unimodal encoders have
+   reproducible held-out baselines.
+7. Evaluate hybrid learning policies and choose per-subsystem methods from
+   measured results rather than enforcing one universal optimizer.
+
+### Acceptance criteria
+
+- Every rule has a documented local information boundary and explicit update
+  equation.
+- Delayed reward changes only eligible synapses and behaves correctly under
+  reward-delay and shuffled-timing controls.
+- Learning is reproducible across CPU and supported accelerators within
+  declared numerical tolerances.
+- Checkpoint/resume preserves plasticity state and produces equivalent
+  subsequent updates within declared tolerances.
+- Local methods are compared with backpropagation on matched tasks and budgets.
+- No claim is made that a biologically inspired learning rule alone establishes
+  human-like cognition or consciousness.
