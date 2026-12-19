@@ -98,6 +98,10 @@ class SimulationRequest:
             self.excitatory_events_nS is not None
             or self.inhibitory_events_nS is not None
         )
+        if has_conductance_events and self.synaptic_current_pA is not None:
+            raise ValueError(
+                "use either current-based synaptic_current_pA or conductance events, not both"
+            )
         if self.initial_synapse_state is not None and not has_conductance_events:
             raise ValueError("initial_synapse_state requires conductance event input")
         if self.initial_state is not None:
