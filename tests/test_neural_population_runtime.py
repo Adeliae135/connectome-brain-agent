@@ -37,7 +37,7 @@ def test_recurrent_population_runtime_shapes_and_state():
 
 
 def test_emitted_spikes_are_delayed_before_affecting_synaptic_current():
-    weights = torch.tensor([2.0, 0.0])
+    weights = torch.tensor([2.0])
     request = PopulationSimulationRequest(
         current_pA=torch.tensor([[[4000.0, 0.0]], [[0.0, 0.0]], [[0.0, 0.0]]]),
         dt_ms=1.0,
