@@ -128,3 +128,32 @@ provide CUDA → Apple MPS → CPU device selection, explicit accelerator valida
 portable state-dict checkpoints, and reproducibility metadata. CI covers Linux,
 Windows, and Apple Silicon macOS; accelerator smoke tests use hardware available
 on the runner and do not imply that every model operator is backend-compatible.
+
+
+## Neural simulation backend strategy
+
+Neural simulation will use a backend-neutral runtime rather than forcing every
+workload through one framework. PyTorch remains the reference and high-level
+learning/cognition stack; specialized engines will be introduced only after
+same-workload correctness and performance benchmarks.
+
+- **PyTorch:** high-level learning, memory, reasoning, world models, and the
+  portable reference implementation.
+- **GeNN:** candidate NVIDIA CUDA engine for large point-neuron spiking networks
+  and sparse synaptic event propagation.
+- **Arbor:** candidate for morphology-aware, multi-compartment neuron models;
+  CPU support is the initial Apple Silicon path, not an assumed Metal backend.
+- **MLX:** candidate Apple Silicon array/learning backend and custom-kernel
+  environment; it is not itself a dedicated spiking-neuron simulator.
+- **Brian 2:** equation-first circuit prototyping and model validation, with
+  optional generated-code/backend experiments.
+- **NEST / NEURON-CoreNEURON:** specialized candidates for future distributed
+  sparse networks and detailed electrophysiology, not mandatory dependencies.
+
+The common Neural Runtime will define model, state, synapse, stimulus, event,
+recording, device-capability, and checkpoint contracts. Backend selection will
+be explicit and capability-based. Optional engines will not become core install
+requirements until cross-platform packaging and tests are demonstrated.
+
+See [Neural Runtime Backend Strategy](docs/NEURAL_RUNTIME_BACKENDS.md) for the
+selection matrix, benchmark protocol, and staged integration plan.
