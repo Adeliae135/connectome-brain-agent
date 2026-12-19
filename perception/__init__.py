@@ -6,7 +6,15 @@ from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket,
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
 from .platform_adapters import PlatformSensorAdapter
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
-from .temporal_prediction import (\n    TemporalWindowBatch,\n    TemporalVisualPredictor,\n    build_temporal_windows,\n    persistence_baseline_mse,\n    split_session_ids,\n    temporal_prediction_loss,\n)\nfrom .vision import (
+from .temporal_prediction import (
+    TemporalWindowBatch,
+    TemporalVisualPredictor,
+    build_temporal_windows,
+    persistence_baseline_mse,
+    split_session_ids,
+    temporal_prediction_loss,
+)
+from .vision import (
     FramePreprocessor,
     SelfSupervisedVisionEncoder,
     VisionEmbeddingBatch,
