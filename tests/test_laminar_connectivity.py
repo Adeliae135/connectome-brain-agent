@@ -114,4 +114,7 @@ def test_rejects_duplicate_rule_ids_and_invalid_parameters():
 
 def test_measured_evidence_requires_traceability_via_shared_contract():
     with pytest.raises(ValueError, match="dataset_id"):
-        evidence(EvidenceClass.MEASURED)
+        ConnectionEvidence(
+            EvidenceClass.MEASURED, Species.MOUSE,
+            "measured evidence without dataset provenance",
+        )
