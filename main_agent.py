@@ -9,8 +9,6 @@ from core.oscillatory_ssm import MultiTimescaleOscillatorySSM
 from core.tokenizer_io import UniversalByteTokenizer, LanguageCortexIO
 from core.basal_ganglia import BasalGangliaGate
 from perception.thalamus_gate import ThalamusAttentionGate
-from perception.stream_capture import MultimodalStreamCapture
-from effectors.action_executor import MotorActionExecutor
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
@@ -168,12 +166,9 @@ def run_main():
         min_experts=ev_cfg.get("min_experts", 4),
     )
     persist = BrainPersistenceManager("checkpoints")
-    dim = agent.lang_io.token_emb.embedding_dim
     sp = AdversarialSelfPlayEngine(dim).to(dev)
     sp.skill_library = persist.load_all(agent, neuro)
 
-    sensors = MultimodalStreamCapture(dim, dev)
-    eff = MotorActionExecutor(dry_run=True)
     opt = torch.optim.AdamW(agent.parameters(), lr=1e-4)
     persist.load_optimizer_state(agent, opt)
     agent.eval()
@@ -183,14 +178,13 @@ def run_main():
     print(f"[Brain Output] '{prompt}' => {repr(reply)}")
     sp.auto_synthesize_from_reply(reply)
 
-    ps, pp = None, None
+    print(
+        "[Perception] Disabled: no trained SensorBatchEncoder is configured. "
+        "Random-feature projections are not treated as sensory understanding."
+    )
+
     wl = type("W", (), {"experts": agent.cortex.left_experts, "router": agent.cortex.left_router})()
     wr = type("W", (), {"experts": agent.cortex.right_experts, "router": agent.cortex.right_router})()
-    for t in range(4):
-        s, c, a = sensors.read_all()
-        act, ps, pp, ssm_s, val, mode = agent.step(s, c, a, t_ctx, ps, pp, ssm_s)
-        print(f"Tick {t:02d} | {mode} | Score: {val:.3f} | {eff.execute(act, sp.skill_library)}")
-
     changed = neuro.maybe_prune_expert(wl, optimizer=opt)
     changed = neuro.maybe_prune_expert(wr, optimizer=opt) or changed
     if changed:
