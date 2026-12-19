@@ -59,3 +59,29 @@ def test_genn_backend_factory_registration_is_lazy():
     registry.register_factory("genn-cuda", lambda: create_backend(backend="cuda"))
     assert registry.plugin_info()[0].loaded is False
     assert "genn-cuda" not in registry.runtime.available_backends()
+
+
+
+def test_current_source_uses_preloaded_egp_trace():
+    from types import SimpleNamespace
+
+    from core.backends.genn import GeNNLIFBackend
+
+    captured = {}
+
+    def create_current_source_model(name, **kwargs):
+        captured["name"] = name
+        captured.update(kwargs)
+        return object()
+
+    fake_pygenn = SimpleNamespace(
+        VarAccess=SimpleNamespace(READ_WRITE="read_write"),
+        create_current_source_model=create_current_source_model,
+    )
+    GeNNLIFBackend._current_source_model(fake_pygenn)
+
+    assert captured["name"] == "ConnectomePreloadedCurrentTrace"
+    assert captured["extra_global_params"] == [("currentTrace", "scalar*")]
+    assert "stepIndex * num_neurons" in captured["injection_code"]
+    assert "traceOffset + id" in captured["injection_code"]
+    assert "push_to_device" not in captured["injection_code"]

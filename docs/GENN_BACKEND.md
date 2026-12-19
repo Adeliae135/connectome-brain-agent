@@ -37,13 +37,15 @@ current pA, capacitance pF, conductance nS, and time ms.
 
 ## Data movement and performance caveat
 
-The initial implementation uploads the per-neuron current vector and downloads
-voltage/spike state on every timestep. This makes the data contract explicit
-and permits trace-level conformance testing, but host/device synchronization
-may dominate small workloads. It is a correctness-first adapter, not yet a
-claim of GPU speedup. A later optimization can preload current traces into an
-extra-global-parameter array or use a device-side input cursor, then compare
-results against this path.
+The input current trace is flattened in time-major, neuron-minor order and
+preloaded once into a pointer-typed Extra Global Parameter (EGP) before
+`build()`/`load()`. Each current-source neuron owns a device-side step cursor
+and indexes `currentTrace[stepIndex * num_neurons + id]`, avoiding host-to-device
+input transfers inside the timestep loop. Voltage and spike traces are still
+pulled to the host every timestep to preserve the existing trace contract;
+that output synchronization is the next optimization target. No GPU speedup
+is claimed until an actual GeNN-equipped runner executes conformance and
+throughput benchmarks.
 
 ## Installation and selection
 
