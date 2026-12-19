@@ -31,9 +31,11 @@ execution are not yet part of the runtime contract.
 ## Benchmark interpretation
 
 The current report measures elapsed simulation time, steps/second,
-neuron-steps/second, spike count, runtime metadata, and CUDA peak allocated
-memory when applicable. It separates warm-up from measured runs and synchronizes
-accelerators around timing.
+neuron-steps/second, spike count, mean applied drive current, runtime metadata,
+and CUDA peak allocated memory when applicable. The default active workload uses
+a 200 pA tonic drive with 30 pA Gaussian input noise so spike-generation paths
+are exercised; both values can be overridden from the CLI. It separates warm-up
+from measured runs and synchronizes accelerators around timing.
 
 This is an initial engineering benchmark, not yet a cross-framework scientific
 equivalence suite. It does not currently measure energy, host RSS, synaptic
@@ -58,6 +60,6 @@ release, short-term plasticity, and STDP are not yet implemented.
 Run a deterministic conductance workload:
 
 ```bash
-python -m evaluation.neural_runtime_benchmark --model lif --conductance-synapses --steps 1000 --batch-size 128 --device cpu
-python -m evaluation.neural_runtime_benchmark --model adex --conductance-synapses --steps 1000 --batch-size 128 --device mps
+python -m evaluation.neural_runtime_benchmark --model lif --conductance-synapses --steps 1000 --batch-size 128 --device cpu --drive-pA 200
+python -m evaluation.neural_runtime_benchmark --model adex --conductance-synapses --steps 1000 --batch-size 128 --device mps --drive-pA 200
 ```
