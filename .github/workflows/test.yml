@@ -30,6 +30,18 @@ jobs:
           python -c "import torch; mps = getattr(torch.backends, 'mps', None); device = 'cuda' if torch.cuda.is_available() else ('mps' if mps and mps.is_available() else 'cpu'); model = torch.nn.Sequential(torch.nn.Linear(32, 64), torch.nn.GELU(), torch.nn.Linear(64, 32)).to(device); x = torch.randn(4, 32, device=device); y = model(x); y.square().mean().backward(); assert torch.isfinite(y).all(); print('accelerator_smoke_device=', device)"
       - name: Compile Python sources
         run: python -m compileall -q .
+      - name: Run neural runtime CPU benchmark
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m evaluation.neural_runtime_benchmark --model lif --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/lif.json
+          python -m evaluation.neural_runtime_benchmark --model adex --steps 512 --batch-size 64 --device cpu --warmup 1 --runs 3 --output benchmark-results/adex.json
+      - name: Upload neural runtime benchmark reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: neural-runtime-benchmark-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: benchmark-results/*.json
+          if-no-files-found: error
       - name: Run regression tests
         env:
           PYTHONPATH: .
