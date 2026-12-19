@@ -132,6 +132,8 @@ def test_load_rejects_wrong_participant_fingerprint(tmp_path):
             state.config_fingerprint = "wrong"
             return state
 
+    WrongFingerprintState.__name__ = "FakeRuntimeState"
+
     with pytest.raises(ValueError, match="fingerprint"):
         load_coordinated_runtime_checkpoint(
             manager, {"neurons": WrongFingerprintState}, expected_model_version="brain-v1"
