@@ -216,3 +216,30 @@ def test_runtime_without_conductance_preserves_original_result_contract():
     )
     assert result.synaptic_current_pA is None
     assert result.final_synapse_state is None
+
+
+def test_current_based_and_conductance_synapse_inputs_are_mutually_exclusive():
+    with pytest.raises(ValueError, match="not both"):
+        SimulationRequest(
+            model="adex",
+            current_pA=torch.zeros((4, 2)),
+            dt_ms=0.1,
+            synaptic_current_pA=torch.zeros((4, 2)),
+            excitatory_events_nS=torch.zeros((4, 2)),
+        )
+
+
+def test_conductance_benchmark_workload_is_seed_reproducible():
+    from evaluation.neural_runtime_benchmark import make_request
+
+    first = make_request(
+        model="lif", time_steps=20, batch_size=5, seed=991,
+        device="cpu", conductance_synapses=True,
+    )
+    second = make_request(
+        model="lif", time_steps=20, batch_size=5, seed=991,
+        device="cpu", conductance_synapses=True,
+    )
+    assert torch.equal(first.current_pA, second.current_pA)
+    assert torch.equal(first.excitatory_events_nS, second.excitatory_events_nS)
+    assert torch.equal(first.inhibitory_events_nS, second.inhibitory_events_nS)
