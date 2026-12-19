@@ -16,10 +16,10 @@ def test_build_windows_preserves_session_boundaries_and_provenance():
         "session-b": torch.arange(24, dtype=torch.float32).reshape(12, 2),
     }
     batch = build_temporal_windows(sequences, context_length=3, horizon=2, stride=2)
-    assert batch.contexts.shape == (8, 3, 2)
-    assert batch.targets.shape == (8, 2, 2)
+    assert batch.contexts.shape == (7, 3, 2)
+    assert batch.targets.shape == (7, 2, 2)
     assert set(batch.session_ids) == {"session-a", "session-b"}
-    assert batch.start_indices == (0, 2, 4, 0, 2, 4, 6, 8)
+    assert batch.start_indices == (0, 2, 4, 0, 2, 4, 6)
 
 
 def test_build_windows_rejects_short_or_invalid_sequences():
