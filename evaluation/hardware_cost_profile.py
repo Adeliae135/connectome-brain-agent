@@ -1,8 +1,8 @@
 """Hardware-calibrated cost tables for Macro/Meso/Micro execution planning.
 
-Measurements are workload- and backend-specific. This module deliberately
-refuses to extrapolate across incompatible workloads or repair non-monotonic
-measurements by inventing costs.
+Measurements are workload- and backend-specific. Raw measured tier costs are
+preserved even when their ordering is non-monotonic; optimized implementations
+can make a finer tier cheaper than a coarser one.
 """
 from __future__ import annotations
 
@@ -105,14 +105,22 @@ class HardwareCostProfile:
             )
             for tier, values in rates.items()
         }
-        ordered = [costs[tier].seconds_per_work_unit for tier in ResolutionTier]
-        if not ordered[0] <= ordered[1] <= ordered[2]:
-            raise CalibrationError(
-                "measured per-unit costs are not monotonic (Macro <= Meso <= Micro); "
-                "inspect workload equivalence or collect more measurements"
-            )
         backend, device, workload_id = next(iter(identity))
         return cls(backend, device, workload_id, costs)
+
+    @property
+    def is_monotonic(self) -> bool:
+        """Whether measured per-unit latency rises with nominal resolution."""
+        ordered = [self.costs[tier].seconds_per_work_unit for tier in ResolutionTier]
+        return ordered[0] <= ordered[1] <= ordered[2]
+
+    @property
+    def measured_cost_order(self) -> tuple[ResolutionTier, ...]:
+        """Tiers ordered by measured per-unit latency, cheapest first."""
+        return tuple(sorted(
+            ResolutionTier,
+            key=lambda tier: (self.costs[tier].seconds_per_work_unit, int(tier)),
+        ))
 
     def estimate_seconds(self, tier: ResolutionTier, work_units: int) -> float:
         if not isinstance(tier, ResolutionTier):
@@ -122,7 +130,7 @@ class HardwareCostProfile:
         return self.costs[tier].seconds_per_work_unit * work_units
 
     def scheduler_costs(self, work_units: int) -> dict[str, float]:
-        """Return costs keyed for CircuitDemand; values are estimated seconds."""
+        """Return measured costs keyed for CircuitDemand; values are seconds."""
         return {
             "macro_cost": self.estimate_seconds(ResolutionTier.MACRO, work_units),
             "meso_cost": self.estimate_seconds(ResolutionTier.MESO, work_units),
@@ -134,6 +142,8 @@ class HardwareCostProfile:
             "backend": self.backend,
             "device": self.device,
             "workload_id": self.workload_id,
+            "is_monotonic": self.is_monotonic,
+            "measured_cost_order": [tier.name.lower() for tier in self.measured_cost_order],
             "costs": {
                 tier.name.lower(): {
                     "seconds_per_work_unit": cost.seconds_per_work_unit,
