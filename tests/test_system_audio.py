@@ -117,6 +117,29 @@ class MacOSLoopbackTests(unittest.TestCase):
         self.assertEqual(metadata["device_name"], "BlackHole 2ch")
         self.assertEqual(metadata["backend"], "macos_virtual_loopback")
 
+
+    def test_uses_virtual_device_default_sample_rate(self) -> None:
+        fake_sd = types.SimpleNamespace(
+            query_devices=lambda index, kind: {
+                "name": "BlackHole 2ch",
+                "max_input_channels": 2,
+                "default_samplerate": 48000,
+            },
+            rec=lambda frames, **kwargs: np.zeros(
+                (frames, kwargs["channels"]), dtype=np.float32
+            ),
+        )
+        with patch("perception.system_audio.platform.system", return_value="Darwin"), patch.dict(
+            sys.modules, {"sounddevice": fake_sd}
+        ):
+            samples, metadata = MacOSVirtualLoopbackCapture(
+                device_index=4, duration_seconds=0.001
+            )()
+
+        self.assertEqual(samples.shape, (48, 2))
+        self.assertEqual(metadata["sample_rate_hz"], 48000)
+        self.assertAlmostEqual(metadata["duration_seconds"], 0.001)
+
     def test_refuses_non_virtual_input_device(self) -> None:
         fake_sd = types.SimpleNamespace(
             query_devices=lambda index, kind: {
