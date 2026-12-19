@@ -68,11 +68,13 @@ resumed = backend.simulate(
 )
 ```
 
-The connectivity topology and model parameters are configuration, not dynamic
-state. They must be restored separately and checked against checkpoint
-metadata or a topology hash by the application. The resumed request must use
-the same model semantics, timestep, batch size, neuron count, and edge ordering.
-The runtime validates tensor shapes, device, and dtype before continuing.
+The connectivity topology and dynamics configuration are fingerprinted into the
+runtime state. Resume rejects a changed edge ordering, excitatory/inhibitory
+assignment, timestep, STDP configuration, or conductance configuration. The
+fingerprint deliberately excludes initial edge weights because evolving weights
+are already part of the saved plasticity state. The resumed request must still
+use the same batch size, neuron count, tensor dtype, and a compatible device.
+The runtime validates these conditions before continuing.
 
 ## Correctness guarantee and limits
 
