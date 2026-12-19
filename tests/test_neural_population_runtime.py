@@ -250,6 +250,7 @@ def test_restored_population_state_rejects_incompatible_shapes():
         pending_excitatory_nS=torch.zeros((1, 3)),
         pending_inhibitory_nS=valid.pending_inhibitory_nS,
         logical_step=valid.logical_step,
+        config_fingerprint=valid.config_fingerprint,
     )
     with pytest.raises(ValueError, match="pending excitatory"):
         TorchRecurrentPopulationBackend().simulate(
