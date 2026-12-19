@@ -8,13 +8,13 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 import json
-import math
 import statistics
 import time
 from typing import Iterable
 
 import torch
 
+from core.runtime import runtime_info
 from core.multicompartment import (
     MorphologyCompartment,
     MorphologyConnection,
@@ -39,6 +39,7 @@ class MorphologyBenchmarkResult:
     compartment_updates_per_second: float
     peak_device_memory_bytes: int | None
     spike_count: int
+    runtime: dict[str, object]
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -120,11 +121,12 @@ def benchmark_morphology(
         torch.cuda.reset_peak_memory_stats(target)
 
     def execute():
-        return neuron.simulate(
-            current,
-            dt_ms=dt_ms,
-            initial_state=state,
-        )
+        with torch.inference_mode():
+            return neuron.simulate(
+                current,
+                dt_ms=dt_ms,
+                initial_state=state,
+            )
 
     for _ in range(warmup_runs):
         execute()
@@ -163,6 +165,7 @@ def benchmark_morphology(
         compartment_updates_per_second=compartment_updates / median,
         peak_device_memory_bytes=peak_memory,
         spike_count=int(last_trace.spikes.sum().item()),
+        runtime=runtime_info(target).to_dict(),
     )
 
 
