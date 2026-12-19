@@ -36,7 +36,9 @@ def test_adex_emits_spike_resets_and_increments_adaptation():
     )
     assert spikes.item()
     assert next_state.voltage_mV.item() == -65.0
-    assert next_state.adaptation_pA.item() >= 15.0
+    # The spike increment is followed by the remaining substeps, during
+    # which adaptation decays at the reset potential.
+    assert next_state.adaptation_pA.item() == pytest.approx(14.985, abs=0.01)
 
 
 def test_adex_batch_independence_and_synaptic_current_input():
