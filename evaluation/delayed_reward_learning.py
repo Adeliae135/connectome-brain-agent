@@ -30,6 +30,9 @@ class DelayedRewardConfig:
     dt_ms: float = 10.0
     temperature: float = 0.35
     baseline_rate: float = 0.05
+    reward_condition: str = "aligned"
+    distractor_probability: float = 0.0
+    distractor_gain: float = 0.5
     seed: int = 7
 
     def __post_init__(self) -> None:
@@ -43,6 +46,12 @@ class DelayedRewardConfig:
             raise ValueError("delay_ms must be non-negative; dt_ms and temperature must be positive")
         if not 0.0 < self.baseline_rate <= 1.0:
             raise ValueError("baseline_rate must be in (0, 1]")
+        if self.reward_condition not in ("aligned", "shuffled", "omitted"):
+            raise ValueError("reward_condition must be aligned, shuffled, or omitted")
+        if not 0.0 <= self.distractor_probability <= 1.0:
+            raise ValueError("distractor_probability must be in [0, 1]")
+        if not math.isfinite(self.distractor_gain) or self.distractor_gain < 0:
+            raise ValueError("distractor_gain must be finite and non-negative")
 
 
 def _sample_action(logits: torch.Tensor, temperature: float, generator: torch.Generator) -> tuple[int, torch.Tensor]:
@@ -100,16 +109,35 @@ def run_trial(
         ),
     )
     baseline = 0.0
+    previous_advantage = 0.0
     correct_history: list[int] = []
     reward_history: list[float] = []
     delay_steps = int(round(config.delay_ms / config.dt_ms))
 
     for _ in range(config.episodes):
         cue = int(torch.randint(0, 2, (1,), generator=generator).item())
-        logits = policy_weights[cue] if policy_weights is not None else weights[cue]
+        distractor_active = bool(
+            torch.rand((), generator=generator).item() < config.distractor_probability
+        )
+        other_cue = 1 - cue
+        if policy_weights is not None:
+            logits = policy_weights[cue]
+            if distractor_active:
+                logits = logits + config.distractor_gain * policy_weights[other_cue]
+        else:
+            logits = weights[cue]
+            if distractor_active:
+                logits = logits + config.distractor_gain * weights[other_cue]
         action, log_probs = _sample_action(logits, config.temperature, generator)
         reward = 1.0 if action == cue else -1.0
         advantage = reward - baseline
+        if config.reward_condition == "aligned":
+            delivered_modulator = advantage
+        elif config.reward_condition == "shuffled":
+            delivered_modulator = previous_advantage
+        else:
+            delivered_modulator = 0.0
+        previous_advantage = advantage
         correct_history.append(int(action == cue))
         reward_history.append(reward)
 
@@ -120,12 +148,14 @@ def run_trial(
             pre = torch.zeros((1, 2), dtype=torch.bool)
             post = torch.zeros((1, 2), dtype=torch.bool)
             pre[0, cue] = True
+            if distractor_active:
+                pre[0, other_cue] = True
             post[0, action] = True
             state = three_factor.step(pre, torch.zeros_like(post), state, dt_ms=config.dt_ms).state
             if delay_steps == 0:
                 state = three_factor.step(
                     torch.zeros_like(pre), post, state,
-                    dt_ms=config.dt_ms, modulator=advantage,
+                    dt_ms=config.dt_ms, modulator=delivered_modulator,
                 ).state
             else:
                 state = three_factor.step(
@@ -153,7 +183,7 @@ def run_trial(
         elif learner == "policy_gradient":
             assert policy_weights is not None and optimizer is not None
             optimizer.zero_grad(set_to_none=True)
-            loss = -float(advantage) * log_probs[action]
+            loss = -float(delivered_modulator) * log_probs[action]
             loss.backward()
             optimizer.step()
 
@@ -182,6 +212,8 @@ def run_trial(
         "weight_max": float(final_weights.max().item()),
         "weight_saturation_fraction": saturation,
         "delay_steps": delay_steps,
+        "reward_condition": config.reward_condition,
+        "distractor_probability": config.distractor_probability,
     }
 
 
@@ -190,30 +222,47 @@ def run_benchmark(
     episodes: int = 1000,
     delays_ms: tuple[float, ...] = (0.0, 50.0, 100.0, 250.0, 500.0),
     seeds: tuple[int, ...] = (7, 17, 27),
+    reward_conditions: tuple[str, ...] = ("aligned", "shuffled", "omitted"),
+    distractor_probabilities: tuple[float, ...] = (0.0, 0.5),
 ) -> dict[str, Any]:
     """Run all learner/delay/seed combinations and aggregate results."""
-    if not delays_ms or not seeds:
-        raise ValueError("delays_ms and seeds must not be empty")
+    if not delays_ms or not seeds or not reward_conditions or not distractor_probabilities:
+        raise ValueError("delay, seed, reward-condition, and distractor sweeps must not be empty")
     trials: list[dict[str, Any]] = []
     for delay in delays_ms:
-        for seed in seeds:
-            for learner in LEARNERS:
-                config = DelayedRewardConfig(episodes=episodes, delay_ms=delay, seed=seed)
-                trials.append(run_trial(learner, config))
+        for reward_condition in reward_conditions:
+            for distractor_probability in distractor_probabilities:
+                for seed in seeds:
+                    for learner in LEARNERS:
+                        config = DelayedRewardConfig(
+                            episodes=episodes,
+                            delay_ms=delay,
+                            reward_condition=reward_condition,
+                            distractor_probability=distractor_probability,
+                            seed=seed,
+                        )
+                        trials.append(run_trial(learner, config))
 
     summaries = []
     for delay in delays_ms:
-        for learner in LEARNERS:
-            values = [
-                trial["last_100_accuracy"]
-                for trial in trials
-                if trial["config"]["delay_ms"] == delay and trial["learner"] == learner
-            ]
+        for reward_condition in reward_conditions:
+            for distractor_probability in distractor_probabilities:
+                for learner in LEARNERS:
+                    values = [
+                        trial["last_100_accuracy"]
+                        for trial in trials
+                        if trial["config"]["delay_ms"] == delay
+                        and trial["config"]["reward_condition"] == reward_condition
+                        and trial["config"]["distractor_probability"] == distractor_probability
+                        and trial["learner"] == learner
+                    ]
             mean = sum(values) / len(values)
             variance = sum((value - mean) ** 2 for value in values) / len(values)
-            summaries.append({
-                "delay_ms": delay,
-                "learner": learner,
+                    summaries.append({
+                        "delay_ms": delay,
+                        "reward_condition": reward_condition,
+                        "distractor_probability": distractor_probability,
+                        "learner": learner,
                 "mean_last_100_accuracy": mean,
                 "std_last_100_accuracy": math.sqrt(variance),
                 "seeds": len(values),
@@ -222,7 +271,8 @@ def run_benchmark(
         "benchmark": "two_cue_two_action_delayed_reward_v1",
         "task": {
             "description": "Two cues map deterministically to matching actions; reward is +1 for correct and -1 for incorrect.",
-            "reward_timing": "Reward is delivered after the selected action and configured delay.",
+            "reward_timing": "Aligned reward is assigned to the same episode after the configured delay; shuffled reward uses the preceding episode's advantage; omitted reward sends zero modulation.",
+            "distractor": "With configured probability, the non-target cue is also active and contributes distractor_gain times its action logits and eligibility.",
             "modulator": "reward minus an exponential moving-average reward baseline; this is an engineered prediction-error proxy, not a dopamine model.",
             "limitations": [
                 "Small synthetic task; not evidence of biological equivalence or general intelligence.",
@@ -240,12 +290,16 @@ def main() -> None:
     parser.add_argument("--episodes", type=int, default=1000)
     parser.add_argument("--delays-ms", type=float, nargs="+", default=[0, 50, 100, 250, 500])
     parser.add_argument("--seeds", type=int, nargs="+", default=[7, 17, 27])
+    parser.add_argument("--reward-conditions", nargs="+", default=["aligned", "shuffled", "omitted"])
+    parser.add_argument("--distractor-probabilities", type=float, nargs="+", default=[0.0, 0.5])
     parser.add_argument("--output", type=Path, default=Path("delayed_reward_benchmark.json"))
     args = parser.parse_args()
     result = run_benchmark(
         episodes=args.episodes,
         delays_ms=tuple(args.delays_ms),
         seeds=tuple(args.seeds),
+        reward_conditions=tuple(args.reward_conditions),
+        distractor_probabilities=tuple(args.distractor_probabilities),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
