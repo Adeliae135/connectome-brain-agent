@@ -100,23 +100,6 @@ class NeuralSimulationBackend(Protocol):
     def simulate(self, request: SimulationRequest) -> SimulationResult: ...
 
 
-def _move_state(state: NeuronState | None, device: torch.device,
-                dtype: torch.dtype) -> NeuronState | None:
-    if state is None:
-        return None
-    if isinstance(state, LIFState):
-        return LIFState(
-            voltage_mV=state.voltage_mV.to(device=device, dtype=dtype),
-            refractory_remaining_ms=state.refractory_remaining_ms.to(
-                device=device, dtype=dtype
-            ),
-        )
-    return AdExState(
-        voltage_mV=state.voltage_mV.to(device=device, dtype=dtype),
-        adaptation_pA=state.adaptation_pA.to(device=device, dtype=dtype),
-    )
-
-
 class TorchReferenceBackend:
     """Portable adapter around the repository's existing PyTorch models."""
 
