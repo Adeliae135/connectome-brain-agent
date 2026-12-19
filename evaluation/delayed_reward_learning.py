@@ -106,7 +106,7 @@ def run_trial(
 
     for _ in range(config.episodes):
         cue = int(torch.randint(0, 2, (1,), generator=generator).item())
-        logits = policy_weights[cue].detach() if policy_weights is not None else weights[cue]
+        logits = policy_weights[cue] if policy_weights is not None else weights[cue]
         action, log_probs = _sample_action(logits, config.temperature, generator)
         reward = 1.0 if action == cue else -1.0
         advantage = reward - baseline
@@ -122,18 +122,24 @@ def run_trial(
             pre[0, cue] = True
             post[0, action] = True
             state = three_factor.step(pre, torch.zeros_like(post), state, dt_ms=config.dt_ms).state
-            state = three_factor.step(torch.zeros_like(pre), post, state, dt_ms=config.dt_ms).state
-            for _delay in range(delay_steps):
+            if delay_steps == 0:
                 state = three_factor.step(
-                    torch.zeros_like(pre), torch.zeros_like(post), state, dt_ms=config.dt_ms
+                    torch.zeros_like(pre), post, state,
+                    dt_ms=config.dt_ms, modulator=advantage,
                 ).state
-            state = three_factor.step(
-                torch.zeros_like(pre),
-                torch.zeros_like(post),
-                state,
-                dt_ms=config.dt_ms,
-                modulator=advantage,
-            ).state
+            else:
+                state = three_factor.step(
+                    torch.zeros_like(pre), post, state, dt_ms=config.dt_ms
+                ).state
+                for _delay in range(delay_steps - 1):
+                    state = three_factor.step(
+                        torch.zeros_like(pre), torch.zeros_like(post), state,
+                        dt_ms=config.dt_ms,
+                    ).state
+                state = three_factor.step(
+                    torch.zeros_like(pre), torch.zeros_like(post), state,
+                    dt_ms=config.dt_ms, modulator=advantage,
+                ).state
             weights = state.weights.reshape(2, 2).detach().clone()
         elif learner == "pair_stdp":
             state = pair.initial_state(1, 2, 2, initial_weights=weights.reshape(-1))
@@ -161,6 +167,9 @@ def run_trial(
         for start in range(0, config.episodes, block_size)
     ] if record_curve else []
     final_weights = policy_weights.detach() if policy_weights is not None else weights
+    saturation = None if learner == "policy_gradient" else float(
+        ((final_weights <= 1e-6) | (final_weights >= 1.0 - 1e-6)).float().mean().item()
+    )
     return {
         "learner": learner,
         "config": asdict(config),
@@ -171,9 +180,7 @@ def run_trial(
         "final_weights": final_weights.tolist(),
         "weight_min": float(final_weights.min().item()),
         "weight_max": float(final_weights.max().item()),
-        "weight_saturation_fraction": float(
-            ((final_weights <= 1e-6) | (final_weights >= 1.0 - 1e-6)).float().mean().item()
-        ),
+        "weight_saturation_fraction": saturation,
         "delay_steps": delay_steps,
     }
 
