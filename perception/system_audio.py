@@ -190,7 +190,7 @@ class MacOSVirtualLoopbackCapture:
             "device_index": self.device_index,
             "sample_rate_hz": sample_rate,
             "channels": self.channels,
-            "duration_seconds": frames / self.sample_rate_hz,
+            "duration_seconds": len(samples) / sample_rate,
             "dtype": str(samples.dtype),
             "sample_format": "float32",
         }
