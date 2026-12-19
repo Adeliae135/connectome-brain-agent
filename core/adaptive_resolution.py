@@ -48,8 +48,6 @@ class CircuitDemand:
             for value in costs
         ):
             raise ValueError("tier costs must be finite and positive")
-        if not self.macro_cost <= self.meso_cost <= self.micro_cost:
-            raise ValueError("tier costs must be non-decreasing")
         if not isinstance(self.minimum_tier, ResolutionTier) or not isinstance(
             self.maximum_tier, ResolutionTier
         ):
@@ -99,8 +97,9 @@ class AdaptiveResolutionScheduler:
     """Allocate a finite abstract compute budget to circuit resolution tiers.
 
     Each circuit first receives its minimum permitted tier. Remaining budget is
-    spent on upgrades in descending priority order. Upgrade cost is incremental.
-    Ties are broken by circuit_id, making plans reproducible across runs.
+    spent on upgrades in descending priority order. The scheduler considers all
+    higher tiers and chooses the most detailed one that fits the remaining
+    budget; tier costs need not be monotonic. Ties are deterministic.
     """
 
     def plan(
@@ -127,14 +126,16 @@ class AdaptiveResolutionScheduler:
 
         for item in ordered:
             current = selected[item.circuit_id]
-            while current < item.maximum_tier:
-                next_tier = ResolutionTier(current + 1)
-                incremental = item.cost(next_tier) - item.cost(current)
-                if total + incremental > float(budget):
+            candidates = [
+                tier for tier in ResolutionTier
+                if current < tier <= item.maximum_tier
+            ]
+            for candidate in reversed(candidates):
+                incremental = item.cost(candidate) - item.cost(current)
+                if total + incremental <= float(budget):
+                    selected[item.circuit_id] = candidate
+                    total += incremental
                     break
-                selected[item.circuit_id] = next_tier
-                total += incremental
-                current = next_tier
 
         decisions = tuple(
             CircuitResolution(
