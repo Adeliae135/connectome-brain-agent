@@ -482,3 +482,36 @@ Keep parameter count, data exposure, compute budget, and evaluation splits as co
 - Local methods are compared with backpropagation on matched tasks and budgets.
 - No claim is made that a biologically inspired learning rule alone establishes
   human-like cognition or consciousness.
+
+
+## 10. Biologically grounded cortical microcircuit foundation
+
+The next circuit milestone moves beyond a homogeneous recurrent population to
+an explicit, evidence-traceable laminar cortical circuit. The first bounded
+pilot is mouse primary visual cortex (V1), selected because structural and
+functional connectomics and cell-level physiology/morphology resources can be
+studied while keeping species and dataset provenance explicit.
+
+The circuit specification must represent cortical area/layer, excitatory and
+inhibitory population classes, projection classes, typed synaptic pathways,
+transmission delays, and evidence provenance. The canonical L4 → L2/3 → L5/6
+pathway is a starting hypothesis, not a universal fixed wiring diagram. Direct
+thalamic input to deep layers, area-specific motifs, local inhibition,
+disinhibition, and feedback must remain expressible.
+
+Data sources must not be falsely cell-matched: MICrONS mouse V1 connectivity
+and Allen Cell Types physiology/morphology can constrain compatible population
+models, but separate datasets are not the same individual cells without a
+verified shared identity. Human H01 remains a separate structural pathway and
+does not supply missing electrophysiology or mouse V1 semantics.
+
+Implementation is staged: (1) typed anatomical/circuit schema and validation;
+(2) deterministic small laminar circuit builder; (3) adapter to existing
+backend-neutral neural runtime; (4) held-out electrophysiology and circuit
+calibration; (5) homeostasis and cell-/synapse-specific plasticity. Existing
+homogeneous LIF/AdEx and plasticity implementations remain reference baselines.
+
+See [Biologically Grounded Cortical Microcircuit Foundation](BIOLOGICAL_CORTICAL_MICROCIRCUIT.md)
+for the data contract, population/pathway scope, evidence policy, and acceptance
+criteria. This work is a bounded research model, not a whole-brain simulation
+or evidence of cognition/consciousness.
