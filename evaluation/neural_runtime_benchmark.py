@@ -34,6 +34,7 @@ class BenchmarkReport:
     neuron_steps_per_second: float
     spike_count: int
     peak_device_memory_bytes: int | None
+    conductance_synapses: bool
     runtime: dict[str, Any]
 
     def to_dict(self) -> dict[str, Any]:
@@ -59,6 +60,7 @@ def make_request(
     seed: int = 1234,
     device: str | torch.device = "cpu",
     dtype: torch.dtype = torch.float32,
+    conductance_synapses: bool = False,
 ) -> SimulationRequest:
     """Create a deterministic workload shared by all candidate backends."""
     if time_steps < 1 or batch_size < 1:
@@ -72,11 +74,24 @@ def make_request(
     ) * 150.0
     current = current.to(device=device)
     synaptic = None
-    if model == "adex":
+    excitatory_events = None
+    inhibitory_events = None
+    if conductance_synapses:
+        excitatory_events = (
+            (torch.rand((time_steps, batch_size), generator=generator) < 0.01)
+            .to(dtype=dtype) * 0.5
+        ).to(device=device)
+        inhibitory_events = (
+            (torch.rand((time_steps, batch_size), generator=generator) < 0.005)
+            .to(dtype=dtype) * 0.5
+        ).to(device=device)
+    elif model == "adex":
         synaptic = torch.zeros_like(current)
     return SimulationRequest(
         model=model, current_pA=current, dt_ms=dt_ms,
         synaptic_current_pA=synaptic,
+        excitatory_events_nS=excitatory_events,
+        inhibitory_events_nS=inhibitory_events,
     )
 
 
@@ -142,6 +157,10 @@ def benchmark_backend(
         neuron_steps_per_second=total_neuron_steps / median_seconds,
         spike_count=int(last_result.spikes.sum().item()),
         peak_device_memory_bytes=peak_memory,
+        conductance_synapses=(
+            request.excitatory_events_nS is not None
+            or request.inhibitory_events_nS is not None
+        ),
         runtime=runtime_metadata,
     )
 
@@ -156,6 +175,10 @@ def main() -> None:
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument(
+        "--conductance-synapses", action="store_true",
+        help="include deterministic excitatory/inhibitory conductance events",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
@@ -163,6 +186,7 @@ def main() -> None:
     request = make_request(
         model=args.model, time_steps=args.steps, batch_size=args.batch_size,
         dt_ms=args.dt_ms, seed=args.seed, device=backend.device,
+        conductance_synapses=args.conductance_synapses,
     )
     report = benchmark_backend(
         backend, request, warmup_runs=args.warmup, measured_runs=args.runs
