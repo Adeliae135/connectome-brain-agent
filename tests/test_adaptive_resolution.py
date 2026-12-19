@@ -69,8 +69,32 @@ def test_rejects_duplicate_ids_and_invalid_budget():
         scheduler.plan([], budget=float("inf"))
 
 
-def test_demand_validates_scores_and_cost_order():
+def test_demand_validates_scores_and_positive_costs_without_order_constraint():
     with pytest.raises(ValueError, match="\[0, 1\]"):
         CircuitDemand("bad", 2, 0, 0, 0)
-    with pytest.raises(ValueError, match="non-decreasing"):
-        CircuitDemand("bad-cost", 0, 0, 0, 0, 4, 2, 8)
+    with pytest.raises(ValueError, match="finite and positive"):
+        CircuitDemand("bad-cost", 0, 0, 0, 0, 0, 2, 8)
+
+
+def test_scheduler_can_choose_a_cheaper_higher_resolution_tier():
+    scheduler = AdaptiveResolutionScheduler()
+    item = CircuitDemand(
+        "optimized-micro", 1, 0, 0, 1,
+        macro_cost=10.0, meso_cost=14.0, micro_cost=7.0,
+    )
+    plan = scheduler.plan([item], budget=7.0)
+    assert plan.by_circuit["optimized-micro"].tier == ResolutionTier.MICRO
+    assert plan.by_circuit["optimized-micro"].estimated_cost == 7.0
+    assert plan.estimated_total_cost == 7.0
+    assert not plan.budget_exhausted
+
+
+def test_scheduler_can_skip_an_unaffordable_intermediate_tier():
+    scheduler = AdaptiveResolutionScheduler()
+    item = CircuitDemand(
+        "micro-cheaper-than-meso", 1, 0, 0, 1,
+        macro_cost=2.0, meso_cost=20.0, micro_cost=5.0,
+    )
+    plan = scheduler.plan([item], budget=5.0)
+    assert plan.by_circuit[item.circuit_id].tier == ResolutionTier.MICRO
+    assert plan.estimated_total_cost == 5.0
