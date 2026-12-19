@@ -1,8 +1,7 @@
 """Contracts for converting raw timestamped sensor packets into model inputs.
 
 No default encoder is provided: raw camera/audio/screen payloads must not be
-silently replaced with random projections or zero-valued observations. A
-trained or explicitly engineered encoder is injected by the application.
+silently replaced with random projections or zero-valued observations.
 """
 from __future__ import annotations
 
@@ -14,19 +13,22 @@ from .contracts import SensorBatch
 
 @dataclass(frozen=True, slots=True)
 class SensorEmbeddingBatch:
-    """Three model-ready modality embeddings plus source-batch provenance."""
+    """Model-ready modality embeddings and their source-batch provenance.
 
-    screen: Any
-    camera: Any
-    audio: Any
+    An unavailable modality is represented by None, not a fabricated zero
+    vector. The daemon skips cross-modal action inference until the configured
+    encoder can supply all required model inputs.
+    """
+
+    screen: Any | None
+    camera: Any | None
+    audio: Any | None
     source_timestamp_ns: int
     source_sequences: tuple[tuple[str, int, str], ...]
 
     def __post_init__(self) -> None:
         if self.source_timestamp_ns < 0:
             raise ValueError("source_timestamp_ns must be non-negative")
-        if any(value is None for value in (self.screen, self.camera, self.audio)):
-            raise ValueError("all modality embeddings must be explicit; missing data is not zero")
 
 
 @runtime_checkable
