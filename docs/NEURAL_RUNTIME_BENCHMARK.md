@@ -39,3 +39,25 @@ This is an initial engineering benchmark, not yet a cross-framework scientific
 equivalence suite. It does not currently measure energy, host RSS, synaptic
 events/second, spike-time error, or model fidelity. Those must be added before
 selecting a production default backend.
+
+
+## Conductance-based synapse workload
+
+The runtime now accepts optional time-indexed excitatory and inhibitory
+conductance increments (`excitatory_events_nS`, `inhibitory_events_nS`) for
+both LIF and AdEx. Each step decays conductance, applies new events, computes
+reversal-potential currents from the current membrane voltage, then advances
+the neuron. The result includes total/excitatory/inhibitory synaptic-current
+traces and final conductance state.
+
+Current-based `synaptic_current_pA` and conductance-event inputs are mutually
+exclusive to avoid ambiguous double counting. The current model remains a
+first-order conductance decay: axonal delays, receptor kinetics, stochastic
+release, short-term plasticity, and STDP are not yet implemented.
+
+Run a deterministic conductance workload:
+
+```bash
+python -m evaluation.neural_runtime_benchmark --model lif --conductance-synapses --steps 1000 --batch-size 128 --device cpu
+python -m evaluation.neural_runtime_benchmark --model adex --conductance-synapses --steps 1000 --batch-size 128 --device mps
+```
