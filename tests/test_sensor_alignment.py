@@ -96,3 +96,24 @@ def test_rejects_invalid_configuration_and_window_end():
     assembler = TimestampedSensorWindowAssembler(window_duration_ns=10)
     with pytest.raises(ValueError):
         assembler.build_window(end_timestamp_ns=-1)
+
+
+def test_packet_order_within_one_batch_does_not_change_lateness_acceptance():
+    assembler = TimestampedSensorWindowAssembler(
+        window_duration_ns=100,
+        max_lateness_ns=0,
+        required_modalities=(SensorModality.SCREEN,),
+    )
+    assert assembler.ingest(SensorBatch((
+        packet(SensorModality.SCREEN, 200, 2),
+        packet(SensorModality.SCREEN, 100, 1),
+    ))) == 2
+    window = assembler.build_window(end_timestamp_ns=200)
+    assert [item.aligned_timestamp_ns for item in window.packets_by_modality[SensorModality.SCREEN]] == [100, 200]
+
+
+def test_duration_and_lateness_require_integer_nanoseconds():
+    with pytest.raises(ValueError):
+        TimestampedSensorWindowAssembler(window_duration_ns=1.5)
+    with pytest.raises(ValueError):
+        TimestampedSensorWindowAssembler(window_duration_ns=10, max_lateness_ns=0.5)
