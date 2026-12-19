@@ -105,3 +105,19 @@ def test_rejects_invalid_compartment_and_connection_parameters():
         MorphologyCompartment("bad", 0, 1)
     with pytest.raises(MorphologyError, match="axial"):
         MorphologyConnection("a", "b", -1)
+
+
+def test_dendritic_voltage_converges_when_time_step_is_halved():
+    neuron = MultiCompartmentDendriticNeuron(morphology())
+
+    def final_voltage(dt_ms):
+        steps = round(1.0 / dt_ms)
+        current = torch.zeros((steps, 1, 3))
+        current[:, :, 2] = 40.0
+        return neuron.simulate(current, dt_ms=dt_ms).final_state.voltage_mV
+
+    reference = final_voltage(0.00625)
+    coarse_error = torch.max(torch.abs(final_voltage(0.1) - reference))
+    fine_error = torch.max(torch.abs(final_voltage(0.05) - reference))
+
+    assert fine_error < coarse_error
