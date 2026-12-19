@@ -36,7 +36,10 @@ def test_trial_is_reproducible_for_same_seed():
 
 
 def test_benchmark_contains_all_delay_and_learner_combinations():
-    result = run_benchmark(episodes=5, delays_ms=(0.0, 20.0), seeds=(1,))
+    result = run_benchmark(
+        episodes=5, delays_ms=(0.0, 20.0), seeds=(1,),
+        reward_conditions=("aligned",), distractor_probabilities=(0.0,),
+    )
     assert len(result["trials"]) == 2 * len(LEARNERS)
     assert len(result["summary"]) == 2 * len(LEARNERS)
 
