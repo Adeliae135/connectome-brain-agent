@@ -92,8 +92,10 @@ def test_lifecycle_records_experience_runs_sleep_replay_and_evolution():
     assert result.sleep_decision.should_sleep
     assert len(result.replay_reports) == 2
     assert all(report.replayed_trace_ids for report in result.replay_reports)
-    assert result.cortical_consolidation_report.consolidated_trace_ids == ("experience:1",)
-    assert torch.linalg.vector_norm(runtime.session.cortex_state.cortical_weights) > 0
+    assert result.cortical_consolidation_report.added_trace_ids == ("experience:1",)
+    assert runtime.session.cortex_state.cortical_memory_ids == ("experience:1",)
+    assert runtime.session.cortex_state.cortical_memory_keys.shape == (1, 1, 4)
+    assert runtime.session.cortex_state.cortical_memory_values.shape == (1, 1, 4)
     assert isinstance(runtime.session.cortex_state, CortexState)
     assert structural.calls == [(0.9, 0)]
     assert evolution.calls == 1
@@ -263,9 +265,14 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.step_index == runtime.step_index
     assert restored.session.turn_count == runtime.session.turn_count
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
+    assert restored.session.cortex_state.cortical_memory_ids == runtime.session.cortex_state.cortical_memory_ids
     assert torch.equal(
-        restored.session.cortex_state.cortical_weights,
-        runtime.session.cortex_state.cortical_weights,
+        restored.session.cortex_state.cortical_memory_keys,
+        runtime.session.cortex_state.cortical_memory_keys,
+    )
+    assert torch.equal(
+        restored.session.cortex_state.cortical_memory_values,
+        runtime.session.cortex_state.cortical_memory_values,
     )
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
@@ -294,28 +301,30 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
     replay = buffer.replay(cortex.hippocampus, state.hippocampus, limit=1)
     baseline = type(state)(
         state.left_router, state.right_router, state.astrocyte,
-        replay.candidate_state, state.cortical_weights,
+        replay.candidate_state, state.cortical_memory_keys,
+        state.cortical_memory_values, state.cortical_memory_ids,
     )
-    before = baseline.cortical_weights.clone()
+    before_keys = baseline.cortical_memory_keys.clone()
+    before_values = baseline.cortical_memory_values.clone()
     report = HippocampalToCorticalConsolidator(learning_rate=0.05).consolidate(
         cortex.hippocampus, buffer, baseline, limit=1,
     )
 
-    assert report.consolidated_trace_ids == ("memory-a",)
-    assert torch.equal(baseline.cortical_weights, before)
-    assert not torch.equal(report.candidate_state.cortical_weights, before)
-    assert torch.isfinite(report.candidate_state.cortical_weights).all()
+    assert report.added_trace_ids == ("memory-a",)
+    assert report.memory_count == 1
+    assert torch.equal(baseline.cortical_memory_keys, before_keys)
+    assert torch.equal(baseline.cortical_memory_values, before_values)
+    assert report.candidate_state.cortical_memory_ids == ("memory-a",)
+    assert report.candidate_state.cortical_memory_keys.shape == (1, 1, 4)
+    assert report.candidate_state.cortical_memory_values.shape == (1, 1, 4)
+    assert torch.isfinite(report.candidate_state.cortical_memory_keys).all()
+    assert torch.isfinite(report.candidate_state.cortical_memory_values).all()
     import torch.nn.functional as F
-    key = F.normalize(cortex.hippocampus.key_proj(
-        torch.tensor([[0.2, -0.1, 0.4, 0.7]])
-    ), dim=-1)
     target = F.normalize(cortex.hippocampus.read(
         torch.tensor([[0.2, -0.1, 0.4, 0.7]]), replay.candidate_state
     ), dim=-1)
-    retrieved = torch.bmm(
-        key.unsqueeze(1), report.candidate_state.cortical_weights
-    ).squeeze(1)
-    assert torch.allclose(retrieved, 0.05 * target, atol=1e-6, rtol=1e-5)
+    retrieved = report.candidate_state.cortical_memory_values[:, 0, :]
+    assert torch.allclose(retrieved, target, atol=1e-6, rtol=1e-5)
 
 
 def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
@@ -342,7 +351,8 @@ def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
     assert len(text_result.agent_result) == 7
     assert runtime.session.ssm_state is not None
     first_ssm_step = runtime.session.ssm_state[2]
-    assert runtime.session.cortex_state.cortical_weights.shape == (1, 8, 8)
+    assert runtime.session.cortex_state.cortical_memory_keys.shape == (1, 0, 8)
+    assert runtime.session.cortex_state.cortical_memory_values.shape == (1, 0, 8)
 
     screen = torch.randn(1, 8, device=next(agent.parameters()).device)
     audio = torch.randn_like(screen)
