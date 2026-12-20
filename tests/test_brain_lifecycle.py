@@ -262,3 +262,39 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
+
+
+def test_lifecycle_transfers_replayed_hippocampal_targets_into_cortex():
+    torch.manual_seed(73)
+    runtime, _, _ = make_runtime()
+    before = [
+        parameter.detach().clone()
+        for parameter in runtime.agent.cortex.parameters()
+    ]
+
+    result = runtime.step(
+        torch.randn(1, 4), surprise=0.9, importance=0.9,
+        provenance="sleep-transfer:example",
+    )
+
+    report = result.cortical_transfer_report
+    assert report is not None
+    assert report.example_count == 1
+    assert report.optimizer_steps == 1
+    assert report.provenance == ("sleep-transfer:example",)
+    assert torch.isfinite(torch.tensor(report.initial_loss))
+    assert torch.isfinite(torch.tensor(report.final_loss))
+    assert any(
+        not torch.equal(old, new.detach())
+        for old, new in zip(before, runtime.agent.cortex.parameters())
+    )
+
+
+def test_lifecycle_skips_cortical_transfer_when_no_trace_was_replayed():
+    runtime, _, _ = make_runtime()
+    result = runtime.step(
+        torch.randn(1, 4), surprise=0.9, replay_limit=0,
+        provenance="not-replayed",
+    )
+    assert result.sleep_decision.should_sleep
+    assert result.cortical_transfer_report is None
