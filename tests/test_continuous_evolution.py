@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from evolution.continuous_evolution import ContinuousEvolutionEngine
@@ -112,8 +114,9 @@ def test_checkpoint_rejects_tampering(tmp_path):
     path = tmp_path / "evolution.json"
     engine = make_engine(checkpoint_path=path)
     engine.step()
-    content = path.read_text(encoding="utf-8").replace('"next_seed":2', '"next_seed":999')
-    path.write_text(content, encoding="utf-8")
+    envelope = json.loads(path.read_text(encoding="utf-8"))
+    envelope["payload"]["run"]["next_seed"] = 999
+    path.write_text(json.dumps(envelope), encoding="utf-8")
 
     with pytest.raises(ValueError, match="integrity"):
         ContinuousEvolutionEngine.from_checkpoint(path, SPECS, degrading_evaluator)
