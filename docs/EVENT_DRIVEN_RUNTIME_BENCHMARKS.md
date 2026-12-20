@@ -18,12 +18,13 @@ The command writes a JSON report to
 
 ## Workloads
 
-- Dense boolean-mask projection versus active-event projection across a 16-point
-  activity sweep (1%, 2.5%, 5%, 7.5%, 10%, 12.5%, 15%, 17.5%, 20%, 25%,
-  30%, 40%, 50%, 65%, 80%, 100%), with both projection-only and end-to-end
-  extraction-plus-projection timings.
+- Dense boolean-mask projection versus active-event projection across a 17-point
+  activity sweep (0%, 1%, 2.5%, 5%, 7.5%, 10%, 12.5%, 15%, 17.5%, 20%,
+  25%, 30%, 40%, 50%, 65%, 80%, 100%), with both projection-only and
+  end-to-end extraction-plus-projection timings.
 - Projection sweep masks use exact event cardinalities (ceil of requested
-  ratio times batch/population size), not Bernoulli samples. This removes
+  ratio times batch/population size, including an exact zero-event case), not
+  Bernoulli samples. This removes
   random active-count variation between adjacent sweep points. The seed still
   determines which input neurons are active.
 - Active-set conductance LIF integration.
@@ -59,3 +60,7 @@ logical event/active-step counters.
   PyTorch API for per-operation CPU allocator peak memory.
 - No speedup, energy reduction, or superiority over a trained AI baseline is
   asserted. Such claims require matched tasks, quality targets, and hardware.
+
+See [ADAPTIVE_EXECUTION.md](ADAPTIVE_EXECUTION.md) for constructing a
+workload-specific latency profile and using the hysteretic Dense/Sparse
+execution controller.
