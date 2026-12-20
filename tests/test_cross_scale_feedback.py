@@ -21,17 +21,22 @@ def _projection(source, target):
     )
 
 
-def _loop(processors=None):
-    processors = processors or {
-        tier: (lambda signal: CrossScaleSignal(
+def _increment_processor(tier):
+    def process(signal):
+        return CrossScaleSignal(
             values=signal.values + 1,
             tier=tier,
             semantics="activity",
             units="a.u.",
             dt_ms=signal.dt_ms,
             logical_start_step=signal.logical_start_step,
-        ))
-        for tier in ResolutionTier
+        )
+    return process
+
+
+def _loop(processors=None):
+    processors = processors or {
+        tier: _increment_processor(tier) for tier in ResolutionTier
     }
     projections = {
         (ResolutionTier.MACRO, ResolutionTier.MESO): _projection(
@@ -81,7 +86,7 @@ def test_feedback_cycle_runs_macro_meso_micro_and_returns_to_macro():
 def test_feedback_loop_requires_all_four_directional_projections():
     with pytest.raises(ValueError, match="missing CrossScaleProjection"):
         CrossScaleFeedbackLoop(
-            processors={tier: lambda value: value for tier in ResolutionTier},
+            processors={tier: _increment_processor(tier) for tier in ResolutionTier},
             projections={},
         )
 
