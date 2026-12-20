@@ -513,3 +513,17 @@ __all__ += [
     "EpisodicTensorTrace", "HippocampalReplayReport",
     "HippocampalEpisodicReplayBuffer",
 ]
+
+
+class HippocampalReplayRunner:
+    """Run fast-weight episodic replay only in the configured slow-wave-like stage."""
+    def run(self, buffer: HippocampalEpisodicReplayBuffer, hippocampus,
+            baseline_state, stage: SleepStage, *, limit: int) -> HippocampalReplayReport:
+        if stage is not SleepStage.NREM_SLOW_WAVE:
+            raise ValueError("hippocampal episodic replay is only scheduled in NREM_SLOW_WAVE")
+        if not isinstance(buffer, HippocampalEpisodicReplayBuffer):
+            raise TypeError("buffer must be a HippocampalEpisodicReplayBuffer")
+        return buffer.replay(hippocampus, baseline_state, limit=limit)
+
+
+__all__ += ["HippocampalReplayRunner"]
