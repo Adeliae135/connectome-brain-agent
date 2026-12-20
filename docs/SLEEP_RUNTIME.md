@@ -94,3 +94,36 @@ stage transitions, replay ranking/provenance, delegation to a fake legacy
 consolidator only during NREM-like stages, snapshot ID guards, and rejection
 of quality regressions. Synthetic tests validate software contracts only;
 they do not establish biological fidelity or cognitive improvement.
+
+
+## Hippocampal fast-weight episodic replay (incremental implementation)
+
+The runtime now includes `EpisodicTensorTrace`,
+`HippocampalEpisodicReplayBuffer`, and `HippocampalReplayRunner`.
+
+- Each trace stores a detached CPU copy of one `[batch, hidden]` input
+  embedding plus importance, recency, uncertainty, conflict, creation step,
+  replay count and provenance.
+- The buffer is capacity-bounded and evicts the oldest trace when full.
+- Selection uses the same deterministic metadata ranking and replay-count
+  penalty as `MemoryReplaySelector`.
+- `HippocampalReplayRunner` permits this operation only in the configured
+  `NREM_SLOW_WAVE` stage.
+- Replay clones the caller's `HippocampalMemoryState`, then applies the
+  existing `HippocampalFastMemory.update()` rule to the clone under
+  `torch.no_grad()`. The baseline state and module parameters are checked
+  for non-mutation in the report and tests.
+- Batch/hidden shape incompatibilities are reported as skipped traces.
+
+This is an actual fast-weight state replay path, not merely metadata ranking.
+However, it is still limited to self-associative hippocampal fast weights:
+there is no cortical teacher/student transfer, semantic memory consolidation,
+temporal sequence replay, reward-conditioned reconstruction, or learned
+replay trajectory. It does not mutate the persistent model weights. The caller
+must explicitly persist or install the returned candidate state at a safe
+runtime boundary.
+
+The buffer currently stores embeddings only. It does not establish semantic
+meaning, and provenance is caller-supplied metadata. This is an engineering
+approximation inspired by hippocampal replay, not a validated biological
+hippocampal replay model.
