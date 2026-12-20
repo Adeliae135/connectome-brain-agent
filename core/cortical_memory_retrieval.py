@@ -51,8 +51,8 @@ def retrieve_cortical_memory(
         raise ValueError("query shape must match memory batch and hidden dimensions")
     if len(slot_ids) != slots or len(set(slot_ids)) != len(slot_ids):
         raise ValueError("slot_ids must uniquely identify every memory slot")
-    if top_k < 1:
-        raise ValueError("top_k must be positive")
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
     if not 0.0 <= min_similarity <= 1.0:
         raise ValueError("min_similarity must be in [0, 1]")
     if not 0.0 <= max_conflict <= 1.0:
@@ -108,7 +108,8 @@ def retrieve_cortical_memory(
         (pair_weights * pair_disagreement).sum(dim=(1, 2), keepdim=False)
         / pair_weights.sum(dim=(1, 2)).clamp_min(1e-8)
     ).unsqueeze(-1)
-    conflict = torch.where(count > 1, conflict, torch.zeros_like(conflict))
+    if count == 1:
+        conflict = torch.zeros_like(conflict)
 
     max_similarity = similarities.masked_fill(~eligible, -1.0).max(dim=-1, keepdim=True).values
     confidence = max_similarity.clamp(0.0, 1.0) * (1.0 - conflict)
