@@ -6,6 +6,7 @@ projections. It does not convert simulator state or infer biological wiring.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Callable, Mapping
 
 from core.adaptive_resolution import ResolutionTier
@@ -40,8 +41,19 @@ class CrossScaleFeedbackResult:
         )
 
 
+@dataclass(frozen=True)
+class CrossScaleConvergenceResult:
+    """Result of bounded fixed-point iteration over complete feedback cycles."""
+
+    final_signal: CrossScaleSignal
+    last_cycle: CrossScaleFeedbackResult
+    iterations: int
+    residual: float
+    converged: bool
+
+
 class CrossScaleFeedbackLoop:
-    """Run one Macro→Meso→Micro→Meso→Macro signal-feedback cycle.
+    """Run Macro→Meso→Micro→Meso→Macro signal-feedback cycles.
 
     The caller supplies each tier's processor and all four directional
     projections. Each processor must return a CrossScaleSignal on the same
@@ -121,6 +133,26 @@ class CrossScaleFeedbackLoop:
             )
         return output
 
+    @staticmethod
+    def _validate_iteration_compatibility(
+        reference: CrossScaleSignal, candidate: CrossScaleSignal
+    ) -> None:
+        if candidate.tier != ResolutionTier.MACRO:
+            raise CrossScaleFeedbackError("iteration output must belong to MACRO tier")
+        if (
+            candidate.values.shape != reference.values.shape
+            or candidate.semantics != reference.semantics
+            or candidate.units != reference.units
+            or candidate.dt_ms != reference.dt_ms
+            or candidate.logical_start_step != reference.logical_start_step
+            or candidate.values.dtype != reference.values.dtype
+            or candidate.values.device != reference.values.device
+        ):
+            raise CrossScaleFeedbackError(
+                "iterative feedback requires matching Macro shape, semantics, units, "
+                "time grid, dtype, and device"
+            )
+
     def _process(
         self, signal: CrossScaleSignal, tier: ResolutionTier
     ) -> CrossScaleSignal:
@@ -173,4 +205,83 @@ class CrossScaleFeedbackLoop:
             micro_to_meso=micro_to_meso,
             meso_to_macro=meso_to_macro,
             final_macro=final_macro,
+        )
+
+    def run_until_converged(
+        self,
+        initial_macro: CrossScaleSignal,
+        *,
+        tolerance: float,
+        max_iterations: int,
+        relaxation: float = 1.0,
+        norm: str = "rms",
+    ) -> CrossScaleConvergenceResult:
+        """Iterate complete feedback cycles until the Macro residual is small.
+
+        The residual is measured between the current Macro iterate and the
+        unrelaxed Macro output of the next cycle. Optional under-relaxation
+        changes only the next iterate; it does not alter tier simulation
+        outputs. This is a numerical fixed-point procedure, not a biological
+        neural integration rule.
+        """
+        if isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)):
+            raise TypeError("tolerance must be numeric")
+        if not math.isfinite(float(tolerance)) or tolerance < 0:
+            raise ValueError("tolerance must be finite and non-negative")
+        if isinstance(max_iterations, bool) or not isinstance(max_iterations, int):
+            raise TypeError("max_iterations must be an integer")
+        if max_iterations < 1:
+            raise ValueError("max_iterations must be at least one")
+        if isinstance(relaxation, bool) or not isinstance(relaxation, (int, float)):
+            raise TypeError("relaxation must be numeric")
+        if not math.isfinite(float(relaxation)) or not 0 < relaxation <= 1:
+            raise ValueError("relaxation must be finite and in (0, 1]")
+        if norm not in ("rms", "max"):
+            raise ValueError("norm must be 'rms' or 'max'")
+        if not isinstance(initial_macro, CrossScaleSignal):
+            raise TypeError("initial_macro must be a CrossScaleSignal")
+        if initial_macro.tier != ResolutionTier.MACRO:
+            raise CrossScaleFeedbackError("initial signal must belong to MACRO tier")
+
+        current = initial_macro
+        last_cycle: CrossScaleFeedbackResult | None = None
+        residual = math.inf
+        for iteration in range(1, max_iterations + 1):
+            cycle = self.run(current)
+            candidate = cycle.final_macro
+            self._validate_iteration_compatibility(current, candidate)
+            difference = (candidate.values - current.values).abs()
+            if norm == "max":
+                residual = float(difference.max().detach().cpu().item())
+            else:
+                residual = float(torch.sqrt(torch.mean(difference.square())).detach().cpu().item())
+            last_cycle = cycle
+            if residual <= tolerance:
+                return CrossScaleConvergenceResult(
+                    final_signal=candidate,
+                    last_cycle=cycle,
+                    iterations=iteration,
+                    residual=residual,
+                    converged=True,
+                )
+            if iteration < max_iterations:
+                updated = current.values + float(relaxation) * (
+                    candidate.values - current.values
+                )
+                current = CrossScaleSignal(
+                    values=updated,
+                    tier=ResolutionTier.MACRO,
+                    semantics=current.semantics,
+                    units=current.units,
+                    dt_ms=current.dt_ms,
+                    logical_start_step=current.logical_start_step,
+                )
+
+        assert last_cycle is not None
+        return CrossScaleConvergenceResult(
+            final_signal=current,
+            last_cycle=last_cycle,
+            iterations=max_iterations,
+            residual=residual,
+            converged=False,
         )
