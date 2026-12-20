@@ -92,6 +92,8 @@ def test_lifecycle_records_experience_runs_sleep_replay_and_evolution():
     assert result.sleep_decision.should_sleep
     assert len(result.replay_reports) == 2
     assert all(report.replayed_trace_ids for report in result.replay_reports)
+    assert result.cortical_consolidation_report.consolidated_trace_ids == ("experience:1",)
+    assert torch.linalg.vector_norm(runtime.session.cortex_state.cortical_weights) > 0
     assert isinstance(runtime.session.cortex_state, CortexState)
     assert structural.calls == [(0.9, 0)]
     assert evolution.calls == 1
@@ -243,9 +245,10 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     runtime, _, _ = make_runtime()
     runtime.checkpoint_store = RuntimeCheckpointStore(path)
     runtime.step(
-        torch.randn(1, 4), surprise=0.2,
+        torch.randn(1, 4), surprise=0.9,
         importance=0.6, provenance="checkpoint-trace",
     )
+    assert torch.linalg.vector_norm(runtime.session.cortex_state.cortical_weights) > 0
     runtime.save_checkpoint()
 
     restored_agent = LifecycleAgent()
@@ -260,5 +263,102 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.step_index == runtime.step_index
     assert restored.session.turn_count == runtime.session.turn_count
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
+    assert torch.equal(
+        restored.session.cortex_state.cortical_weights,
+        runtime.session.cortex_state.cortical_weights,
+    )
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
+
+
+
+def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
+    from core.sleep_runtime import HippocampalToCorticalConsolidator
+    from core.sleep_runtime import EpisodicTensorTrace, HippocampalEpisodicReplayBuffer
+
+    torch.manual_seed(73)
+    cortex = HemisphericDualCortex(
+        hidden_dim=4, num_experts=4, hcp_adj=torch.eye(4),
+        h01_mask=torch.ones(4, 4), top_k=2,
+    )
+    state = cortex.initial_state(1)
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    buffer.add(EpisodicTensorTrace(
+        trace_id="memory-a",
+        embedding=torch.tensor([[0.2, -0.1, 0.4, 0.7]]),
+        importance=1.0,
+        recency=1.0,
+        uncertainty=0.8,
+        provenance="unit-test",
+    ))
+    replay = buffer.replay(cortex.hippocampus, state.hippocampus, limit=1)
+    baseline = type(state)(
+        state.left_router, state.right_router, state.astrocyte,
+        replay.candidate_state, state.cortical_weights,
+    )
+    before = baseline.cortical_weights.clone()
+    report = HippocampalToCorticalConsolidator(learning_rate=0.05).consolidate(
+        cortex.hippocampus, buffer, baseline, limit=1,
+    )
+
+    assert report.consolidated_trace_ids == ("memory-a",)
+    assert torch.equal(baseline.cortical_weights, before)
+    assert not torch.equal(report.candidate_state.cortical_weights, before)
+    assert torch.isfinite(report.candidate_state.cortical_weights).all()
+    import torch.nn.functional as F
+    key = F.normalize(cortex.hippocampus.key_proj(
+        torch.tensor([[0.2, -0.1, 0.4, 0.7]])
+    ), dim=-1)
+    target = F.normalize(cortex.hippocampus.read(
+        torch.tensor([[0.2, -0.1, 0.4, 0.7]]), replay.candidate_state
+    ), dim=-1)
+    retrieved = torch.bmm(
+        key.unsqueeze(1), report.candidate_state.cortical_weights
+    ).squeeze(1)
+    assert torch.allclose(retrieved, 0.05 * target, atol=1e-6, rtol=1e-5)
+
+
+def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
+    from main_agent import FullConnectomeAGIAgent
+
+    torch.manual_seed(91)
+    config_path = tmp_path / "test-brain.yaml"
+    config_path.write_text(
+        "model:\n  hidden_dim: 8\n  num_experts: 4\n  top_k_experts: 2\n  block_size: 8\n",
+        encoding="utf-8",
+    )
+    agent = FullConnectomeAGIAgent(
+        hidden_dim=8, action_dim=4,
+        config_path=str(config_path),
+        data_mode="synthetic_demo",
+    )
+    runtime = ContinuousBrainLifecycleRuntime(agent)
+
+    text_result = runtime.step_text(
+        "해마 기억을 피질 장기 기억으로 통합한다.",
+        surprise=0.2,
+        provenance="text:test",
+    )
+    assert len(text_result.agent_result) == 7
+    assert runtime.session.ssm_state is not None
+    first_ssm_step = runtime.session.ssm_state[2]
+    assert runtime.session.cortex_state.cortical_weights.shape == (1, 8, 8)
+
+    screen = torch.randn(1, 8, device=next(agent.parameters()).device)
+    audio = torch.randn_like(screen)
+    mixed_result = runtime.step_multimodal(
+        screen_embedding=screen,
+        audio_embedding=audio,
+        text="화면과 음성의 맥락을 함께 처리한다.",
+        surprise=0.3,
+        provenance="screen-audio-text:test",
+    )
+    assert len(mixed_result.agent_result) == 7
+    assert runtime.session.ssm_state[2] > first_ssm_step
+    assert runtime.session.cortex_state.cortical_weights.shape == (1, 8, 8)
+
+
+def test_multimodal_input_requires_at_least_one_real_modality():
+    runtime, _, _ = make_runtime()
+    with pytest.raises(ValueError, match="at least one"):
+        runtime.step_multimodal(surprise=0.1)
