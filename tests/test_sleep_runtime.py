@@ -2,7 +2,7 @@ import pytest
 
 from core.sleep_runtime import (
     MemoryReplaySelector, ReplayMemory, SleepConsolidationRunner,
-    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
+    EpisodicTensorTrace, HippocampalEpisodicReplayBuffer,\n    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
     SleepPressureState, SleepQualityMetrics, SleepSignals, SleepStage,
     SleepStageManager, SleepStageSegment, SleepStageState,
 )
@@ -173,3 +173,86 @@ def test_runner_integrates_with_repository_sleep_consolidator_on_candidate_model
 
     assert result.updates == 1
     assert not torch.equal(before, candidate_model.linear.weight.detach())
+
+
+
+def test_hippocampal_replay_updates_only_cloned_fast_weight_state():
+    import torch
+    from core.dynamic_circuits import HippocampalFastMemory
+
+    torch.manual_seed(7)
+    hippocampus = HippocampalFastMemory(hidden_dim=4, lr=0.1, decay=1.0)
+    baseline = hippocampus.initial_state(batch_size=2)
+    original_state = baseline.fast_weights.clone()
+    original_parameters = [p.detach().clone() for p in hippocampus.parameters()]
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    embedding = torch.tensor([[1.0, 0.0, 0.0, 0.0],
+                              [0.0, 1.0, 0.0, 0.0]])
+    buffer.add(EpisodicTensorTrace(
+        "episode-1", embedding, importance=0.9, recency=0.8,
+        uncertainty=0.7, provenance="sensor:screen/frame:12",
+    ))
+
+    report = buffer.replay(hippocampus, baseline, limit=1)
+
+    assert report.replayed_trace_ids == ("episode-1",)
+    assert report.skipped_trace_ids == ()
+    assert report.baseline_state_unchanged
+    assert report.module_parameters_unchanged
+    assert torch.equal(baseline.fast_weights, original_state)
+    assert not torch.equal(report.candidate_state.fast_weights, original_state)
+    assert all(torch.equal(old, new) for old, new in zip(
+        original_parameters, hippocampus.parameters()
+    ))
+    assert report.provenance == ("sensor:screen/frame:12",)
+    assert buffer.traces()[0].replay_count == 1
+
+
+def test_hippocampal_replay_is_deterministic_and_respects_replay_penalty():
+    import torch
+    from core.dynamic_circuits import HippocampalFastMemory
+
+    hippocampus = HippocampalFastMemory(hidden_dim=3, lr=0.05, decay=1.0)
+    state = hippocampus.initial_state(batch_size=1)
+    buffer = HippocampalEpisodicReplayBuffer(capacity=3)
+    for trace_id, importance, step in (("a", .8, 1), ("b", .8, 2)):
+        buffer.add(EpisodicTensorTrace(
+            trace_id, torch.ones(1, 3) * step, importance, .8, .5,
+            created_step=step, provenance=f"episode:{trace_id}",
+        ))
+    first = buffer.replay(hippocampus, state, limit=1)
+    assert first.replayed_trace_ids == ("a",)
+    second = buffer.replay(hippocampus, state, limit=1)
+    assert second.replayed_trace_ids == ("b",)
+
+
+def test_hippocampal_replay_buffer_capacity_evicts_oldest():
+    import torch
+
+    buffer = HippocampalEpisodicReplayBuffer(capacity=2)
+    for trace_id, step in (("a", 1), ("b", 2), ("c", 3)):
+        evicted = buffer.add(EpisodicTensorTrace(
+            trace_id, torch.ones(1, 2), .5, .5, .5, created_step=step
+        ))
+    assert evicted == "a"
+    assert [trace.trace_id for trace in buffer.traces()] == ["b", "c"]
+
+
+def test_hippocampal_replay_rejects_invalid_trace_and_state():
+    import torch
+    from core.dynamic_circuits import HippocampalFastMemory
+    from core.neural_state import HippocampalMemoryState
+
+    with pytest.raises(ValueError):
+        EpisodicTensorTrace("bad", torch.ones(1, 2), 1.2, .5, .5)
+    buffer = HippocampalEpisodicReplayBuffer(capacity=2)
+    hippocampus = HippocampalFastMemory(hidden_dim=2)
+    wrong_batch_state = hippocampus.initial_state(batch_size=1)
+    buffer.add(EpisodicTensorTrace("batch-two", torch.ones(2, 2), .5, .5, .5))
+    report = buffer.replay(hippocampus, wrong_batch_state, limit=1)
+    assert report.replayed_trace_ids == ()
+    assert report.skipped_trace_ids == ("batch-two",)
+    with pytest.raises(ValueError):
+        buffer.replay(hippocampus, wrong_batch_state, limit=-1)
+    with pytest.raises(TypeError):
+        buffer.replay(hippocampus, object(), limit=1)
