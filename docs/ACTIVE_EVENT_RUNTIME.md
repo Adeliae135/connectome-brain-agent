@@ -9,9 +9,11 @@ gate and sparse event projection with a deterministic integer-step queue.
 
 ActiveEventProjector builds a CSR-like outgoing-edge index once. Each projection
 takes explicit event indices shaped [event, 2] with columns (batch, pre-neuron).
-The work is proportional to the supplied event count plus the outgoing edges
-of those events. It does not inspect inactive configured edges or allocate
-dense [batch, n_post] outputs unless to_dense() is explicitly requested.
+The projection gathers only outgoing edges of supplied events and validates
+only the gathered plastic weights; it does not rescan the full edge-weight
+tensor on each call. Immutable connectivity is validated once when constructed.
+It does not inspect inactive configured edges or allocate dense
+[batch, n_post] outputs unless to_dense() is explicitly requested.
 
 Callers should pass event indices directly from a spike-producing kernel.
 Converting a dense spike matrix with torch.nonzero scans that matrix and is
@@ -25,7 +27,8 @@ only an adapter path, not a fully sparse input path.
   pair-STDP path still uses the existing population-wide implementation.
 - The queue models integer-step delays, not continuous-time synaptic delays or
   stochastic vesicle release.
-- Variable-length tensor creation and event-count extraction can synchronize
+- Variable-length tensor creation and event-count extraction (including the
+  active-edge count needed to allocate output tensors) can synchronize
   accelerators. CPU performance does not establish CUDA/MPS speedup.
 - Sparse routing wins only at sufficiently low event/outgoing-edge density;
   dense execution remains the reference for correctness and crossover tests.
