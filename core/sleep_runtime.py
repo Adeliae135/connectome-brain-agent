@@ -314,7 +314,12 @@ class SleepEvaluationPolicy:
         )
         for name, before, after, tolerance, higher_is_better in checks:
             degradation = before - after if higher_is_better else after - before
-            if degradation > tolerance:
+            # Avoid treating floating-point representation noise at the exact
+            # tolerance boundary as a real regression.
+            exceeds_tolerance = degradation > tolerance and not math.isclose(
+                degradation, tolerance, rel_tol=1e-9, abs_tol=1e-12
+            )
+            if exceeds_tolerance:
                 regressions.append(name)
         return SleepEvaluation(not regressions, baseline, candidate,
                                tuple(regressions), artifact_id)
