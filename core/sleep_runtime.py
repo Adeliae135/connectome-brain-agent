@@ -598,19 +598,20 @@ __all__ += ["CortexSleepIntegrationReport", "CortexSleepIntegrator"]
 
 @dataclass(frozen=True)
 class CorticalConsolidationReport:
-    consolidated_trace_ids: Tuple[str, ...]
+    added_trace_ids: Tuple[str, ...]
+    updated_trace_ids: Tuple[str, ...]
     skipped_trace_ids: Tuple[str, ...]
     candidate_state: object
     mean_retrieval_norm: float
-    cortical_weight_norm: float
+    memory_count: int
 
 
 class HippocampalToCorticalConsolidator:
-    """Transfer replayed hippocampal associations into slow cortical synapses.
+    """Transfer hippocampal replay into a sparse cortical key/value memory.
 
-    The update is a local Oja-style pre/post rule. It changes only the
-    caller-owned CortexState.cortical_weights matrix; it does not mutate the
-    live baseline state or the HippocampalFastMemory module parameters.
+    Each consolidated trace contributes one associative key/value slot. Existing
+    slots are updated in place, so repeated sleep cycles do not duplicate the
+    same episodic identity. The baseline CortexState is never mutated.
     """
 
     def __init__(self, learning_rate: float = 0.01):
@@ -632,16 +633,33 @@ class HippocampalToCorticalConsolidator:
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
             raise ValueError("limit must be a non-negative integer")
         fast_weights = baseline_state.hippocampus.fast_weights
-        expected = (fast_weights.shape[0], hippocampus.hidden_dim, hippocampus.hidden_dim)
-        if tuple(fast_weights.shape) != expected:
+        batch_size, hidden_dim = fast_weights.shape[0], hippocampus.hidden_dim
+        if tuple(fast_weights.shape) != (batch_size, hidden_dim, hidden_dim):
             raise ValueError("hippocampal runtime state shape does not match module")
-        if baseline_state.cortical_weights is None:
-            candidate = baseline_state.clone()
-            candidate.cortical_weights = fast_weights.new_zeros(expected)
-        else:
-            if tuple(baseline_state.cortical_weights.shape) != expected:
-                raise ValueError("cortical associative state has an incompatible shape")
-            candidate = baseline_state.clone()
+
+        candidate = baseline_state.clone()
+        keys = candidate.cortical_memory_keys
+        values = candidate.cortical_memory_values
+        if keys is None:
+            keys = fast_weights.new_empty((batch_size, 0, hidden_dim))
+        if values is None:
+            values = fast_weights.new_empty((batch_size, 0, hidden_dim))
+        expected_prefix = (batch_size, len(candidate.cortical_memory_ids))
+        if (
+            keys.ndim != 3 or values.ndim != 3
+            or tuple(keys.shape[:2]) != expected_prefix
+            or tuple(values.shape[:2]) != expected_prefix
+            or keys.shape[-1] != hidden_dim or values.shape[-1] != hidden_dim
+        ):
+            raise ValueError("cortical key/value memory does not match slot identities")
+        if (
+            keys.device != fast_weights.device or values.device != fast_weights.device
+            or keys.dtype != fast_weights.dtype or values.dtype != fast_weights.dtype
+        ):
+            raise ValueError("cortical key/value memory must match hippocampal device and dtype")
+        candidate.cortical_memory_keys = keys.clone()
+        candidate.cortical_memory_values = values.clone()
+        identities = list(candidate.cortical_memory_ids)
 
         memories = tuple(replay_buffer.traces())
         ranked = replay_buffer.selector.select(
@@ -657,38 +675,52 @@ class HippocampalToCorticalConsolidator:
             limit,
         )
         trace_by_id = {item.trace_id: item for item in memories}
-        consolidated, skipped, retrieval_norms = [], [], []
+        added, updated, skipped, retrieval_norms = [], [], [], []
         with torch.no_grad():
             for selected in ranked:
                 trace = trace_by_id[selected.memory_id]
                 embedding = trace.embedding.to(
                     device=fast_weights.device, dtype=fast_weights.dtype
                 )
-                if tuple(embedding.shape) != (
-                    fast_weights.shape[0], hippocampus.hidden_dim
-                ):
+                if tuple(embedding.shape) != (batch_size, hidden_dim):
                     skipped.append(trace.trace_id)
                     continue
-                pre = F.normalize(hippocampus.key_proj(embedding), dim=-1)
+                key = F.normalize(hippocampus.key_proj(embedding), dim=-1)
                 retrieved = hippocampus.read(embedding, candidate.hippocampus)
-                post = F.normalize(retrieved, dim=-1)
-                weights = candidate.cortical_weights
-                hebbian = torch.einsum("bi,bj->bij", pre, post)
-                oja_decay = post.square().unsqueeze(1) * weights
-                candidate.cortical_weights = weights + (
-                    self.learning_rate * trace.importance * (hebbian - oja_decay)
-                )
-                consolidated.append(trace.trace_id)
+                value = F.normalize(retrieved, dim=-1)
                 retrieval_norms.append(float(torch.linalg.vector_norm(retrieved).item()))
 
+                if trace.trace_id in identities:
+                    slot = identities.index(trace.trace_id)
+                    mix = self.learning_rate * trace.importance
+                    old_key = candidate.cortical_memory_keys[:, slot, :]
+                    old_value = candidate.cortical_memory_values[:, slot, :]
+                    candidate.cortical_memory_keys[:, slot, :] = F.normalize(
+                        (1.0 - mix) * old_key + mix * key, dim=-1
+                    )
+                    candidate.cortical_memory_values[:, slot, :] = (
+                        (1.0 - mix) * old_value + mix * value
+                    )
+                    updated.append(trace.trace_id)
+                else:
+                    candidate.cortical_memory_keys = torch.cat(
+                        (candidate.cortical_memory_keys, key.unsqueeze(1)), dim=1
+                    )
+                    candidate.cortical_memory_values = torch.cat(
+                        (candidate.cortical_memory_values, value.unsqueeze(1)), dim=1
+                    )
+                    identities.append(trace.trace_id)
+                    added.append(trace.trace_id)
+
+        candidate.cortical_memory_ids = tuple(identities)
         mean_norm = sum(retrieval_norms) / len(retrieval_norms) if retrieval_norms else 0.0
-        weight_norm = float(torch.linalg.vector_norm(candidate.cortical_weights).item())
         return CorticalConsolidationReport(
-            consolidated_trace_ids=tuple(consolidated),
+            added_trace_ids=tuple(added),
+            updated_trace_ids=tuple(updated),
             skipped_trace_ids=tuple(skipped),
             candidate_state=candidate,
             mean_retrieval_norm=mean_norm,
-            cortical_weight_norm=weight_norm,
+            memory_count=len(identities),
         )
 
 
