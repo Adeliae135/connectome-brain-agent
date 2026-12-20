@@ -9,6 +9,8 @@ from dataclasses import dataclass
 import math
 from typing import Callable, Mapping
 
+import torch
+
 from core.adaptive_resolution import ResolutionTier
 from core.cross_scale_signals import CrossScaleProjection, CrossScaleSignal
 
