@@ -46,16 +46,24 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
         leak_conductance_nS=9.0,
         refractory_period_ms=1.7,
     )
-    dense = LIFNeuron(parameters).simulate(current, dt_ms=dt_ms)
+    # LIFNeuron.simulate accepts [time, batch], so flatten the independent
+    # population dimensions while retaining a one-to-one neuron reference.
+    dense = LIFNeuron(parameters).simulate(
+        current.reshape(current.shape[0], -1), dt_ms=dt_ms
+    )
     sparse_state, sparse_spikes = _run_event_driven(
         current, dt_ms=dt_ms, parameters=parameters
     )
 
     assert dense.spikes.any()
-    assert torch.equal(sparse_spikes, dense.spikes)
-    assert torch.allclose(sparse_state.voltage_mV, dense.final_state.voltage_mV)
+    assert torch.equal(
+        sparse_spikes.reshape(current.shape[0], -1), dense.spikes
+    )
     assert torch.allclose(
-        sparse_state.refractory_remaining_ms,
+        sparse_state.voltage_mV.reshape(-1), dense.final_state.voltage_mV
+    )
+    assert torch.allclose(
+        sparse_state.refractory_remaining_ms.reshape(-1),
         dense.final_state.refractory_remaining_ms,
     )
 
