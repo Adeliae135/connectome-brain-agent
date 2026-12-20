@@ -346,6 +346,19 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
     assert repeated.updated_trace_ids == ("memory-a",)
     assert repeated.memory_count == 1
 
+    query = torch.tensor([[0.2, -0.1, 0.4, 0.7]])
+    focus = torch.ones(1, 1)
+    explore = torch.zeros(1, 1)
+    baseline_output = cortex(
+        query, surprise=0.1, focus_gain=focus, explore_gain=explore,
+        state=baseline, update_state=False,
+    )
+    recalled_output = cortex(
+        query, surprise=0.1, focus_gain=focus, explore_gain=explore,
+        state=report.candidate_state, update_state=False,
+    )
+    assert not torch.allclose(baseline_output, recalled_output)
+
 
 def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
     from main_agent import FullConnectomeAGIAgent
