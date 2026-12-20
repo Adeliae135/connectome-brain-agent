@@ -22,8 +22,8 @@ class ParameterSpec:
 
     name: str
     unit: str
-    lower: float
-    upper: float
+    lower: Optional[float]
+    upper: Optional[float]
     mutation_sigma: float
     evidence_class: str
     evidence_source: str
@@ -33,9 +33,11 @@ class ParameterSpec:
             raise ValueError("parameter name must not be empty")
         if not self.unit.strip():
             raise ValueError("parameter unit must not be empty")
-        if not (math.isfinite(self.lower) and math.isfinite(self.upper)):
-            raise ValueError("parameter bounds must be finite")
-        if self.lower >= self.upper:
+        if self.lower is not None and not math.isfinite(self.lower):
+            raise ValueError("parameter lower bound must be finite when provided")
+        if self.upper is not None and not math.isfinite(self.upper):
+            raise ValueError("parameter upper bound must be finite when provided")
+        if self.lower is not None and self.upper is not None and self.lower >= self.upper:
             raise ValueError("parameter lower bound must be below upper bound")
         if not math.isfinite(self.mutation_sigma) or self.mutation_sigma <= 0:
             raise ValueError("mutation_sigma must be finite and positive")
@@ -94,7 +96,9 @@ def validate_genome(genome: ParameterGenome, specs: Tuple[ParameterSpec, ...]) -
         raise ValueError(f"genome schema mismatch; missing={missing}, extra={extra}")
     for name, value in genome.values.items():
         spec = by_name[name]
-        if not spec.lower <= value <= spec.upper:
+        below_lower = spec.lower is not None and value < spec.lower
+        above_upper = spec.upper is not None and value > spec.upper
+        if below_lower or above_upper:
             raise ValueError(
                 f"{name}={value} is outside [{spec.lower}, {spec.upper}] {spec.unit}"
             )
@@ -142,9 +146,13 @@ def mutate_genome(
             proposal = values[spec.name] + rng.gauss(
                 0.0, spec.mutation_sigma * sigma_scale
             )
-            values[spec.name] = _reflect_into_bounds(
-                proposal, spec.lower, spec.upper
-            )
+            if spec.lower is not None and spec.upper is not None:
+                proposal = _reflect_into_bounds(proposal, spec.lower, spec.upper)
+            elif spec.lower is not None:
+                proposal = spec.lower + abs(proposal - spec.lower)
+            elif spec.upper is not None:
+                proposal = spec.upper - abs(proposal - spec.upper)
+            values[spec.name] = proposal
             mutated.append(spec.name)
         else:
             unchanged.append(spec.name)
