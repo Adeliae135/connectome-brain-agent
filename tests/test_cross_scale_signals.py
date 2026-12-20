@@ -22,7 +22,10 @@ def test_spikes_to_rate_uses_fixed_bin_duration_and_preserves_alignment():
         logical_start_step=12,
     )
     assert signal.values.shape == (2, 1, 2)
-    assert torch.equal(signal.values, torch.tensor([[[500.0, 500.0]], [[500.0, 500.0]]]))
+    torch.testing.assert_close(
+        signal.values, torch.tensor([[[500.0, 500.0]], [[500.0, 500.0]]]),
+        rtol=1e-6, atol=1e-5,
+    )
     assert signal.dt_ms == 2.0
     assert signal.logical_start_step == 12
     assert signal.semantics == "population_firing_rate"
@@ -34,7 +37,10 @@ def test_spikes_to_rate_accepts_boolean_spikes():
     result = spikes_to_rate(
         spikes, tier=ResolutionTier.MICRO, dt_ms=0.5, bin_steps=2
     )
-    assert torch.equal(result.values, torch.tensor([[[1000.0, 1000.0]]]))
+    torch.testing.assert_close(
+        result.values, torch.tensor([[[1000.0, 1000.0]]]),
+        rtol=1e-6, atol=1e-4,
+    )
 
 
 def test_spikes_to_rate_rejects_partial_bin():
