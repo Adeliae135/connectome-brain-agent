@@ -2,22 +2,39 @@
 
 ## Purpose and boundary
 
-This is an engineering workflow inspired by selected sleep functions, not a
-biological sleep simulator, EEG/REM classifier, or claim of consciousness.
-Stage labels are marked as "like" because the scheduler is deterministic and
-caller-configured.
+This module provides an engineering control layer inspired by selected sleep
+functions. It is not a biological sleep simulator, EEG/REM classifier, or
+claim of consciousness. Stage labels are schedule labels, not inferred
+physiological states.
 
-The first version provides sleep-pressure estimation, trigger debounce and
-cooldown, stage scheduling, priority-based replay selection, and post-process
-quality evaluation. It does not read or mutate the live agent model or memory.
+## Existing consolidation implementation
 
-## Trigger policy
+The repository already contains `evolution/sleep_consolidator.py` and its
+`SleepConsolidator`. That implementation performs supervised updates from
+episodic tuples only when reward exceeds its configured threshold, tracks a
+gradient-square parameter-importance approximation, attenuates gradients for
+important parameters, clips gradients, and constrains parameter norms.
 
-SleepSignals contains normalized [0, 1] measurements: experience load,
+This PR does not duplicate that optimizer/update algorithm. Instead,
+`SleepConsolidationRunner` delegates NREM-like replay work to the existing
+`SleepConsolidator.consolidate()` method. It rejects AWAKE and REM-like stages
+for this existing replay path. The current class updates the model passed to
+its constructor; therefore the caller MUST instantiate it around a model
+restored into an isolated candidate workspace, not the serving/live model.
+Snapshot IDs are audit metadata and cannot prove isolation.
+
+The legacy consolidator is not a hippocampal-cortical memory system: it uses a
+reward-filtered episodic buffer and cerebellum supervised loss. Its importance
+mask is a gradient-square online approximation, not a full Fisher estimate.
+These limits remain explicit.
+
+## Sleep pressure
+
+`SleepSignals` contains normalized [0, 1] measurements: experience load,
 unconsolidated-memory load, prediction-error load, memory-conflict load,
 elapsed-awake fraction, and urgency.
 
-SleepPressureController computes a weighted sum and smooths it with an EMA.
+`SleepPressureController` computes a weighted sum and smooths it with an EMA.
 A trigger requires pressure to remain above threshold for a configured number
 of consecutive observations. High urgency defers sleep; cooldown prevents
 repeated triggers. Weights and thresholds are engineering priors requiring
@@ -28,55 +45,52 @@ indices. No background thread or wall-clock sleep schedule is started.
 
 ## Stage schedule
 
-SleepStageManager advances through caller-specified durations:
+`SleepStageManager` advances through caller-specified durations:
 - NREM_SLOW_WAVE — slow-wave-like replay/consolidation window.
-- NREM_SPINDLE — spindle-like selective transfer window.
+- NREM_SPINDLE — spindle-like selective replay window.
 - REM — REM-like associative exploration window.
 
-These are scheduling labels, not inferred physiological stages. No neural
+These are scheduling labels, not physiological stage detection. No neural
 oscillations, hippocampal sharp-wave ripples, EEG, or neuromodulator dynamics
-are generated.
+are generated. REM-like associative recombination remains future work.
 
-## Memory replay
+## Replay selection
 
-ReplayMemory contains metadata only; payload retrieval remains the memory
-adapter's responsibility. MemoryReplaySelector ranks items by importance,
+`ReplayMemory` and `MemoryReplaySelector` rank metadata by importance,
 recency, uncertainty and conflict, with a replay-count penalty. Selection is
-deterministic and preserves provenance. It does not replay, rewrite, merge,
-or delete memory payloads.
-
-A future replay executor should resolve selected IDs through a versioned
-adapter, preserve payload/version provenance, run in an isolated candidate
-workspace, and retain the original snapshot until evaluation passes.
+deterministic and preserves provenance. This selector is a separate future
+memory-adapter contract; the existing SleepConsolidator currently consumes
+its episodic buffer directly and does not use these metadata records.
 
 ## Consolidation quality gate
 
-SleepEvaluationPolicy compares externally measured baseline and candidate
+`SleepEvaluationPolicy` compares externally measured baseline and candidate
 scores for retention, generalization, interference burden and predictive
 calibration. Retention, generalization and calibration are higher-is-better;
 interference is lower-is-better. A candidate is accepted only if no metric
 regresses beyond its configured tolerance.
 
-This is an evaluation decision only. The module does not deploy a candidate,
-mutate the live memory store, or implement rollback. The caller must retain
-the baseline artifact and promote accepted candidates only through a separate
-approval/deployment path.
+This is an evaluation decision only. It does not deploy a candidate, mutate a
+live memory store, or implement rollback. The caller must retain the baseline
+artifact and promote accepted candidates only through a separate approval
+path.
 
 ## Not yet implemented
 
-- Actual episodic/semantic/procedural memory adapters and payload replay.
-- Hippocampal-cortical replay/consolidation algorithms.
+- Versioned episodic/semantic/procedural memory adapters and payload replay.
+- Hippocampal-cortical replay/consolidation and teacher/student transfer.
 - Synaptic downscaling with protected salient connections.
 - REM-like associative recombination and controlled novelty generation.
 - Sleep-state neural oscillations or neuromodulator dynamics.
-- Automatic scheduling in the daemon.
+- Automatic scheduling in the daemon or integration into main_agent.py.
 - Persistent cycle checkpoints and crash recovery.
 - Continual-learning benchmarks for retention, transfer, interference,
   calibration, latency, memory use and energy.
 
 ## Validation
 
-Unit tests cover debounce, urgency deferral, cooldown, monotonic step indices,
-deterministic stage transitions, replay ranking/provenance, and rejection of
-quality regressions. Synthetic tests validate software contracts only; they
-do not establish biological fidelity or cognitive improvement.
+Unit tests cover pressure debounce, urgency deferral, cooldown, deterministic
+stage transitions, replay ranking/provenance, delegation to a fake legacy
+consolidator only during NREM-like stages, snapshot ID guards, and rejection
+of quality regressions. Synthetic tests validate software contracts only;
+they do not establish biological fidelity or cognitive improvement.
