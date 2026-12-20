@@ -231,3 +231,46 @@ def test_rejects_invalid_event_contracts():
             step_index=-1,
             dt_ms=0.1,
         )
+
+
+
+def test_event_step_validates_only_selected_numeric_state():
+    engine = ActiveEventLIF()
+    state = engine.initial_state(1, 4)
+    state.voltage_mV[0, 0] = float("nan")  # inactive and intentionally untouched
+
+    state, output = engine.step_events(
+        torch.tensor([[0, 1]], dtype=torch.int64),
+        torch.tensor([100.0]),
+        state,
+        step_index=0,
+        dt_ms=0.1,
+    )
+    assert output.event_indices.tolist() == [[0, 1]]
+    assert torch.isnan(state.voltage_mV[0, 0])
+
+    with pytest.raises(ValueError, match="selected voltage state must be finite"):
+        engine.step_events(
+            torch.tensor([[0, 0]], dtype=torch.int64),
+            torch.tensor([100.0]),
+            state,
+            step_index=1,
+            dt_ms=0.1,
+        )
+
+
+def test_event_step_rejects_non_contiguous_state_storage():
+    engine = ActiveEventLIF()
+    state = engine.initial_state(2, 8)
+    state.voltage_mV = state.voltage_mV[:, ::2]
+    state.refractory_remaining_ms = state.refractory_remaining_ms[:, ::2]
+    state.last_updated_step = state.last_updated_step[:, ::2]
+
+    with pytest.raises(ValueError, match="must be contiguous"):
+        engine.step_events(
+            torch.tensor([[0, 1]], dtype=torch.int64),
+            torch.tensor([100.0]),
+            state,
+            step_index=0,
+            dt_ms=0.1,
+        )
