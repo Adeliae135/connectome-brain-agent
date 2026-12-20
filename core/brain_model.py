@@ -86,6 +86,11 @@ class HemisphericDualCortex(nn.Module):
             self.right_router.initial_state(batch_size, device=device, dtype=dtype),
             self.astrocyte.initial_state(batch_size, device=device, dtype=dtype),
             self.hippocampus.initial_state(batch_size, device=device, dtype=dtype),
+            torch.zeros(
+                batch_size, self.hidden_dim, self.hidden_dim,
+                device=device or next(self.parameters()).device,
+                dtype=dtype or next(self.parameters()).dtype,
+            ),
         )
 
     @staticmethod
@@ -148,13 +153,31 @@ class HemisphericDualCortex(nn.Module):
             self.hippocampus.update(merged, state.hippocampus, surprise)
             if update_state else state.hippocampus
         )
-        out = merged + 0.3 * memory_out
+        cortical_weights = state.cortical_weights
+        if cortical_weights is None:
+            cortical_memory_out = torch.zeros_like(merged)
+        else:
+            expected = (merged.shape[0], self.hidden_dim, self.hidden_dim)
+            if tuple(cortical_weights.shape) != expected:
+                raise ValueError(f"cortical memory state must have shape {expected}")
+            if cortical_weights.device != merged.device:
+                raise ValueError("cortical memory state and input must share a device")
+            keys = torch.nn.functional.normalize(
+                self.hippocampus.key_proj(merged), dim=-1
+            )
+            cortical_memory_out = torch.bmm(
+                keys.unsqueeze(1), cortical_weights.to(dtype=keys.dtype)
+            ).squeeze(1)
+        out = merged + 0.3 * memory_out + 0.3 * cortical_memory_out
         k = max(1, int(out.shape[-1] * 0.05))
         _, indices = torch.topk(out.abs(), k, dim=-1)
         mask = torch.zeros_like(out).scatter_(-1, indices, 1.0)
         out = out * mask
 
         if return_state:
-            next_state = CortexState(left_state, right_state, astro_state, memory_state)
+            next_state = CortexState(
+                left_state, right_state, astro_state, memory_state,
+                cortical_weights,
+            )
             return out, next_state
         return out
