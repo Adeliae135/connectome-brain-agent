@@ -82,6 +82,8 @@ class ModuleParameterEvolutionSession:
         specs: Tuple[ParameterSpec, ...],
         *,
         candidate_id: Optional[str] = None,
+        generation: int = 0,
+        schema_id: str = "torch-module-scalar-parameters-v1",
     ) -> ParameterGenome:
         named = dict(model.named_parameters())
         values = {}
@@ -99,8 +101,8 @@ class ModuleParameterEvolutionSession:
             values[spec.name] = value
         genome = ParameterGenome(
             values=values,
-            schema_id="torch-module-scalar-parameters-v1",
-            generation=0,
+            schema_id=schema_id,
+            generation=generation,
             candidate_id=candidate_id,
         )
         validate_genome(genome, specs)
@@ -198,6 +200,8 @@ class ModuleParameterEvolutionSession:
             session.model,
             session.specs,
             candidate_id=session.engine.current_genome.candidate_id,
+            generation=session.engine.current_genome.generation,
+            schema_id=session.engine.current_genome.schema_id,
         )
         expected = session.engine.current_genome
         if actual.schema_id != expected.schema_id or actual.generation != expected.generation:
