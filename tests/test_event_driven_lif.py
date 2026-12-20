@@ -38,7 +38,7 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
     generator = torch.Generator().manual_seed(812)
     current = torch.zeros((120, 3, 64), dtype=torch.float32)
     active = torch.rand(current.shape, generator=generator) < 0.035
-    values = torch.rand(current.shape, generator=generator) * 8000.0 + 32000.0
+    values = torch.rand(current.shape, generator=generator) * 8000.0 + 70000.0
     current[active] = values[active]
 
     parameters = LIFParameters(
