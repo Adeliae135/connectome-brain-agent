@@ -9,7 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import random
-from typing import Mapping, Optional, Tuple
+from types import MappingProxyType
+from typing import Callable, Mapping, Optional, Tuple
 
 
 _ALLOWED_EVIDENCE = {"empirical", "engineering_prior", "derived"}
@@ -69,7 +70,7 @@ class ParameterGenome:
             if not math.isfinite(value):
                 raise ValueError(f"{name} must be finite")
             normalized[name] = value
-        object.__setattr__(self, "values", normalized)
+        object.__setattr__(self, "values", MappingProxyType(normalized))
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,7 @@ def mutate_genome(
     mutation_rate: float = 0.25,
     sigma_scale: float = 1.0,
     candidate_id: Optional[str] = None,
+    validate_candidate: Optional[Callable[[ParameterGenome], None]] = None,
 ) -> MutationRecord:
     """Create a seeded Gaussian-mutation child while preserving hard bounds.
 
@@ -155,6 +157,8 @@ def mutate_genome(
         candidate_id=candidate_id,
     )
     validate_genome(child, specs)
+    if validate_candidate is not None:
+        validate_candidate(child)
     return MutationRecord(
         genome=child,
         seed=seed,
