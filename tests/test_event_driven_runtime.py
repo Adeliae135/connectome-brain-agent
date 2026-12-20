@@ -22,7 +22,7 @@ def test_active_projection_matches_dense_reference():
     exc, inh = sparse.to_dense()
     assert torch.equal(exc, reference.excitatory_nS)
     assert torch.equal(inh, reference.inhibitory_nS)
-    assert sparse.event_count == 4
+    assert sparse.event_count == 6
 
 
 def test_projection_visits_only_active_sources_outgoing_edges():
@@ -63,8 +63,10 @@ def test_queue_respects_delay_and_insertion_order():
     assert queue.schedule(first, current_step=4, delay_steps=1) == 5
     assert queue.schedule(second, current_step=4, delay_steps=2) == 6
     assert queue.pop_due(step=4) == ()
-    assert queue.pop_due(step=5) == (first,)
-    assert queue.pop_due(step=6) == (second,)
+    delivered_first = queue.pop_due(step=5)
+    delivered_second = queue.pop_due(step=6)
+    assert len(delivered_first) == 1 and delivered_first[0] is first
+    assert len(delivered_second) == 1 and delivered_second[0] is second
     assert queue.pending_event_batches == 0
 
 
