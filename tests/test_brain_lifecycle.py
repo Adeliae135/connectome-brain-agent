@@ -250,7 +250,9 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
         torch.randn(1, 4), surprise=0.9,
         importance=0.6, provenance="checkpoint-trace",
     )
-    assert torch.linalg.vector_norm(runtime.session.cortex_state.cortical_weights) > 0
+    assert runtime.session.cortex_state.cortical_memory_ids == ("experience:1",)
+    assert runtime.session.cortex_state.cortical_memory_keys.shape == (1, 1, 4)
+    assert runtime.session.cortex_state.cortical_memory_values.shape == (1, 1, 4)
     runtime.save_checkpoint()
 
     restored_agent = LifecycleAgent()
@@ -365,7 +367,8 @@ def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
     )
     assert len(mixed_result.agent_result) == 7
     assert runtime.session.ssm_state[2] > first_ssm_step
-    assert runtime.session.cortex_state.cortical_weights.shape == (1, 8, 8)
+    assert runtime.session.cortex_state.cortical_memory_keys.shape == (1, 0, 8)
+    assert runtime.session.cortex_state.cortical_memory_values.shape == (1, 0, 8)
 
 
 def test_multimodal_input_requires_at_least_one_real_modality():
