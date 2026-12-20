@@ -154,3 +154,9 @@ def test_profile_requires_full_activity_range_and_valid_costs():
         )
     with pytest.raises(ValueError, match="positive"):
         ExecutionCostPoint(0.0, 0.0, 1.0)
+
+
+def test_rejects_input_population_that_does_not_match_calibration():
+    controller = AdaptiveExecutionController(profile())
+    with pytest.raises(ValueError, match="calibrated"):
+        controller.select(1, 99, step_index=0)
