@@ -66,9 +66,13 @@ shapes, dtypes, finite values, provenance, and compatibility before loading. Nev
 execute code embedded in peer skill records. Peer parameter averaging is not a
 trust or quality signal; evaluate the resulting candidate independently.
 
+## Generated skill handling
+
+`AdversarialSelfPlayEngine.register_verified_skill` retains its legacy name, but AST screening is only a static syntax filter. Accepted generated code is now stored with `trust_status=quarantined` and source provenance; it is not marked trusted and must not be executed. This does not provide a sandbox. A future skill runner must enforce the code-execution gate and an actual OS/container sandbox at invocation time.
+
 ## Required execution-boundary integration
 
-The current module provides deterministic policy decisions and unit tests only.
+The current module provides deterministic policy decisions and unit tests, plus quarantine enforcement at generated-skill registration. Other execution paths are not all wired through it yet.
 It does **not** yet wrap every existing execution path. Before enabling autonomy,
 integrate enforcement into:
 - generated-code execution and skill invocation;
