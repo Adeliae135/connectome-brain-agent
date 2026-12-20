@@ -158,7 +158,6 @@ class ModuleParameterEvolutionSession:
         *,
         candidate_id: Optional[str] = None,
         generation: int = 0,
-        schema_id: Optional[str] = None,
         targets: Optional[Tuple[ModuleParameterTarget, ...]] = None,
     ) -> ParameterGenome:
         normalized_targets = _normalize_targets(tuple(specs), targets)
@@ -173,7 +172,7 @@ class ModuleParameterEvolutionSession:
             if not math.isfinite(value):
                 raise ValueError(f"{target.gene_name!r} is non-finite")
             values[target.gene_name] = value
-        resolved_schema = schema_id or _target_schema_id(model, normalized_targets)
+        resolved_schema = _target_schema_id(model, normalized_targets)
         genome = ParameterGenome(
             values=values,
             schema_id=resolved_schema,
@@ -279,7 +278,6 @@ class ModuleParameterEvolutionSession:
             session.specs,
             candidate_id=session.engine.current_genome.candidate_id,
             generation=session.engine.current_genome.generation,
-            schema_id=session.engine.current_genome.schema_id,
             targets=session.targets,
         )
         expected = session.engine.current_genome
