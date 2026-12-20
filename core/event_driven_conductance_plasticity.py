@@ -73,11 +73,11 @@ class EventDrivenConductancePlasticityState:
                 "eligibility_last_step", "active_edge_indices",
             )
             restored = {
-                name: values[name].to(device=device, dtype=dtype).contiguous()
+                name: values[name].to(device=device, dtype=dtype).contiguous().clone()
                 for name in float_names
             }
             restored.update({
-                name: values[name].to(device=device, dtype=torch.int64).contiguous()
+                name: values[name].to(device=device, dtype=torch.int64).contiguous().clone()
                 for name in int_names
             })
             if any(not torch.isfinite(t).all() for t in restored.values() if t.is_floating_point()):
