@@ -141,8 +141,9 @@ class LongTermMemory:
             temporary_path = Path(temporary.name)
         try:
             torch.save(payload, temporary_path)
-            with temporary_path.open("rb") as stream:
+            with temporary_path.open("r+b") as stream:
                 digest = hashlib.sha256(stream.read()).hexdigest()
+                stream.flush()
                 os.fsync(stream.fileno())
             payload_bytes = temporary_path.stat().st_size
             os.replace(temporary_path, final_path)
@@ -244,7 +245,7 @@ class LongTermMemory:
             if row is None:
                 return False
             connection.execute("DELETE FROM memories WHERE memory_id = ?", (memory_id,))
-            (self.payload_dir / row["payload_name"]).unlink(missing_ok=True)
+        (self.payload_dir / row["payload_name"]).unlink(missing_ok=True)
         return True
 
     def stats(self) -> LongTermMemoryStats:
