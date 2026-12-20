@@ -329,3 +329,187 @@ __all__ = [
     "SleepConsolidationRunner", "SleepQualityMetrics", "SleepEvaluation",
     "SleepEvaluationPolicy",
 ]
+
+
+@dataclass(frozen=True)
+class EpisodicTensorTrace:
+    """One detached hippocampal input pattern plus replay metadata.
+
+    Embeddings are stored as CPU tensors so the buffer is portable across
+    runtime devices. A trace is an input pattern, not a semantic memory record.
+    """
+    trace_id: str
+    embedding: "torch.Tensor"
+    importance: float
+    recency: float
+    uncertainty: float
+    conflict: float = 0.0
+    created_step: int = 0
+    provenance: str = ""
+    replay_count: int = 0
+
+    def __post_init__(self):
+        import torch
+        if not isinstance(self.trace_id, str) or not self.trace_id.strip():
+            raise ValueError("trace_id must be a non-empty string")
+        if not torch.is_tensor(self.embedding) or self.embedding.ndim != 2:
+            raise ValueError("embedding must be a [batch, hidden] tensor")
+        if self.embedding.shape[0] < 1 or self.embedding.shape[1] < 1:
+            raise ValueError("embedding dimensions must be positive")
+        if not torch.is_floating_point(self.embedding) or not torch.isfinite(self.embedding).all():
+            raise ValueError("embedding must be a finite floating-point tensor")
+        if self.created_step < 0 or self.replay_count < 0:
+            raise ValueError("created_step and replay_count must be non-negative")
+        for name in ("importance", "recency", "uncertainty", "conflict"):
+            _unit(name, getattr(self, name))
+        object.__setattr__(
+            self, "embedding",
+            self.embedding.detach().to(device="cpu").contiguous().clone(),
+        )
+
+
+@dataclass(frozen=True)
+class HippocampalReplayReport:
+    replayed_trace_ids: Tuple[str, ...]
+    skipped_trace_ids: Tuple[str, ...]
+    candidate_state: "object"
+    baseline_state_unchanged: bool
+    module_parameters_unchanged: bool
+    provenance: Tuple[str, ...]
+
+
+class HippocampalEpisodicReplayBuffer:
+    """Bounded replay buffer for detached hippocampal fast-weight input traces.
+
+    Replay updates only a cloned HippocampalMemoryState. It does not update
+    cortical model parameters or claim hippocampal-to-cortical transfer.
+    """
+    def __init__(self, capacity: int, selector: Optional[MemoryReplaySelector] = None):
+        if capacity < 1:
+            raise ValueError("capacity must be positive")
+        self.capacity = int(capacity)
+        self.selector = selector or MemoryReplaySelector()
+        self._traces = {}
+
+    def __len__(self) -> int:
+        return len(self._traces)
+
+    def add(self, trace: EpisodicTensorTrace) -> Optional[str]:
+        if not isinstance(trace, EpisodicTensorTrace):
+            raise TypeError("trace must be an EpisodicTensorTrace")
+        if trace.trace_id in self._traces:
+            raise ValueError(f"duplicate trace_id: {trace.trace_id}")
+        if self._traces:
+            exemplar = next(iter(self._traces.values())).embedding
+            if (trace.embedding.shape != exemplar.shape
+                    or trace.embedding.dtype != exemplar.dtype):
+                raise ValueError("all traces must share embedding shape and dtype")
+        evicted = None
+        if len(self._traces) >= self.capacity:
+            oldest = min(
+                self._traces.values(),
+                key=lambda item: (item.created_step, item.trace_id),
+            )
+            evicted = oldest.trace_id
+            del self._traces[evicted]
+        self._traces[trace.trace_id] = trace
+        return evicted
+
+    def traces(self) -> Tuple[EpisodicTensorTrace, ...]:
+        return tuple(sorted(
+            self._traces.values(), key=lambda item: (item.created_step, item.trace_id)
+        ))
+
+    def replay(
+        self, hippocampus, baseline_state, *, limit: int,
+    ) -> HippocampalReplayReport:
+        import torch
+        from core.dynamic_circuits import HippocampalFastMemory
+        from core.neural_state import HippocampalMemoryState
+
+        if not isinstance(hippocampus, HippocampalFastMemory):
+            raise TypeError("hippocampus must be a HippocampalFastMemory")
+        if not isinstance(baseline_state, HippocampalMemoryState):
+            raise TypeError("baseline_state must be a HippocampalMemoryState")
+        if limit < 0:
+            raise ValueError("limit must be non-negative")
+        if baseline_state.fast_weights.ndim != 3:
+            raise ValueError("baseline fast_weights must have [batch, hidden, hidden] shape")
+        if tuple(baseline_state.fast_weights.shape[1:]) != (
+            hippocampus.hidden_dim, hippocampus.hidden_dim
+        ):
+            raise ValueError("baseline state dimensions do not match hippocampus")
+        if baseline_state.fast_weights.device != hippocampus.key_proj.weight.device:
+            raise ValueError("baseline state and hippocampus must be on the same device")
+        if baseline_state.fast_weights.dtype != hippocampus.key_proj.weight.dtype:
+            raise ValueError("baseline state and hippocampus must use the same dtype")
+
+        baseline_copy = baseline_state.fast_weights.detach().clone()
+        parameter_copies = [
+            parameter.detach().clone() for parameter in hippocampus.parameters()
+        ]
+        ranked = self.selector.select(
+            tuple(ReplayMemory(
+                memory_id=item.trace_id,
+                importance=item.importance,
+                recency=item.recency,
+                uncertainty=item.uncertainty,
+                conflict=item.conflict,
+                replay_count=item.replay_count,
+                provenance=item.provenance,
+            ) for item in self._traces.values()),
+            limit,
+        )
+        selected_ids = tuple(item.memory_id for item in ranked)
+        selected = [self._traces[trace_id] for trace_id in selected_ids]
+        candidate = baseline_state.clone()
+        skipped = []
+        replayed = []
+        with torch.no_grad():
+            for trace in selected:
+                embedding = trace.embedding.to(
+                    device=candidate.fast_weights.device,
+                    dtype=candidate.fast_weights.dtype,
+                )
+                if tuple(embedding.shape) != (
+                    candidate.fast_weights.shape[0], hippocampus.hidden_dim
+                ):
+                    skipped.append(trace.trace_id)
+                    continue
+                candidate = hippocampus.update(
+                    embedding, candidate, surprise_error=trace.uncertainty
+                )
+                replayed.append(trace.trace_id)
+
+        for trace_id in replayed:
+            trace = self._traces[trace_id]
+            self._traces[trace_id] = EpisodicTensorTrace(
+                trace_id=trace.trace_id,
+                embedding=trace.embedding,
+                importance=trace.importance,
+                recency=trace.recency,
+                uncertainty=trace.uncertainty,
+                conflict=trace.conflict,
+                created_step=trace.created_step,
+                provenance=trace.provenance,
+                replay_count=trace.replay_count + 1,
+            )
+        return HippocampalReplayReport(
+            replayed_trace_ids=tuple(replayed),
+            skipped_trace_ids=tuple(skipped),
+            candidate_state=candidate,
+            baseline_state_unchanged=torch.equal(
+                baseline_copy, baseline_state.fast_weights
+            ),
+            module_parameters_unchanged=all(
+                torch.equal(before, after)
+                for before, after in zip(parameter_copies, hippocampus.parameters())
+            ),
+            provenance=tuple(self._traces[item].provenance for item in replayed),
+        )
+
+
+__all__ += [
+    "EpisodicTensorTrace", "HippocampalReplayReport",
+    "HippocampalEpisodicReplayBuffer",
+]
