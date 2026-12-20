@@ -77,7 +77,7 @@ The following pull requests were open in the audit snapshot. Their branch conten
 | #87 | Bounded iterative Macro-Meso-Micro convergence | Iteration-limit result now returns the last computed candidate; latest-head CI pending. |
 | #78 | Measured multi-compartment neuron benchmark | Active candidate; useful benchmark, but synthetic morphology and no CPU/MPS energy measurement. |
 | #51 | GeNN LIF input trace preload through EGP | Active candidate; actual GeNN code generation, CUDA conformance and speedup remain unverified. |
-| #31 | Validity-aware multimodal sensor contracts | Partially superseded: its packet/observation types are replaced by the richer merged #35 contract, but its `ThalamusAttentionGate.forward(..., modality_mask=...)` change is unique and is not present on current `main`. Do not close as wholly superseded; port/review that behavior separately, then close only after confirming no remaining unique changes. |
+| #31 | Validity-aware multimodal sensor contracts | Partially superseded: its packet/observation types are replaced by the richer merged #35 contract. Its unique `ThalamusAttentionGate.forward(..., modality_mask=...)` behavior has been ported to the open #89 branch; close #31 only after #89 merges and a final diff confirms no other unique changes. |
 
 PR state can change after this snapshot. Recheck the live PR and workflow status before merging or closing anything.
 
