@@ -142,3 +142,34 @@ def test_quality_gate_rejects_regressions_and_accepts_safe_candidate():
 def test_policy_rejects_invalid_tolerance():
     with pytest.raises(ValueError):
         SleepEvaluationPolicy(retention_tolerance=-.1)
+
+
+def test_runner_integrates_with_repository_sleep_consolidator_on_candidate_model():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyCandidateBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate_model = TinyCandidateBrain()
+    optimizer = torch.optim.SGD(candidate_model.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate_model, rigidity=0.0)
+    state_x = torch.tensor([[1.0, -1.0]])
+    target = torch.tensor([[0.5]])
+    before = candidate_model.linear.weight.detach().clone()
+
+    result = SleepConsolidationRunner().run(
+        consolidator, [(state_x, target, 0.9)], optimizer,
+        SleepStage.NREM_SLOW_WAVE,
+        baseline_snapshot_id="immutable-baseline",
+        candidate_snapshot_id="isolated-candidate",
+    )
+
+    assert result.updates == 1
+    assert not torch.equal(before, candidate_model.linear.weight.detach())
