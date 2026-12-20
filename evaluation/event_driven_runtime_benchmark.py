@@ -162,11 +162,37 @@ def _projection_sweep(
             ),
             device=device, warmup=warmup, runs=runs,
         )
+
+        # End-to-end projection comparison from the same already-available
+        # dense spike mask. Dense consumes the mask directly; sparse must pay
+        # the nonzero/index materialization cost on every measured iteration.
+        dense_pipeline_result = _measure(
+            f"dense_projection_pipeline[active_ratio={ratio:.3f}]",
+            lambda mask=mask: _count_dense(dense.project(mask)),
+            device=device, warmup=warmup, runs=runs,
+        )
+        sparse_pipeline_result = _measure(
+            f"sparse_extraction_plus_projection[active_ratio={ratio:.3f}]",
+            lambda mask=mask: _count_sparse(
+                sparse.project(
+                    mask.nonzero(as_tuple=False).to(dtype=torch.int64),
+                    batch_size=batch_size,
+                )
+            ),
+            device=device, warmup=warmup, runs=runs,
+        )
         dense_result["active_ratio"] = ratio
         sparse_result["active_ratio"] = ratio
+        dense_pipeline_result["active_ratio"] = ratio
+        sparse_pipeline_result["active_ratio"] = ratio
         dense_result["input_spike_count"] = int(events.shape[0])
         sparse_result["input_spike_count"] = int(events.shape[0])
-        results.extend((dense_result, sparse_result))
+        dense_pipeline_result["input_spike_count"] = int(events.shape[0])
+        sparse_pipeline_result["input_spike_count"] = int(events.shape[0])
+        results.extend((
+            dense_result, sparse_result,
+            dense_pipeline_result, sparse_pipeline_result,
+        ))
     return results
 
 
@@ -372,10 +398,12 @@ def run_benchmarks(
         ),
         "measurement_notes": {
             "sparse_projection": (
-                "Dense baseline receives a dense boolean spike mask; sparse path "
-                "receives an explicit event-index list. Event extraction is outside "
-                "the timed sparse projector call and must be included in end-to-end "
-                "application measurements."
+                "Projection-only timings use a pre-extracted sparse event list. "
+                "The paired dense_projection_pipeline and "
+                "sparse_extraction_plus_projection timings start from the same "
+                "pre-existing dense boolean spike mask; sparse timing includes "
+                "nonzero event extraction and index materialization. Input mask "
+                "generation is excluded equally from both pipeline timings."
             ),
             "operation_counts": (
                 "Counters describe logical events or active neuron steps, not FLOPs."
