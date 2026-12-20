@@ -126,6 +126,12 @@ decision, state = controller.select(
     simulation_steps=profile.simulation_steps,
     dt_ms=profile.dt_ms,
     conductance_cutoff_nS=profile.conductance_cutoff_nS,
+    pre_count=profile.feature_count,
+    batch_size=profile.batch_size,
+    edge_count=profile.edge_count,
+    dtype=profile.dtype,
+    backend=profile.backend,
+    device=profile.device,
 )
 ```
 
@@ -133,8 +139,9 @@ Matched profiles reject reports with missing Dense/Sparse pairs, failed
 numerical/spike equivalence, invalid timings, or incomplete activity coverage.
 They bind the controller to pre/post population sizes, edge count, batch size,
 simulation steps, timestep, conductance cutoff, dtype, backend, and device.
-Every selection must repeat the post population and simulation settings;
-mismatched or omitted workload identity is rejected. The selector still uses
+Every selection must repeat the pre/post population sizes, batch size, edge count,
+simulation settings, dtype, backend, and device; mismatched or omitted workload
+identity is rejected. The selector still uses
 the measured input-activity latency curve: it does not yet model runtime
 residual-conductance occupancy or active-postsynaptic ratio. It is therefore
 a calibrated Dense/Sparse selector for this benchmark workload, not a
