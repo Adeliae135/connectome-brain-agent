@@ -23,3 +23,16 @@ def test_event_driven_runtime_benchmark_quick_cpu_smoke() -> None:
     assert "recurrent_predictive_conductance_circuit" in names
     assert all(result["median_seconds"] >= 0 for result in report["results"])
     assert all(isinstance(result["counters"], dict) for result in report["results"])
+
+    recurrent = next(
+        result for result in report["results"]
+        if result["name"] == "recurrent_predictive_conductance_circuit"
+    )
+    counters = recurrent["counters"]
+    # The first sample is mandatory warmup; identical follow-up samples should
+    # be predicted and must not be routed through the expensive sensory path.
+    assert counters["routed_feature_events"] < counters["dense_input_feature_steps"]
+    assert counters["routed_feature_events"] == (
+        report["configuration"]["batch_size"]
+        * report["configuration"]["feature_count"]
+    )
