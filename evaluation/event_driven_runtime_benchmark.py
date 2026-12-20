@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import statistics
@@ -142,10 +143,10 @@ def _spike_events_exact(
     seed: int,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Create a deterministic mask with an exact requested event cardinality."""
-    if not 0.0 < active_ratio <= 1.0:
-        raise ValueError("active_ratio must be in (0, 1]")
+    if not 0.0 <= active_ratio <= 1.0:
+        raise ValueError("active_ratio must be in [0, 1]")
     total = batch_size * neuron_count
-    active_count = min(total, max(1, int(torch.ceil(torch.tensor(total * active_ratio)).item())))
+    active_count = min(total, math.ceil(total * active_ratio))
     generator = torch.Generator(device="cpu").manual_seed(seed)
     selected = torch.randperm(total, generator=generator)[:active_count]
     mask = torch.zeros(total, dtype=torch.bool)
@@ -370,7 +371,7 @@ def run_benchmarks(
     # Dense sweep around the observed 5%-20% crossover. Exact event counts
     # make adjacent points comparable instead of relying on Bernoulli variance.
     active_ratios = (
-        0.01, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.175,
+        0.0, 0.01, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.175,
         0.20, 0.25, 0.30, 0.40, 0.50, 0.65, 0.80, 1.0,
     )
     sensory_graph = _graph(
