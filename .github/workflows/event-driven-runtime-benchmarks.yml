@@ -11,6 +11,8 @@ on:
         options:
           - "false"
           - "true"
+  push:
+    branches: ["main"]
   pull_request:
     paths:
       - "core/**"
