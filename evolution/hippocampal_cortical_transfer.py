@@ -128,7 +128,9 @@ class HippocampalCorticalTransferRunner:
             raise ValueError("examples and encoder parameters must have the same dtype")
 
         loss_fn = nn.MSELoss() if self.loss_name == "mse" else nn.SmoothL1Loss()
-        was_training = encoder.training
+        training_states = tuple(
+            (module, module.training) for module in encoder.modules()
+        )
         encoder.train()
         try:
             with torch.no_grad():
@@ -169,7 +171,9 @@ class HippocampalCorticalTransferRunner:
                 final_prediction = encoder(embeddings)
                 final_loss = float(loss_fn(final_prediction, targets).item())
         finally:
-            encoder.train(was_training)
+            # Preserve mixed train/eval modes across wrapped cortical modules.
+            for module, was_training in training_states:
+                module.training = was_training
 
         return CorticalTransferReport(
             example_count=len(items),
