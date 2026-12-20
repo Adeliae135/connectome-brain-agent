@@ -140,6 +140,14 @@ def test_quality_gate_rejects_regressions_and_accepts_safe_candidate():
     assert result.accepted and result.regressions == ()
 
 
+def test_quality_gate_flags_regression_above_tolerance_boundary():
+    baseline = SleepQualityMetrics(.9, .8, .2, .85)
+    candidate = SleepQualityMetrics(.9, .8, .2, .838)
+    result = SleepEvaluationPolicy().evaluate(baseline, candidate)
+    assert not result.accepted
+    assert result.regressions == ("predictive_calibration",)
+
+
 def test_policy_rejects_invalid_tolerance():
     with pytest.raises(ValueError):
         SleepEvaluationPolicy(retention_tolerance=-.1)
