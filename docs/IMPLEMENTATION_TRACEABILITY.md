@@ -46,7 +46,7 @@ The largest gap against the current project objective—**brain-inspired efficie
 | MEM-01 | Working / episodic / semantic / procedural memory | Existing fast-weight/dynamic-circuit/sleep-related components | Not verified as an integrated memory system | Define typed memory APIs, provenance/time indexing, retrieval, consolidation, interference and retention tests. |
 | MEM-02 | Associative retrieval and computation reuse | No complete integrated subsystem verified | Not verified | Implement content/address-based retrieval, confidence/provenance, cache invalidation and measurable recomputation reduction. |
 | MEM-03 | Hippocampal-cortical consolidation analogue | Sleep/consolidation research components | Prototype / not verified end-to-end | Demonstrate replay, consolidation, retention and transfer on controlled continual-learning tasks. |
-| PER-01 | Screen, camera, microphone and system-audio acquisition plus validity-aware fusion | Merged PRs #35–#37 and #89; #89 includes the unique #31 `ThalamusAttentionGate` modality-mask behavior | Integrated partially | Keep the merged `SensorPacket`/`SensorBatch` contract. Audit remaining #31 stream-capture changes for any still-useful behavior before closing it. Verify native capture on real devices. |
+| PER-01 | Screen, camera, microphone and system-audio acquisition plus validity-aware fusion | Merged PRs #35–#37 and #89; #89 includes the unique #31 `ThalamusAttentionGate` modality-mask behavior | Integrated partially | Keep the merged `SensorPacket`/`SensorBatch` contract. The old monolithic stream-capture path is superseded by #36–#37 platform adapters; no unique capability remains. Verify native capture on real devices. |
 | PER-02 | Timestamped multimodal sensor windows | PRs #58 and #60 | Prototype | Address clock drift, bounded identity bookkeeping, resampling/interpolation and long-running stream behavior. |
 | PER-03 | Self-supervised visual representation | PR #61 | Prototype | Current baseline is not a mature semantic vision system. Add robust temporal/object/scene objectives and held-out evaluation. |
 | PER-04 | Temporal visual prediction | PR #62 | Prototype | Connect prediction to runtime compute gating and evaluate surprise recovery. |
@@ -75,12 +75,13 @@ Status snapshot after the latest merges (2026-12-20):
 | #88 | Add implementation traceability matrix | This document; status snapshot updated against current main. |
 | #78 | Measured multi-compartment neuron benchmark | Active candidate; synthetic morphology and no CPU/MPS energy measurement. |
 | #51 | GeNN LIF input trace preload through EGP | Active candidate; actual GeNN code generation, CUDA conformance and speedup remain unverified. |
-| #31 | Validity-aware multimodal sensor contracts | Packet/observation contracts superseded by #35; modality-mask behavior ported and merged in #89. Remaining legacy `stream_capture.py` diff still requires final audit before closure. |
+| #31 | Validity-aware multimodal sensor contracts | Closed as superseded: packet/observation contracts replaced by #35, capture path by #36–#37 adapters, and modality-mask behavior merged in #89. |
 
 Merged in the current integration sequence:
 - #87 — bounded iterative Macro-Meso-Micro convergence.
 - #89 — active-event sparse routing and validity-aware modality masking.
 - #90 — lazy current-based single-compartment LIF state updater.
+- #31 — closed as superseded after the final diff audit.
 
 PR #91 was closed as superseded by #92 because its original branch replayed the squash-merged #90 changes after retargeting. PR state can change after this snapshot; recheck live PR and workflow status before merging or closing anything.
 
