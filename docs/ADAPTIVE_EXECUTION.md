@@ -94,3 +94,52 @@ for setting thresholds on Apple MPS, NVIDIA CUDA, or other CPU models.
 Calibrate separately for each backend, topology, population size, batch size,
 and relevant dtype. Re-evaluate task quality and numerical equivalence before
 using the selector in a production cognitive loop.
+
+
+## Matched neural-step calibration
+
+For Dense/Sparse decisions that include conductance and LIF updates, use the
+matched neural-step report rather than the older projection-only report:
+
+```bash
+python -m evaluation.matched_neural_step_benchmark --device auto --warmup 2 --runs 7
+```
+
+```python
+import json
+from pathlib import Path
+
+from core.adaptive_execution import AdaptiveExecutionController, ExecutionCostProfile
+
+report = json.loads(
+    Path("artifacts/matched_neural_step_benchmark.json").read_text()
+)
+profile = ExecutionCostProfile.from_matched_neural_step_report(
+    report, calibration_id="device-and-workload-specific-v1"
+)
+controller = AdaptiveExecutionController(profile, minimum_relative_gain=0.05)
+decision, state = controller.select(
+    active_event_count=12,
+    total_input_count=profile.feature_count * profile.batch_size,
+    step_index=0,
+    post_count=profile.post_count,
+    simulation_steps=profile.simulation_steps,
+    dt_ms=profile.dt_ms,
+    conductance_cutoff_nS=profile.conductance_cutoff_nS,
+)
+```
+
+Matched profiles reject reports with missing Dense/Sparse pairs, failed
+numerical/spike equivalence, invalid timings, or incomplete activity coverage.
+They bind the controller to pre/post population sizes, edge count, batch size,
+simulation steps, timestep, conductance cutoff, dtype, backend, and device.
+Every selection must repeat the post population and simulation settings;
+mismatched or omitted workload identity is rejected. The selector still uses
+the measured input-activity latency curve: it does not yet model runtime
+residual-conductance occupancy or active-postsynaptic ratio. It is therefore
+a calibrated Dense/Sparse selector for this benchmark workload, not a
+complete neural scheduler.
+
+The matched benchmark currently uses fixed default LIF and synapse parameters.
+If those parameters become configurable, they must also be added to the report
+and profile identity before profiles can safely be shared across configurations.
