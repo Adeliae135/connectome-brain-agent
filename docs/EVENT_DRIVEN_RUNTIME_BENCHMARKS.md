@@ -49,6 +49,14 @@ logical event/active-step counters.
   excluded equally from both. Use the second pair to estimate the
   extraction-inclusive break-even region; it still does not include upstream
   sensor acquisition or predictive routing.
+- Dense projection materializes two dense conductance tensors
+  `[batch, n_post]`; active-event projection returns sparse per-edge event
+  records. These encode equivalent conductance increments (covered by the
+  dense-reference equivalence test) but have different output representations.
+  The extraction-inclusive timing is therefore a projection-representation
+  comparison, not yet a matched full neural-step benchmark with equivalent
+  downstream consumers. Do not treat its crossover as a production policy
+  until Dense and Sparse consumer paths are benchmarked end to end.
 - The activity sweep is a measurement grid, not a hard-coded runtime policy.
   A crossover observed on one CPU/device and graph size must not be assumed
   to transfer to another backend, connectivity density, batch size, or
