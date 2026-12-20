@@ -79,6 +79,13 @@ calibration ID.
 - The selector is not yet wired into every neural runtime path. Callers must
   explicitly route work using the returned mode.
 
+The current profile measures the projection path only. Dense projection emits
+dense conductance tensors, whereas Sparse projection emits per-edge events.
+The representations are numerically convertible and covered by a dense
+reference test, but their downstream consumer costs are not included in this
+profile. Treat decisions as experimental routing guidance until matched
+Dense/Sparse neural-step benchmarks establish task-equivalent end-to-end cost.
+
 ## Evidence limitations
 
 The GitHub Actions CPU profile is a synthetic workload on a hosted Linux
