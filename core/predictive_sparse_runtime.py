@@ -23,12 +23,7 @@ class PredictiveSparseRuntimeError(RuntimeError):
 
 @dataclass(frozen=True)
 class PredictiveSparseConfig:
-    """Threshold and resource policy for prediction-error routing.
-
-    uncertainty_floor prevents division by zero when uncertainty is supplied
-    as a per-feature standard deviation. max_active_features_per_batch is a
-    hard cap that includes mandatory features.
-    """
+    """Threshold and resource policy for prediction-error routing."""
 
     threshold: float = 1.0
     hysteresis_ratio: float = 0.8
@@ -86,6 +81,8 @@ class PredictiveSparseState:
         device: str | torch.device = "cpu",
         dtype: torch.dtype = torch.float32,
     ) -> "PredictiveSparseState":
+        if not dtype.is_floating_point:
+            raise TypeError("checkpoint score dtype must be floating point")
         try:
             values = sections["predictive_sparse_runtime"]
             logical_step = values["logical_step"]
@@ -131,16 +128,12 @@ class PredictiveSparseResult:
 
 
 class PredictiveSparseRuntime:
-    """Route only surprising features to expensive downstream computation.
+    """Route surprising features to expensive downstream computation.
 
     Inputs are dense [batch, feature] tensors. The inexpensive front-end still
     evaluates residuals for every supplied feature. The intended optimization
     is to avoid running a more expensive neural/circuit processor for features
     whose normalized prediction error remains below threshold.
-
-    score = abs(actual - predicted) / max(uncertainty, uncertainty_floor)
-    score_ema optionally smooths this value. Previously active features use a
-    lower reactivation threshold to avoid rapid on/off oscillation.
     """
 
     def __init__(self, config: PredictiveSparseConfig | None = None) -> None:
@@ -175,9 +168,7 @@ class PredictiveSparseRuntime:
             config_fingerprint=self.config_fingerprint,
         )
 
-    def _validate_state(
-        self, state: PredictiveSparseState, actual: torch.Tensor
-    ) -> None:
+    def _validate_state(self, state: PredictiveSparseState, actual: torch.Tensor) -> None:
         if not isinstance(state, PredictiveSparseState):
             raise TypeError("state must be a PredictiveSparseState")
         if state.config_fingerprint != self.config_fingerprint:
@@ -209,6 +200,8 @@ class PredictiveSparseRuntime:
         """Score a prediction and select active features for one logical step."""
         if not isinstance(actual, torch.Tensor) or actual.ndim != 2 or min(actual.shape) < 1:
             raise ValueError("actual must be a non-empty [batch, feature] tensor")
+        if not isinstance(predicted, torch.Tensor):
+            raise TypeError("predicted must be a torch.Tensor")
         if predicted.shape != actual.shape or predicted.device != actual.device or predicted.dtype != actual.dtype:
             raise ValueError("predicted must match actual shape, device, and dtype")
         if not actual.is_floating_point():
@@ -244,12 +237,16 @@ class PredictiveSparseRuntime:
         else:
             if mandatory_mask.shape != actual.shape or mandatory_mask.device != actual.device:
                 raise ValueError("mandatory_mask must match actual shape and device")
-            mandatory = mandatory_mask.to(dtype=torch.bool)
+            if mandatory_mask.dtype != torch.bool:
+                raise TypeError("mandatory_mask must use torch.bool")
+            mandatory = mandatory_mask
 
         error = actual - predicted
         raw_scores = error.abs() / scale * gain
         decay = self.config.ema_decay
         scores = state.score_ema * decay + raw_scores * (1.0 - decay)
+        if not torch.isfinite(scores).all():
+            raise PredictiveSparseRuntimeError("prediction scores overflowed or became non-finite")
         threshold = torch.where(
             state.previous_active,
             scores.new_full((), self.config.threshold * self.config.hysteresis_ratio),
