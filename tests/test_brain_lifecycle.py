@@ -3,6 +3,7 @@ import torch
 from torch import nn
 
 from core.brain_model import HemisphericDualCortex
+from core.cortical_memory_attention import CorticalMemoryAttention
 from core.neural_state import CortexState
 from core.sleep_runtime import SleepPressureConfig, SleepPressureController
 from evolution.brain_lifecycle import BrainLifecycleConfig, ContinuousBrainLifecycleRuntime
@@ -22,12 +23,20 @@ class LifecycleAgent(nn.Module):
             h01_mask=torch.ones(4, 4), top_k=2,
         )
         self.projection = nn.Linear(4, 4)
+        self.cortical_memory_attention = CorticalMemoryAttention(4)
+        self.last_memory_attention = None
 
-    def step(self, x, *, cortex_state=None, return_cortex_state=False):
+    def step(self, x, *, cortex_state=None, return_cortex_state=False,
+             cortical_memory_state=None):
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
                 x.shape[0], device=x.device, dtype=x.dtype
             )
+        if cortical_memory_state is not None:
+            self.last_memory_attention = self.cortical_memory_attention(
+                x, cortical_memory_state
+            )
+            x = self.last_memory_attention.fused
         output, next_state = self.cortex(
             x, surprise=0.4,
             focus_gain=torch.ones(x.shape[0], 1, device=x.device),
@@ -292,3 +301,29 @@ def test_sleep_lifecycle_consolidates_replayed_traces_into_persistent_cortical_m
         restored.cortical_memory_state.consolidation_counts,
         runtime.cortical_memory_state.consolidation_counts,
     )
+
+
+
+def test_lifecycle_routes_persistent_cortical_memory_into_next_agent_step():
+    runtime, _, _ = make_runtime(evolve=False)
+    first = runtime.step(
+        torch.randn(1, 4), surprise=0.9, importance=0.9,
+        provenance="memory-routing",
+    )
+    assert first.sleep_decision.should_sleep
+    assert runtime.cortical_memory_state is not None
+
+    runtime.agent.last_memory_attention = None
+    second = runtime.step(torch.randn(1, 4), surprise=0.2)
+    assert second.agent_result
+    assert runtime.agent.last_memory_attention is not None
+    assert runtime.agent.last_memory_attention.recalled.shape == (1, 4)
+    assert torch.isfinite(runtime.agent.last_memory_attention.fused).all()
+
+
+def test_lifecycle_rejects_external_cortical_memory_override():
+    runtime, _, _ = make_runtime(evolve=False)
+    with pytest.raises(ValueError, match="lifecycle-managed"):
+        runtime.step(
+            torch.randn(1, 4), surprise=0.1, cortical_memory_state=None
+        )
