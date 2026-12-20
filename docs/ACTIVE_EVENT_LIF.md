@@ -31,6 +31,10 @@ without synchronization. Callers that need a historical snapshot must clone
 the state explicitly. `materialize()` remains an explicit full-population
 operation and returns a new state.
 
+This PR is stacked on PR #90. Its final validation must run against the latest
+PR #90 head so the combined LIF and active-event routing changes are tested
+together, not only against the historical base commit.
+
 ## Discrete equivalence
 
 For an inactive neuron, repeated zero-current updates are collapsed into one
