@@ -2,7 +2,7 @@
 
 > Status snapshot: 2026-12-20  
 > Repository: `Adeliae135/connectome-brain-agent`  
-> Audited base: `main` at `c642cba3f0625cd26127abb74776a4460bbcb379`
+> Audited base: `main` at `d53fadf2ffd6384b5f990515431b64cf53fdd704`
 
 This document connects previously agreed research requirements to repository evidence, implementation maturity, validation boundaries, and remaining work. A merged PR is evidence that code was merged; it is **not** evidence that a scientific or product-level objective is complete.
 
@@ -37,10 +37,10 @@ The largest gap against the current project objective—**brain-inspired efficie
 | SCALE-02 | Cross-scale signal coupling | PR #85 | Implemented contract | Projections are caller-supplied engineering mappings, not empirically inferred anatomy. Calibrate and validate each pathway. |
 | SCALE-03 | Closed-loop cross-scale feedback | PR #86 | Implemented signal-level coordinator | Requires caller-supplied processors/projections; does not automatically run concrete simulator state. Add integrated simulator test path. |
 | SCALE-04 | Iterative cross-scale convergence | PR #87 | Merged; automated CI passed before merge | Numerical fixed-point iteration is not neural time evolution. The iteration-limit path returns the last computed Macro candidate; this is not evidence of biological neural stability. |
-| EFF-01 | Sparse connectivity and event projection | PR #45; merged PR #89 `ActiveEventProjector` | Implemented sparse-routing prototype | Builds a CSR-like outgoing index once and returns sparse outputs. Active-edge weight validation avoids scanning all configured edges. Variable output sizing can still synchronize accelerators; no CUDA/MPS speedup is established. Add sparse-vs-dense crossover benchmarks including event construction. |
-| EFF-02 | True event-driven neural runtime | Merged PRs #89–#90; incremental state-write optimization in open PR #92 | Partial event-driven path | #90 covers current-based single-compartment LIF; #92 removes full-population clones/scans from event updates. Conductance decay/driving-force integration, residual-conductance active sets, STDP and full recurrent event execution remain unimplemented. Do not call this a complete event-driven SNN. |
+| EFF-01 | Sparse connectivity and event projection | PR #45; PR #89 `ActiveEventProjector`; direct benchmark PR #98 | Implemented sparse-routing prototype | Builds a CSR-like outgoing index once and returns sparse outputs. PR #98 measures dense-mask projection against pre-extracted sparse events at several activity ratios. Event extraction remains outside the sparse projector microbenchmark; end-to-end timings are separately reported. Variable output sizing can synchronize accelerators; no CUDA/MPS speedup is established. |
+| EFF-02 | True event-driven neural runtime | Merged PRs #89–#94: active-edge routing, lazy current-based LIF state updates, conductance-driven active-set LIF, event-local three-factor plasticity and delayed recurrent event feedback | Integrated event-driven prototype | Conductance states retain active neurons while residual conductance/refractory dynamics require updates; plasticity uses event-local traces/eligibility. The solver is fixed-step active-neuron integration, not an exact continuous-time event solver. Dense state remains in selected traces/eligibility and dense input validation/front-end paths. No production-scale or accelerator speedup is established. |
 | EFF-03 | Dynamic circuit routing / selective activation | Adaptive resolution scheduler PR #76; anatomical compiler PR #73 | Partially integrated | Implement activity/goal-driven circuit selection, inhibition/competition, safe deactivation/reactivation and measured routing overhead. |
-| EFF-04 | Predictive processing that skips or reuses computation | Temporal visual prediction PR #62; visual encoder PR #61 | Prototype / not integrated with runtime | Prediction error must gate actual downstream computation. Measure avoided operations, false skips, recovery on surprise and task quality against always-compute baseline. |
+| EFF-04 | Predictive processing that skips or reuses computation | PR #95 predictive sparse controller; PR #96 online predictor + conductance circuit; PR #97 delayed recurrent feedback; PR #99 stable-input suppression test | Integrated synthetic prototype | First observation is mandatory; repeated stable inputs are suppressed from the expensive sensory route in a deterministic test. The first-order predictor and residual scorer still process dense feature tensors. Measure false skips, surprise recovery, quality retention and total end-to-end cost against always-compute. This is not yet a trained cortical predictive-coding system. |
 | EFF-05 | Adaptive compute allocation | Scheduler PR #76; hardware-calibrated costs PR #79; orchestration PR #81 | Prototype | Calibrate costs on actual target devices; include launch, memory movement and synchronization overhead; optimize quality under compute/latency/energy budgets. |
 | EFF-06 | Hardware-aware sparse kernels | Neural Runtime PRs #38–#50; GeNN backend PR #50 | Prototype | GeNN CUDA code generation/execution and speedup are not validated by generic CI. Benchmark CPU, CUDA and MPS separately. |
 | MEM-01 | Working / episodic / semantic / procedural memory | Existing fast-weight/dynamic-circuit/sleep-related components | Not verified as an integrated memory system | Define typed memory APIs, provenance/time indexing, retrieval, consolidation, interference and retention tests. |
@@ -61,51 +61,59 @@ The largest gap against the current project objective—**brain-inspired efficie
 | AGENT-02 | Long-horizon goals and autonomous recovery | No complete validated system verified | Not verified | Add goal decomposition, resource budgets, checkpoints, interruption and failure recovery benchmarks. |
 | PORT-01 | CPU/CUDA/MPS portable execution | PR #19 and Neural Runtime PRs #38–#50 | Prototype | Run hardware-specific numerical conformance and performance suites on real CUDA/MPS devices. |
 | PORT-02 | Portable resumable checkpoints | PRs #26–#27 and #52–#57 | Implemented foundations | Test cross-platform restore, schema migrations, corrupted/incompatible states and long-running recovery. |
-| EVAL-01 | Reproducible benchmarks | PRs #17, #29–#30, #39, #78 | Partial; #78 open | Keep synthetic microbenchmarks separate from end-to-end task benchmarks. Report confidence intervals, hardware, precision and energy where measurable. |
+| EVAL-01 | Reproducible benchmarks | PRs #17, #29–#30, #39, #80, #98–#99; #78 remains open | Partial; direct synthetic runtime benchmark added | PR #98 reports warmup/repeated wall times, environment metadata, backend-specific memory observations and logical event counters for dense/sparse projection, conductance LIF, event-local plasticity and the recurrent predictive circuit. PR #99 asserts stable-input routing suppression. Counters are not FLOPs; synthetic CPU CI is not device performance evidence. Add confidence intervals, event extraction-inclusive crossover tests, actual M1/CUDA measurements and task-quality/energy evaluation. |
 | EVAL-02 | Compare against existing AI at equal quality | No complete comprehensive comparison verified | Not verified | Compare matched tasks, quality thresholds, data, hardware and latency/energy budgets. Report cost-quality Pareto frontiers. |
 | SAFE-01 | Safe execution and provenance | PRs #1 and #23 | Implemented foundations | Re-audit every tool/action path; preserve provenance and require approval for consequential actions. |
 
 ## Open and superseded pull requests
 
-Status snapshot after the latest merges (2026-12-20):
+Status snapshot after PR #99 merge (2026-12-20), verified against GitHub:
 
-| PR | Title | Audit treatment |
+| PR | Title | Live status / audit treatment |
 |---|---|---|
-| #92 | Remove hidden dense work from active-event LIF updates | Replacement for #91, based directly on latest main; contains only the three-file incremental in-place sparse-state update. CI pending. |
-| #88 | Add implementation traceability matrix | This document; status snapshot updated against current main. |
-| #78 | Measured multi-compartment neuron benchmark | Active candidate; synthetic morphology and no CPU/MPS energy measurement. |
-| #51 | GeNN LIF input trace preload through EGP | Active candidate; actual GeNN code generation, CUDA conformance and speedup remain unverified. |
-| #31 | Validity-aware multimodal sensor contracts | Closed as superseded: packet/observation contracts replaced by #35, capture path by #36–#37 adapters, and modality-mask behavior merged in #89. |
+| #51 | Preload GeNN LIF input traces through EGP | Open. Actual GeNN code generation, CUDA conformance and speedup remain unverified. |
+| #78 | Add measured multi-compartment neuron benchmark | Open. Synthetic morphology and no CPU/MPS energy measurement; review benchmark methodology before merge. |
+| #88 | Add implementation traceability matrix | Merged; this document is being refreshed to reflect PRs #89–#99. |
+| #90 | Add lazy active-event LIF state updater | Merged. |
+| #91 | Remove hidden dense work from active-event LIF updates | Closed unmerged as superseded by #92. |
+| #92 | Remove hidden dense work from active-event LIF updates | Merged; incremental in-place sparse-state update. |
+| #93–#97 | Conductance, event-local plasticity, predictive and recurrent integration | Merged; see EFF-02 and EFF-04 rows. |
+| #98 | Add direct benchmarks for event-driven neural runtime | Merged; synthetic direct-execution benchmark suite. |
+| #99 | Test predictive routing suppresses stable sensory inputs | Merged; deterministic stable-input suppression assertion. |
 
-Merged in the current integration sequence:
+Also merged in the integration sequence:
 - #87 — bounded iterative Macro-Meso-Micro convergence.
 - #89 — active-event sparse routing and validity-aware modality masking.
-- #90 — lazy current-based single-compartment LIF state updater.
+- #90/#92 — lazy current-based LIF state updates without hidden full-population state copies.
+- #93 — conductance-driven active-set LIF.
+- #94 — event-local three-factor plasticity.
+- #95/#96/#97 — prediction-error routing, online predictive sensory circuit and delayed recurrent feedback.
+- #98/#99 — direct runtime benchmarks and predictive suppression behavior test.
 - #31 — closed as superseded after the final diff audit.
 
-PR #91 was closed as superseded by #92 because its original branch replayed the squash-merged #90 changes after retargeting. PR state can change after this snapshot; recheck live PR and workflow status before merging or closing anything.
+PR state can change after this snapshot; recheck live PR and workflow status before merging or closing anything.
 
 ## Priority order
 
 ### P0 — Establish trustworthy baseline
-1. Reconcile open PRs #92, #88, #78, #51 and stale #31.
+1. Reconcile the remaining open PRs #78 and #51; #88/#92 are merged and #31 is superseded.
 2. Add a single benchmark protocol with dense reference implementations.
 3. Profile current runtime for edge scans, dense output allocation, tensor copies, kernel launches and synchronization.
 4. Separate measured device results from synthetic estimates.
 
 ### P1 — Make sparse execution real
-1. Preserve the merged #89 active-edge projector and deterministic event queue; add hardware crossover benchmarks.
-2. Validate #90/#92 current-based LIF sparse updates against the dense reference, including mutable-state semantics.
-3. Integrate conductance-based synaptic decay and voltage-dependent driving force; maintain neurons with residual conductance in the active set.
-4. Integrate event-driven plasticity only after conductance-state correctness is established.
+1. Preserve the merged #89 active-edge projector and deterministic event queue; extend #98 with event-extraction-inclusive crossover measurements on real hardware.
+2. Validate #90/#92 current-based LIF and #93 conductance LIF sparse updates against dense references, including mutable-state semantics.
+3. Extend #93 conductance validation across longer trajectories, threshold-edge cases and numerical error budgets; residual-conductance active sets are implemented as a prototype.
+4. Validate #94 event-local plasticity over longer delayed-reward and stability tasks; do not infer biological dopamine dynamics from the scalar modulator.
 5. Add dense-vs-event crossover benchmarks including event construction, indexing and synchronization overhead.
 6. Add CPU first, then CUDA/MPS optimized kernels.
 
 ### P2 — Close the predictive-compute loop
-1. Add hierarchical prediction and prediction-error signals.
-2. Route prediction error to selective downstream circuits.
+1. Extend #95–#97 beyond the first-order predictor with hierarchical learned predictions and calibrated uncertainty.
+2. Expand #96–#97 selective routing beyond a synthetic sensory-afferent circuit and validate recurrent feedback.
 3. Reuse cached latent/state computations only while validity conditions hold.
-4. Measure skipped compute, false-negative errors, surprise recovery and task quality.
+4. Measure avoided end-to-end compute, false-negative errors, surprise recovery and task quality against an always-compute baseline; PR #99 currently covers only stable repeated input.
 
 ### P3 — Memory and learning integration
 1. Define typed memory interfaces and provenance.
