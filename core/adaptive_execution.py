@@ -325,6 +325,12 @@ class AdaptiveExecutionController:
         simulation_steps: int | None = None,
         dt_ms: float | None = None,
         conductance_cutoff_nS: float | None = None,
+        pre_count: int | None = None,
+        batch_size: int | None = None,
+        edge_count: int | None = None,
+        dtype: str | None = None,
+        backend: str | None = None,
+        device: str | None = None,
     ) -> tuple[AdaptiveExecutionDecision, AdaptiveExecutionState]:
         if isinstance(active_event_count, bool) or not isinstance(active_event_count, int):
             raise TypeError("active_event_count must be an integer")
@@ -333,18 +339,22 @@ class AdaptiveExecutionController:
         if total_input_count < 1 or not 0 <= active_event_count <= total_input_count:
             raise ValueError("event counts must satisfy 0 <= active <= total and total > 0")
         if self.profile.benchmark_kind == "matched_dense_sparse_projection_conductance_lif":
-            supplied = (post_count, simulation_steps, dt_ms, conductance_cutoff_nS)
+            supplied = (post_count, simulation_steps, dt_ms, conductance_cutoff_nS, pre_count, batch_size, edge_count, dtype, backend, device)
             if any(value is None for value in supplied):
                 raise ValueError("matched neural-step selection requires post_count, simulation_steps, dt_ms, and conductance_cutoff_nS")
-            if post_count != self.profile.post_count or simulation_steps != self.profile.simulation_steps:
-                raise ValueError("runtime population or simulation length does not match matched calibration")
+            if (post_count != self.profile.post_count or simulation_steps != self.profile.simulation_steps
+                    or pre_count != self.profile.feature_count or batch_size != self.profile.batch_size
+                    or edge_count != self.profile.edge_count):
+                raise ValueError("runtime population, connectivity, or simulation length does not match matched calibration")
+            if dtype != self.profile.dtype or backend != self.profile.backend or device != self.profile.device:
+                raise ValueError("runtime dtype, backend, or device does not match matched calibration")
             if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in (dt_ms, conductance_cutoff_nS)):
                 raise ValueError("runtime timestep and cutoff must be finite numeric values")
             if not math.isclose(float(dt_ms), float(self.profile.dt_ms), rel_tol=1e-9, abs_tol=1e-12):
                 raise ValueError("runtime dt_ms does not match matched calibration")
             if not math.isclose(float(conductance_cutoff_nS), float(self.profile.conductance_cutoff_nS), rel_tol=1e-9, abs_tol=1e-12):
                 raise ValueError("runtime conductance cutoff does not match matched calibration")
-        elif any(value is not None for value in (post_count, simulation_steps, dt_ms, conductance_cutoff_nS)):
+        elif any(value is not None for value in (post_count, simulation_steps, dt_ms, conductance_cutoff_nS, pre_count, batch_size, edge_count, dtype, backend, device)):
             raise ValueError("workload identity arguments are only valid with a matched neural-step profile")
         expected_inputs = self.profile.feature_count * self.profile.batch_size
         if total_input_count != expected_inputs:
