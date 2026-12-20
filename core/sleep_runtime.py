@@ -660,6 +660,8 @@ class HippocampalToCorticalConsolidator:
         candidate.cortical_memory_keys = keys.clone()
         candidate.cortical_memory_values = values.clone()
         identities = list(candidate.cortical_memory_ids)
+        if len(set(identities)) != len(identities):
+            raise ValueError("cortical memory slot identities must be unique")
 
         memories = tuple(replay_buffer.traces())
         ranked = replay_buffer.selector.select(
