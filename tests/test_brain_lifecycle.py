@@ -262,3 +262,33 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
+
+
+def test_sleep_lifecycle_consolidates_replayed_traces_into_persistent_cortical_memory():
+    runtime, _, _ = make_runtime()
+    result = runtime.step(
+        torch.randn(1, 4), surprise=0.9, importance=0.9,
+        provenance="sleep-transfer-test",
+    )
+
+    assert result.sleep_decision.should_sleep
+    assert len(result.replay_reports) == 2
+    assert len(result.consolidation_reports) == 2
+    assert all(report.transferred_associations == 1 for report in result.consolidation_reports)
+    assert runtime.cortical_memory_state is not None
+    assert runtime.cortical_memory_state.consolidation_counts.tolist() == [2]
+    recalled = runtime.recall_cortical_memory(result.agent_result[1])
+    assert recalled.shape == result.agent_result[1].shape
+    assert torch.isfinite(recalled).all()
+
+    payload = runtime.state_dict()
+    restored, _, _ = make_runtime()
+    restored.load_state_dict(payload)
+    assert torch.equal(
+        restored.cortical_memory_state.slow_weights,
+        runtime.cortical_memory_state.slow_weights,
+    )
+    assert torch.equal(
+        restored.cortical_memory_state.consolidation_counts,
+        runtime.cortical_memory_state.consolidation_counts,
+    )
