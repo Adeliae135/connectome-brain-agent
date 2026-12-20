@@ -7,7 +7,7 @@ module cannot prove that the consolidator is isolated from the live model.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 import math
 from typing import Optional, Protocol, Sequence, Tuple
@@ -532,3 +532,65 @@ class HippocampalReplayRunner:
 
 
 __all__ += ["HippocampalReplayRunner"]
+
+
+@dataclass(frozen=True)
+class CortexSleepIntegrationReport:
+    """Candidate CortexState with hippocampal replay installed, not live-mutated."""
+
+    replay_report: HippocampalReplayReport
+    candidate_state: "CortexState"
+    baseline_state_unchanged: bool
+
+
+class CortexSleepIntegrator:
+    """Integrate NREM hippocampal replay into a candidate cortical runtime state.
+
+    Router fatigue and astrocyte context are carried forward unchanged. Only
+    the hippocampal fast-weight state is replaced by the replay candidate.
+    The caller decides when to install/persist the returned CortexState.
+    """
+
+    def __init__(self, runner: Optional[HippocampalReplayRunner] = None):
+        self.runner = runner or HippocampalReplayRunner()
+
+    def run(
+        self,
+        buffer: HippocampalEpisodicReplayBuffer,
+        cortex,
+        baseline_state,
+        stage: SleepStage,
+        *,
+        limit: int,
+    ) -> CortexSleepIntegrationReport:
+        from core.neural_state import CortexState
+
+        if not isinstance(baseline_state, CortexState):
+            raise TypeError("baseline_state must be a CortexState")
+        if not hasattr(cortex, "hippocampus"):
+            raise TypeError("cortex must expose its HippocampalFastMemory module")
+        replay_report = self.runner.run(
+            buffer,
+            cortex.hippocampus,
+            baseline_state.hippocampus,
+            stage,
+            limit=limit,
+        )
+        candidate_state = replace(
+            baseline_state,
+            hippocampus=replay_report.candidate_state,
+        )
+        unchanged = (
+            replay_report.baseline_state_unchanged
+            and candidate_state.left_router is baseline_state.left_router
+            and candidate_state.right_router is baseline_state.right_router
+            and candidate_state.astrocyte is baseline_state.astrocyte
+        )
+        return CortexSleepIntegrationReport(
+            replay_report=replay_report,
+            candidate_state=candidate_state,
+            baseline_state_unchanged=unchanged,
+        )
+
+
+__all__ += ["CortexSleepIntegrationReport", "CortexSleepIntegrator"]
