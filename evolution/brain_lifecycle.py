@@ -5,7 +5,7 @@ prediction error. Structural and parameter evolution adapters are injected.
 """
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any, Optional, Protocol, Tuple
 
 import torch
