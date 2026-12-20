@@ -38,7 +38,10 @@ def _normalize_value(value: Any, path: str = "sections") -> Any:
     if torch.is_tensor(value):
         if value.layout != torch.strided:
             raise TypeError(f"{path}: only strided tensors are currently supported")
-        return value.detach().to(device="cpu").contiguous()
+        normalized = value.detach().to(device="cpu").contiguous()
+        if (normalized.is_floating_point() or normalized.is_complex()) and not torch.isfinite(normalized).all().item():
+            raise ValueError(f"{path}: tensor values must be finite")
+        return normalized
     if value is None or isinstance(value, (str, bool, int)):
         return value
     if isinstance(value, float):
