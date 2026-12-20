@@ -2,7 +2,7 @@
 
 > Status snapshot: 2026-12-20  
 > Repository: `Adeliae135/connectome-brain-agent`  
-> Audited base: `main` at `0ad0ddf99b9c1892beccebfcd1722f0e1e6e2d00`
+> Audited base: `main` at `c642cba3f0625cd26127abb74776a4460bbcb379`
 
 This document connects previously agreed research requirements to repository evidence, implementation maturity, validation boundaries, and remaining work. A merged PR is evidence that code was merged; it is **not** evidence that a scientific or product-level objective is complete.
 
@@ -36,9 +36,9 @@ The largest gap against the current project objective—**brain-inspired efficie
 | SCALE-01 | Macro/Meso/Micro execution | Adaptive multi-scale runtime PR #81; Macro rate PR #82; Meso LIF PR #83; Micro multicompartment PR #84 | Implemented execution foundations | End-to-end biological state conversion is not automatic. Define and validate state adapters and conserved quantities across resolutions. |
 | SCALE-02 | Cross-scale signal coupling | PR #85 | Implemented contract | Projections are caller-supplied engineering mappings, not empirically inferred anatomy. Calibrate and validate each pathway. |
 | SCALE-03 | Closed-loop cross-scale feedback | PR #86 | Implemented signal-level coordinator | Requires caller-supplied processors/projections; does not automatically run concrete simulator state. Add integrated simulator test path. |
-| SCALE-04 | Iterative cross-scale convergence | PR #87 | Open PR; final-candidate return corrected on branch | Numerical fixed-point iteration is not neural time evolution. The iteration-limit path now returns the last computed Macro candidate; latest-head CI remains pending. |
-| EFF-01 | Sparse connectivity and event projection | PR #45; PR #89 `ActiveEventProjector` | Open PR; active-edge routing prototype | PR #89 builds a CSR-like outgoing index once and returns sparse outputs. Per-call plastic-weight validation now touches only selected outgoing edges, not the full edge tensor. Variable output sizing still requires active-edge count extraction and can synchronize accelerators; no CUDA/MPS speedup is established. Add sparse-vs-dense crossover benchmarks including event construction. |
-| EFF-02 | True event-driven neural runtime | PR #89 event routing/queue; PR #90 current-based lazy LIF; PR #91 in-place selected-state updates | Open PRs; partial event-driven path | #90/#91 cover current-based single-compartment LIF and sparse state writes, with dense-reference tests. Conductance decay/driving-force integration, residual-conductance active sets, STDP and full recurrent event execution remain unimplemented. Do not call this a complete event-driven SNN. |
+| SCALE-04 | Iterative cross-scale convergence | PR #87 | Merged; automated CI passed before merge | Numerical fixed-point iteration is not neural time evolution. The iteration-limit path returns the last computed Macro candidate; this is not evidence of biological neural stability. |
+| EFF-01 | Sparse connectivity and event projection | PR #45; merged PR #89 `ActiveEventProjector` | Implemented sparse-routing prototype | Builds a CSR-like outgoing index once and returns sparse outputs. Active-edge weight validation avoids scanning all configured edges. Variable output sizing can still synchronize accelerators; no CUDA/MPS speedup is established. Add sparse-vs-dense crossover benchmarks including event construction. |
+| EFF-02 | True event-driven neural runtime | Merged PRs #89–#90; incremental state-write optimization in open PR #92 | Partial event-driven path | #90 covers current-based single-compartment LIF; #92 removes full-population clones/scans from event updates. Conductance decay/driving-force integration, residual-conductance active sets, STDP and full recurrent event execution remain unimplemented. Do not call this a complete event-driven SNN. |
 | EFF-03 | Dynamic circuit routing / selective activation | Adaptive resolution scheduler PR #76; anatomical compiler PR #73 | Partially integrated | Implement activity/goal-driven circuit selection, inhibition/competition, safe deactivation/reactivation and measured routing overhead. |
 | EFF-04 | Predictive processing that skips or reuses computation | Temporal visual prediction PR #62; visual encoder PR #61 | Prototype / not integrated with runtime | Prediction error must gate actual downstream computation. Measure avoided operations, false skips, recovery on surprise and task quality against always-compute baseline. |
 | EFF-05 | Adaptive compute allocation | Scheduler PR #76; hardware-calibrated costs PR #79; orchestration PR #81 | Prototype | Calibrate costs on actual target devices; include launch, memory movement and synchronization overhead; optimize quality under compute/latency/energy budgets. |
@@ -46,7 +46,7 @@ The largest gap against the current project objective—**brain-inspired efficie
 | MEM-01 | Working / episodic / semantic / procedural memory | Existing fast-weight/dynamic-circuit/sleep-related components | Not verified as an integrated memory system | Define typed memory APIs, provenance/time indexing, retrieval, consolidation, interference and retention tests. |
 | MEM-02 | Associative retrieval and computation reuse | No complete integrated subsystem verified | Not verified | Implement content/address-based retrieval, confidence/provenance, cache invalidation and measurable recomputation reduction. |
 | MEM-03 | Hippocampal-cortical consolidation analogue | Sleep/consolidation research components | Prototype / not verified end-to-end | Demonstrate replay, consolidation, retention and transfer on controlled continual-learning tasks. |
-| PER-01 | Screen, camera, microphone and system-audio acquisition plus validity-aware fusion | PRs #35–#37 provide merged packet/adapters/loopback; PR #89 ports the unique #31 `ThalamusAttentionGate` modality-mask behavior | Integrated partially; mask port is in an open PR | Keep the merged `SensorPacket`/`SensorBatch` contract. Merge #89 only after current-head CI; then recheck and close #31 only if no other unique changes remain. Verify native capture on real devices. |
+| PER-01 | Screen, camera, microphone and system-audio acquisition plus validity-aware fusion | Merged PRs #35–#37 and #89; #89 includes the unique #31 `ThalamusAttentionGate` modality-mask behavior | Integrated partially | Keep the merged `SensorPacket`/`SensorBatch` contract. Audit remaining #31 stream-capture changes for any still-useful behavior before closing it. Verify native capture on real devices. |
 | PER-02 | Timestamped multimodal sensor windows | PRs #58 and #60 | Prototype | Address clock drift, bounded identity bookkeeping, resampling/interpolation and long-running stream behavior. |
 | PER-03 | Self-supervised visual representation | PR #61 | Prototype | Current baseline is not a mature semantic vision system. Add robust temporal/object/scene objectives and held-out evaluation. |
 | PER-04 | Temporal visual prediction | PR #62 | Prototype | Connect prediction to runtime compute gating and evaluate surprise recovery. |
@@ -67,31 +67,34 @@ The largest gap against the current project objective—**brain-inspired efficie
 
 ## Open and superseded pull requests
 
-The following pull requests were open in the audit snapshot. Their branch contents are not part of the audited `main` unless separately merged.
+Status snapshot after the latest merges (2026-12-20):
 
 | PR | Title | Audit treatment |
 |---|---|---|
-| #91 | Remove hidden dense work from active-event LIF updates | Stacked on #90; selected-state validation and in-place writes; latest-head CI pending. | 
-| #90 | Add lazy active-event LIF state updater | Stacked on #89; current-based LIF only; CI passed on its current head, but no conductance integration. |
-| #89 | Add active-event sparse routing and validity-aware modality masking | Active-event routing, sparse outputs and modality mask; selected-weight scan removed; latest-head CI pending. |
-| #87 | Bounded iterative Macro-Meso-Micro convergence | Iteration-limit result now returns the last computed candidate; latest-head CI pending. |
-| #78 | Measured multi-compartment neuron benchmark | Active candidate; useful benchmark, but synthetic morphology and no CPU/MPS energy measurement. |
+| #92 | Remove hidden dense work from active-event LIF updates | Replacement for #91, based directly on latest main; contains only the three-file incremental in-place sparse-state update. CI pending. |
+| #88 | Add implementation traceability matrix | This document; status snapshot updated against current main. |
+| #78 | Measured multi-compartment neuron benchmark | Active candidate; synthetic morphology and no CPU/MPS energy measurement. |
 | #51 | GeNN LIF input trace preload through EGP | Active candidate; actual GeNN code generation, CUDA conformance and speedup remain unverified. |
-| #31 | Validity-aware multimodal sensor contracts | Partially superseded: its packet/observation types are replaced by the richer merged #35 contract. Its unique `ThalamusAttentionGate.forward(..., modality_mask=...)` behavior has been ported to the open #89 branch; close #31 only after #89 merges and a final diff confirms no other unique changes. |
+| #31 | Validity-aware multimodal sensor contracts | Packet/observation contracts superseded by #35; modality-mask behavior ported and merged in #89. Remaining legacy `stream_capture.py` diff still requires final audit before closure. |
 
-PR state can change after this snapshot. Recheck the live PR and workflow status before merging or closing anything.
+Merged in the current integration sequence:
+- #87 — bounded iterative Macro-Meso-Micro convergence.
+- #89 — active-event sparse routing and validity-aware modality masking.
+- #90 — lazy current-based single-compartment LIF state updater.
+
+PR #91 was closed as superseded by #92 because its original branch replayed the squash-merged #90 changes after retargeting. PR state can change after this snapshot; recheck live PR and workflow status before merging or closing anything.
 
 ## Priority order
 
 ### P0 — Establish trustworthy baseline
-1. Reconcile open PRs #87, #89–#91, #78, #51 and stale #31.
+1. Reconcile open PRs #92, #88, #78, #51 and stale #31.
 2. Add a single benchmark protocol with dense reference implementations.
 3. Profile current runtime for edge scans, dense output allocation, tensor copies, kernel launches and synchronization.
 4. Separate measured device results from synthetic estimates.
 
 ### P1 — Make sparse execution real
-1. Validate #89's active-edge projector and deterministic event queue on the latest CI head.
-2. Validate #90/#91 current-based LIF sparse updates against the dense reference, including mutable-state semantics.
+1. Preserve the merged #89 active-edge projector and deterministic event queue; add hardware crossover benchmarks.
+2. Validate #90/#92 current-based LIF sparse updates against the dense reference, including mutable-state semantics.
 3. Integrate conductance-based synaptic decay and voltage-dependent driving force; maintain neurons with residual conductance in the active set.
 4. Integrate event-driven plasticity only after conductance-state correctness is established.
 5. Add dense-vs-event crossover benchmarks including event construction, indexing and synchronization overhead.
