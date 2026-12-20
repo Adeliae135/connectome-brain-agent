@@ -280,8 +280,11 @@ class CrossScaleFeedbackLoop:
                 )
 
         assert last_cycle is not None
+        # The final cycle's candidate is the last computed Macro output.
+        # Returning current here would expose the previous iterate and make
+        # final_signal disagree with last_cycle.final_macro.
         return CrossScaleConvergenceResult(
-            final_signal=current,
+            final_signal=last_cycle.final_macro,
             last_cycle=last_cycle,
             iterations=max_iterations,
             residual=residual,
