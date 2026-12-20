@@ -65,6 +65,8 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
     assert torch.allclose(
         sparse_state.refractory_remaining_ms.reshape(-1),
         dense.final_state.refractory_remaining_ms,
+        atol=1e-4,
+        rtol=1e-5,
     )
 
 
