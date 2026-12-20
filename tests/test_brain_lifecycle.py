@@ -214,7 +214,7 @@ def test_lifecycle_rejects_genes_bound_to_prunable_expert_indices():
         "engineering_prior", "invalid topology-bound gene test",
     )
     target = ModuleParameterTarget(
-        "expert_gene", "cortex.left_experts.0.fc1.weight", (0, 0),
+        "expert_gene", "cortex.left_experts.0.w_in", (0, 0),
     )
     evolution = ModuleParameterEvolutionSession(
         agent,
