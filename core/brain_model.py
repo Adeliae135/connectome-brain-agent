@@ -176,7 +176,7 @@ class HemisphericDualCortex(nn.Module):
             )
             similarities = torch.bmm(
                 memory_keys, query.unsqueeze(-1)
-            ).squeeze(-1) / (self.hidden_dim ** 0.5)
+            ).squeeze(-1) * (self.hidden_dim ** 0.5)
             active_count = min(4, similarities.shape[1])
             top_scores, top_indices = torch.topk(similarities, active_count, dim=-1)
             retrieval_weights = torch.softmax(top_scores, dim=-1)
