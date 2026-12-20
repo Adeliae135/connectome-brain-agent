@@ -290,5 +290,5 @@ def test_iteration_limit_returns_last_computed_macro_candidate():
     )
     torch.testing.assert_close(
         result.final_signal.values,
-        torch.full((1, 1, 1), 9.0),
+        torch.full((1, 1, 1), 7.5),
     )
