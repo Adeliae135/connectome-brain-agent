@@ -69,7 +69,7 @@ def _small_connectivity():
     return SparseConnectivity(
         pre_indices=torch.tensor([0, 1], dtype=torch.int64),
         post_indices=torch.tensor([0, 1], dtype=torch.int64),
-        weights_nS=torch.tensor([60.0, 60.0]),
+        weights_nS=torch.tensor([200.0, 200.0]),
         is_inhibitory=torch.tensor([False, False]),
         n_pre=2,
         n_post=2,
