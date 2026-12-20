@@ -87,23 +87,24 @@ def test_delayed_modulator_updates_previously_eligible_edges_without_new_spikes(
 
     pre = torch.tensor([[True, False, False]])
     post = torch.tensor([[False, True, False]])
+    empty = torch.empty((0, 2), dtype=torch.int64)
     sparse_state = sparse.step(
-        indices(pre), indices(post), sparse_state,
+        indices(pre), empty, sparse_state,
         step_index=0, dt_ms=0.5, modulator=0.0,
     ).state
-    dense_state = dense.step(pre, post, dense_state, dt_ms=0.5).state
+    dense_state = dense.step(pre, torch.zeros_like(post), dense_state, dt_ms=0.5).state
 
     for step in (1, 2, 3):
-        empty = torch.empty((0, 2), dtype=torch.int64)
         signal = 1.0 if step == 3 else 0.0
+        post_event = indices(post) if step == 1 else empty
         sparse_result = sparse.step(
-            empty, empty, sparse_state, step_index=step,
+            empty, post_event, sparse_state, step_index=step,
             dt_ms=0.5, modulator=signal,
         )
         sparse_state = sparse_result.state
         dense_state = dense.step(
-            torch.zeros_like(pre), torch.zeros_like(post), dense_state,
-            dt_ms=0.5, modulator=signal,
+            torch.zeros_like(pre), post if step == 1 else torch.zeros_like(post),
+            dense_state, dt_ms=0.5, modulator=signal,
         ).state
 
     snapshot = sparse.materialize(sparse_state)
@@ -118,12 +119,13 @@ def test_sparse_updated_weights_feed_active_event_projector():
     state = rule.initial_state(1)
     pre = torch.tensor([[True, False, False]])
     post = torch.tensor([[False, True, False]])
+    empty = torch.empty((0, 2), dtype=torch.int64)
     state = rule.step(
-        indices(pre), indices(post), state,
+        indices(pre), empty, state,
         step_index=0, dt_ms=1.0, modulator=0.0,
     ).state
     state = rule.step(
-        indices(torch.zeros_like(pre)), indices(torch.zeros_like(post)), state,
+        empty, indices(post), state,
         step_index=1, dt_ms=1.0, modulator=1.0,
     ).state
 
