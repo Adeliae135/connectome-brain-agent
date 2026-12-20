@@ -328,6 +328,13 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
     retrieved = report.candidate_state.cortical_memory_values[:, 0, :]
     assert torch.allclose(retrieved, target, atol=1e-6, rtol=1e-5)
 
+    repeated = HippocampalToCorticalConsolidator(learning_rate=0.05).consolidate(
+        cortex.hippocampus, buffer, report.candidate_state, limit=1,
+    )
+    assert repeated.added_trace_ids == ()
+    assert repeated.updated_trace_ids == ("memory-a",)
+    assert repeated.memory_count == 1
+
 
 def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
     from main_agent import FullConnectomeAGIAgent
