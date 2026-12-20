@@ -2,7 +2,7 @@ import pytest
 import torch
 
 from core.event_driven_lif import ActiveEventLIF
-from core.neuron_dynamics import LIFNeuron, LIFParameters, LIFState
+from core.neuron_dynamics import LIFNeuron, LIFParameters
 
 
 def _event_inputs(dense_current):
@@ -38,7 +38,7 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
     generator = torch.Generator().manual_seed(812)
     current = torch.zeros((120, 3, 64), dtype=torch.float32)
     active = torch.rand(current.shape, generator=generator) < 0.035
-    values = torch.randn(current.shape, generator=generator) * 180.0
+    values = torch.rand(current.shape, generator=generator) * 8000.0 + 32000.0
     current[active] = values[active]
 
     parameters = LIFParameters(
@@ -51,6 +51,7 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
         current, dt_ms=dt_ms, parameters=parameters
     )
 
+    assert dense.spikes.any()
     assert torch.equal(sparse_spikes, dense.spikes)
     assert torch.allclose(sparse_state.voltage_mV, dense.final_state.voltage_mV)
     assert torch.allclose(
@@ -76,9 +77,10 @@ def test_lazy_update_matches_dense_across_long_refractory_gaps():
     parameters = LIFParameters(refractory_period_ms=2.0)
     engine = ActiveEventLIF(parameters)
     state = engine.initial_state(1, 1)
+    pulse = torch.tensor([32000.0])
     state, first = engine.step_events(
         torch.tensor([[0, 0]], dtype=torch.int64),
-        torch.tensor([1200.0]),
+        pulse,
         state,
         step_index=0,
         dt_ms=0.1,
@@ -93,7 +95,7 @@ def test_lazy_update_matches_dense_across_long_refractory_gaps():
         dt_ms=0.1,
     )
     dense_current = torch.zeros((31, 1))
-    dense_current[0, 0] = 1200.0
+    dense_current[0, 0] = pulse[0]
     dense = LIFNeuron(parameters).simulate(dense_current, dt_ms=0.1)
     assert torch.allclose(state.voltage_mV[0, 0], dense.final_state.voltage_mV[0])
     assert torch.allclose(
@@ -123,7 +125,7 @@ def test_materialize_advances_all_neurons_and_is_resumable():
     state = engine.initial_state(1, 3)
     state, _ = engine.step_events(
         torch.tensor([[0, 1]], dtype=torch.int64),
-        torch.tensor([500.0]),
+        torch.tensor([32000.0]),
         state,
         step_index=0,
         dt_ms=0.1,
@@ -133,7 +135,7 @@ def test_materialize_advances_all_neurons_and_is_resumable():
     assert materialized.current_step == 9
     resumed, _ = engine.step_events(
         torch.tensor([[0, 2]], dtype=torch.int64),
-        torch.tensor([500.0]),
+        torch.tensor([32000.0]),
         materialized,
         step_index=10,
         dt_ms=0.1,
