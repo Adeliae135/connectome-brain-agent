@@ -160,3 +160,84 @@ def test_rejects_input_population_that_does_not_match_calibration():
     controller = AdaptiveExecutionController(profile())
     with pytest.raises(ValueError, match="calibrated"):
         controller.select(1, 99, step_index=0)
+
+
+def matched_report():
+    ratios = (0.0, 0.01, 0.05, 0.10, 0.20, 0.50, 1.0)
+    results = []
+    for ratio in ratios:
+        equivalence = {"equivalent": True}
+        results.extend((
+            {"name": f"matched_dense_neural_step[active_ratio={ratio:.3f}]", "active_ratio": ratio,
+             "median_seconds": 0.018 + ratio * 0.001, "equivalence": equivalence},
+            {"name": f"matched_sparse_neural_step[active_ratio={ratio:.3f}]", "active_ratio": ratio,
+             "median_seconds": 0.002 + ratio * 0.08, "equivalence": equivalence},
+        ))
+    return {
+        "benchmark_kind": "matched_dense_sparse_projection_conductance_lif",
+        "environment": {"device_type": "cpu", "device": "cpu", "github_sha": "matched-sha"},
+        "configuration": {
+            "batch_size": 2, "n_pre": 512, "n_post": 1024, "edge_count": 16384,
+            "steps": 32, "dt_ms": 0.5, "conductance_cutoff_nS": 0.001,
+            "dtype": "torch.float32",
+        },
+        "results": results,
+    }
+
+
+def test_profile_builds_from_matched_neural_step_report_and_binds_workload():
+    measured = ExecutionCostProfile.from_matched_neural_step_report(
+        matched_report(), calibration_id="matched-cpu-v1"
+    )
+    assert measured.benchmark_kind == "matched_dense_sparse_projection_conductance_lif"
+    assert (measured.feature_count, measured.post_count, measured.edge_count) == (512, 1024, 16384)
+    assert measured.simulation_steps == 32
+    assert measured.dt_ms == pytest.approx(0.5)
+    assert measured.conductance_cutoff_nS == pytest.approx(0.001)
+    controller = AdaptiveExecutionController(measured)
+    decision, _ = controller.select(
+        0, 1024, step_index=0, post_count=1024, simulation_steps=32,
+        dt_ms=0.5, conductance_cutoff_nS=0.001,
+    )
+    assert decision.mode is ExecutionMode.SPARSE
+
+
+def test_matched_profile_rejects_missing_workload_identity_and_mismatch():
+    measured = ExecutionCostProfile.from_matched_neural_step_report(
+        matched_report(), calibration_id="matched-cpu-v1"
+    )
+    controller = AdaptiveExecutionController(measured)
+    with pytest.raises(ValueError, match="requires post_count"):
+        controller.select(0, 1024, step_index=0)
+    with pytest.raises(ValueError, match="does not match"):
+        controller.select(
+            0, 1024, step_index=0, post_count=2048, simulation_steps=32,
+            dt_ms=0.5, conductance_cutoff_nS=0.001,
+        )
+    with pytest.raises(ValueError, match="does not match"):
+        controller.select(
+            0, 1024, step_index=0, post_count=1024, simulation_steps=64,
+            dt_ms=0.5, conductance_cutoff_nS=0.001,
+        )
+
+
+def test_matched_profile_rejects_unpaired_or_non_equivalent_measurements():
+    report = matched_report()
+    report["results"].pop()
+    with pytest.raises(ValueError, match="unmatched"):
+        ExecutionCostProfile.from_matched_neural_step_report(report, calibration_id="bad")
+    report = matched_report()
+    report["results"][0]["equivalence"] = {"equivalent": False}
+    with pytest.raises(ValueError, match="equivalence"):
+        ExecutionCostProfile.from_matched_neural_step_report(report, calibration_id="bad")
+
+
+def test_matched_profile_rejects_wrong_benchmark_kind_and_incomplete_range():
+    report = matched_report()
+    report["benchmark_kind"] = "unrelated"
+    with pytest.raises(ValueError, match="not a matched"):
+        ExecutionCostProfile.from_matched_neural_step_report(report, calibration_id="bad")
+    report = matched_report()
+    report["results"] = [item for item in report["results"] if item["active_ratio"] != 0.0]
+    with pytest.raises(ValueError, match="full"):
+        ExecutionCostProfile.from_matched_neural_step_report(report, calibration_id="bad")
