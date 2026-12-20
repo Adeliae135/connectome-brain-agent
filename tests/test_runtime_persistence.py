@@ -172,3 +172,57 @@ def test_rejects_topology_fingerprint_mismatch_before_reconstruction(tmp_path):
     with pytest.raises(ValueError, match="topology fingerprint"):
         store.load(restored)
     assert len(restored.cortex.left_experts) == before
+
+
+
+def test_save_rejects_non_finite_model_state_without_replacing_checkpoint(tmp_path):
+    store = RuntimeCheckpointStore(tmp_path / "runtime.pt")
+    model = nn.Linear(2, 2)
+    store.save(model)
+    original_checkpoint = store.path.read_bytes()
+
+    with torch.no_grad():
+        model.weight[0, 0] = float("nan")
+
+    with pytest.raises(ValueError, match="model_state_dict.weight.*non-finite"):
+        store.save(model)
+
+    assert store.path.read_bytes() == original_checkpoint
+
+
+def test_save_rejects_non_finite_optimizer_and_session_state(tmp_path):
+    store = RuntimeCheckpointStore(tmp_path / "runtime.pt")
+    model = nn.Linear(2, 2)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    optimizer.state[model.weight]["exp_avg"] = torch.full_like(model.weight, float("inf"))
+
+    with pytest.raises(ValueError, match="optimizer_state_by_name.*non-finite"):
+        store.save(model, optimizer=optimizer)
+
+    optimizer.state.clear()
+    session = BrainSessionState()
+    session.previous_prediction = torch.tensor([float("nan")])
+
+    with pytest.raises(ValueError, match="session.previous_prediction.*non-finite"):
+        store.save(model, session=session)
+
+
+def test_load_rejects_rechecksummed_non_finite_weights_before_model_mutation(tmp_path):
+    from runtime.persistence import _payload_digest
+
+    store = RuntimeCheckpointStore(tmp_path / "runtime.pt")
+    source = nn.Linear(2, 2)
+    store.save(source)
+
+    payload = torch.load(store.path, map_location="cpu", weights_only=True)
+    payload["model_state_dict"]["weight"][0, 0] = float("nan")
+    payload["integrity_sha256"] = _payload_digest(payload)
+    torch.save(payload, store.path)
+
+    target = nn.Linear(2, 2)
+    before = {name: tensor.detach().clone() for name, tensor in target.state_dict().items()}
+    with pytest.raises(ValueError, match="model_state_dict.weight.*non-finite"):
+        store.load(target)
+
+    for name, expected in before.items():
+        assert torch.equal(target.state_dict()[name], expected)

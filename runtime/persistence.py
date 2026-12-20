@@ -27,6 +27,31 @@ from runtime.topology import (
 SCHEMA_VERSION = 2
 
 
+def _validate_finite_tree(value: Any, path: str = "checkpoint") -> None:
+    """Reject non-finite floating state without restricting finite model evolution."""
+    if torch.is_tensor(value):
+        if value.is_floating_point() or value.is_complex():
+            try:
+                finite = torch.isfinite(value.detach()).all().item()
+            except (RuntimeError, TypeError) as exc:
+                raise ValueError(f"{path} could not be checked for finite values") from exc
+            if not finite:
+                raise ValueError(f"{path} contains non-finite tensor values")
+        return
+    if isinstance(value, float):
+        if not torch.isfinite(torch.tensor(value, dtype=torch.float64)).item():
+            raise ValueError(f"{path} contains a non-finite floating-point value")
+        return
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            _validate_finite_tree(item, f"{path}.{key}")
+        return
+    if isinstance(value, (list, tuple)):
+        for index, item in enumerate(value):
+            _validate_finite_tree(item, f"{path}[{index}]")
+
+
+
 def _encode(value: Any) -> Any:
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
@@ -214,6 +239,9 @@ class RuntimeCheckpointStore:
                 "text_context": _encode(session.text_context),
                 "cortex_state": _encode(session.cortex_state),
             }
+        # Check the complete serialized state before touching the existing checkpoint.
+        # Finite parameter/structure changes remain unrestricted.
+        _validate_finite_tree(payload)
         payload["integrity_sha256"] = _payload_digest(payload)
 
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -257,6 +285,9 @@ class RuntimeCheckpointStore:
         expected = payload.get("integrity_sha256")
         if not isinstance(expected, str) or _payload_digest(payload) != expected:
             raise ValueError("runtime checkpoint integrity verification failed")
+        # A valid checksum proves byte consistency, not numerical usability.
+        # Validate before topology reconstruction or any live model mutation.
+        _validate_finite_tree(payload)
 
         original_schema = payload.get("schema_version")
         payload, migrations = _migrate_payload(payload)
