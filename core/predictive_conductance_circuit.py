@@ -206,11 +206,11 @@ class PredictiveConductanceCircuit:
             )
             values = sections["conductance_event_state"]
             conductance = ConductanceEventState(
-                voltage_mV=values["voltage_mV"].to(device=graph.device, dtype=dtype).contiguous(),
+                voltage_mV=values["voltage_mV"].to(device=graph.device, dtype=dtype).contiguous().clone(),
                 refractory_remaining_ms=values["refractory_remaining_ms"].to(device=graph.device, dtype=dtype).contiguous(),
                 excitatory_nS=values["excitatory_nS"].to(device=graph.device, dtype=dtype).contiguous(),
                 inhibitory_nS=values["inhibitory_nS"].to(device=graph.device, dtype=dtype).contiguous(),
-                last_updated_step=values["last_updated_step"].to(device=graph.device, dtype=torch.int64).contiguous(),
+                last_updated_step=values["last_updated_step"].to(device=graph.device, dtype=torch.int64).contiguous().clone(),
                 active_indices=values["active_indices"].to(device=graph.device, dtype=torch.int64).contiguous(),
                 passive_voltage_error_bound_mV=values["passive_voltage_error_bound_mV"].to(device=graph.device, dtype=dtype).contiguous(),
                 current_step=values["current_step"],
@@ -252,8 +252,6 @@ class PredictiveConductanceCircuit:
             raise ValueError("input features must match connectivity device and dtype")
         if not torch.isfinite(actual_features).all():
             raise ValueError("input features must be finite")
-        if isinstance(state, not_type := type(None)):
-            raise TypeError("state must be PredictiveConductanceCircuitState")
         if not isinstance(state, PredictiveConductanceCircuitState):
             raise TypeError("state must be PredictiveConductanceCircuitState")
         if state.config_fingerprint != self.config_fingerprint:
