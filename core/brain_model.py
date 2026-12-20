@@ -86,11 +86,17 @@ class HemisphericDualCortex(nn.Module):
             self.right_router.initial_state(batch_size, device=device, dtype=dtype),
             self.astrocyte.initial_state(batch_size, device=device, dtype=dtype),
             self.hippocampus.initial_state(batch_size, device=device, dtype=dtype),
-            torch.zeros(
-                batch_size, self.hidden_dim, self.hidden_dim,
+            torch.empty(
+                batch_size, 0, self.hidden_dim,
                 device=device or next(self.parameters()).device,
                 dtype=dtype or next(self.parameters()).dtype,
             ),
+            torch.empty(
+                batch_size, 0, self.hidden_dim,
+                device=device or next(self.parameters()).device,
+                dtype=dtype or next(self.parameters()).dtype,
+            ),
+            (),
         )
 
     @staticmethod
@@ -153,21 +159,35 @@ class HemisphericDualCortex(nn.Module):
             self.hippocampus.update(merged, state.hippocampus, surprise)
             if update_state else state.hippocampus
         )
-        cortical_weights = state.cortical_weights
-        if cortical_weights is None:
+        memory_keys = state.cortical_memory_keys
+        memory_values = state.cortical_memory_values
+        if memory_keys is None or memory_values is None or memory_keys.shape[1] == 0:
             cortical_memory_out = torch.zeros_like(merged)
         else:
-            expected = (merged.shape[0], self.hidden_dim, self.hidden_dim)
-            if tuple(cortical_weights.shape) != expected:
-                raise ValueError(f"cortical memory state must have shape {expected}")
-            if cortical_weights.device != merged.device:
-                raise ValueError("cortical memory state and input must share a device")
-            keys = torch.nn.functional.normalize(
+            expected = (merged.shape[0], len(state.cortical_memory_ids), self.hidden_dim)
+            if tuple(memory_keys.shape) != expected or tuple(memory_values.shape) != expected:
+                raise ValueError("cortical key/value memory shapes do not match slot identities")
+            if memory_keys.device != merged.device or memory_values.device != merged.device:
+                raise ValueError("cortical key/value memory and input must share a device")
+            if memory_keys.dtype != merged.dtype or memory_values.dtype != merged.dtype:
+                raise ValueError("cortical key/value memory and input must share a dtype")
+            query = torch.nn.functional.normalize(
                 self.hippocampus.key_proj(merged), dim=-1
             )
-            cortical_memory_out = torch.bmm(
-                keys.unsqueeze(1), cortical_weights.to(dtype=keys.dtype)
-            ).squeeze(1)
+            similarities = torch.bmm(
+                memory_keys, query.unsqueeze(-1)
+            ).squeeze(-1) / (self.hidden_dim ** 0.5)
+            active_count = min(4, similarities.shape[1])
+            top_scores, top_indices = torch.topk(similarities, active_count, dim=-1)
+            retrieval_weights = torch.softmax(top_scores, dim=-1)
+            selected_values = torch.gather(
+                memory_values,
+                1,
+                top_indices.unsqueeze(-1).expand(-1, -1, self.hidden_dim),
+            )
+            cortical_memory_out = torch.sum(
+                retrieval_weights.unsqueeze(-1) * selected_values, dim=1
+            )
         out = merged + 0.3 * memory_out + 0.3 * cortical_memory_out
         k = max(1, int(out.shape[-1] * 0.05))
         _, indices = torch.topk(out.abs(), k, dim=-1)
@@ -177,7 +197,7 @@ class HemisphericDualCortex(nn.Module):
         if return_state:
             next_state = CortexState(
                 left_state, right_state, astro_state, memory_state,
-                cortical_weights,
+                memory_keys, memory_values, state.cortical_memory_ids,
             )
             return out, next_state
         return out
