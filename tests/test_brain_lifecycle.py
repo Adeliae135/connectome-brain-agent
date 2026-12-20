@@ -365,15 +365,17 @@ def test_text_only_and_mixed_multimodal_lifecycle_inputs(tmp_path):
 
     screen = torch.randn(1, 8, device=next(agent.parameters()).device)
     audio = torch.randn_like(screen)
+    mixed_text = "화면과 음성의 맥락을 함께 처리한다."
     mixed_result = runtime.step_multimodal(
         screen_embedding=screen,
         audio_embedding=audio,
-        text="화면과 음성의 맥락을 함께 처리한다.",
+        text=mixed_text,
         surprise=0.3,
         provenance="screen-audio-text:test",
     )
     assert len(mixed_result.agent_result) == 7
-    assert runtime.session.ssm_state[2] > first_ssm_step
+    expected_ssm_step = first_ssm_step + len(agent.tokenizer.encode(mixed_text)) + 1
+    assert runtime.session.ssm_state[2] == expected_ssm_step
     assert runtime.session.cortex_state.cortical_memory_keys.shape == (1, 0, 8)
     assert runtime.session.cortex_state.cortical_memory_values.shape == (1, 0, 8)
 
