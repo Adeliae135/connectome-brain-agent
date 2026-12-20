@@ -76,3 +76,16 @@ def test_transfer_restores_parameters_if_optimizer_creates_non_finite_values():
         torch.equal(before, after.detach())
         for before, after in zip(original, encoder.parameters())
     )
+
+
+def test_transfer_preserves_encoder_evaluation_mode():
+    encoder = nn.Linear(3, 3)
+    encoder.eval()
+    optimizer = torch.optim.SGD(encoder.parameters(), lr=0.01)
+    example = CorticalTransferExample(
+        torch.randn(2, 3), torch.randn(2, 3), "eval-mode",
+    )
+    HippocampalCorticalTransferRunner().consolidate(
+        encoder, optimizer, [example], epochs=1
+    )
+    assert not encoder.training
