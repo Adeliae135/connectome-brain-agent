@@ -139,8 +139,12 @@ class ActiveEventProjector:
             raise ValueError("weights_nS must have shape [edge] or [batch, edge]")
         if weights.device != graph.device or weights.dtype != graph.dtype:
             raise ValueError("weights_nS must match connectivity device and dtype")
-        if not torch.isfinite(weights).all() or torch.any(weights < 0):
-            raise ValueError("weights_nS must be finite and non-negative")
+        # Validate only weights selected by active presynaptic events.
+        # The immutable base connectivity was validated once at construction;
+        # scanning a full plasticity tensor here would reintroduce O(E) work
+        # even when the active event set touches only a few outgoing edges.
+        if not torch.isfinite(event_weights).all() or torch.any(event_weights < 0):
+            raise ValueError("active event weights must be finite and non-negative")
 
         return SparseConductanceEvents(
             batch_ids[owner], graph.post_indices[edge_ids], event_weights,
