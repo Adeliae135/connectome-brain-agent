@@ -241,11 +241,17 @@ class ContinuousBrainLifecycleRuntime:
             if current.state.completed_cycles > 0:
                 self.stage_manager.finish(current.state)
                 break
+        replayed_trace_ids = tuple(dict.fromkeys(
+            trace_id
+            for report in reports
+            for trace_id in report.replayed_trace_ids
+        ))
         cortical_report = self.cortical_consolidator.consolidate(
             self.agent.cortex.hippocampus,
             self.replay_buffer,
             self.session.cortex_state,
-            limit=replay_limit,
+            limit=len(replayed_trace_ids),
+            trace_ids=replayed_trace_ids,
         )
         self.session.cortex_state = cortical_report.candidate_state
         self.awake_steps = 0
