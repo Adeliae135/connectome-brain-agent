@@ -233,7 +233,7 @@ def test_iterative_feedback_rejects_macro_feature_space_changes():
         (ResolutionTier.MACRO, ResolutionTier.MESO): CrossScaleProjection(
             source_tier=ResolutionTier.MACRO,
             target_tier=ResolutionTier.MESO,
-            weights=torch.ones((1, 1)),
+            weights=torch.ones((1, 2)),
             source_semantics="activity",
             source_units="a.u.",
             target_semantics="activity",
