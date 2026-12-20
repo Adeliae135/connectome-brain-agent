@@ -49,3 +49,14 @@ still scans the dense population.
 Conductance events from `ActiveEventProjector` are not directly interpreted as
 current pulses. Their postsynaptic effect depends on conductance decay and
 voltage-dependent driving force, so that integration is a separate milestone.
+
+
+## Integration dependency
+
+This LIF updater is stacked on the active-event routing and delayed-delivery
+foundation in PR #89. The PR's final integration must be tested against the
+latest #89 base, not only against the historical base commit used when this
+branch was created. Conductance-based event integration remains a separate
+follow-up: a conductance increment decays over time and its current depends on
+the postsynaptic membrane voltage, so it cannot be substituted with a one-step
+current pulse.
