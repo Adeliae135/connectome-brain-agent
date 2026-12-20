@@ -25,6 +25,20 @@ class CorticalMemoryRetrieval:
     conflict: torch.Tensor
     accepted: torch.Tensor
 
+    def detached(self) -> "CorticalMemoryRetrieval":
+        """Return graph-free diagnostics while preserving immutable slot identities."""
+        return CorticalMemoryRetrieval(
+            context=self.context.detach(),
+            slot_indices=self.slot_indices.detach(),
+            slot_ids=self.slot_ids,
+            similarities=self.similarities.detach(),
+            weights=self.weights.detach(),
+            confidence=self.confidence.detach(),
+            uncertainty=self.uncertainty.detach(),
+            conflict=self.conflict.detach(),
+            accepted=self.accepted.detach(),
+        )
+
 
 def retrieve_cortical_memory(
     query: torch.Tensor,
