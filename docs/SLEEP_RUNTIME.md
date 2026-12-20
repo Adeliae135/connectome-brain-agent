@@ -56,11 +56,11 @@ are generated. REM-like associative recombination remains future work.
 
 ## Replay selection
 
-`ReplayMemory` and `MemoryReplaySelector` rank metadata by importance,
+`ReplayMemory` and `MemoryReplaySelector` rank replay metadata by importance,
 recency, uncertainty and conflict, with a replay-count penalty. Selection is
-deterministic and preserves provenance. This selector is a separate future
-memory-adapter contract; the existing SleepConsolidator currently consumes
-its episodic buffer directly and does not use these metadata records.
+deterministic and preserves provenance. The hippocampal tensor replay buffer
+uses this selector. The legacy `SleepConsolidator` remains a separate reward-
+filtered tuple-buffer path and does not consume these tensor traces.
 
 ## Consolidation quality gate
 
@@ -90,9 +90,9 @@ path.
 ## Validation
 
 Unit tests cover pressure debounce, urgency deferral, cooldown, deterministic
-stage transitions, replay ranking/provenance, delegation to a fake legacy
-consolidator only during NREM-like stages, snapshot ID guards, and rejection
-of quality regressions. Synthetic tests validate software contracts only;
+stage transitions, replay ranking/provenance, capacity eviction, slow-wave
+stage enforcement, fast-weight state isolation, real legacy consolidator
+delegation, snapshot ID guards, and rejection of quality regressions. Synthetic tests validate software contracts only;
 they do not establish biological fidelity or cognitive improvement.
 
 
