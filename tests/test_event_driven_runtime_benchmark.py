@@ -18,6 +18,8 @@ def test_event_driven_runtime_benchmark_quick_cpu_smoke() -> None:
     names = {result["name"] for result in report["results"]}
     assert "dense_projection[active_ratio=0.010]" in names
     assert "active_event_projection[active_ratio=0.010]" in names
+    assert "dense_projection_pipeline[active_ratio=0.010]" in names
+    assert "sparse_extraction_plus_projection[active_ratio=0.010]" in names
     assert "event_driven_conductance_lif[active_ratio=0.010]" in names
     assert "event_local_three_factor_plasticity[active_ratio=0.010]" in names
     assert "recurrent_predictive_conductance_circuit" in names
