@@ -186,7 +186,7 @@ class HemisphericDualCortex(nn.Module):
                 min_similarity=0.20,
                 max_conflict=0.60,
             )
-            self.last_cortical_memory_retrieval = retrieval
+            self.last_cortical_memory_retrieval = retrieval.detached()
             cortical_memory_out = retrieval.context
         out = merged + 0.3 * memory_out + 0.3 * cortical_memory_out
         k = max(1, int(out.shape[-1] * 0.05))
