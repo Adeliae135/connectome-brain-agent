@@ -283,13 +283,18 @@ class ContinuousBrainLifecycleRuntime:
         Surprise is supplied externally because the current agent public result
         tuple does not expose its internal prediction-error scalar.
         """
-        if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
-            raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
+        if ("cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs
+                or "cortical_memory_state" in agent_kwargs):
+            raise ValueError("cortex_state, cortical_memory_state and return_cortex_state are lifecycle-managed")
+        managed_kwargs = dict(agent_kwargs)
+        if (self.cortical_memory_state is not None
+                and hasattr(self.agent, "cortical_memory_attention")):
+            managed_kwargs["cortical_memory_state"] = self.cortical_memory_state
         result = self.agent.step(
             *agent_args,
             cortex_state=self.session.cortex_state,
             return_cortex_state=True,
-            **agent_kwargs,
+            **managed_kwargs,
         )
         if not isinstance(result, tuple) or len(result) != 7:
             raise ValueError("agent.step must return the seven-field cortex-state result")
@@ -337,6 +342,30 @@ class ContinuousBrainLifecycleRuntime:
             evolution_result=evolution_result,
             consolidation_reports=consolidation_reports,
         )
+
+    def process_text_sequence(self, *args, **kwargs):
+        """Run the agent language pathway with persistent cortical memory enabled."""
+        if not hasattr(self.agent, "process_text_sequence"):
+            raise TypeError("agent does not expose process_text_sequence")
+        if "cortical_memory_state" in kwargs:
+            raise ValueError("cortical_memory_state is lifecycle-managed")
+        if self.cortical_memory_state is not None and hasattr(
+            self.agent, "cortical_memory_attention"
+        ):
+            kwargs["cortical_memory_state"] = self.cortical_memory_state
+        return self.agent.process_text_sequence(*args, **kwargs)
+
+    def forward_language_logits(self, *args, **kwargs):
+        """Run teacher-forced language processing with cortical memory enabled."""
+        if not hasattr(self.agent, "forward_language_logits"):
+            raise TypeError("agent does not expose forward_language_logits")
+        if "cortical_memory_state" in kwargs:
+            raise ValueError("cortical_memory_state is lifecycle-managed")
+        if self.cortical_memory_state is not None and hasattr(
+            self.agent, "cortical_memory_attention"
+        ):
+            kwargs["cortical_memory_state"] = self.cortical_memory_state
+        return self.agent.forward_language_logits(*args, **kwargs)
 
     def recall_cortical_memory(self, query: torch.Tensor) -> torch.Tensor:
         """Retrieve an association from the persistent cortical slow-memory state."""
