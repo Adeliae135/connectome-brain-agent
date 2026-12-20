@@ -143,6 +143,26 @@ def test_materialize_advances_all_neurons_and_is_resumable():
     assert resumed.last_updated_step.tolist() == [[9, 9, 10]]
 
 
+def test_rejects_time_step_change_for_existing_state():
+    engine = ActiveEventLIF()
+    state = engine.initial_state(1, 2)
+    state, _ = engine.step_events(
+        torch.empty((0, 2), dtype=torch.int64),
+        torch.empty((0,), dtype=torch.float32),
+        state,
+        step_index=0,
+        dt_ms=0.1,
+    )
+    with pytest.raises(ValueError, match="dt_ms cannot change"):
+        engine.step_events(
+            torch.empty((0, 2), dtype=torch.int64),
+            torch.empty((0,), dtype=torch.float32),
+            state,
+            step_index=1,
+            dt_ms=0.2,
+        )
+
+
 def test_rejects_invalid_event_contracts():
     engine = ActiveEventLIF()
     state = engine.initial_state(1, 2)
@@ -167,6 +187,6 @@ def test_rejects_invalid_event_contracts():
             torch.empty((0, 2), dtype=torch.int64),
             torch.empty((0,)),
             state,
-            step_index=0,
+            step_index=-1,
             dt_ms=0.1,
         )
