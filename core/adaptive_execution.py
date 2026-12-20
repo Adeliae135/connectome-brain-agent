@@ -51,6 +51,11 @@ class ExecutionCostProfile:
     dtype: str
     source_commit: str
     points: tuple[ExecutionCostPoint, ...]
+    benchmark_kind: str = "projection"
+    post_count: int | None = None
+    simulation_steps: int | None = None
+    dt_ms: float | None = None
+    conductance_cutoff_nS: float | None = None
 
     def __post_init__(self) -> None:
         for name in ("calibration_id", "backend", "device", "dtype", "source_commit"):
@@ -61,6 +66,24 @@ class ExecutionCostProfile:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if self.benchmark_kind not in ("projection", "matched_dense_sparse_projection_conductance_lif"):
+            raise ValueError("unsupported benchmark_kind")
+        matched_values = (self.post_count, self.simulation_steps, self.dt_ms, self.conductance_cutoff_nS)
+        if self.benchmark_kind == "matched_dense_sparse_projection_conductance_lif":
+            if any(value is None for value in matched_values):
+                raise ValueError("matched neural-step profiles require complete workload identity")
+            for name in ("post_count", "simulation_steps"):
+                value = getattr(self, name)
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    raise ValueError(f"{name} must be a positive integer")
+            for name in ("dt_ms", "conductance_cutoff_nS"):
+                value = getattr(self, name)
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                    raise ValueError(f"{name} must be finite and numeric")
+            if self.dt_ms <= 0 or self.conductance_cutoff_nS < 0:
+                raise ValueError("matched workload timestep must be positive and cutoff non-negative")
+        elif any(value is not None for value in matched_values):
+            raise ValueError("projection-only profiles cannot declare matched neural-step identity")
         if len(self.points) < 2:
             raise ValueError("at least two calibration points are required")
         if any(not isinstance(point, ExecutionCostPoint) for point in self.points):
@@ -124,6 +147,77 @@ class ExecutionCostProfile:
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"invalid event-driven benchmark report: {exc}") from exc
+
+    @classmethod
+    def from_matched_neural_step_report(
+        cls,
+        report: Mapping[str, object],
+        *,
+        calibration_id: str,
+    ) -> "ExecutionCostProfile":
+        """Build a workload-bound profile from matched Dense/Sparse neural-step timings."""
+        expected_kind = "matched_dense_sparse_projection_conductance_lif"
+        try:
+            if report.get("benchmark_kind") != expected_kind:
+                raise ValueError("report is not a matched neural-step benchmark")
+            environment = report["environment"]
+            configuration = report["configuration"]
+            results = report["results"]
+            if not isinstance(environment, Mapping) or not isinstance(configuration, Mapping):
+                raise TypeError("environment and configuration must be mappings")
+            if not isinstance(results, Sequence) or isinstance(results, (str, bytes)):
+                raise TypeError("results must be a sequence")
+            dense: dict[float, float] = {}
+            sparse: dict[float, float] = {}
+            for result in results:
+                if not isinstance(result, Mapping):
+                    continue
+                name = result.get("name")
+                if not isinstance(name, str):
+                    continue
+                is_dense = name.startswith("matched_dense_neural_step[")
+                is_sparse = name.startswith("matched_sparse_neural_step[")
+                if not (is_dense or is_sparse):
+                    continue
+                ratio = result.get("active_ratio")
+                median = result.get("median_seconds")
+                if isinstance(ratio, bool) or not isinstance(ratio, (int, float)):
+                    raise ValueError("matched result has an invalid active_ratio")
+                if isinstance(median, bool) or not isinstance(median, (int, float)):
+                    raise ValueError("matched result has an invalid median_seconds")
+                ratio_value, median_value = float(ratio), float(median)
+                if not math.isfinite(ratio_value) or not 0.0 <= ratio_value <= 1.0:
+                    raise ValueError("matched result active_ratio must be finite and in [0, 1]")
+                if not math.isfinite(median_value) or median_value <= 0:
+                    raise ValueError("matched result median_seconds must be finite and positive")
+                equivalence = result.get("equivalence")
+                if not isinstance(equivalence, Mapping) or equivalence.get("equivalent") is not True:
+                    raise ValueError("matched result lacks a passing Dense/Sparse equivalence record")
+                target = dense if is_dense else sparse
+                if ratio_value in target:
+                    raise ValueError("matched report contains duplicate mode/ratio measurements")
+                target[ratio_value] = median_value * 1_000_000.0
+            if not dense or set(dense) != set(sparse):
+                raise ValueError("matched benchmark report has missing or unmatched Dense/Sparse ratios")
+            points = tuple(ExecutionCostPoint(ratio, dense[ratio], sparse[ratio]) for ratio in sorted(dense))
+            return cls(
+                calibration_id=calibration_id,
+                backend=str(environment["device_type"]),
+                device=str(environment["device"]),
+                feature_count=int(configuration["n_pre"]),
+                batch_size=int(configuration["batch_size"]),
+                edge_count=int(configuration["edge_count"]),
+                dtype=str(configuration["dtype"]),
+                source_commit=str(environment.get("github_sha") or "unknown"),
+                points=points,
+                benchmark_kind=expected_kind,
+                post_count=int(configuration["n_post"]),
+                simulation_steps=int(configuration["steps"]),
+                dt_ms=float(configuration["dt_ms"]),
+                conductance_cutoff_nS=float(configuration["conductance_cutoff_nS"]),
+            )
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"invalid matched neural-step benchmark report: {exc}") from exc
 
     def estimate_us(self, mode: ExecutionMode, active_ratio: float) -> float:
         """Linearly interpolate measured latency; never extrapolate."""
@@ -227,6 +321,10 @@ class AdaptiveExecutionController:
         *,
         step_index: int,
         state: AdaptiveExecutionState | None = None,
+        post_count: int | None = None,
+        simulation_steps: int | None = None,
+        dt_ms: float | None = None,
+        conductance_cutoff_nS: float | None = None,
     ) -> tuple[AdaptiveExecutionDecision, AdaptiveExecutionState]:
         if isinstance(active_event_count, bool) or not isinstance(active_event_count, int):
             raise TypeError("active_event_count must be an integer")
@@ -234,6 +332,20 @@ class AdaptiveExecutionController:
             raise TypeError("total_input_count must be an integer")
         if total_input_count < 1 or not 0 <= active_event_count <= total_input_count:
             raise ValueError("event counts must satisfy 0 <= active <= total and total > 0")
+        if self.profile.benchmark_kind == "matched_dense_sparse_projection_conductance_lif":
+            supplied = (post_count, simulation_steps, dt_ms, conductance_cutoff_nS)
+            if any(value is None for value in supplied):
+                raise ValueError("matched neural-step selection requires post_count, simulation_steps, dt_ms, and conductance_cutoff_nS")
+            if post_count != self.profile.post_count or simulation_steps != self.profile.simulation_steps:
+                raise ValueError("runtime population or simulation length does not match matched calibration")
+            if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in (dt_ms, conductance_cutoff_nS)):
+                raise ValueError("runtime timestep and cutoff must be finite numeric values")
+            if not math.isclose(float(dt_ms), float(self.profile.dt_ms), rel_tol=1e-9, abs_tol=1e-12):
+                raise ValueError("runtime dt_ms does not match matched calibration")
+            if not math.isclose(float(conductance_cutoff_nS), float(self.profile.conductance_cutoff_nS), rel_tol=1e-9, abs_tol=1e-12):
+                raise ValueError("runtime conductance cutoff does not match matched calibration")
+        elif any(value is not None for value in (post_count, simulation_steps, dt_ms, conductance_cutoff_nS)):
+            raise ValueError("workload identity arguments are only valid with a matched neural-step profile")
         expected_inputs = self.profile.feature_count * self.profile.batch_size
         if total_input_count != expected_inputs:
             raise ValueError(
