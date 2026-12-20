@@ -4,6 +4,9 @@ Only neurons receiving explicit current events are advanced during step_events()
 Inactive neurons are advanced analytically when next touched or when the caller
 explicitly materializes the whole population. Skipped steps are defined to have
 zero external current and no conductance-based synaptic input.
+
+step_events() mutates its EventDrivenLIFState in place. This avoids hidden
+population-wide tensor copies; callers needing a snapshot must clone explicitly.
 """
 from __future__ import annotations
 
@@ -17,7 +20,12 @@ from core.neuron_dynamics import LIFNeuron, LIFParameters, LIFState
 
 @dataclass
 class EventDrivenLIFState:
-    """Population state with per-neuron lazy-update timestamps."""
+    """Population state with per-neuron lazy-update timestamps.
+
+    The tensors are contiguous dense backing storage, but event steps update
+    selected entries in place. The state is mutable and must not be shared by
+    concurrent simulation workers without external synchronization.
+    """
 
     voltage_mV: torch.Tensor
     refractory_remaining_ms: torch.Tensor
@@ -50,7 +58,8 @@ class ActiveEventLIF:
     discrete steps.
 
     This first implementation intentionally excludes conductance synapses,
-    AdEx adaptation, dendrites, and population-wide plasticity.
+    AdEx adaptation, dendrites, and population-wide plasticity. It is an
+    inference/runtime primitive, not an autograd-compatible training layer.
     """
 
     def __init__(self, parameters: LIFParameters | None = None) -> None:
@@ -83,14 +92,15 @@ class ActiveEventLIF:
         return EventDrivenLIFState(
             voltage_mV=torch.full(shape, voltage, device=device, dtype=dtype),
             refractory_remaining_ms=torch.zeros(shape, device=device, dtype=dtype),
-            last_updated_step=torch.full(
-                shape, -1, device=device, dtype=torch.int64
-            ),
+            last_updated_step=torch.full(shape, -1, device=device, dtype=torch.int64),
             current_step=-1,
             dt_ms=None,
         )
 
     def _validate_state(self, state: EventDrivenLIFState) -> None:
+        """Validate metadata only; never scan the inactive population here."""
+        if not isinstance(state, EventDrivenLIFState):
+            raise TypeError("state must be an EventDrivenLIFState")
         if state.voltage_mV.ndim != 2 or min(state.voltage_mV.shape) < 1:
             raise ValueError("state tensors must have shape [batch, neurons]")
         shape = state.voltage_mV.shape
@@ -110,23 +120,38 @@ class ActiveEventLIF:
             or not state.voltage_mV.is_floating_point()
         ):
             raise TypeError("voltage and refractory state must share floating dtype")
-        if not torch.isfinite(state.voltage_mV).all():
-            raise ValueError("voltage state must be finite")
-        if (
-            not torch.isfinite(state.refractory_remaining_ms).all()
-            or torch.any(state.refractory_remaining_ms < 0)
+        if not (
+            state.voltage_mV.is_contiguous()
+            and state.refractory_remaining_ms.is_contiguous()
+            and state.last_updated_step.is_contiguous()
         ):
-            raise ValueError("refractory state must be finite and non-negative")
-        if torch.any(state.voltage_mV >= self.parameters.threshold_potential_mV):
-            raise ValueError("state voltage must be below spike threshold")
+            raise ValueError("event-driven state tensors must be contiguous")
         if isinstance(state.current_step, bool) or not isinstance(state.current_step, int):
             raise TypeError("state current_step must be an integer")
-        if torch.any(state.last_updated_step > state.current_step):
-            raise ValueError("a neuron cannot be updated beyond the population step")
+        if state.current_step < -1:
+            raise ValueError("state current_step cannot be less than -1")
         if state.dt_ms is not None and (
             not math.isfinite(state.dt_ms) or state.dt_ms <= 0
         ):
             raise ValueError("state dt_ms must be finite and positive")
+
+    def _validate_selected_state(
+        self,
+        voltage: torch.Tensor,
+        refractory: torch.Tensor,
+        last_step: torch.Tensor,
+        *,
+        current_step: int,
+    ) -> None:
+        """Validate only event-addressed neurons, keeping cost O(event count)."""
+        if not torch.isfinite(voltage).all():
+            raise ValueError("selected voltage state must be finite")
+        if torch.any(voltage >= self.parameters.threshold_potential_mV):
+            raise ValueError("selected voltage state must be below spike threshold")
+        if not torch.isfinite(refractory).all() or torch.any(refractory < 0):
+            raise ValueError("selected refractory state must be finite and non-negative")
+        if torch.any(last_step > current_step):
+            raise ValueError("selected neuron was updated beyond the population step")
 
     @staticmethod
     def _validate_dt(dt_ms: float, state: EventDrivenLIFState) -> None:
@@ -134,9 +159,7 @@ class ActiveEventLIF:
             raise TypeError("dt_ms must be a real number")
         if not math.isfinite(dt_ms) or dt_ms <= 0:
             raise ValueError("dt_ms must be finite and positive")
-        if state.dt_ms is not None and not math.isclose(
-            float(dt_ms), state.dt_ms, rel_tol=0.0, abs_tol=0.0
-        ):
+        if state.dt_ms is not None and float(dt_ms) != state.dt_ms:
             raise ValueError("dt_ms cannot change during an event-driven state")
 
     def _advance_zero_current(
@@ -183,11 +206,11 @@ class ActiveEventLIF:
         step_index: int,
         dt_ms: float,
     ) -> tuple[EventDrivenLIFState, EventDrivenLIFStep]:
-        """Advance only neurons listed as (batch_index, neuron_index) events.
+        """Advance only event-addressed neurons and mutate state in place.
 
-        Duplicate event indices are summed before the LIF update, matching a
-        dense current tensor whose values are the sum of coincident inputs.
-        All omitted neurons are assumed to receive zero current for this step.
+        Duplicate event indices are summed before the LIF update. Omitted
+        neurons receive zero external current for this logical step. No full
+        population clone or tensor-wide value validation is performed.
         """
         self._validate_state(state)
         self._validate_dt(dt_ms, state)
@@ -231,17 +254,27 @@ class ActiveEventLIF:
             aggregated_current = current_pA.new_zeros((unique_ids.numel(),))
             aggregated_current.index_add_(0, inverse, current_pA)
 
-            flat_voltage = state.voltage_mV.reshape(-1)
-            flat_refractory = state.refractory_remaining_ms.reshape(-1)
-            flat_last = state.last_updated_step.reshape(-1)
-            previous_steps = flat_last.index_select(0, unique_ids)
-            skipped_steps = step_index - previous_steps - 1
+            # view() guarantees that sparse writes target the original
+            # contiguous state buffers rather than allocating a reshape copy.
+            flat_voltage = state.voltage_mV.view(-1)
+            flat_refractory = state.refractory_remaining_ms.view(-1)
+            flat_last = state.last_updated_step.view(-1)
+            selected_voltage = flat_voltage.index_select(0, unique_ids)
+            selected_refractory = flat_refractory.index_select(0, unique_ids)
+            selected_last = flat_last.index_select(0, unique_ids)
+            self._validate_selected_state(
+                selected_voltage,
+                selected_refractory,
+                selected_last,
+                current_step=state.current_step,
+            )
+            skipped_steps = step_index - selected_last - 1
             if torch.any(skipped_steps < 0):
                 raise ValueError("an event neuron was already updated at this step")
 
             event_voltage, event_refractory = self._advance_zero_current(
-                flat_voltage.index_select(0, unique_ids),
-                flat_refractory.index_select(0, unique_ids),
+                selected_voltage,
+                selected_refractory,
                 skipped_steps,
                 dt_ms=dt_ms,
             )
@@ -250,21 +283,12 @@ class ActiveEventLIF:
                 aggregated_current, event_state, dt_ms=dt_ms
             )
 
-            next_voltage = state.voltage_mV.clone().reshape(-1)
-            next_refractory = state.refractory_remaining_ms.clone().reshape(-1)
-            next_last = state.last_updated_step.clone().reshape(-1)
-            next_voltage.index_copy_(0, unique_ids, next_event_state.voltage_mV)
-            next_refractory.index_copy_(
+            # In-place indexed writes touch only event-addressed state entries.
+            flat_voltage.index_copy_(0, unique_ids, next_event_state.voltage_mV)
+            flat_refractory.index_copy_(
                 0, unique_ids, next_event_state.refractory_remaining_ms
             )
-            next_last.index_fill_(0, unique_ids, step_index)
-            next_state = EventDrivenLIFState(
-                next_voltage.reshape(batch_size, n_neurons),
-                next_refractory.reshape(batch_size, n_neurons),
-                next_last.reshape(batch_size, n_neurons),
-                current_step=step_index,
-                dt_ms=float(dt_ms),
-            )
+            flat_last.index_fill_(0, unique_ids, step_index)
             emitted_indices = torch.stack(
                 (
                     torch.div(unique_ids, n_neurons, rounding_mode="floor"),
@@ -276,19 +300,15 @@ class ActiveEventLIF:
                 emitted_indices, spikes, aggregated_current
             )
         else:
-            next_state = EventDrivenLIFState(
-                state.voltage_mV,
-                state.refractory_remaining_ms,
-                state.last_updated_step,
-                current_step=step_index,
-                dt_ms=float(dt_ms),
-            )
             result = EventDrivenLIFStep(
                 event_indices,
                 torch.empty((0,), device=event_indices.device, dtype=torch.bool),
                 current_pA,
             )
-        return next_state, result
+
+        state.current_step = step_index
+        state.dt_ms = float(dt_ms)
+        return state, result
 
     def materialize(
         self,
@@ -301,7 +321,7 @@ class ActiveEventLIF:
 
         This operation intentionally scans the full population and should be
         used only when a dense state snapshot or dense-reference comparison is
-        required.
+        required. It returns a new state and leaves the input state unchanged.
         """
         self._validate_state(state)
         self._validate_dt(dt_ms, state)
