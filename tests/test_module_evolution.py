@@ -5,7 +5,7 @@ import torch
 from torch import nn
 
 from evolution.efficiency_evolution import EvolutionMetrics
-from evolution.module_evolution import ModuleParameterEvolutionSession
+from evolution.module_evolution import ModuleParameterEvolutionSession, ModuleParameterTarget
 from evolution.parameter_evolution import ParameterSpec
 
 
@@ -149,11 +149,78 @@ def test_module_session_rejects_missing_or_non_scalar_parameter():
                 "engineering_prior", "test",
             ),),
         )
-    with pytest.raises(ValueError, match="must be scalar"):
+    with pytest.raises(ValueError, match="explicit element index"):
         ModuleParameterEvolutionSession.genome_from_model(
             model,
             (ParameterSpec(
                 "linear.weight", "unitless", 0.1, 2.0, 0.1,
                 "engineering_prior", "test",
             ),),
+        )
+
+
+
+def test_module_session_evolves_an_indexed_element_of_a_real_weight_tensor():
+    model = TinyEvolvingModule()
+    original_weight = model.linear.weight.detach().clone()
+    spec = ParameterSpec(
+        "selected_weight", "unitless", -2.0, 2.0, 0.5,
+        "engineering_prior", "test-only selected weight element",
+    )
+    target = ModuleParameterTarget(
+        gene_name="selected_weight",
+        parameter_name="linear.weight",
+        index=(0, 0),
+    )
+
+    session = ModuleParameterEvolutionSession(
+        model,
+        (spec,),
+        lambda candidate: metrics(float(candidate.linear.weight[0, 0].detach().item())),
+        evaluation_suite_id="indexed-weight",
+        environment_fingerprint="cpu",
+        run_id="indexed-weight-run",
+        seed=5,
+        mutation_rate=1.0,
+        targets=(target,),
+    )
+    result = session.step()
+
+    assert result.genome.values["selected_weight"] == pytest.approx(
+        float(session.model.linear.weight[0, 0].detach().item())
+    )
+    assert not torch.equal(session.model.linear.weight[0, 0], original_weight[0, 0])
+    assert torch.equal(session.model.linear.weight[0, 1:], original_weight[0, 1:])
+    assert torch.equal(session.model.linear.bias, model.linear.bias)
+
+
+def test_module_checkpoint_resume_rejects_different_parameter_element_binding(tmp_path):
+    path = tmp_path / "evolution.json"
+    model = TinyEvolvingModule()
+    spec = ParameterSpec(
+        "selected_weight", "unitless", -2.0, 2.0, 0.5,
+        "engineering_prior", "test-only selected weight element",
+    )
+    target = ModuleParameterTarget("selected_weight", "linear.weight", (0, 0))
+    evaluator = lambda candidate: metrics(float(candidate.linear.weight[0, 0].detach().item()))
+    session = ModuleParameterEvolutionSession(
+        model, (spec,), evaluator,
+        evaluation_suite_id="indexed-resume",
+        environment_fingerprint="cpu",
+        run_id="indexed-resume-run",
+        seed=5,
+        mutation_rate=1.0,
+        checkpoint_path=str(path),
+        targets=(target,),
+    )
+    session.step()
+
+    wrong_target = ModuleParameterTarget("selected_weight", "linear.weight", (0, 1))
+    with pytest.raises(ValueError, match="schema"):
+        ModuleParameterEvolutionSession.from_checkpoint(
+            copy.deepcopy(session.model),
+            (spec,),
+            evaluator,
+            str(path),
+            targets=(wrong_target,),
         )
