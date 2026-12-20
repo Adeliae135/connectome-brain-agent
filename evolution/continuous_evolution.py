@@ -224,7 +224,9 @@ class ContinuousEvolutionEngine:
         `steps=None` means no predetermined generation ceiling. The caller can
         interrupt iteration at any time; configure checkpoint_path to resume.
         """
-        if steps is not None and (isinstance(steps, bool) or steps < 0):
+        if steps is not None and (
+            isinstance(steps, bool) or not isinstance(steps, int) or steps < 0
+        ):
             raise ValueError("steps must be a non-negative integer or None")
         completed = 0
         while steps is None or completed < steps:
