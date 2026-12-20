@@ -2,7 +2,7 @@ import pytest
 
 from core.sleep_runtime import (
     MemoryReplaySelector, ReplayMemory, SleepConsolidationRunner,
-    EpisodicTensorTrace, HippocampalEpisodicReplayBuffer,\n    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
+    EpisodicTensorTrace, HippocampalEpisodicReplayBuffer, HippocampalReplayRunner,\n    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
     SleepPressureState, SleepQualityMetrics, SleepSignals, SleepStage,
     SleepStageManager, SleepStageSegment, SleepStageState,
 )
@@ -256,3 +256,21 @@ def test_hippocampal_replay_rejects_invalid_trace_and_state():
         buffer.replay(hippocampus, wrong_batch_state, limit=-1)
     with pytest.raises(TypeError):
         buffer.replay(hippocampus, object(), limit=1)
+
+
+
+def test_hippocampal_replay_runner_enforces_slow_wave_stage():
+    import torch
+    from core.dynamic_circuits import HippocampalFastMemory
+
+    hippocampus = HippocampalFastMemory(hidden_dim=2)
+    state = hippocampus.initial_state(batch_size=1)
+    buffer = HippocampalEpisodicReplayBuffer(capacity=2)
+    buffer.add(EpisodicTensorTrace("e1", torch.ones(1, 2), .5, .5, .5))
+    runner = HippocampalReplayRunner()
+    with pytest.raises(ValueError, match="NREM_SLOW_WAVE"):
+        runner.run(buffer, hippocampus, state, SleepStage.REM, limit=1)
+    result = runner.run(
+        buffer, hippocampus, state, SleepStage.NREM_SLOW_WAVE, limit=1
+    )
+    assert result.replayed_trace_ids == ("e1",)
