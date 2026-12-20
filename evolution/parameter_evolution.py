@@ -1,4 +1,4 @@
-"""Bounded, reproducible parameter-space mutation for biological model variants.
+"""Reproducible parameter-space mutation with optional admissible bounds.
 
 Bounds are explicit engineering priors unless a spec cites a versioned empirical
 source. This module proposes parameter variants only; it does not alter live
@@ -18,7 +18,7 @@ _ALLOWED_EVIDENCE = {"empirical", "engineering_prior", "derived"}
 
 @dataclass(frozen=True)
 class ParameterSpec:
-    """One evolvable scalar with units, provenance, and a hard admissible range."""
+    """One evolvable scalar with units, provenance, and optional admissible bounds."""
 
     name: str
     unit: str
@@ -123,7 +123,7 @@ def mutate_genome(
     candidate_id: Optional[str] = None,
     validate_candidate: Optional[Callable[[ParameterGenome], None]] = None,
 ) -> MutationRecord:
-    """Create a seeded Gaussian-mutation child while preserving hard bounds.
+    """Create a seeded Gaussian-mutation child while preserving declared bounds.
 
     Mutation standard deviation is spec.mutation_sigma * sigma_scale. A
     parameter is selected independently with mutation_rate. Boundary
