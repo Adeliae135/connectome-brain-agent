@@ -300,7 +300,16 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
         uncertainty=0.8,
         provenance="unit-test",
     ))
+    buffer.add(EpisodicTensorTrace(
+        trace_id="not-replayed",
+        embedding=torch.tensor([[0.1, 0.2, 0.3, 0.4]]),
+        importance=0.1,
+        recency=0.2,
+        uncertainty=0.1,
+        provenance="not-replayed",
+    ))
     replay = buffer.replay(cortex.hippocampus, state.hippocampus, limit=1)
+    assert replay.replayed_trace_ids == ("memory-a",)
     baseline = type(state)(
         state.left_router, state.right_router, state.astrocyte,
         replay.candidate_state, state.cortical_memory_keys,
@@ -310,6 +319,7 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
     before_values = baseline.cortical_memory_values.clone()
     report = HippocampalToCorticalConsolidator(learning_rate=0.05).consolidate(
         cortex.hippocampus, buffer, baseline, limit=1,
+        trace_ids=replay.replayed_trace_ids,
     )
 
     assert report.added_trace_ids == ("memory-a",)
@@ -330,6 +340,7 @@ def test_cortical_consolidation_is_local_and_does_not_mutate_baseline():
 
     repeated = HippocampalToCorticalConsolidator(learning_rate=0.05).consolidate(
         cortex.hippocampus, buffer, report.candidate_state, limit=1,
+        trace_ids=replay.replayed_trace_ids,
     )
     assert repeated.added_trace_ids == ()
     assert repeated.updated_trace_ids == ("memory-a",)
