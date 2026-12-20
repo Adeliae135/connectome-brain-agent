@@ -283,3 +283,80 @@ def test_hippocampal_replay_runner_enforces_slow_wave_stage():
         buffer, hippocampus, state, SleepStage.NREM_SLOW_WAVE, limit=1
     )
     assert result.replayed_trace_ids == ("e1",)
+
+
+
+def test_cortex_sleep_integrator_returns_candidate_state_without_mutating_baseline():
+    import torch
+    from types import SimpleNamespace
+    from core.dynamic_circuits import HippocampalFastMemory
+    from core.neural_state import CortexState, RouterState, AstrocyteState
+    from core.sleep_runtime import CortexSleepIntegrator
+
+    torch.manual_seed(19)
+    hippocampus = HippocampalFastMemory(hidden_dim=3, lr=0.1, decay=1.0)
+    baseline_memory = hippocampus.initial_state(batch_size=1)
+    baseline = CortexState(
+        left_router=RouterState(torch.tensor([[0.2, 0.3]])),
+        right_router=RouterState(torch.tensor([[0.4, 0.5]])),
+        astrocyte=AstrocyteState(torch.tensor([[0.1, 0.2, 0.3]])),
+        hippocampus=baseline_memory,
+    )
+    original_memory = baseline_memory.fast_weights.clone()
+    original_left = baseline.left_router.fatigue.clone()
+    original_right = baseline.right_router.fatigue.clone()
+    original_astro = baseline.astrocyte.context.clone()
+    buffer = HippocampalEpisodicReplayBuffer(capacity=2)
+    buffer.add(EpisodicTensorTrace(
+        "awake-experience-1",
+        torch.tensor([[1.0, 0.0, 0.5]]),
+        importance=0.9,
+        recency=0.9,
+        uncertainty=0.8,
+        provenance="cortex-hidden-state:test",
+    ))
+    cortex = SimpleNamespace(hippocampus=hippocampus)
+
+    report = CortexSleepIntegrator().run(
+        buffer, cortex, baseline, SleepStage.NREM_SLOW_WAVE, limit=1
+    )
+
+    assert report.baseline_state_unchanged
+    assert report.replay_report.replayed_trace_ids == ("awake-experience-1",)
+    assert torch.equal(baseline.hippocampus.fast_weights, original_memory)
+    assert not torch.equal(
+        report.candidate_state.hippocampus.fast_weights, original_memory
+    )
+    assert torch.equal(baseline.left_router.fatigue, original_left)
+    assert torch.equal(baseline.right_router.fatigue, original_right)
+    assert torch.equal(baseline.astrocyte.context, original_astro)
+    assert report.candidate_state.left_router is baseline.left_router
+    assert report.candidate_state.right_router is baseline.right_router
+    assert report.candidate_state.astrocyte is baseline.astrocyte
+
+
+def test_cortex_sleep_integrator_rejects_non_nrem_without_state_changes():
+    import torch
+    from types import SimpleNamespace
+    from core.dynamic_circuits import HippocampalFastMemory
+    from core.neural_state import CortexState, RouterState, AstrocyteState
+    from core.sleep_runtime import CortexSleepIntegrator
+
+    hippocampus = HippocampalFastMemory(hidden_dim=2)
+    memory = hippocampus.initial_state(batch_size=1)
+    baseline = CortexState(
+        RouterState(torch.ones(1, 1)),
+        RouterState(torch.ones(1, 1)),
+        AstrocyteState(torch.ones(1, 2)),
+        memory,
+    )
+    buffer = HippocampalEpisodicReplayBuffer(capacity=1)
+    before = memory.fast_weights.clone()
+
+    with pytest.raises(ValueError, match="NREM_SLOW_WAVE"):
+        CortexSleepIntegrator().run(
+            buffer, SimpleNamespace(hippocampus=hippocampus),
+            baseline, SleepStage.REM, limit=1,
+        )
+
+    assert torch.equal(memory.fast_weights, before)
