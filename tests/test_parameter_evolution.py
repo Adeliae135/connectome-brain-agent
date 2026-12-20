@@ -91,7 +91,7 @@ def test_mutation_rejects_invalid_controls_and_coupled_constraints():
         ParameterSpec("cutoff", "mV", -10.0, 10.0, 0.01, "engineering_prior", "test prior"),
     )
     parent = ParameterGenome(
-        values={"reset": -60.0, "cutoff": 0.0},
+        values={"reset": -60.0, "cutoff": -70.0},
         schema_id="coupled-test",
     )
 
