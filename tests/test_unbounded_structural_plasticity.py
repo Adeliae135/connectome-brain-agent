@@ -62,7 +62,11 @@ def test_unbounded_manager_restores_checkpoint_topology_without_comparing_none()
     manager = StructuralPlasticityManager(max_experts=None, min_experts=1)
     persistence = BrainPersistenceManager.__new__(BrainPersistenceManager)
 
-    # The topology cap is intentionally absent; a checkpoint may restore any
-    # finite topology that the model and available memory can represent.
+    # The topology cap is intentionally absent; checkpoint restoration must
+    # grow the topology to the saved size without comparing against None.
     assert manager.max_experts is None
-    assert persistence is not None
+    persistence._sync_hemisphere_size(
+        wrapper.experts, wrapper.router, 70, manager
+    )
+    assert len(wrapper.experts) == 70
+    assert wrapper.router.router_proj.out_features == 70
