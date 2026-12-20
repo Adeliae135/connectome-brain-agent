@@ -25,10 +25,11 @@ SPECS = (
 
 
 def metrics(score):
+    normalized = min(1.0, max(0.0, float(score)))
     return EvolutionMetrics(
-        cognitive_score=float(score),
-        biological_fidelity=float(score),
-        stability_score=float(score),
+        cognitive_score=normalized,
+        biological_fidelity=normalized,
+        stability_score=normalized,
         latency_ms=1.0,
         operation_count=10.0,
         peak_memory_bytes=1024.0,
