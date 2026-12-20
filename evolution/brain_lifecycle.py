@@ -157,7 +157,9 @@ class ContinuousBrainLifecycleRuntime:
             if not isinstance(evolved_model, torch.nn.Module):
                 raise TypeError("parameter_evolution must expose a torch.nn.Module model")
             agent = evolved_model
+        import inspect
         self.agent = agent
+        self._agent_step_parameters = frozenset(inspect.signature(self.agent.step).parameters)
         self.session = session or BrainSessionState()
         self.config = config
         self.replay_buffer = replay_buffer or HippocampalEpisodicReplayBuffer(config.replay_capacity)
@@ -286,15 +288,13 @@ class ContinuousBrainLifecycleRuntime:
         """
         if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
             raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
-        import inspect
-        step_parameters = inspect.signature(self.agent.step).parameters
         temporal_inputs = {
             "prev_s": self.session.previous_sensory_state,
             "prev_p": self.session.previous_prediction,
             "ssm_s": self.session.ssm_state,
         }
         for name, value in temporal_inputs.items():
-            if name in step_parameters:
+            if name in self._agent_step_parameters:
                 agent_kwargs.setdefault(name, value)
         result = self.agent.step(
             *agent_args,
