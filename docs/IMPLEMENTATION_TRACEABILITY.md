@@ -46,7 +46,7 @@ The largest gap against the current project objective—**brain-inspired efficie
 | MEM-01 | Working / episodic / semantic / procedural memory | Existing fast-weight/dynamic-circuit/sleep-related components | Not verified as an integrated memory system | Define typed memory APIs, provenance/time indexing, retrieval, consolidation, interference and retention tests. |
 | MEM-02 | Associative retrieval and computation reuse | No complete integrated subsystem verified | Not verified | Implement content/address-based retrieval, confidence/provenance, cache invalidation and measurable recomputation reduction. |
 | MEM-03 | Hippocampal-cortical consolidation analogue | Sleep/consolidation research components | Prototype / not verified end-to-end | Demonstrate replay, consolidation, retention and transfer on controlled continual-learning tasks. |
-| PER-01 | Screen, camera, microphone and system-audio acquisition | Perception PRs #35–#37 | Implemented adapters/contracts | Verify native capture on real Windows/macOS/Linux devices; unavailable modalities must remain explicitly unavailable. |
+| PER-01 | Screen, camera, microphone and system-audio acquisition plus validity-aware fusion | Perception PRs #35–#37 provide the merged packet/adapters/loopback foundation; PR #31 contains a separate `ThalamusAttentionGate` modality-mask change that is not present on `main` | Integrated partially | Keep the merged `SensorPacket`/`SensorBatch` contract; port or deliberately redesign the validity-mask fusion behavior with tests before treating invalid modalities as safely excluded. Verify native capture on real devices. |
 | PER-02 | Timestamped multimodal sensor windows | PRs #58 and #60 | Prototype | Address clock drift, bounded identity bookkeeping, resampling/interpolation and long-running stream behavior. |
 | PER-03 | Self-supervised visual representation | PR #61 | Prototype | Current baseline is not a mature semantic vision system. Add robust temporal/object/scene objectives and held-out evaluation. |
 | PER-04 | Temporal visual prediction | PR #62 | Prototype | Connect prediction to runtime compute gating and evaluate surprise recovery. |
@@ -74,7 +74,7 @@ The following pull requests were open in the audit snapshot. Their branch conten
 | #87 | Bounded iterative Macro-Meso-Micro convergence | Active candidate; review current-head CI and finite tensor handling before merge. |
 | #78 | Measured multi-compartment neuron benchmark | Active candidate; useful benchmark, but synthetic morphology and no CPU/MPS energy measurement. |
 | #51 | GeNN LIF input trace preload through EGP | Active candidate; actual GeNN code generation, CUDA conformance and speedup remain unverified. |
-| #31 | Validity-aware multimodal sensor contracts | Superseded/overlapped by merged PRs #35–#37; compare diffs and close as superseded only after confirming no unique changes remain. |
+| #31 | Validity-aware multimodal sensor contracts | Partially superseded: its packet/observation types are replaced by the richer merged #35 contract, but its `ThalamusAttentionGate.forward(..., modality_mask=...)` change is unique and is not present on current `main`. Do not close as wholly superseded; port/review that behavior separately, then close only after confirming no remaining unique changes. |
 
 PR state can change after this snapshot. Recheck the live PR and workflow status before merging or closing anything.
 
