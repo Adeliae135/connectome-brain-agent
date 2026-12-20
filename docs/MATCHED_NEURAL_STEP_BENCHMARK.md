@@ -27,7 +27,7 @@ event extraction is included in the Sparse timing. Both paths use the same
 LIF and synapse parameters, timestep, graph, masks, and conductance cutoff.
 
 Before timing each activity ratio, a step-by-step reference pass checks
-voltage, excitatory conductance, inhibitory conductance, and spike equivalence.
+voltage, refractory state, excitatory conductance, inhibitory conductance, and spike equivalence.
 A ratio is not benchmarked if this check fails.
 
 ## Interpretation
