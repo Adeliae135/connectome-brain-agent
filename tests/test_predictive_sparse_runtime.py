@@ -160,3 +160,15 @@ def test_uncertainty_and_salience_must_be_valid():
             values, values, state, step_index=0,
             salience=torch.tensor([[1.0, float("inf")]]),
         )
+
+
+def test_mandatory_mask_requires_boolean_dtype():
+    runtime = PredictiveSparseRuntime()
+    state = runtime.initial_state(1, 2)
+    values = torch.zeros((1, 2))
+
+    with pytest.raises(TypeError, match="torch.bool"):
+        runtime.step(
+            values, values, state, step_index=0,
+            mandatory_mask=torch.tensor([[0, 1]]),
+        )
