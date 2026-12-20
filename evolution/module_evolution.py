@@ -282,7 +282,7 @@ class ModuleParameterEvolutionSession:
         )
         expected = session.engine.current_genome
         if actual.schema_id != expected.schema_id or actual.generation != expected.generation:
-            raise ValueError("restored model does not match evolution checkpoint generation")
+            raise ValueError("restored model parameter binding schema or generation does not match evolution checkpoint")
         for name, value in expected.values.items():
             if not math.isclose(actual.values[name], value, rel_tol=1e-6, abs_tol=1e-8):
                 raise ValueError(
