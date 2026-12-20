@@ -12,6 +12,7 @@ from core.predictive_conductance_circuit import (
     PredictiveConductanceCircuitError,
 )
 from core.predictive_sparse_runtime import PredictiveSparseConfig
+from core.eligibility_traces import ThreeFactorSTDPParameters
 from core.sparse_connectivity import SparseConnectivity
 
 
@@ -80,6 +81,7 @@ def test_predictive_gate_drives_conductance_lif_and_event_local_plasticity():
     circuit = PredictiveConductanceCircuit(
         _small_connectivity(),
         routing_config=PredictiveSparseConfig(threshold=1.0),
+        plasticity_parameters=ThreeFactorSTDPParameters(weight_max=200.0),
     )
     state = circuit.initial_state(1)
     first_input = torch.tensor([[1.0, 0.0]])
