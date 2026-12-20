@@ -19,7 +19,8 @@ The command writes a JSON report to
 ## Workloads
 
 - Dense boolean-mask projection versus active-event projection at several
-  presynaptic activity ratios.
+  presynaptic activity ratios, with both projection-only and end-to-end
+  extraction-plus-projection timings.
 - Active-set conductance LIF integration.
 - Event-local three-factor plasticity, including periodic non-zero modulatory
   updates.
@@ -35,11 +36,13 @@ logical event/active-step counters.
 - Synthetic graph topologies and inputs are used; these are not anatomical
   reconstructions or biological-validity tests.
 - Logical event counts are not FLOP counts.
-- Dense projection receives a dense boolean mask. Sparse projection receives
-  an already extracted event-index list; event extraction is intentionally
-  outside the timed projector call. Compare this microbenchmark with the
-  end-to-end recurrent circuit result rather than treating it as total pipeline
-  speed.
+- The projection-only pair excludes sparse event extraction. A second paired
+  comparison starts from the same pre-existing dense boolean mask: dense
+  projection consumes it directly, while sparse projection includes
+  `nonzero` extraction and event-index materialization. Mask generation is
+  excluded equally from both. Use the second pair to estimate the extraction
+  break-even point; it still does not include upstream sensor acquisition or
+  predictive routing.
 - Variable-length events, `.item()`, and dynamic indexing can synchronize
   accelerators. GPU/MPS performance must be measured on the actual device.
 - CPU peak tensor memory is not reported because there is no stable public
