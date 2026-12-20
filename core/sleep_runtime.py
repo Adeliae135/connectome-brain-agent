@@ -1,14 +1,16 @@
-"""Sleep-inspired offline memory processing primitives.
+"""Sleep-inspired control primitives and an adapter for the legacy consolidator.
 
-This is an engineering workflow, not a biological sleep simulator. It never
-mutates live memory or model parameters; callers own payload access and changes.
+The stage scheduler is an engineering schedule, not a physiological sleep model.
+The adapter delegates actual parameter updates to evolution.sleep_consolidator.
+Callers must supply a separately snapshotted candidate model/workspace; this
+module cannot prove that the consolidator is isolated from the live model.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
 import math
-from typing import Optional, Sequence, Tuple
+from typing import Optional, Protocol, Sequence, Tuple
 
 
 def _unit(name: str, value: float) -> None:
@@ -200,7 +202,7 @@ class ReplaySelection:
 
 
 class MemoryReplaySelector:
-    """Ranks metadata only; the memory adapter owns payload retrieval and replay."""
+    """Ranks metadata only; payload retrieval remains the memory adapter's job."""
     def __init__(self, importance_weight=0.40, recency_weight=0.20,
                  uncertainty_weight=0.20, conflict_weight=0.20,
                  replay_penalty=0.05):
@@ -226,6 +228,43 @@ class MemoryReplaySelector:
             ranked.append(ReplaySelection(m.memory_id, score, m.provenance))
         ranked.sort(key=lambda item: (-item.priority, item.memory_id))
         return tuple(ranked[:limit])
+
+
+class ConsolidatorProtocol(Protocol):
+    def consolidate(self, episodic_buffer: list, optimizer: object) -> int: ...
+
+
+@dataclass(frozen=True)
+class SleepConsolidationResult:
+    stage: SleepStage
+    updates: int
+    baseline_snapshot_id: str
+    candidate_snapshot_id: str
+
+
+class SleepConsolidationRunner:
+    """Delegates NREM replay updates to the repository's existing consolidator.
+
+    The supplied consolidator MUST reference a model restored into an isolated
+    candidate workspace. Snapshot IDs are audit metadata, not proof of isolation.
+    """
+    _ALLOWED_STAGES = frozenset({SleepStage.NREM_SLOW_WAVE, SleepStage.NREM_SPINDLE})
+
+    def run(self, consolidator: ConsolidatorProtocol, episodic_buffer: list,
+            optimizer: object, stage: SleepStage, *,
+            baseline_snapshot_id: str, candidate_snapshot_id: str) -> SleepConsolidationResult:
+        if stage not in self._ALLOWED_STAGES:
+            raise ValueError("existing SleepConsolidator replay is only scheduled in NREM-like stages")
+        if not baseline_snapshot_id.strip() or not candidate_snapshot_id.strip():
+            raise ValueError("baseline and candidate snapshot IDs are required")
+        if baseline_snapshot_id == candidate_snapshot_id:
+            raise ValueError("candidate snapshot must be distinct from baseline snapshot")
+        if not isinstance(episodic_buffer, list):
+            raise TypeError("episodic_buffer must be a list")
+        updates = consolidator.consolidate(episodic_buffer, optimizer)
+        if not isinstance(updates, int) or updates < 0:
+            raise ValueError("consolidator must return a non-negative update count")
+        return SleepConsolidationResult(stage, updates, baseline_snapshot_id, candidate_snapshot_id)
 
 
 @dataclass(frozen=True)
@@ -267,12 +306,9 @@ class SleepEvaluationPolicy:
                  artifact_id: Optional[str] = None) -> SleepEvaluation:
         regressions = []
         checks = (
-            ("retention", baseline.retention, candidate.retention,
-             self.retention_tolerance, True),
-            ("generalization", baseline.generalization, candidate.generalization,
-             self.generalization_tolerance, True),
-            ("interference", baseline.interference, candidate.interference,
-             self.interference_tolerance, False),
+            ("retention", baseline.retention, candidate.retention, self.retention_tolerance, True),
+            ("generalization", baseline.generalization, candidate.generalization, self.generalization_tolerance, True),
+            ("interference", baseline.interference, candidate.interference, self.interference_tolerance, False),
             ("predictive_calibration", baseline.predictive_calibration,
              candidate.predictive_calibration, self.calibration_tolerance, True),
         )
@@ -289,6 +325,7 @@ __all__ = [
     "SleepTriggerDecision", "SleepPressureController", "SleepStage",
     "SleepStageSegment", "SleepStageState", "SleepStageSnapshot",
     "SleepStageManager", "ReplayMemory", "ReplaySelection",
-    "MemoryReplaySelector", "SleepQualityMetrics", "SleepEvaluation",
+    "MemoryReplaySelector", "ConsolidatorProtocol", "SleepConsolidationResult",
+    "SleepConsolidationRunner", "SleepQualityMetrics", "SleepEvaluation",
     "SleepEvaluationPolicy",
 ]
