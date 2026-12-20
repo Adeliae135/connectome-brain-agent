@@ -46,8 +46,6 @@ def test_event_driven_lif_matches_dense_reference(dt_ms):
         leak_conductance_nS=9.0,
         refractory_period_ms=1.7,
     )
-    # LIFNeuron.simulate accepts [time, batch], so flatten the independent
-    # population dimensions while retaining a one-to-one neuron reference.
     dense = LIFNeuron(parameters).simulate(
         current.reshape(current.shape[0], -1), dt_ms=dt_ms
     )
@@ -115,6 +113,9 @@ def test_lazy_update_matches_dense_across_long_refractory_gaps():
 def test_empty_steps_do_not_scan_or_mutate_neuron_state():
     engine = ActiveEventLIF()
     state = engine.initial_state(2, 5)
+    voltage_ptr = state.voltage_mV.data_ptr()
+    refractory_ptr = state.refractory_remaining_ms.data_ptr()
+    last_ptr = state.last_updated_step.data_ptr()
     next_state, output = engine.step_events(
         torch.empty((0, 2), dtype=torch.int64),
         torch.empty((0,), dtype=torch.float32),
@@ -122,10 +123,40 @@ def test_empty_steps_do_not_scan_or_mutate_neuron_state():
         step_index=4,
         dt_ms=0.1,
     )
+    assert next_state is state
     assert output.spikes.numel() == 0
     assert torch.equal(next_state.voltage_mV, state.voltage_mV)
     assert torch.equal(next_state.last_updated_step, state.last_updated_step)
     assert next_state.current_step == 4
+    assert next_state.voltage_mV.data_ptr() == voltage_ptr
+    assert next_state.refractory_remaining_ms.data_ptr() == refractory_ptr
+    assert next_state.last_updated_step.data_ptr() == last_ptr
+
+
+def test_event_step_updates_state_buffers_in_place():
+    engine = ActiveEventLIF()
+    state = engine.initial_state(2, 8)
+    pointers = (
+        state.voltage_mV.data_ptr(),
+        state.refractory_remaining_ms.data_ptr(),
+        state.last_updated_step.data_ptr(),
+    )
+    state_ref, output = engine.step_events(
+        torch.tensor([[1, 6]], dtype=torch.int64),
+        torch.tensor([32000.0]),
+        state,
+        step_index=0,
+        dt_ms=0.1,
+    )
+    assert state_ref is state
+    assert pointers == (
+        state.voltage_mV.data_ptr(),
+        state.refractory_remaining_ms.data_ptr(),
+        state.last_updated_step.data_ptr(),
+    )
+    assert state.last_updated_step[1, 6].item() == 0
+    assert torch.all(state.last_updated_step[0] == -1)
+    assert output.event_indices.tolist() == [[1, 6]]
 
 
 def test_materialize_advances_all_neurons_and_is_resumable():
