@@ -6,6 +6,12 @@ from core.brain_model import HemisphericDualCortex
 from core.neural_state import CortexState
 from core.sleep_runtime import SleepPressureConfig, SleepPressureController
 from evolution.brain_lifecycle import BrainLifecycleConfig, ContinuousBrainLifecycleRuntime
+from evolution.efficiency_evolution import EvolutionMetrics
+from evolution.neurogenesis import StructuralPlasticityManager
+from evolution.parameter_evolution import ParameterSpec
+from evolution.module_evolution import ModuleParameterEvolutionSession, ModuleParameterTarget
+from evolution.structural_controller import CortexStructuralEvolutionController
+from runtime.persistence import RuntimeCheckpointStore
 
 
 class LifecycleAgent(nn.Module):
@@ -135,3 +141,124 @@ def test_lifecycle_rejects_external_override_of_managed_state():
     runtime, _, _ = make_runtime()
     with pytest.raises(ValueError, match="lifecycle-managed"):
         runtime.step(torch.randn(1, 4), surprise=0.1, cortex_state=None)
+
+
+
+def test_lifecycle_integrates_real_structural_and_parameter_evolution():
+    torch.manual_seed(41)
+    agent = LifecycleAgent()
+    spec = ParameterSpec(
+        "projection_bias_0", "unitless", -2.0, 2.0, 0.25,
+        "engineering_prior", "lifecycle integration test",
+    )
+    target = ModuleParameterTarget(
+        "projection_bias_0", "projection.bias", (0,),
+    )
+
+    def evaluator(candidate):
+        return EvolutionMetrics(
+            cognitive_score=0.5,
+            biological_fidelity=0.5,
+            stability_score=0.5,
+            latency_ms=1.0,
+            operation_count=100.0,
+            peak_memory_bytes=4096.0,
+        )
+
+    evolution = ModuleParameterEvolutionSession(
+        agent,
+        (spec,),
+        evaluator,
+        evaluation_suite_id="lifecycle-integration",
+        environment_fingerprint="cpu",
+        run_id="lifecycle-integration",
+        seed=13,
+        mutation_rate=1.0,
+        targets=(target,),
+    )
+    structural = CortexStructuralEvolutionController(
+        StructuralPlasticityManager(error_threshold=0.5, max_experts=None)
+    )
+    pressure = SleepPressureConfig(
+        experience_weight=0.0, memory_weight=0.0,
+        prediction_error_weight=1.0, conflict_weight=0.0,
+        elapsed_time_weight=0.0, ema_alpha=1.0,
+        trigger_threshold=0.5, urgency_defer_threshold=0.9,
+        consecutive_steps=1, cooldown_steps=0,
+    )
+    runtime = ContinuousBrainLifecycleRuntime(
+        evolution.model,
+        parameter_evolution=evolution,
+        structural_evolution=structural,
+        config=BrainLifecycleConfig(
+            replay_capacity=8, replay_limit=1, sleep_interval_steps=10,
+            sleep_pressure=pressure,
+        ),
+        sleep_controller=SleepPressureController(pressure),
+    )
+
+    result = runtime.step(torch.randn(1, 4), surprise=0.9)
+
+    assert result.structural_report.grown_hemispheres == ("left", "right")
+    assert len(runtime.agent.cortex.left_experts) == 3
+    assert len(runtime.agent.cortex.right_experts) == 3
+    assert runtime.session.cortex_state.left_router.fatigue.shape == (1, 3)
+    assert evolution.generation == 1
+    assert runtime.agent is evolution.model
+
+
+def test_lifecycle_rejects_genes_bound_to_prunable_expert_indices():
+    agent = LifecycleAgent()
+    spec = ParameterSpec(
+        "expert_gene", "unitless", -2.0, 2.0, 0.1,
+        "engineering_prior", "invalid topology-bound gene test",
+    )
+    target = ModuleParameterTarget(
+        "expert_gene", "cortex.left_experts.0.fc1.weight", (0, 0),
+    )
+    evolution = ModuleParameterEvolutionSession(
+        agent,
+        (spec,),
+        lambda _candidate: EvolutionMetrics(
+            0.5, 0.5, 0.5, 1.0, 1.0, 1024.0,
+        ),
+        evaluation_suite_id="invalid-binding",
+        environment_fingerprint="cpu",
+        run_id="invalid-binding",
+        targets=(target,),
+    )
+    structural = CortexStructuralEvolutionController(
+        StructuralPlasticityManager(error_threshold=0.5, max_experts=None)
+    )
+    with pytest.raises(ValueError, match="ModuleList indices"):
+        ContinuousBrainLifecycleRuntime(
+            evolution.model,
+            parameter_evolution=evolution,
+            structural_evolution=structural,
+        )
+
+
+def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_path):
+    path = tmp_path / "brain-lifecycle.pt"
+    runtime, _, _ = make_runtime()
+    runtime.checkpoint_store = RuntimeCheckpointStore(path)
+    runtime.step(
+        torch.randn(1, 4), surprise=0.2,
+        importance=0.6, provenance="checkpoint-trace",
+    )
+    runtime.save_checkpoint()
+
+    restored_agent = LifecycleAgent()
+    restored = ContinuousBrainLifecycleRuntime(
+        restored_agent,
+        config=runtime.config,
+        checkpoint_store=RuntimeCheckpointStore(path),
+    )
+    report = restored.restore_checkpoint(map_location="cpu")
+
+    assert report["topology_restored"]
+    assert restored.step_index == runtime.step_index
+    assert restored.session.turn_count == runtime.session.turn_count
+    assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
+    assert len(restored.replay_buffer) == 1
+    assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
