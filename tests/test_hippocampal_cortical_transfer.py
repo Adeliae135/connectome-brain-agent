@@ -56,3 +56,23 @@ def test_transfer_does_not_mutate_teacher_target():
         encoder, optimizer, [example], epochs=2
     )
     assert torch.equal(target, original)
+
+
+def test_transfer_restores_parameters_if_optimizer_creates_non_finite_values():
+    torch.manual_seed(29)
+    encoder = nn.Linear(3, 3)
+    optimizer = torch.optim.SGD(encoder.parameters(), lr=float("inf"))
+    inputs = torch.randn(4, 3)
+    targets = torch.randn(4, 3)
+    original = [parameter.detach().clone() for parameter in encoder.parameters()]
+    example = CorticalTransferExample(inputs, targets, "integrity-test")
+
+    with pytest.raises(FloatingPointError, match="previous finite parameters were restored"):
+        HippocampalCorticalTransferRunner(loss="mse").consolidate(
+            encoder, optimizer, [example], epochs=1
+        )
+
+    assert all(
+        torch.equal(before, after.detach())
+        for before, after in zip(original, encoder.parameters())
+    )
