@@ -9,6 +9,7 @@ from core.oscillatory_ssm import MultiTimescaleOscillatorySSM
 from core.tokenizer_io import UniversalByteTokenizer, LanguageCortexIO
 from core.basal_ganglia import BasalGangliaGate
 from perception.thalamus_gate import ThalamusAttentionGate
+from core.cortical_memory_attention import CorticalMemoryAttention
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
@@ -43,6 +44,8 @@ class FullConnectomeAGIAgent(nn.Module):
         self.lang_io = LanguageCortexIO(hidden_dim)
         self.oscillatory_ssm = MultiTimescaleOscillatorySSM(hidden_dim, theta_period=8)
         self.thalamus = ThalamusAttentionGate(hidden_dim)
+        self.cortical_memory_attention = CorticalMemoryAttention(hidden_dim)
+        self.last_memory_attention = None
         self.modulator = NeuromodulatorAndMetabolism(hidden_dim)
         self.cortex = HemisphericDualCortex(
             hidden_dim,
@@ -62,6 +65,7 @@ class FullConnectomeAGIAgent(nn.Module):
     def forward_language_logits(
         self, token_seq: torch.Tensor, cortex_state=None, *,
         update_state: bool = False, return_state: bool = False,
+        cortical_memory_state=None,
     ):
         """Process tokens in temporal order without flattening batch and time."""
         ssm_out, _ = self.oscillatory_ssm(self.lang_io.embed_tokens(token_seq))
@@ -73,6 +77,10 @@ class FullConnectomeAGIAgent(nn.Module):
         logits = []
         for token_index in range(seq_len):
             h = ssm_out[:, token_index, :]
+            if cortical_memory_state is not None:
+                memory_output = self.cortical_memory_attention(h, cortical_memory_state)
+                h = memory_output.fused
+                self.last_memory_attention = memory_output
             eg, fg, _ = self.modulator(h)
             cortical, cortex_state = self.cortex(
                 h, surprise=0.3, focus_gain=fg, explore_gain=eg,
@@ -86,6 +94,7 @@ class FullConnectomeAGIAgent(nn.Module):
     def process_text_sequence(
         self, prompt: str, ssm_state=None, max_new_bytes: int = 32,
         cortex_state=None, *, return_cortex_state: bool = False,
+        cortical_memory_state=None,
     ):
         dev = next(self.parameters()).device
         token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
@@ -98,6 +107,10 @@ class FullConnectomeAGIAgent(nn.Module):
             cortex_state = self.cortex.initial_state(1, device=dev, dtype=h.dtype)
         gen_ids = []
         for _ in range(max_new_bytes):
+            if cortical_memory_state is not None:
+                memory_output = self.cortical_memory_attention(h, cortical_memory_state)
+                h = memory_output.fused
+                self.last_memory_attention = memory_output
             eg, fg, _ = self.modulator(h)
             cortical, cortex_state = self.cortex(
                 h, surprise=0.3, focus_gain=fg, explore_gain=eg,
@@ -119,11 +132,16 @@ class FullConnectomeAGIAgent(nn.Module):
     def step(
         self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
         ssm_s=None, cortex_state=None, *, return_cortex_state: bool = False,
+        cortical_memory_state=None,
     ):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
             fused = fused + 0.5 * text_ctx
         fused, ssm_s = self.oscillatory_ssm(fused, ssm_s)
+        if cortical_memory_state is not None:
+            memory_output = self.cortical_memory_attention(fused, cortical_memory_state)
+            fused = memory_output.fused
+            self.last_memory_attention = memory_output
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
                 fused.shape[0], device=fused.device, dtype=fused.dtype
