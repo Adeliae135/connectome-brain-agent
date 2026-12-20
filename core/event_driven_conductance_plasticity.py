@@ -30,6 +30,7 @@ class EventDrivenConductancePlasticityState:
     active_edge_indices: torch.Tensor
     logical_step: int = -1
     config_fingerprint: str = ""
+    dt_ms: float | None = None
 
     def to_sections(self) -> dict[str, Any]:
         return {
@@ -44,6 +45,7 @@ class EventDrivenConductancePlasticityState:
                 "active_edge_indices": self.active_edge_indices,
                 "logical_step": self.logical_step,
                 "config_fingerprint": self.config_fingerprint,
+                "dt_ms": self.dt_ms,
             }
         }
 
@@ -60,6 +62,7 @@ class EventDrivenConductancePlasticityState:
             values = sections["event_driven_conductance_plasticity"]
             logical_step = values["logical_step"]
             fingerprint = values["config_fingerprint"]
+            dt_ms = values.get("dt_ms")
             if isinstance(logical_step, bool) or not isinstance(logical_step, int) or logical_step < -1:
                 raise ValueError("logical_step must be an integer >= -1")
             if fingerprint != expected_config_fingerprint:
@@ -79,7 +82,9 @@ class EventDrivenConductancePlasticityState:
             })
             if any(not torch.isfinite(t).all() for t in restored.values() if t.is_floating_point()):
                 raise ValueError("checkpoint plasticity tensors must be finite")
-            state = cls(**restored, logical_step=logical_step, config_fingerprint=fingerprint)
+            if dt_ms is not None and (not math.isfinite(dt_ms) or dt_ms <= 0):
+                raise ValueError("checkpoint dt_ms must be finite and positive")
+            state = cls(**restored, logical_step=logical_step, config_fingerprint=fingerprint, dt_ms=dt_ms)
             return state
         except (KeyError, TypeError, AttributeError) as exc:
             raise ValueError("checkpoint is missing valid event-driven conductance plasticity state") from exc
@@ -175,33 +180,8 @@ class EventDrivenConductancePlasticity:
             weights_nS=weights,
             active_edge_indices=torch.empty(0, device=graph.device, dtype=torch.int64),
             config_fingerprint=self.config_fingerprint,
+            dt_ms=None,
         )
-
-    @staticmethod
-    def _edge_events(
-        event_indices: torch.Tensor,
-        *,
-        row_ptr: torch.Tensor,
-        edge_order: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return flattened batch×edge IDs and source event owners."""
-        if event_indices.numel() == 0:
-            empty = torch.empty(0, device=row_ptr.device, dtype=torch.int64)
-            return empty, empty
-        batch_ids, neuron_ids = event_indices[:, 0], event_indices[:, 1]
-        counts = row_ptr[neuron_ids + 1] - row_ptr[neuron_ids]
-        count = int(counts.sum().item())
-        if count == 0:
-            empty = torch.empty(0, device=row_ptr.device, dtype=torch.int64)
-            return empty, empty
-        owners = torch.repeat_interleave(
-            torch.arange(neuron_ids.numel(), device=row_ptr.device, dtype=torch.int64),
-            counts,
-        )
-        starts = counts.cumsum(0) - counts
-        offsets = torch.arange(count, device=row_ptr.device, dtype=torch.int64) - torch.repeat_interleave(starts, counts)
-        edge_ids = edge_order[row_ptr[neuron_ids[owners]] + offsets]
-        return batch_ids[owners] * (int(edge_order.numel()) if False else 0) + edge_ids, owners
 
     def _gather_edge_ids(
         self,
@@ -251,6 +231,8 @@ class EventDrivenConductancePlasticity:
             raise ValueError("step_index must be the next consecutive logical step")
         if isinstance(dt_ms, bool) or not isinstance(dt_ms, (int, float)) or not math.isfinite(dt_ms) or dt_ms <= 0:
             raise ValueError("dt_ms must be finite and positive")
+        if state.dt_ms is not None and float(dt_ms) != state.dt_ms:
+            raise ValueError("dt_ms cannot change during a plasticity state")
         for name, events, limit in (
             ("pre", pre_spike_indices, graph.n_pre),
             ("post", post_spike_indices, graph.n_post),
@@ -319,7 +301,7 @@ class EventDrivenConductancePlasticity:
         else:
             touched = local_touched
 
-        delta_weights = torch.zeros_like(state.weights_nS)
+        delta_weights = state.weights_nS.new_zeros((touched.numel(),))
         if touched.numel():
             batch_ids = torch.div(touched, graph.edge_count, rounding_mode="floor")
             edge_ids = touched.remainder(graph.edge_count)
@@ -361,7 +343,7 @@ class EventDrivenConductancePlasticity:
                 new_weights = (old_weights + proposed).clamp(
                     self.config.weight_min, self.config.weight_max
                 )
-                delta_weights[batch_ids, edge_ids] = new_weights - old_weights
+                delta_weights = new_weights - old_weights
                 state.weights_nS[batch_ids, edge_ids] = new_weights
             state.eligibility[batch_ids, edge_ids] = next_eligibility
             state.eligibility_last_step[batch_ids, edge_ids] = step_index
@@ -395,6 +377,7 @@ class EventDrivenConductancePlasticity:
             state.post_trace_last_step[batch_ids, neuron_ids] = step_index
 
         state.logical_step = step_index
+        state.dt_ms = float(dt_ms)
         return EventDrivenConductancePlasticityResult(
             state=state,
             delta_weights_nS=delta_weights,
@@ -412,11 +395,12 @@ class EventDrivenConductancePlasticity:
                 state.pre_trace_last_step.clone(), state.post_trace_last_step.clone(),
                 state.eligibility.clone(), state.eligibility_last_step.clone(),
                 state.weights_nS.clone(), state.active_edge_indices.clone(),
-                state.logical_step, state.config_fingerprint,
+                state.logical_step, state.config_fingerprint, state.dt_ms,
             )
-        pre_elapsed = (state.logical_step - state.pre_trace_last_step).clamp_min(0).to(state.pre_trace.dtype) * 1.0
-        post_elapsed = (state.logical_step - state.post_trace_last_step).clamp_min(0).to(state.post_trace.dtype) * 1.0
-        eligibility_elapsed = (state.logical_step - state.eligibility_last_step).clamp_min(0).to(state.eligibility.dtype) * 1.0
+        dt_ms = float(state.dt_ms) if state.dt_ms is not None else 1.0
+        pre_elapsed = (state.logical_step - state.pre_trace_last_step).clamp_min(0).to(state.pre_trace.dtype) * dt_ms
+        post_elapsed = (state.logical_step - state.post_trace_last_step).clamp_min(0).to(state.post_trace.dtype) * dt_ms
+        eligibility_elapsed = (state.logical_step - state.eligibility_last_step).clamp_min(0).to(state.eligibility.dtype) * dt_ms
         pre = state.pre_trace * torch.exp(-pre_elapsed / self.config.tau_plus_ms)
         post = state.post_trace * torch.exp(-post_elapsed / self.config.tau_minus_ms)
         eligibility = state.eligibility * torch.exp(-eligibility_elapsed / self.config.tau_eligibility_ms)
@@ -425,5 +409,5 @@ class EventDrivenConductancePlasticity:
             state.post_trace_last_step.clone(), eligibility,
             state.eligibility_last_step.clone(), state.weights_nS.clone(),
             state.active_edge_indices.clone(), state.logical_step,
-            state.config_fingerprint,
+            state.config_fingerprint, state.dt_ms,
         )
