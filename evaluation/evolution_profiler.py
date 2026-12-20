@@ -263,11 +263,13 @@ def load_matched_neural_step_report(
         sparse_eq = sparse.get("equivalence")
         if not isinstance(dense_eq, Mapping) or not isinstance(sparse_eq, Mapping):
             raise ProfilingError("equivalence metadata is required")
+        dense_equivalent = dense_eq.get("equivalent") is True
+        sparse_equivalent = sparse_eq.get("equivalent") is True
+        if not dense_equivalent or not sparse_equivalent:
+            raise ProfilingError(f"Dense/Sparse paths are not equivalent at active_ratio={ratio}")
         if dense_eq != sparse_eq:
             raise ProfilingError("Dense and Sparse equivalence records differ")
-        equivalent = dense_eq.get("equivalent") is True
-        if not equivalent:
-            raise ProfilingError(f"Dense/Sparse paths are not equivalent at active_ratio={ratio}")
+        equivalent = True
         observations.append(MatchedNeuralStepObservation(
             active_ratio=ratio,
             dense_median_seconds=float(dense["median_seconds"]),
