@@ -89,3 +89,31 @@ def test_projector_validates_event_indices():
         projector.project(torch.tensor([[0, 3]], dtype=torch.int64), batch_size=1)
     with pytest.raises(TypeError, match="int64"):
         projector.project(torch.tensor([[0.0, 1.0]]), batch_size=1)
+
+
+
+def test_projection_validates_only_selected_plastic_weights():
+    g = graph()
+    projector = ActiveEventProjector(g)
+    # Edges 0 and 4 belong to presynaptic neuron 2 and are inactive here.
+    # An unrelated invalid plastic weight must not force an O(E) scan/failure.
+    weights = g.weights_nS.clone()
+    weights[0] = float("nan")
+    result = projector.project(
+        torch.tensor([[0, 0]], dtype=torch.int64),
+        batch_size=1,
+        weights_nS=weights,
+    )
+    assert result.weights_nS.tolist() == pytest.approx([0.2, 0.3])
+
+
+def test_projection_rejects_invalid_weight_on_an_active_edge():
+    g = graph()
+    weights = g.weights_nS.clone()
+    weights[1] = float("nan")  # presynaptic neuron 0 -> active edge
+    with pytest.raises(ValueError, match="active event weights"):
+        ActiveEventProjector(g).project(
+            torch.tensor([[0, 0]], dtype=torch.int64),
+            batch_size=1,
+            weights_nS=weights,
+        )
