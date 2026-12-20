@@ -141,6 +141,38 @@ def _migrate_payload(payload: dict[str, Any]) -> tuple[dict[str, Any], list[str]
     return migrated, applied
 
 
+def _migrate_allowlisted_model_state_additions(
+    model: torch.nn.Module, state: Mapping[str, Any]
+) -> tuple[dict[str, Any], list[str]]:
+    """Initialize only the complete new cortical-attention gate on legacy models.
+
+    All other missing, unexpected, or shape-incompatible state remains an error.
+    The allowlist is intentionally exact and applies only when the current model
+    exposes the lifecycle integration's cortical_memory_attention module.
+    """
+    current = model.state_dict()
+    prefix = "cortical_memory_attention.gate_network."
+    expected = {name for name in current if name.startswith(prefix)}
+    missing = set(current) - set(state)
+    unexpected = set(state) - set(current)
+    if not missing:
+        return dict(state), []
+    if not expected or missing != expected or unexpected:
+        return dict(state), []
+    mismatched = [
+        name for name in set(current) & set(state)
+        if torch.is_tensor(current[name]) and (
+            not torch.is_tensor(state[name]) or current[name].shape != state[name].shape
+        )
+    ]
+    if mismatched:
+        return dict(state), []
+    migrated = dict(state)
+    for name in sorted(expected):
+        migrated[name] = current[name].detach().clone()
+    return migrated, ["initialize_default_cortical_memory_attention_gate"]
+
+
 def _named_optimizer_state(model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> dict:
     names = {id(parameter): name for name, parameter in model.named_parameters()}
     result = {}
@@ -301,6 +333,11 @@ class RuntimeCheckpointStore:
             if not isinstance(topology, dict) or fingerprint != topology_fingerprint(topology):
                 raise ValueError("runtime checkpoint topology fingerprint mismatch")
             restore_topology(model, topology)
+        # Preserve strict compatibility while allowing one explicit additive
+        # migration: legacy checkpoints predate the cortical-memory gate.
+        state, model_state_migrations = _migrate_allowlisted_model_state_additions(
+            model, state
+        )
         # Validate before load_state_dict: PyTorch may copy compatible tensors
         # before reporting a later shape/key mismatch.
         validate_state_dict_compatibility(model, state)
@@ -352,6 +389,7 @@ class RuntimeCheckpointStore:
             "migrations_applied": migrations,
             "topology_fingerprint": fingerprint,
             "topology_restored": topology is not None,
+            "model_state_migrations": model_state_migrations,
             "metadata": payload.get("metadata", {}),
             "saved_at": payload.get("saved_at"),
             "session": restored_session,
