@@ -134,3 +134,17 @@ def test_missing_checkpoint_reports_clear_error(tmp_path):
     manager = BrainStateManager(tmp_path / "missing")
     with pytest.raises(FileNotFoundError, match="No brain-state checkpoint"):
         manager.load()
+
+
+
+@pytest.mark.parametrize(
+    "bad_tensor",
+    [
+        torch.tensor([float("nan")]),
+        torch.tensor([float("inf")]),
+        torch.tensor([float("-inf")]),
+    ],
+)
+def test_snapshot_rejects_non_finite_tensor_state(bad_tensor):
+    with pytest.raises(ValueError, match="tensor values must be finite"):
+        BrainStateSnapshot(sections={"neurons": {"voltage_mV": bad_tensor}})
