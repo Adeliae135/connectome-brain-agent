@@ -15,6 +15,7 @@ from core.sleep_runtime import (
     EpisodicTensorTrace,
     HippocampalEpisodicReplayBuffer,
     HippocampalReplayReport,
+    HippocampalToCorticalConsolidator,
     SleepPressureConfig,
     SleepPressureController,
     SleepPressureState,
@@ -50,6 +51,7 @@ class BrainLifecycleConfig:
         SleepStageSegment(SleepStage.REM, 1),
     )
     evolve_after_sleep: bool = True
+    cortical_consolidation_lr: float = 0.01
 
     def __post_init__(self) -> None:
         if self.replay_capacity < 1 or self.replay_limit < 0:
@@ -58,6 +60,8 @@ class BrainLifecycleConfig:
             raise ValueError("sleep_interval_steps must be positive")
         if not self.sleep_segments:
             raise ValueError("at least one sleep stage segment is required")
+        if not torch.isfinite(torch.tensor(float(self.cortical_consolidation_lr), dtype=torch.float64)).item() or self.cortical_consolidation_lr < 0:
+            raise ValueError("cortical_consolidation_lr must be finite and non-negative")
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,7 @@ class BrainLifecycleStep:
     agent_result: tuple
     sleep_decision: Any
     replay_reports: Tuple[HippocampalReplayReport, ...]
+    cortical_consolidation_report: Any = None
     structural_report: Any = None
     evolution_result: Any = None
 
@@ -89,6 +94,7 @@ def _cortex_state_to_mapping(state: Optional[CortexState]):
         "right_router": {"fatigue": state.right_router.fatigue},
         "astrocyte": {"context": state.astrocyte.context},
         "hippocampus": {"fast_weights": state.hippocampus.fast_weights},
+        "cortical_weights": state.cortical_weights,
     }
 
 
@@ -103,6 +109,10 @@ def _cortex_state_from_mapping(value, device: torch.device):
             right_router=RouterState(value["right_router"]["fatigue"].to(device)),
             astrocyte=AstrocyteState(value["astrocyte"]["context"].to(device)),
             hippocampus=HippocampalMemoryState(value["hippocampus"]["fast_weights"].to(device)),
+            cortical_weights=(
+                None if value.get("cortical_weights") is None
+                else value["cortical_weights"].to(device)
+            ),
         )
     except (KeyError, AttributeError, TypeError) as exc:
         raise ValueError("checkpoint cortex state is malformed") from exc
@@ -125,6 +135,7 @@ class ContinuousBrainLifecycleRuntime:
         replay_buffer: Optional[HippocampalEpisodicReplayBuffer] = None,
         sleep_controller: Optional[SleepPressureController] = None,
         stage_manager: Optional[SleepStageManager] = None,
+        cortical_consolidator: Optional[HippocampalToCorticalConsolidator] = None,
         structural_evolution: Optional[StructuralEvolutionProtocol] = None,
         parameter_evolution: Optional[ParameterEvolutionProtocol] = None,
         optimizer_factory=None,
@@ -147,6 +158,9 @@ class ContinuousBrainLifecycleRuntime:
             raise ValueError("replay buffer capacity does not match lifecycle config")
         self.sleep_controller = sleep_controller or SleepPressureController(config.sleep_pressure)
         self.stage_manager = stage_manager or SleepStageManager(config.sleep_segments)
+        self.cortical_consolidator = cortical_consolidator or HippocampalToCorticalConsolidator(
+            config.cortical_consolidation_lr
+        )
         self.structural_evolution = structural_evolution
         self.parameter_evolution = parameter_evolution
         if structural_evolution is not None and parameter_evolution is not None:
@@ -209,14 +223,22 @@ class ContinuousBrainLifecycleRuntime:
                     right_router=self.session.cortex_state.right_router,
                     astrocyte=self.session.cortex_state.astrocyte,
                     hippocampus=report.candidate_state,
+                    cortical_weights=self.session.cortex_state.cortical_weights,
                 )
                 reports.append(report)
             current = self.stage_manager.advance(current.state)
             if current.state.completed_cycles > 0:
                 self.stage_manager.finish(current.state)
                 break
+        cortical_report = self.cortical_consolidator.consolidate(
+            self.agent.cortex.hippocampus,
+            self.replay_buffer,
+            self.session.cortex_state,
+            limit=replay_limit,
+        )
+        self.session.cortex_state = cortical_report.candidate_state
         self.awake_steps = 0
-        return tuple(reports)
+        return tuple(reports), cortical_report
 
     def _evolve_after_sleep(self, surprise: float, pruning_stream_index):
         structural_report = None
@@ -255,6 +277,16 @@ class ContinuousBrainLifecycleRuntime:
         """
         if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
             raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
+        import inspect
+        step_parameters = inspect.signature(self.agent.step).parameters
+        temporal_inputs = {
+            "prev_s": self.session.previous_sensory_state,
+            "prev_p": self.session.previous_prediction,
+            "ssm_s": self.session.ssm_state,
+        }
+        for name, value in temporal_inputs.items():
+            if name in step_parameters:
+                agent_kwargs.setdefault(name, value)
         result = self.agent.step(
             *agent_args,
             cortex_state=self.session.cortex_state,
@@ -269,6 +301,7 @@ class ContinuousBrainLifecycleRuntime:
         self.session.cortex_state = cortex_state
         self.session.ssm_state = ssm_state
         self.session.previous_prediction = prediction
+        self.session.previous_sensory_state = next_state.detach() if torch.is_tensor(next_state) else next_state
         self.session.mark_turn()
 
         surprise_value = _unit_interval("surprise", surprise)
@@ -288,23 +321,113 @@ class ContinuousBrainLifecycleRuntime:
             self.step_index,
         )
         reports = ()
+        cortical_report = None
         structural_report = None
         evolution_result = None
         if decision.should_sleep:
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ValueError("replay_limit must be a non-negative integer")
-            reports = self._run_sleep_cycle(limit)
+            reports, cortical_report = self._run_sleep_cycle(limit)
             structural_report, evolution_result = self._evolve_after_sleep(
                 surprise_value, pruning_stream_index
             )
         return BrainLifecycleStep(
-            agent_result=(action, next_state, prediction, ssm_state, score, mode, cortex_state),
+            agent_result=(action, next_state, prediction, ssm_state, score, mode, self.session.cortex_state),
             sleep_decision=decision,
             replay_reports=reports,
+            cortical_consolidation_report=cortical_report,
             structural_report=structural_report,
             evolution_result=evolution_result,
         )
+
+    def step_multimodal(
+        self,
+        *,
+        screen_embedding: Optional[torch.Tensor] = None,
+        camera_embedding: Optional[torch.Tensor] = None,
+        audio_embedding: Optional[torch.Tensor] = None,
+        text: Optional[str] = None,
+        surprise: float,
+        importance: float = 0.5,
+        conflict: float = 0.0,
+        urgency: float = 0.0,
+        provenance: str = "multimodal.experience",
+        **kwargs,
+    ) -> BrainLifecycleStep:
+        """Process any non-empty combination of screen, camera, audio and text.
+
+        Sensor embeddings must already be encoded as [batch, hidden] tensors.
+        Text is byte-tokenized and processed in sequence by the agent's language
+        embedding and oscillatory SSM, then joined with sensory-gated input.
+        """
+        if text is not None and not isinstance(text, str):
+            raise TypeError("text must be a string or None")
+        supplied = [
+            item for item in (screen_embedding, camera_embedding, audio_embedding)
+            if item is not None
+        ]
+        if not supplied and text is None:
+            raise ValueError("at least one sensor embedding or text input is required")
+
+        parameter = next(self.agent.parameters())
+        reference = supplied[0] if supplied else None
+        if reference is not None:
+            if not torch.is_tensor(reference) or reference.ndim != 2:
+                raise ValueError("sensor embeddings must be [batch, hidden] tensors")
+            device, dtype, batch_size = reference.device, reference.dtype, reference.shape[0]
+        else:
+            device, dtype, batch_size = parameter.device, parameter.dtype, 1
+
+        if batch_size < 1:
+            raise ValueError("sensor embedding batch must be non-empty")
+        expected = (batch_size, self.agent.cortex.hidden_dim)
+        for embedding in supplied:
+            if not torch.is_tensor(embedding) or tuple(embedding.shape) != expected:
+                raise ValueError(f"all sensor embeddings must have shape {expected}")
+            if embedding.device != device or embedding.dtype != dtype:
+                raise ValueError("sensor embeddings must share device and dtype")
+            if not embedding.is_floating_point():
+                raise TypeError("sensor embeddings must be floating point")
+
+        zeros = torch.zeros(expected, device=device, dtype=dtype)
+        sensors = (
+            zeros if screen_embedding is None else screen_embedding,
+            zeros if camera_embedding is None else camera_embedding,
+            zeros if audio_embedding is None else audio_embedding,
+        )
+        has_text = text is not None
+        mask = torch.zeros(
+            (batch_size, 3), device=device, dtype=torch.bool
+        )
+        for index, embedding in enumerate(
+            (screen_embedding, camera_embedding, audio_embedding)
+        ):
+            if embedding is not None:
+                mask[:, index] = True
+
+        token_ids = None
+        if has_text:
+            encoded = self.agent.tokenizer.encode(text, add_special_tokens=True)
+            token_ids = torch.tensor(
+                encoded, device=device, dtype=torch.long
+            ).unsqueeze(0).expand(batch_size, -1).contiguous()
+
+        return self.step(
+            *sensors,
+            surprise=surprise,
+            importance=importance,
+            conflict=conflict,
+            urgency=urgency,
+            provenance=provenance,
+            modality_mask=mask,
+            text_token_ids=token_ids,
+            **kwargs,
+        )
+
+    def step_text(self, text: str, **kwargs) -> BrainLifecycleStep:
+        """Convenience entry point for a text-only experience."""
+        return self.step_multimodal(text=text, **kwargs)
 
     def state_dict(self) -> dict[str, Any]:
         traces = []
