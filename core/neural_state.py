@@ -48,15 +48,20 @@ class CortexState:
     right_router: RouterState
     astrocyte: AstrocyteState
     hippocampus: HippocampalMemoryState
+    # Slow associative synapses transferred from hippocampal replay.
+    # Optional for backwards compatibility with older runtime states.
+    cortical_weights: torch.Tensor | None = None
 
     def detach(self) -> "CortexState":
         return CortexState(
             self.left_router.detach(), self.right_router.detach(),
             self.astrocyte.detach(), self.hippocampus.detach(),
+            None if self.cortical_weights is None else self.cortical_weights.detach(),
         )
 
     def clone(self) -> "CortexState":
         return CortexState(
             self.left_router.clone(), self.right_router.clone(),
             self.astrocyte.clone(), self.hippocampus.clone(),
+            None if self.cortical_weights is None else self.cortical_weights.clone(),
         )
