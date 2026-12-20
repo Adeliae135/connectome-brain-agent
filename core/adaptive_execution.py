@@ -234,6 +234,11 @@ class AdaptiveExecutionController:
             raise TypeError("total_input_count must be an integer")
         if total_input_count < 1 or not 0 <= active_event_count <= total_input_count:
             raise ValueError("event counts must satisfy 0 <= active <= total and total > 0")
+        expected_inputs = self.profile.feature_count * self.profile.batch_size
+        if total_input_count != expected_inputs:
+            raise ValueError(
+                "total_input_count must match the calibrated batch_size * feature_count"
+            )
         if isinstance(step_index, bool) or not isinstance(step_index, int) or step_index < 0:
             raise ValueError("step_index must be a non-negative integer")
         current_state = state or AdaptiveExecutionState()
