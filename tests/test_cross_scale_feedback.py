@@ -266,3 +266,29 @@ def test_iterative_feedback_rejects_macro_feature_space_changes():
 
     with pytest.raises(CrossScaleFeedbackError, match="matching Macro"):
         loop.run_until_converged(initial, tolerance=0.1, max_iterations=2)
+
+
+
+def test_iteration_limit_returns_last_computed_macro_candidate():
+    loop = _loop()
+    initial = CrossScaleSignal(
+        values=torch.zeros((1, 1, 1)),
+        tier=ResolutionTier.MACRO,
+        semantics="activity",
+        units="a.u.",
+        dt_ms=1.0,
+    )
+
+    result = loop.run_until_converged(
+        initial, tolerance=1e-6, max_iterations=2, relaxation=0.5
+    )
+
+    assert not result.converged
+    torch.testing.assert_close(
+        result.final_signal.values,
+        result.last_cycle.final_macro.values,
+    )
+    torch.testing.assert_close(
+        result.final_signal.values,
+        torch.full((1, 1, 1), 9.0),
+    )
