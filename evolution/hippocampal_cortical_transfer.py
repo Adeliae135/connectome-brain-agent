@@ -146,7 +146,24 @@ class HippocampalCorticalTransferRunner:
                 if not torch.isfinite(loss).item():
                     raise ValueError("transfer loss became non-finite")
                 loss.backward()
+                parameters = tuple(encoder.parameters())
+                parameter_snapshot = tuple(
+                    parameter.detach().clone() for parameter in parameters
+                )
                 optimizer.step()
+                if any(
+                    not torch.isfinite(parameter).all().item()
+                    for parameter in parameters
+                ):
+                    # Roll back only numerical corruption; ordinary loss
+                    # regressions remain valid evolutionary outcomes.
+                    with torch.no_grad():
+                        for parameter, previous in zip(parameters, parameter_snapshot):
+                            parameter.copy_(previous)
+                    raise FloatingPointError(
+                        "cortical transfer produced non-finite model parameters; "
+                        "the previous finite parameters were restored"
+                    )
 
             with torch.no_grad():
                 final_prediction = encoder(embeddings)
