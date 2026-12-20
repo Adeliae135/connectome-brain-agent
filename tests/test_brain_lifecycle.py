@@ -382,3 +382,20 @@ def test_multimodal_input_requires_at_least_one_real_modality():
     runtime, _, _ = make_runtime()
     with pytest.raises(ValueError, match="at least one"):
         runtime.step_multimodal(surprise=0.1)
+
+
+
+def test_legacy_cortex_state_mapping_without_cortical_slots_remains_loadable():
+    from evolution.brain_lifecycle import _cortex_state_from_mapping
+
+    legacy = {
+        "left_router": {"fatigue": torch.ones(1, 2)},
+        "right_router": {"fatigue": torch.ones(1, 2)},
+        "astrocyte": {"context": torch.zeros(1, 4)},
+        "hippocampus": {"fast_weights": torch.zeros(1, 4, 4)},
+    }
+    restored = _cortex_state_from_mapping(legacy, torch.device("cpu"))
+
+    assert restored.cortical_memory_keys is None
+    assert restored.cortical_memory_values is None
+    assert restored.cortical_memory_ids == ()
