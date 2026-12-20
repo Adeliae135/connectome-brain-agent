@@ -4,6 +4,7 @@ import torch.nn as nn
 from core.connectome_moe import H01MicroExpert, HCPConnectomeRouter
 from core.dynamic_circuits import HippocampalFastMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
+from core.cortical_memory_retrieval import CorticalMemoryRetrieval, retrieve_cortical_memory
 
 
 class NeuromodulatorAndMetabolism(nn.Module):
@@ -79,6 +80,7 @@ class HemisphericDualCortex(nn.Module):
         self.corpus_callosum = nn.Linear(hidden_dim * 2, hidden_dim)
         self.astrocyte = AstrocyteContextBuffer(hidden_dim)
         self.hippocampus = HippocampalFastMemory(hidden_dim, lr=memory_lr)
+        self.last_cortical_memory_retrieval: CorticalMemoryRetrieval | None = None
 
     def initial_state(self, batch_size: int, *, device=None, dtype=None) -> CortexState:
         return CortexState(
@@ -163,12 +165,9 @@ class HemisphericDualCortex(nn.Module):
         memory_values = state.cortical_memory_values
         if memory_keys is None and memory_values is None:
             cortical_memory_out = torch.zeros_like(merged)
+            self.last_cortical_memory_retrieval = None
         elif memory_keys is None or memory_values is None:
             raise ValueError("cortical key and value memory must be present together")
-        elif memory_keys.ndim == 3 and memory_keys.shape[1] == 0 and memory_values.ndim == 3 and memory_values.shape[1] == 0:
-            if state.cortical_memory_ids:
-                raise ValueError("empty cortical memory tensors cannot have stored slot identities")
-            cortical_memory_out = torch.zeros_like(merged)
         else:
             expected = (merged.shape[0], len(state.cortical_memory_ids), self.hidden_dim)
             if tuple(memory_keys.shape) != expected or tuple(memory_values.shape) != expected:
@@ -177,23 +176,18 @@ class HemisphericDualCortex(nn.Module):
                 raise ValueError("cortical key/value memory and input must share a device")
             if memory_keys.dtype != merged.dtype or memory_values.dtype != merged.dtype:
                 raise ValueError("cortical key/value memory and input must share a dtype")
-            query = torch.nn.functional.normalize(
-                self.hippocampus.key_proj(merged), dim=-1
-            )
-            similarities = torch.bmm(
-                memory_keys, query.unsqueeze(-1)
-            ).squeeze(-1) * (self.hidden_dim ** 0.5)
-            active_count = min(4, similarities.shape[1])
-            top_scores, top_indices = torch.topk(similarities, active_count, dim=-1)
-            retrieval_weights = torch.softmax(top_scores, dim=-1)
-            selected_values = torch.gather(
+            memory_query = self.hippocampus.key_proj(merged)
+            retrieval = retrieve_cortical_memory(
+                memory_query,
+                memory_keys,
                 memory_values,
-                1,
-                top_indices.unsqueeze(-1).expand(-1, -1, self.hidden_dim),
+                state.cortical_memory_ids,
+                top_k=4,
+                min_similarity=0.20,
+                max_conflict=0.60,
             )
-            cortical_memory_out = torch.sum(
-                retrieval_weights.unsqueeze(-1) * selected_values, dim=1
-            )
+            self.last_cortical_memory_retrieval = retrieval
+            cortical_memory_out = retrieval.context
         out = merged + 0.3 * memory_out + 0.3 * cortical_memory_out
         k = max(1, int(out.shape[-1] * 0.05))
         _, indices = torch.topk(out.abs(), k, dim=-1)
