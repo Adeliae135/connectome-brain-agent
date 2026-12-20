@@ -161,7 +161,11 @@ class HemisphericDualCortex(nn.Module):
         )
         memory_keys = state.cortical_memory_keys
         memory_values = state.cortical_memory_values
-        if memory_keys is None or memory_values is None or memory_keys.shape[1] == 0:
+        if memory_keys is None and memory_values is None:
+            cortical_memory_out = torch.zeros_like(merged)
+        elif memory_keys is None or memory_values is None:
+            raise ValueError("cortical key and value memory must be present together")
+        elif memory_keys.ndim == 3 and memory_keys.shape[1] == 0 and memory_values.ndim == 3 and memory_values.shape[1] == 0:
             cortical_memory_out = torch.zeros_like(merged)
         else:
             expected = (merged.shape[0], len(state.cortical_memory_ids), self.hidden_dim)
