@@ -113,3 +113,65 @@ def test_adex_cross_parameter_invariants_are_explicit():
     invalid = ParameterGenome(values=values, schema_id="adex-conductance-v1")
     with pytest.raises(ValueError, match="spike cutoff"):
         validate_adex_synapse_invariants(invalid)
+
+
+
+def test_unbounded_parameter_spec_allows_finite_values_without_artificial_limits():
+    spec = ParameterSpec(
+        name="unbounded_gain",
+        unit="unitless",
+        lower=None,
+        upper=None,
+        mutation_sigma=10.0,
+        evidence_class="engineering_prior",
+        evidence_source="unbounded evolution test",
+    )
+    parent = ParameterGenome(
+        values={"unbounded_gain": 1000.0},
+        schema_id="unbounded-v1",
+    )
+
+    child = mutate_genome(
+        parent, (spec,), seed=123, mutation_rate=1.0, sigma_scale=10.0
+    )
+
+    assert child.genome.values["unbounded_gain"] != parent.values["unbounded_gain"]
+    assert abs(child.genome.values["unbounded_gain"]) > 100.0
+
+
+def test_one_sided_parameter_bounds_reflect_without_creating_an_opposite_ceiling():
+    lower_bounded = ParameterSpec(
+        "positive", "unitless", 0.0, None, 5.0,
+        "engineering_prior", "one-sided positivity constraint",
+    )
+    upper_bounded = ParameterSpec(
+        "negative", "unitless", None, 0.0, 5.0,
+        "engineering_prior", "one-sided upper constraint",
+    )
+    parent = ParameterGenome(
+        values={"positive": 1.0, "negative": -1.0},
+        schema_id="one-sided-v1",
+    )
+
+    child = mutate_genome(
+        parent, (lower_bounded, upper_bounded), seed=8,
+        mutation_rate=1.0, sigma_scale=10.0,
+    )
+
+    assert child.genome.values["positive"] >= 0.0
+    assert child.genome.values["negative"] <= 0.0
+    assert child.genome.values["positive"] > 1.0
+    assert child.genome.values["negative"] < -1.0
+
+
+@pytest.mark.parametrize(
+    "lower,upper",
+    [(None, None), (0.0, None), (None, 1.0), (-1.0, 1.0)],
+)
+def test_parameter_spec_accepts_finite_optional_bounds(lower, upper):
+    spec = ParameterSpec(
+        "x", "unitless", lower, upper, 0.1,
+        "engineering_prior", "optional bound test",
+    )
+    assert spec.lower == lower
+    assert spec.upper == upper
