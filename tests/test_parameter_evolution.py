@@ -87,11 +87,11 @@ def test_mutation_rejects_invalid_controls_and_coupled_constraints():
         mutate_genome(_genome(), ADAPTIVE_NEURAL_PARAMETER_SPECS, seed=1, mutation_rate=2.0)
 
     specs = (
-        ParameterSpec("reset", "mV", -80.0, -40.0, 0.01, "engineering_prior", "test prior"),
-        ParameterSpec("cutoff", "mV", -10.0, 10.0, 0.01, "engineering_prior", "test prior"),
+        ParameterSpec("reset", "mV", -20.0, -5.0, 0.01, "engineering_prior", "test prior"),
+        ParameterSpec("cutoff", "mV", -30.0, 0.0, 0.01, "engineering_prior", "test prior"),
     )
     parent = ParameterGenome(
-        values={"reset": -60.0, "cutoff": -70.0},
+        values={"reset": -10.0, "cutoff": -20.0},
         schema_id="coupled-test",
     )
 
