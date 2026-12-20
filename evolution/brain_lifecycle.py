@@ -94,7 +94,9 @@ def _cortex_state_to_mapping(state: Optional[CortexState]):
         "right_router": {"fatigue": state.right_router.fatigue},
         "astrocyte": {"context": state.astrocyte.context},
         "hippocampus": {"fast_weights": state.hippocampus.fast_weights},
-        "cortical_weights": state.cortical_weights,
+        "cortical_memory_keys": state.cortical_memory_keys,
+        "cortical_memory_values": state.cortical_memory_values,
+        "cortical_memory_ids": list(state.cortical_memory_ids),
     }
 
 
@@ -109,10 +111,15 @@ def _cortex_state_from_mapping(value, device: torch.device):
             right_router=RouterState(value["right_router"]["fatigue"].to(device)),
             astrocyte=AstrocyteState(value["astrocyte"]["context"].to(device)),
             hippocampus=HippocampalMemoryState(value["hippocampus"]["fast_weights"].to(device)),
-            cortical_weights=(
-                None if value.get("cortical_weights") is None
-                else value["cortical_weights"].to(device)
+            cortical_memory_keys=(
+                None if value.get("cortical_memory_keys") is None
+                else value["cortical_memory_keys"].to(device)
             ),
+            cortical_memory_values=(
+                None if value.get("cortical_memory_values") is None
+                else value["cortical_memory_values"].to(device)
+            ),
+            cortical_memory_ids=tuple(value.get("cortical_memory_ids", ())),
         )
     except (KeyError, AttributeError, TypeError) as exc:
         raise ValueError("checkpoint cortex state is malformed") from exc
@@ -223,7 +230,9 @@ class ContinuousBrainLifecycleRuntime:
                     right_router=self.session.cortex_state.right_router,
                     astrocyte=self.session.cortex_state.astrocyte,
                     hippocampus=report.candidate_state,
-                    cortical_weights=self.session.cortex_state.cortical_weights,
+                    cortical_memory_keys=self.session.cortex_state.cortical_memory_keys,
+                    cortical_memory_values=self.session.cortex_state.cortical_memory_values,
+                    cortical_memory_ids=self.session.cortex_state.cortical_memory_ids,
                 )
                 reports.append(report)
             current = self.stage_manager.advance(current.state)
