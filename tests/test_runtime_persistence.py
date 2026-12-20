@@ -226,3 +226,67 @@ def test_load_rejects_rechecksummed_non_finite_weights_before_model_mutation(tmp
 
     for name, expected in before.items():
         assert torch.equal(target.state_dict()[name], expected)
+
+
+class _CorticalAttentionCheckpointModel(nn.Module):
+    def __init__(self, *, include_attention: bool):
+        super().__init__()
+        from core.brain_model import HemisphericDualCortex
+
+        self.cortex = HemisphericDualCortex(
+            hidden_dim=4,
+            num_experts=4,
+            hcp_adj=torch.eye(4),
+            h01_mask=torch.ones(4, 4),
+            top_k=2,
+        )
+        self.projection = nn.Linear(4, 4)
+        if include_attention:
+            from core.cortical_memory_attention import CorticalMemoryAttention
+
+            self.cortical_memory_attention = CorticalMemoryAttention(4)
+
+
+def test_legacy_checkpoint_initializes_only_new_cortical_attention_gate(tmp_path):
+    torch.manual_seed(71)
+    legacy_model = _CorticalAttentionCheckpointModel(include_attention=False)
+    store = RuntimeCheckpointStore(tmp_path / "legacy-no-memory-gate.pt")
+    store.save(legacy_model)
+
+    torch.manual_seed(72)
+    restored_model = _CorticalAttentionCheckpointModel(include_attention=True)
+    expected_gate = {
+        name: value.detach().clone()
+        for name, value in restored_model.state_dict().items()
+        if name.startswith("cortical_memory_attention.gate_network.")
+    }
+    report = store.load(restored_model)
+
+    assert report["model_state_migrations"] == [
+        "initialize_default_cortical_memory_attention_gate"
+    ]
+    for name, value in legacy_model.state_dict().items():
+        assert torch.equal(restored_model.state_dict()[name], value)
+    for name, value in expected_gate.items():
+        assert torch.equal(restored_model.state_dict()[name], value)
+
+
+def test_checkpoint_migration_rejects_partially_missing_attention_gate(tmp_path):
+    from runtime.persistence import _payload_digest
+
+    source = _CorticalAttentionCheckpointModel(include_attention=True)
+    store = RuntimeCheckpointStore(tmp_path / "partial-memory-gate.pt")
+    store.save(source)
+    payload = torch.load(store.path, map_location="cpu", weights_only=True)
+    gate_keys = sorted(
+        name for name in payload["model_state_dict"]
+        if name.startswith("cortical_memory_attention.gate_network.")
+    )
+    assert len(gate_keys) == 4
+    payload["model_state_dict"].pop(gate_keys[0])
+    payload["integrity_sha256"] = _payload_digest(payload)
+    torch.save(payload, store.path)
+
+    target = _CorticalAttentionCheckpointModel(include_attention=True)
+    with pytest.raises(ValueError, match="incompatible"):
+        store.load(target)
