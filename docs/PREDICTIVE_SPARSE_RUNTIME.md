@@ -6,10 +6,8 @@ PredictiveSparseRuntime routes features with sufficiently large prediction error
 
 For each feature:
 
-\`\`\`
-error = actual - predicted
-score = abs(error) / max(uncertainty, uncertainty_floor) * salience
-\`\`\`
+- error = actual - predicted
+- score = abs(error) / max(uncertainty, uncertainty_floor) * salience
 
 An optional exponential moving average smooths the score. Previously active features use a lower threshold (hysteresis) to reduce rapid activation/deactivation oscillation. An optional per-batch hard budget keeps the highest-scoring eligible features, while mandatory features are always retained.
 
