@@ -11,6 +11,11 @@ from typing import Any, Optional, Protocol, Tuple
 import torch
 
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
+from core.hippocampal_cortical_consolidation import (
+    CorticalAssociativeMemoryState,
+    CorticalConsolidationReport,
+    HippocampalCorticalConsolidator,
+)
 from core.sleep_runtime import (
     EpisodicTensorTrace,
     HippocampalEpisodicReplayBuffer,
@@ -67,6 +72,7 @@ class BrainLifecycleStep:
     replay_reports: Tuple[HippocampalReplayReport, ...]
     structural_report: Any = None
     evolution_result: Any = None
+    consolidation_reports: Tuple[CorticalConsolidationReport, ...] = ()
 
 
 def _unit_interval(name: str, value: float) -> float:
@@ -129,6 +135,7 @@ class ContinuousBrainLifecycleRuntime:
         parameter_evolution: Optional[ParameterEvolutionProtocol] = None,
         optimizer_factory=None,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
+        cortical_consolidator: Optional[HippocampalCorticalConsolidator] = None,
     ) -> None:
         if not isinstance(agent, torch.nn.Module):
             raise TypeError("agent must be a torch.nn.Module")
@@ -159,6 +166,8 @@ class ContinuousBrainLifecycleRuntime:
                     )
         self.optimizer_factory = optimizer_factory
         self.checkpoint_store = checkpoint_store
+        self.cortical_consolidator = cortical_consolidator or HippocampalCorticalConsolidator()
+        self.cortical_memory_state: Optional[CorticalAssociativeMemoryState] = None
         self.sleep_pressure_state = SleepPressureState()
         self.step_index = 0
         self.awake_steps = 0
@@ -197,6 +206,7 @@ class ContinuousBrainLifecycleRuntime:
             raise RuntimeError("cortex state must exist before sleep replay")
         current = self.stage_manager.start(SleepStageState())
         reports = []
+        consolidation_reports = []
         while True:
             if current.stage in (SleepStage.NREM_SLOW_WAVE, SleepStage.NREM_SPINDLE):
                 report = self.replay_buffer.replay(
@@ -211,12 +221,32 @@ class ContinuousBrainLifecycleRuntime:
                     hippocampus=report.candidate_state,
                 )
                 reports.append(report)
+                if report.replayed_trace_ids:
+                    replayed_ids = set(report.replayed_trace_ids)
+                    replayed_traces = tuple(
+                        trace for trace in self.replay_buffer.traces()
+                        if trace.trace_id in replayed_ids
+                    )
+                    if self.cortical_memory_state is None:
+                        fast_weights = report.candidate_state.fast_weights
+                        self.cortical_memory_state = self.cortical_consolidator.initial_state(
+                            fast_weights.shape[0], fast_weights.shape[-1],
+                            device=fast_weights.device, dtype=fast_weights.dtype,
+                        )
+                    consolidation = self.cortical_consolidator.consolidate(
+                        self.agent.cortex.hippocampus,
+                        report.candidate_state,
+                        self.cortical_memory_state,
+                        replayed_traces,
+                    )
+                    self.cortical_memory_state = consolidation.candidate_state
+                    consolidation_reports.append(consolidation)
             current = self.stage_manager.advance(current.state)
             if current.state.completed_cycles > 0:
                 self.stage_manager.finish(current.state)
                 break
         self.awake_steps = 0
-        return tuple(reports)
+        return tuple(reports), tuple(consolidation_reports)
 
     def _evolve_after_sleep(self, surprise: float, pruning_stream_index):
         structural_report = None
@@ -288,13 +318,14 @@ class ContinuousBrainLifecycleRuntime:
             self.step_index,
         )
         reports = ()
+        consolidation_reports = ()
         structural_report = None
         evolution_result = None
         if decision.should_sleep:
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ValueError("replay_limit must be a non-negative integer")
-            reports = self._run_sleep_cycle(limit)
+            reports, consolidation_reports = self._run_sleep_cycle(limit)
             structural_report, evolution_result = self._evolve_after_sleep(
                 surprise_value, pruning_stream_index
             )
@@ -304,7 +335,14 @@ class ContinuousBrainLifecycleRuntime:
             replay_reports=reports,
             structural_report=structural_report,
             evolution_result=evolution_result,
+            consolidation_reports=consolidation_reports,
         )
+
+    def recall_cortical_memory(self, query: torch.Tensor) -> torch.Tensor:
+        """Retrieve an association from the persistent cortical slow-memory state."""
+        if self.cortical_memory_state is None:
+            raise RuntimeError("cortical memory is empty; a successful NREM replay is required")
+        return self.cortical_consolidator.recall(query, self.cortical_memory_state)
 
     def state_dict(self) -> dict[str, Any]:
         traces = []
@@ -329,6 +367,10 @@ class ContinuousBrainLifecycleRuntime:
             "sleep_pressure_state": asdict(self.sleep_pressure_state),
             "replay_capacity": self.replay_buffer.capacity,
             "traces": traces,
+            "cortical_memory_state": (
+                None if self.cortical_memory_state is None
+                else self.cortical_memory_state.to_dict()
+            ),
         }
 
     def load_state_dict(self, payload: dict[str, Any], *, device=None) -> None:
@@ -372,6 +414,16 @@ class ContinuousBrainLifecycleRuntime:
         self.awake_steps = awake_steps
         self.last_surprise = _unit_interval("last_surprise", payload["last_surprise"])
         self.sleep_pressure_state = restored_pressure
+        cortical_payload = payload.get("cortical_memory_state")
+        self.cortical_memory_state = (
+            None if cortical_payload is None
+            else CorticalAssociativeMemoryState.from_dict(cortical_payload, device=target_device)
+        )
+        if self.cortical_memory_state is not None:
+            expected_shape = (self.session.cortex_state.hippocampus.fast_weights.shape
+                              if self.session.cortex_state is not None else None)
+            if expected_shape is not None and tuple(self.cortical_memory_state.slow_weights.shape) != tuple(expected_shape):
+                raise ValueError("cortical memory checkpoint shape does not match restored hippocampal state")
 
     def save_checkpoint(self, *, optimizer=None):
         if self.checkpoint_store is None:
