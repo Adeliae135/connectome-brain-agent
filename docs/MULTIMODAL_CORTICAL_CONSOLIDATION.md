@@ -4,7 +4,7 @@ This change extends the continuous lifecycle runtime in three directions:
 
 1. The runtime can accept any non-empty combination of pre-encoded screen, camera, and audio embeddings plus optional text.
 2. Text is byte-tokenized, embedded and processed sequentially by the existing language/SSM pathway, then joined with the sensory representation.
-3. During sleep, replayed hippocampal associations are transferred into a persistent cortical associative state using a local Oja-style synaptic update.
+3. During sleep, replayed hippocampal associations are transferred into a persistent cortical associative state using sparse associative key/value slot consolidation.
 
 ## Multimodal input
 
@@ -27,7 +27,7 @@ During NREM-like sleep:
 
 The baseline state is cloned before transfer. The consolidator does not mutate the baseline state or hippocampal module parameters. The cortical key/value slots and identities are stored in the session checkpoint, so learned associations survive process restart. They are runtime synaptic state, not new model parameters, so the model state-dict schema remains unchanged.
 
-This is a computational model of systems-level memory transfer, not a validated reproduction of hippocampal sharp-wave ripples, replay sequences, or biological systems consolidation. The current episodic buffer stores independent embedding traces, not ordered event sequences. The cortical associative matrix is per runtime stream; cross-session/global memory sharing is not implemented.
+This is a computational model of systems-level memory transfer, not a validated reproduction of hippocampal sharp-wave ripples, replay sequences, or biological systems consolidation. The current episodic buffer stores independent embedding traces, not ordered event sequences. The cortical associative bank is per runtime stream and grows with distinct consolidated trace IDs; cross-session/global memory sharing and memory compression are not implemented.
 
 ## Usage
 
