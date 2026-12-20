@@ -1,10 +1,10 @@
 import pytest
 
 from core.sleep_runtime import (
-    MemoryReplaySelector, ReplayMemory, SleepEvaluationPolicy,
-    SleepPressureConfig, SleepPressureController, SleepPressureState,
-    SleepQualityMetrics, SleepSignals, SleepStage, SleepStageManager,
-    SleepStageSegment, SleepStageState,
+    MemoryReplaySelector, ReplayMemory, SleepConsolidationRunner,
+    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
+    SleepPressureState, SleepQualityMetrics, SleepSignals, SleepStage,
+    SleepStageManager, SleepStageSegment, SleepStageState,
 )
 
 
@@ -38,9 +38,8 @@ def test_pressure_validates_inputs_and_monotonic_steps():
     controller = SleepPressureController()
     with pytest.raises(ValueError):
         SleepSignals(1.1, 0, 0, 0, 0)
-    state = SleepPressureState(last_step=4)
     with pytest.raises(ValueError):
-        controller.step(signals(), state, 4)
+        controller.step(signals(), SleepPressureState(last_step=4), 4)
 
 
 def test_stage_manager_cycles_and_finishes():
@@ -82,6 +81,51 @@ def test_replay_rejects_duplicates_and_invalid_limit():
         selector.select((item, item), 1)
     with pytest.raises(ValueError):
         selector.select((item,), -1)
+
+
+def test_existing_sleep_consolidator_is_called_only_for_nrem():
+    class FakeConsolidator:
+        def __init__(self):
+            self.calls = []
+        def consolidate(self, buffer, optimizer):
+            self.calls.append((buffer, optimizer))
+            return 2
+
+    runner = SleepConsolidationRunner()
+    consolidator = FakeConsolidator()
+    buffer, optimizer = [("experience",)], object()
+    result = runner.run(
+        consolidator, buffer, optimizer, SleepStage.NREM_SPINDLE,
+        baseline_snapshot_id="baseline-v1", candidate_snapshot_id="candidate-v1",
+    )
+    assert result.updates == 2
+    assert result.stage is SleepStage.NREM_SPINDLE
+    assert consolidator.calls == [(buffer, optimizer)]
+
+
+@pytest.mark.parametrize("stage", [SleepStage.AWAKE, SleepStage.REM])
+def test_existing_consolidator_is_not_called_outside_nrem(stage):
+    class FakeConsolidator:
+        def consolidate(self, buffer, optimizer):
+            raise AssertionError("must not be called")
+
+    with pytest.raises(ValueError, match="NREM"):
+        SleepConsolidationRunner().run(
+            FakeConsolidator(), [], object(), stage,
+            baseline_snapshot_id="base", candidate_snapshot_id="candidate",
+        )
+
+
+def test_consolidation_requires_distinct_snapshot_ids():
+    class FakeConsolidator:
+        def consolidate(self, buffer, optimizer):
+            return 0
+
+    with pytest.raises(ValueError, match="distinct"):
+        SleepConsolidationRunner().run(
+            FakeConsolidator(), [], object(), SleepStage.NREM_SLOW_WAVE,
+            baseline_snapshot_id="same", candidate_snapshot_id="same",
+        )
 
 
 def test_quality_gate_rejects_regressions_and_accepts_safe_candidate():
