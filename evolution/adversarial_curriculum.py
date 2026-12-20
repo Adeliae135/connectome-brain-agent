@@ -4,6 +4,8 @@ import re
 import torch
 import torch.nn as nn
 
+from core.safety_policy import SafetyAction, SafetyContext, SafetyPolicy
+
 
 class AdversarialSelfPlayEngine(nn.Module):
     def __init__(self, hidden_dim: int = 1024):
@@ -14,6 +16,7 @@ class AdversarialSelfPlayEngine(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),
         )
         self.skill_library = []
+        self.safety_policy = SafetyPolicy()
 
     def train_proposer_step(
         self,
@@ -63,11 +66,39 @@ class AdversarialSelfPlayEngine(nn.Module):
                     return 0.0
         return 1.0
 
-    def register_verified_skill(self, task_signature: str, verified_code: str):
+    def register_verified_skill(
+        self,
+        task_signature: str,
+        verified_code: str,
+        *,
+        source: str = "model_generated",
+    ):
+        """Store statically screened code as untrusted quarantine, never as executable.
+
+        The legacy method name is retained for compatibility. AST screening is
+        not a sandbox and does not establish correctness or safety.
+        """
+        if not isinstance(task_signature, str) or not task_signature or len(task_signature) > 256:
+            return False
+        if not isinstance(verified_code, str) or not verified_code or len(verified_code) > 100_000:
+            return False
+        if not isinstance(source, str) or not source or len(source) > 256:
+            return False
         if self.verify_code_in_sandbox(verified_code) != 1.0:
             return False
+        decision = self.safety_policy.evaluate(
+            SafetyAction.QUARANTINE_INPUT,
+            SafetyContext(provenance_present=True, resource_budgeted=True),
+        )
+        if not decision.allowed:
+            return False
         if not any(skill["task"] == task_signature for skill in self.skill_library):
-            self.skill_library.append({"task": task_signature, "code": verified_code})
+            self.skill_library.append({
+                "task": task_signature,
+                "code": verified_code,
+                "trust_status": "quarantined",
+                "source": source,
+            })
             return True
         return False
 
