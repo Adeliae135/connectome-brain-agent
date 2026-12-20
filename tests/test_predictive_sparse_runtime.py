@@ -21,7 +21,8 @@ def test_routes_only_features_with_large_normalized_prediction_error():
     )
 
     assert result.active_indices.tolist() == [[0, 1]]
-    assert result.active_prediction_error.tolist() == [2.0, 0.0] or result.active_prediction_error.tolist() == [0.0, 2.0]
+    assert result.active_prediction_error.tolist() == [2.0]
+    assert result.active_scores.tolist() == [2.0]
     assert result.active_count == 1
     assert result.total_features == 4
     assert result.active_fraction == 0.25
@@ -64,11 +65,11 @@ def test_ema_smoothing_and_salience_are_applied_before_routing():
     assert first.scores.tolist() == [[0.5, 0.75]]
     assert first.active_count == 0
 
-    state, second = runtime.step(
+    _, second = runtime.step(
         actual, predicted, state, step_index=1, salience=salience
     )
     assert second.scores.tolist() == [[0.75, 1.125]]
-    assert second.active_indices.tolist() == [[0, 1]] or second.active_indices.tolist() == [[0, 1]][::-1]
+    assert second.active_indices.tolist() == [[0, 1]]
 
 
 def test_per_batch_budget_and_mandatory_features():
