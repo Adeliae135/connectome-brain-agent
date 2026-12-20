@@ -22,7 +22,11 @@ class BrainPersistenceManager:
             raise ValueError("Checkpoint must contain at least one expert per hemisphere.")
         if target_count > len(experts) and neuro_mgr is None:
             raise ValueError("A StructuralPlasticityManager is required to restore expanded expert topology.")
-        if neuro_mgr is not None and target_count > neuro_mgr.max_experts:
+        if (
+            neuro_mgr is not None
+            and neuro_mgr.max_experts is not None
+            and target_count > neuro_mgr.max_experts
+        ):
             raise ValueError("Checkpoint expert count exceeds configured max_experts.")
         while len(experts) < target_count and neuro_mgr is not None:
             wrapper = type("Hemisphere", (), {"experts": experts, "router": router})()
