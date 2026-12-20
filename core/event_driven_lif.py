@@ -8,6 +8,7 @@ zero external current and no conductance-based synaptic input.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 import torch
 
@@ -22,6 +23,7 @@ class EventDrivenLIFState:
     refractory_remaining_ms: torch.Tensor
     last_updated_step: torch.Tensor
     current_step: int = -1
+    dt_ms: float | None = None
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,10 @@ class ActiveEventLIF:
     handling. The model requires resting potential below threshold and
     subthreshold initial voltages so that an inactive neuron cannot emit a
     spontaneous spike during a skipped zero-input interval.
+
+    The simulation time step is fixed for the lifetime of a state. This is
+    necessary because lazy advancement collapses a known number of equal-sized
+    discrete steps.
 
     This first implementation intentionally excludes conductance synapses,
     AdEx adaptation, dendrites, and population-wide plasticity.
@@ -64,13 +70,15 @@ class ActiveEventLIF:
     ) -> EventDrivenLIFState:
         if batch_size < 1 or n_neurons < 1:
             raise ValueError("batch_size and n_neurons must be positive")
+        if not dtype.is_floating_point:
+            raise TypeError("state dtype must be floating point")
         voltage = (
             self.parameters.resting_potential_mV
             if initial_voltage_mV is None
             else float(initial_voltage_mV)
         )
-        if voltage >= self.parameters.threshold_potential_mV:
-            raise ValueError("initial voltage must be below spike threshold")
+        if not math.isfinite(voltage) or voltage >= self.parameters.threshold_potential_mV:
+            raise ValueError("initial voltage must be finite and below spike threshold")
         shape = (batch_size, n_neurons)
         return EventDrivenLIFState(
             voltage_mV=torch.full(shape, voltage, device=device, dtype=dtype),
@@ -79,6 +87,7 @@ class ActiveEventLIF:
                 shape, -1, device=device, dtype=torch.int64
             ),
             current_step=-1,
+            dt_ms=None,
         )
 
     def _validate_state(self, state: EventDrivenLIFState) -> None:
@@ -101,8 +110,34 @@ class ActiveEventLIF:
             or not state.voltage_mV.is_floating_point()
         ):
             raise TypeError("voltage and refractory state must share floating dtype")
+        if not torch.isfinite(state.voltage_mV).all():
+            raise ValueError("voltage state must be finite")
+        if (
+            not torch.isfinite(state.refractory_remaining_ms).all()
+            or torch.any(state.refractory_remaining_ms < 0)
+        ):
+            raise ValueError("refractory state must be finite and non-negative")
         if torch.any(state.voltage_mV >= self.parameters.threshold_potential_mV):
             raise ValueError("state voltage must be below spike threshold")
+        if isinstance(state.current_step, bool) or not isinstance(state.current_step, int):
+            raise TypeError("state current_step must be an integer")
+        if torch.any(state.last_updated_step > state.current_step):
+            raise ValueError("a neuron cannot be updated beyond the population step")
+        if state.dt_ms is not None and (
+            not math.isfinite(state.dt_ms) or state.dt_ms <= 0
+        ):
+            raise ValueError("state dt_ms must be finite and positive")
+
+    @staticmethod
+    def _validate_dt(dt_ms: float, state: EventDrivenLIFState) -> None:
+        if isinstance(dt_ms, bool) or not isinstance(dt_ms, (int, float)):
+            raise TypeError("dt_ms must be a real number")
+        if not math.isfinite(dt_ms) or dt_ms <= 0:
+            raise ValueError("dt_ms must be finite and positive")
+        if state.dt_ms is not None and not math.isclose(
+            float(dt_ms), state.dt_ms, rel_tol=0.0, abs_tol=0.0
+        ):
+            raise ValueError("dt_ms cannot change during an event-driven state")
 
     def _advance_zero_current(
         self,
@@ -155,12 +190,11 @@ class ActiveEventLIF:
         All omitted neurons are assumed to receive zero current for this step.
         """
         self._validate_state(state)
+        self._validate_dt(dt_ms, state)
         if isinstance(step_index, bool) or not isinstance(step_index, int):
             raise TypeError("step_index must be an integer")
         if step_index < 0 or step_index <= state.current_step:
             raise ValueError("step_index must increase monotonically from zero")
-        if not torch.isfinite(torch.tensor(dt_ms)) or dt_ms <= 0:
-            raise ValueError("dt_ms must be finite and positive")
         if event_indices.ndim != 2 or event_indices.shape[1] != 2:
             raise ValueError("event_indices must have shape [event, 2]")
         if event_indices.dtype != torch.int64:
@@ -229,6 +263,7 @@ class ActiveEventLIF:
                 next_refractory.reshape(batch_size, n_neurons),
                 next_last.reshape(batch_size, n_neurons),
                 current_step=step_index,
+                dt_ms=float(dt_ms),
             )
             emitted_indices = torch.stack(
                 (
@@ -246,6 +281,7 @@ class ActiveEventLIF:
                 state.refractory_remaining_ms,
                 state.last_updated_step,
                 current_step=step_index,
+                dt_ms=float(dt_ms),
             )
             result = EventDrivenLIFStep(
                 event_indices,
@@ -268,12 +304,11 @@ class ActiveEventLIF:
         required.
         """
         self._validate_state(state)
+        self._validate_dt(dt_ms, state)
         if isinstance(through_step, bool) or not isinstance(through_step, int):
             raise TypeError("through_step must be an integer")
         if through_step < state.current_step:
             raise ValueError("through_step cannot precede current_step")
-        if dt_ms <= 0:
-            raise ValueError("dt_ms must be positive")
         steps = through_step - state.last_updated_step
         voltage, refractory = self._advance_zero_current(
             state.voltage_mV,
@@ -286,4 +321,5 @@ class ActiveEventLIF:
             refractory,
             torch.full_like(state.last_updated_step, through_step),
             current_step=through_step,
+            dt_ms=float(dt_ms),
         )
