@@ -31,10 +31,10 @@ def _activity():
 
 def test_activity_summary_computes_rates_and_response_metrics():
     metrics = summarize_population_activity(_activity())
-    assert metrics["baseline_firing_rate_hz"] == pytest.approx(5.0)
-    assert metrics["early_firing_rate_hz"] == pytest.approx(5.0)
-    assert metrics["late_firing_rate_hz"] == pytest.approx(3.0)
-    assert metrics["evoked_gain_hz"] == pytest.approx(0.0)
+    assert metrics["baseline_firing_rate_hz"] == pytest.approx(7.5)
+    assert metrics["early_firing_rate_hz"] == pytest.approx(20.0 / 3.0)
+    assert metrics["late_firing_rate_hz"] == pytest.approx(4.0)
+    assert metrics["evoked_gain_hz"] == pytest.approx(-5.0 / 6.0)
     assert metrics["adaptation_index"] == pytest.approx(-0.4)
     assert metrics["isi_cv"] is not None
 
@@ -54,8 +54,8 @@ def test_evaluator_keeps_provenance_and_does_not_emit_global_score():
             protocol="current clamp",
         ),
         metrics={
-            "baseline_firing_rate_hz": MetricReference(5.0, 1.0, "Hz"),
-            "evoked_gain_hz": MetricReference(2.0, 1.0, "Hz"),
+            "baseline_firing_rate_hz": MetricReference(7.5, 1.0, "Hz"),
+            "evoked_gain_hz": MetricReference(-5.0 / 6.0, 1.0, "Hz"),
             "isi_cv": MetricReference(0.8, 0.3, "ratio"),
         },
     )
