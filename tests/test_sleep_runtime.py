@@ -2,7 +2,8 @@ import pytest
 
 from core.sleep_runtime import (
     MemoryReplaySelector, ReplayMemory, SleepConsolidationRunner,
-    EpisodicTensorTrace, HippocampalEpisodicReplayBuffer, HippocampalReplayRunner,\n    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
+    EpisodicTensorTrace, HippocampalEpisodicReplayBuffer, HippocampalReplayRunner,
+    SleepEvaluationPolicy, SleepPressureConfig, SleepPressureController,
     SleepPressureState, SleepQualityMetrics, SleepSignals, SleepStage,
     SleepStageManager, SleepStageSegment, SleepStageState,
 )
