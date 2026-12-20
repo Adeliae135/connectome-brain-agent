@@ -620,7 +620,10 @@ class HippocampalToCorticalConsolidator:
             raise ValueError("learning_rate must be finite and non-negative")
         self.learning_rate = float(learning_rate)
 
-    def consolidate(self, hippocampus, replay_buffer, baseline_state, *, limit: int):
+    def consolidate(
+        self, hippocampus, replay_buffer, baseline_state, *, limit: int,
+        trace_ids: Optional[Sequence[str]] = None,
+    ):
         import torch
         import torch.nn.functional as F
         from core.dynamic_circuits import HippocampalFastMemory
@@ -664,6 +667,11 @@ class HippocampalToCorticalConsolidator:
             raise ValueError("cortical memory slot identities must be unique")
 
         memories = tuple(replay_buffer.traces())
+        if trace_ids is not None:
+            if len(set(trace_ids)) != len(tuple(trace_ids)):
+                raise ValueError("trace_ids must be unique")
+            allowed_ids = set(trace_ids)
+            memories = tuple(item for item in memories if item.trace_id in allowed_ids)
         ranked = replay_buffer.selector.select(
             tuple(ReplayMemory(
                 memory_id=item.trace_id,
