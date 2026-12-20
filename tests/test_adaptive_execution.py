@@ -198,6 +198,8 @@ def test_profile_builds_from_matched_neural_step_report_and_binds_workload():
     decision, _ = controller.select(
         0, 1024, step_index=0, post_count=1024, simulation_steps=32,
         dt_ms=0.5, conductance_cutoff_nS=0.001,
+        pre_count=512, batch_size=2, edge_count=16384,
+        dtype="torch.float32", backend="cpu", device="cpu",
     )
     assert decision.mode is ExecutionMode.SPARSE
 
@@ -213,11 +215,15 @@ def test_matched_profile_rejects_missing_workload_identity_and_mismatch():
         controller.select(
             0, 1024, step_index=0, post_count=2048, simulation_steps=32,
             dt_ms=0.5, conductance_cutoff_nS=0.001,
+            pre_count=512, batch_size=2, edge_count=16384,
+            dtype="torch.float32", backend="cpu", device="cpu",
         )
     with pytest.raises(ValueError, match="does not match"):
         controller.select(
             0, 1024, step_index=0, post_count=1024, simulation_steps=64,
             dt_ms=0.5, conductance_cutoff_nS=0.001,
+            pre_count=512, batch_size=2, edge_count=16384,
+            dtype="torch.float32", backend="cpu", device="cpu",
         )
 
 
