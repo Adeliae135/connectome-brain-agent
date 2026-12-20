@@ -270,6 +270,15 @@ class EventDrivenConductancePlasticity:
             raise ValueError("plasticity timestamps must be int64 on graph device")
         if state.active_edge_indices.device != graph.device or state.active_edge_indices.dtype != torch.int64 or state.active_edge_indices.ndim != 1:
             raise ValueError("active_edge_indices must be an int64 vector on graph device")
+        if state.active_edge_indices.numel() and (
+            torch.any(state.active_edge_indices < 0)
+            or torch.any(state.active_edge_indices >= batch_size * graph.edge_count)
+        ):
+            raise ValueError("active_edge_indices contains an out-of-range edge")
+        if state.active_edge_indices.numel() > 1 and torch.any(
+            state.active_edge_indices[1:] <= state.active_edge_indices[:-1]
+        ):
+            raise ValueError("active_edge_indices must be sorted and unique")
 
         if torch.is_tensor(modulator):
             if modulator.device != graph.device or modulator.dtype != state.weights_nS.dtype or not modulator.is_floating_point():
@@ -405,9 +414,11 @@ class EventDrivenConductancePlasticity:
         post = state.post_trace * torch.exp(-post_elapsed / self.config.tau_minus_ms)
         eligibility = state.eligibility * torch.exp(-eligibility_elapsed / self.config.tau_eligibility_ms)
         return EventDrivenConductancePlasticityState(
-            pre, post, state.pre_trace_last_step.clone(),
-            state.post_trace_last_step.clone(), eligibility,
-            state.eligibility_last_step.clone(), state.weights_nS.clone(),
-            state.active_edge_indices.clone(), state.logical_step,
-            state.config_fingerprint, state.dt_ms,
+            pre, post,
+            torch.full_like(state.pre_trace_last_step, state.logical_step),
+            torch.full_like(state.post_trace_last_step, state.logical_step),
+            eligibility,
+            torch.full_like(state.eligibility_last_step, state.logical_step),
+            state.weights_nS.clone(), state.active_edge_indices.clone(),
+            state.logical_step, state.config_fingerprint, state.dt_ms,
         )
