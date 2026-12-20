@@ -162,8 +162,8 @@ def run_main():
     ev_cfg = agent.cfg.get("evolution") or {}
     neuro = StructuralPlasticityManager(
         error_threshold=ev_cfg.get("neurogenesis_error_thresh", 0.65),
-        max_experts=ev_cfg.get("max_experts", 64),
-        min_experts=ev_cfg.get("min_experts", 4),
+        max_experts=ev_cfg.get("max_experts"),
+        min_experts=ev_cfg.get("min_experts", 1),
     )
     persist = BrainPersistenceManager("checkpoints")
     dim = agent.lang_io.token_emb.embedding_dim
