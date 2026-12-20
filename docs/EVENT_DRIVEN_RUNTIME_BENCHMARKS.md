@@ -18,9 +18,14 @@ The command writes a JSON report to
 
 ## Workloads
 
-- Dense boolean-mask projection versus active-event projection at several
-  presynaptic activity ratios, with both projection-only and end-to-end
+- Dense boolean-mask projection versus active-event projection across a 16-point
+  activity sweep (1%, 2.5%, 5%, 7.5%, 10%, 12.5%, 15%, 17.5%, 20%, 25%,
+  30%, 40%, 50%, 65%, 80%, 100%), with both projection-only and end-to-end
   extraction-plus-projection timings.
+- Projection sweep masks use exact event cardinalities (ceil of requested
+  ratio times batch/population size), not Bernoulli samples. This removes
+  random active-count variation between adjacent sweep points. The seed still
+  determines which input neurons are active.
 - Active-set conductance LIF integration.
 - Event-local three-factor plasticity, including periodic non-zero modulatory
   updates.
@@ -40,9 +45,14 @@ logical event/active-step counters.
   comparison starts from the same pre-existing dense boolean mask: dense
   projection consumes it directly, while sparse projection includes
   `nonzero` extraction and event-index materialization. Mask generation is
-  excluded equally from both. Use the second pair to estimate the extraction
-  break-even point; it still does not include upstream sensor acquisition or
-  predictive routing.
+  excluded equally from both. Use the second pair to estimate the
+  extraction-inclusive break-even region; it still does not include upstream
+  sensor acquisition or predictive routing.
+- The activity sweep is a measurement grid, not a hard-coded runtime policy.
+  A crossover observed on one CPU/device and graph size must not be assumed
+  to transfer to another backend, connectivity density, batch size, or
+  population size. Runtime switching requires separate calibration and
+  hysteresis to avoid oscillation near the boundary.
 - Variable-length events, `.item()`, and dynamic indexing can synchronize
   accelerators. GPU/MPS performance must be measured on the actual device.
 - CPU peak tensor memory is not reported because there is no stable public

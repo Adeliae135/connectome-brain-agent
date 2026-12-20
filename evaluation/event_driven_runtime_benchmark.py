@@ -133,6 +133,26 @@ def _spike_events(
     mask = mask.to(device)
     return mask, mask.nonzero(as_tuple=False).to(dtype=torch.int64)
 
+def _spike_events_exact(
+    batch_size: int,
+    neuron_count: int,
+    active_ratio: float,
+    *,
+    device: torch.device,
+    seed: int,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Create a deterministic mask with an exact requested event cardinality."""
+    if not 0.0 < active_ratio <= 1.0:
+        raise ValueError("active_ratio must be in (0, 1]")
+    total = batch_size * neuron_count
+    active_count = min(total, max(1, int(torch.ceil(torch.tensor(total * active_ratio)).item())))
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    selected = torch.randperm(total, generator=generator)[:active_count]
+    mask = torch.zeros(total, dtype=torch.bool)
+    mask[selected] = True
+    mask = mask.reshape(batch_size, neuron_count).to(device)
+    return mask, mask.nonzero(as_tuple=False).to(dtype=torch.int64)
+
 
 def _projection_sweep(
     graph: SparseConnectivity,
@@ -147,7 +167,7 @@ def _projection_sweep(
     sparse = ActiveEventProjector(graph)
     results: list[dict[str, object]] = []
     for ratio_index, ratio in enumerate(active_ratios):
-        mask, events = _spike_events(
+        mask, events = _spike_events_exact(
             batch_size, graph.n_pre, ratio, device=device, seed=SEED + ratio_index
         )
         dense_result = _measure(
@@ -347,7 +367,12 @@ def run_benchmarks(
     steps = 6 if quick else 32
     edge_multiplier = 3 if quick else 8
     edge_count = neuron_count * edge_multiplier
-    active_ratios = (0.01, 0.05, 0.20, 1.0)
+    # Dense sweep around the observed 5%-20% crossover. Exact event counts
+    # make adjacent points comparable instead of relying on Bernoulli variance.
+    active_ratios = (
+        0.01, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.175,
+        0.20, 0.25, 0.30, 0.40, 0.50, 0.65, 0.80, 1.0,
+    )
     sensory_graph = _graph(
         feature_count, neuron_count, edge_count, device=device,
         dtype=dtype, seed=SEED + 1,
