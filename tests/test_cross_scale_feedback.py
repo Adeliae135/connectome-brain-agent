@@ -130,3 +130,139 @@ def test_feedback_loop_rejects_wrong_initial_tier():
     )
     with pytest.raises(CrossScaleFeedbackError, match="initial signal"):
         loop.run(initial)
+
+
+
+def _scale_processor(tier, factor):
+    def process(signal):
+        return CrossScaleSignal(
+            values=signal.values * factor,
+            tier=tier,
+            semantics=signal.semantics,
+            units=signal.units,
+            dt_ms=signal.dt_ms,
+            logical_start_step=signal.logical_start_step,
+        )
+    return process
+
+
+def test_iterative_feedback_stops_when_macro_residual_is_within_tolerance():
+    loop = _loop({
+        tier: _scale_processor(tier, 0.5) for tier in ResolutionTier
+    })
+    initial = CrossScaleSignal(
+        values=torch.ones((2, 1, 1)),
+        tier=ResolutionTier.MACRO,
+        semantics="activity",
+        units="a.u.",
+        dt_ms=1.0,
+        logical_start_step=4,
+    )
+
+    result = loop.run_until_converged(
+        initial, tolerance=1e-3, max_iterations=10
+    )
+
+    assert result.converged
+    assert result.iterations == 3
+    assert result.residual <= 1e-3
+    torch.testing.assert_close(
+        result.final_signal.values,
+        torch.full((2, 1, 1), 0.5 ** 15),
+    )
+
+
+def test_iterative_feedback_reports_iteration_limit_without_claiming_convergence():
+    loop = _loop()
+    initial = CrossScaleSignal(
+        values=torch.zeros((1, 1, 1)),
+        tier=ResolutionTier.MACRO,
+        semantics="activity",
+        units="a.u.",
+        dt_ms=1.0,
+    )
+
+    result = loop.run_until_converged(
+        initial, tolerance=1e-6, max_iterations=2, relaxation=0.5
+    )
+
+    assert not result.converged
+    assert result.iterations == 2
+    assert result.residual > 1e-6
+
+
+@pytest.mark.parametrize(
+    "kwargs, error",
+    [
+        ({"tolerance": -1.0, "max_iterations": 2}, ValueError),
+        ({"tolerance": 0.1, "max_iterations": 0}, ValueError),
+        ({"tolerance": 0.1, "max_iterations": 2, "relaxation": 0.0}, ValueError),
+        ({"tolerance": 0.1, "max_iterations": 2, "norm": "l2"}, ValueError),
+    ],
+)
+def test_iterative_feedback_validates_solver_controls(kwargs, error):
+    loop = _loop()
+    initial = CrossScaleSignal(
+        values=torch.ones((1, 1, 1)),
+        tier=ResolutionTier.MACRO,
+        semantics="activity",
+        units="a.u.",
+        dt_ms=1.0,
+    )
+    with pytest.raises(error):
+        loop.run_until_converged(initial, **kwargs)
+
+
+def test_iterative_feedback_rejects_macro_feature_space_changes():
+    def expand_macro(signal):
+        return CrossScaleSignal(
+            values=torch.cat((signal.values, signal.values), dim=2),
+            tier=ResolutionTier.MACRO,
+            semantics=signal.semantics,
+            units=signal.units,
+            dt_ms=signal.dt_ms,
+            logical_start_step=signal.logical_start_step,
+        )
+
+    processors = {
+        ResolutionTier.MACRO: expand_macro,
+        ResolutionTier.MESO: lambda signal: signal,
+        ResolutionTier.MICRO: lambda signal: signal,
+    }
+    projections = {
+        (ResolutionTier.MACRO, ResolutionTier.MESO): CrossScaleProjection(
+            source_tier=ResolutionTier.MACRO,
+            target_tier=ResolutionTier.MESO,
+            weights=torch.ones((1, 1)),
+            source_semantics="activity",
+            source_units="a.u.",
+            target_semantics="activity",
+            target_units="a.u.",
+        ),
+        (ResolutionTier.MESO, ResolutionTier.MICRO): _projection(
+            ResolutionTier.MESO, ResolutionTier.MICRO
+        ),
+        (ResolutionTier.MICRO, ResolutionTier.MESO): _projection(
+            ResolutionTier.MICRO, ResolutionTier.MESO
+        ),
+        (ResolutionTier.MESO, ResolutionTier.MACRO): CrossScaleProjection(
+            source_tier=ResolutionTier.MESO,
+            target_tier=ResolutionTier.MACRO,
+            weights=torch.ones((2, 1)),
+            source_semantics="activity",
+            source_units="a.u.",
+            target_semantics="activity",
+            target_units="a.u.",
+        ),
+    }
+    loop = CrossScaleFeedbackLoop(processors=processors, projections=projections)
+    initial = CrossScaleSignal(
+        values=torch.ones((1, 1, 1)),
+        tier=ResolutionTier.MACRO,
+        semantics="activity",
+        units="a.u.",
+        dt_ms=1.0,
+    )
+
+    with pytest.raises(CrossScaleFeedbackError, match="matching Macro"):
+        loop.run_until_converged(initial, tolerance=0.1, max_iterations=2)
