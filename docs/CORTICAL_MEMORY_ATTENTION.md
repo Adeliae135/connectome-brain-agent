@@ -31,3 +31,25 @@ appropriate retrieval. Initialization alone does not establish relevance.
   cortical state updates, and action evaluation through the lifecycle runtime.
 - Evaluation must compare memory-enabled and memory-disabled runs on retrieval
   precision, task accuracy, conflict sensitivity, latency, and memory overhead.
+
+
+## Agent and lifecycle integration
+
+The follow-up agent integration passes the lifecycle-owned cortical memory state
+into three existing pathways when the state is available:
+
+- `forward_language_logits`: each token representation is enriched before
+  neuromodulatory and cortical processing.
+- `process_text_sequence`: the current generation representation is enriched
+  before each recurrent cortical update.
+- `FullConnectomeAGIAgent.step`: the thalamic/oscillatory fused state is
+  enriched before recurrent cortical processing and world-model action search.
+
+`ContinuousBrainLifecycleRuntime` owns the persistent memory state and routes
+it into compatible agent calls. The language wrappers also inject the same state.
+Agents that do not expose the attention adapter retain their previous behavior.
+
+This is an integration path, not evidence of improved reasoning. The memory
+state is still an associative vector matrix. The gate is not calibrated, and
+the current attention path does not independently verify recalled content.
+Ablation tests and task-level evaluations are required before claiming gains.
