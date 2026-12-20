@@ -60,3 +60,31 @@ result = runtime.step_text(
 - The current transfer stores associations from an input key to a hippocampally retrieved value. It does not yet represent temporal episode order, semantic abstraction, or causal structure.
 - The cortical memory state is per stream. A future shared-memory design must define isolation, consolidation and interference semantics explicitly.
 - No task-quality improvement, energy reduction, or hardware speedup is claimed by unit tests.
+
+
+## Confidence-aware cortical retrieval
+
+Cortical inference now uses a separate retrieval function that reports the
+selected slot identities, cosine similarities, retrieval weights, a heuristic
+confidence score, uncertainty, and vector-level disagreement between retrieved
+values.
+
+A retrieved context is injected only when at least one key reaches the
+configured cosine-similarity floor and the selected values do not exceed the
+configured disagreement limit. The current agent defaults are a minimum cosine
+similarity of 0.20 and a maximum value-disagreement score of 0.60. The top-four
+limit remains unchanged.
+
+The confidence value is an engineering diagnostic, not a calibrated probability
+and not a claim that a recalled association is factually correct. The conflict
+score measures disagreement between retrieved value vectors; it cannot detect
+semantic contradictions unless the representation itself encodes them. Slot
+IDs preserve the identity of the contributing episodic traces, but this version
+does not yet persist human-readable source, timestamp, or evidence-span metadata.
+
+The retrieval path is designed to fail closed: no sufficiently similar match,
+or excessive disagreement between selected values, produces a zero memory
+context rather than injecting an arbitrary association. Tests compare empty,
+irrelevant, consistent, and conflicting memory cases. Task-level evaluation
+against memory-disabled baselines is still required before claiming a reasoning
+or accuracy improvement.
