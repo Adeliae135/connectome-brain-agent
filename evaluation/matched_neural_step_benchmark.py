@@ -248,6 +248,7 @@ def _assert_equivalent(
     decay_exc = torch.exp(torch.tensor(-DT_MS / synapse_parameters.excitatory_decay_ms, device=device, dtype=dtype))
     decay_inh = torch.exp(torch.tensor(-DT_MS / synapse_parameters.inhibitory_decay_ms, device=device, dtype=dtype))
     max_voltage_error = 0.0
+    max_refractory_error = 0.0
     max_exc_error = 0.0
     max_inh_error = 0.0
     spike_mismatches = 0
@@ -283,6 +284,13 @@ def _assert_equivalent(
             max_voltage_error,
             float(torch.max(torch.abs(sparse_snapshot.voltage_mV - dense_state.voltage_mV.reshape(shape))).item()),
         )
+        max_refractory_error = max(
+            max_refractory_error,
+            float(torch.max(torch.abs(
+                sparse_snapshot.refractory_remaining_ms
+                - dense_state.refractory_remaining_ms.reshape(shape)
+            )).item()),
+        )
         max_exc_error = max(
             max_exc_error,
             float(torch.max(torch.abs(sparse_snapshot.excitatory_nS - dense_exc)).item()),
@@ -294,11 +302,13 @@ def _assert_equivalent(
 
     return {
         "max_voltage_error_mV": max_voltage_error,
+        "max_refractory_error_ms": max_refractory_error,
         "max_excitatory_conductance_error_nS": max_exc_error,
         "max_inhibitory_conductance_error_nS": max_inh_error,
         "spike_mismatches": spike_mismatches,
         "equivalent": (
             max_voltage_error <= 2e-4
+            and max_refractory_error <= 2e-5
             and max_exc_error <= 2e-5
             and max_inh_error <= 2e-5
             and spike_mismatches == 0
