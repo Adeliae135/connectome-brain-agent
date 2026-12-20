@@ -8,14 +8,16 @@ class StructuralPlasticityManager:
     def __init__(
         self,
         error_threshold: float = 0.65,
-        max_experts: int = 64,
-        min_experts: int = 4,
+        max_experts: int | None = None,
+        min_experts: int = 1,
     ):
         self.error_threshold = float(error_threshold)
-        self.max_experts = int(max_experts)
+        self.max_experts = None if max_experts is None else int(max_experts)
         self.min_experts = int(min_experts)
-        if not 1 <= self.min_experts <= self.max_experts:
-            raise ValueError("expert limits must satisfy 1 <= min_experts <= max_experts")
+        if self.min_experts < 1:
+            raise ValueError("min_experts must be at least one to preserve a valid router")
+        if self.max_experts is not None and not 1 <= self.min_experts <= self.max_experts:
+            raise ValueError("expert limits must satisfy 1 <= min_experts <= max_experts when max_experts is set")
 
     @staticmethod
     def _replace_optimizer_parameters(
@@ -40,7 +42,9 @@ class StructuralPlasticityManager:
 
     def maybe_grow_expert(self, wrapper, recent_surprise: float, optimizer=None) -> bool:
         count = len(wrapper.experts)
-        if not torch.isfinite(torch.tensor(float(recent_surprise))) or recent_surprise < self.error_threshold or count >= self.max_experts:
+        if not torch.isfinite(torch.tensor(float(recent_surprise))) or recent_surprise < self.error_threshold:
+            return False
+        if self.max_experts is not None and count >= self.max_experts:
             return False
         if count == 0:
             raise RuntimeError("Cannot grow a hemisphere without a seed expert.")
