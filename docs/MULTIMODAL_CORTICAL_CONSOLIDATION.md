@@ -16,16 +16,16 @@ The runtime now carries previous sensory state, world-model prediction and SSM s
 
 ## Hippocampal-to-cortical transfer
 
-`CortexState.cortical_weights` is a per-stream slow associative synapse matrix with shape `[batch, hidden, hidden]`. It is distinct from the hippocampal fast-weight matrix.
+`CortexState.cortical_memory_keys` and `cortical_memory_values` form a per-stream sparse associative memory bank with shape `[batch, slots, hidden]`. Slot IDs prevent repeated sleep cycles from duplicating the same episodic identity. This is distinct from the hippocampal fast-weight matrix.
 
 During NREM-like sleep:
 1. The existing replay buffer selects episodic embeddings.
 2. `HippocampalEpisodicReplayBuffer` writes the selected patterns into a candidate hippocampal fast-weight state.
 3. `HippocampalToCorticalConsolidator` retrieves each replayed association from the candidate hippocampal state.
-4. A local Oja-style pre/post update writes the association into `CortexState.cortical_weights`.
-5. During later inference, the cortex reads the slow associative matrix and adds its retrieved signal to the cortical output.
+4. A local key/value consolidation update inserts a new association or adapts an existing slot.
+5. During later inference, the cortex scores stored keys against the current query, retrieves only the top four matching values, and adds their weighted signal to the cortical output. Retrieval cost is proportional to the number of stored slots times hidden width, rather than a dense hidden-by-hidden matrix multiply.
 
-The baseline state is cloned before transfer. The consolidator does not mutate the baseline state or hippocampal module parameters. The cortical matrix is stored in the session checkpoint, so the learned association survives process restart. It is runtime synaptic state, not a new model parameter, so the model state-dict schema remains unchanged.
+The baseline state is cloned before transfer. The consolidator does not mutate the baseline state or hippocampal module parameters. The cortical key/value slots and identities are stored in the session checkpoint, so learned associations survive process restart. They are runtime synaptic state, not new model parameters, so the model state-dict schema remains unchanged.
 
 This is a computational model of systems-level memory transfer, not a validated reproduction of hippocampal sharp-wave ripples, replay sequences, or biological systems consolidation. The current episodic buffer stores independent embedding traces, not ordered event sequences. The cortical associative matrix is per runtime stream; cross-session/global memory sharing is not implemented.
 
@@ -56,7 +56,7 @@ result = runtime.step_text(
 
 - The screen/camera/audio embeddings remain caller-provided. This does not add trained raw-pixel or raw-waveform encoders.
 - Byte-token embeddings and the current SSM are a small language pathway, not a pretrained language model and not evidence of broad language competence.
-- The Oja-style cortical update is an engineering local-plasticity rule. Its learning rate is configurable and its effects must be evaluated on held-out recall/generalization tasks.
+- The cortical slot update is an engineering local-plasticity rule. Its adaptation rate is configurable and its effects must be evaluated on held-out recall/generalization tasks.
 - The current transfer stores associations from an input key to a hippocampally retrieved value. It does not yet represent temporal episode order, semantic abstraction, or causal structure.
 - The cortical memory state is per stream. A future shared-memory design must define isolation, consolidation and interference semantics explicitly.
 - No task-quality improvement, energy reduction, or hardware speedup is claimed by unit tests.
