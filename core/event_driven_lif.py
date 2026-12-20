@@ -150,6 +150,8 @@ class ActiveEventLIF:
             raise ValueError("selected voltage state must be below spike threshold")
         if not torch.isfinite(refractory).all() or torch.any(refractory < 0):
             raise ValueError("selected refractory state must be finite and non-negative")
+        if torch.any(last_step < -1):
+            raise ValueError("selected neuron last_updated_step cannot be less than -1")
         if torch.any(last_step > current_step):
             raise ValueError("selected neuron was updated beyond the population step")
 
