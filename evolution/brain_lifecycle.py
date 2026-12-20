@@ -372,6 +372,8 @@ class ContinuousBrainLifecycleRuntime:
         """
         if text is not None and not isinstance(text, str):
             raise TypeError("text must be a string or None")
+        if "modality_mask" in kwargs or "text_token_ids" in kwargs:
+            raise ValueError("modality_mask and text_token_ids are managed by step_multimodal")
         supplied = [
             item for item in (screen_embedding, camera_embedding, audio_embedding)
             if item is not None
