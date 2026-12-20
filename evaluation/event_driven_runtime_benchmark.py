@@ -270,12 +270,15 @@ def _recurrent_circuit_workload(
         predictor_config=OnlinePredictiveConfig(),
         routing_config=PredictiveSparseConfig(
             threshold=0.35, hysteresis_ratio=0.8,
-            ema_decay=0.1, max_active_features_per_batch=max(1, feature_count // 4),
+            ema_decay=0.1, max_active_features_per_batch=feature_count,
         ),
     )
     state = circuit.initial_state(batch_size)
     generator = torch.Generator(device="cpu").manual_seed(seed)
-    inputs = torch.rand((steps, batch_size, feature_count), generator=generator)
+    initial_input = torch.rand((batch_size, feature_count), generator=generator)
+    # First observation is intentionally novel; stable follow-up inputs should
+    # allow predictive routing to suppress redundant sensory traffic.
+    inputs = initial_input.unsqueeze(0).expand(steps, -1, -1).contiguous()
     inputs = inputs.to(device=device, dtype=sensory_graph.dtype)
     active_features = 0
     output_spikes = 0
