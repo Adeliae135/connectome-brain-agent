@@ -201,3 +201,33 @@ def test_event_runtime_does_not_mutate_input_state_on_validation_failure():
         engine.step(event, state, step_index=0, dt_ms=0.1)
     assert torch.equal(state.excitatory_nS, before)
     assert state.current_step == -1
+
+
+
+def test_recurrent_spike_routes_through_queue_into_next_conductance_target():
+    graph = SparseConnectivity(
+        pre_indices=torch.tensor([0], dtype=torch.int64),
+        post_indices=torch.tensor([1], dtype=torch.int64),
+        weights_nS=torch.tensor([1000.0]),
+        is_inhibitory=torch.tensor([False]),
+        n_pre=2,
+        n_post=2,
+    )
+    projector = ActiveEventProjector(graph)
+    queue = SparseEventQueue()
+    engine = EventDrivenConductanceLIF(conductance_cutoff_nS=0.0)
+    state = engine.initial_state(1, 2)
+
+    seed = sparse_events([0], [0], [1000.0], [False], n_post=2)
+    state, first = engine.step(seed, state, step_index=0, dt_ms=0.1)
+    source_spikes = first.event_indices[first.spikes]
+    assert source_spikes.tolist() == [[0, 0]]
+
+    routed = projector.project(source_spikes, batch_size=1)
+    assert queue.schedule(routed, current_step=0, delay_steps=1) == 1
+    delivered = queue.pop_due(step=1)
+    state, second = engine.step(delivered, state, step_index=1, dt_ms=0.1)
+
+    target_rows = second.event_indices[:, 1] == 1
+    assert second.spikes[target_rows].item()
+    assert state.excitatory_nS[0, 1].item() > 0.0
