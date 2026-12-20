@@ -149,6 +149,14 @@ class ContinuousBrainLifecycleRuntime:
         self.stage_manager = stage_manager or SleepStageManager(config.sleep_segments)
         self.structural_evolution = structural_evolution
         self.parameter_evolution = parameter_evolution
+        if structural_evolution is not None and parameter_evolution is not None:
+            for target in getattr(parameter_evolution, "targets", ()):
+                parameter_name = getattr(target, "parameter_name", "")
+                if ".left_experts." in parameter_name or ".right_experts." in parameter_name:
+                    raise ValueError(
+                        "parameter genes cannot target indexed expert collections while "
+                        "structural pruning is enabled; pruning changes ModuleList indices"
+                    )
         self.optimizer_factory = optimizer_factory
         self.checkpoint_store = checkpoint_store
         self.sleep_pressure_state = SleepPressureState()
