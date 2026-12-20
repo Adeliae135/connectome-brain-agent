@@ -119,10 +119,48 @@ class FullConnectomeAGIAgent(nn.Module):
     def step(
         self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
         ssm_s=None, cortex_state=None, *, return_cortex_state: bool = False,
+        text_token_ids: torch.Tensor | None = None,
+        modality_mask: torch.Tensor | None = None,
     ):
-        fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
-        if text_ctx is not None:
-            fused = fused + 0.5 * text_ctx
+        language_context = text_ctx
+        if text_token_ids is not None:
+            if not torch.is_tensor(text_token_ids) or text_token_ids.ndim not in (1, 2):
+                raise ValueError("text_token_ids must be an integer [batch, sequence] tensor")
+            if text_token_ids.ndim == 1:
+                text_token_ids = text_token_ids.unsqueeze(0)
+            if text_token_ids.shape[0] != s_emb.shape[0] or text_token_ids.shape[1] < 1:
+                raise ValueError("text_token_ids batch must match sensor embeddings and sequence must be non-empty")
+            if text_token_ids.dtype not in (
+                torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8
+            ):
+                raise TypeError("text_token_ids must use an integer dtype")
+            token_embeddings = self.lang_io.embed_tokens(
+                text_token_ids.to(device=s_emb.device, dtype=torch.long)
+            )
+            text_sequence, ssm_s = self.oscillatory_ssm(token_embeddings, ssm_s)
+            language_context = text_sequence[:, -1, :] if language_context is None else (
+                language_context + text_sequence[:, -1, :]
+            )
+
+        has_sensor = (
+            torch.ones((s_emb.shape[0], 3), device=s_emb.device, dtype=torch.bool)
+            if modality_mask is None else modality_mask.to(device=s_emb.device, dtype=torch.bool)
+        )
+        if has_sensor.shape != (s_emb.shape[0], 3):
+            raise ValueError("modality_mask must have shape [batch, 3]")
+        if torch.all(has_sensor.any(dim=-1)):
+            fused, _, surp = self.thalamus(
+                s_emb, c_emb, a_emb, prev_s, modality_mask=has_sensor,
+            )
+        elif language_context is not None and not torch.any(has_sensor.any(dim=-1)):
+            # Text-only input bypasses the sensory gate; no fake sensor modality
+            # is introduced merely to satisfy its non-empty sensor contract.
+            fused = torch.zeros_like(s_emb)
+            surp = 1.0
+        else:
+            raise ValueError("each batch item needs a valid sensor or language input")
+        if language_context is not None:
+            fused = fused + 0.5 * language_context
         fused, ssm_s = self.oscillatory_ssm(fused, ssm_s)
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
