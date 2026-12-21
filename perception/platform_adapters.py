@@ -88,6 +88,11 @@ class PlatformSensorAdapter:
             capturers[SensorModality.SYSTEM_AUDIO] = system_audio_capture
         return cls(capturers)
 
+    @property
+    def configured_modalities(self) -> tuple[SensorModality, ...]:
+        """Modalities with configured capture callbacks, in registration order."""
+        return tuple(self._capturers)
+
     def read_modalities(self, modalities: Iterable[SensorModality]) -> SensorBatch:
         """Capture only the requested modalities, avoiding unselected device I/O."""
         requested = tuple(modalities)
