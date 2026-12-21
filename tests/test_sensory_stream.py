@@ -252,3 +252,68 @@ def test_explicit_score_provider_overrides_cached_top_down_prediction_error():
     runtime.step()
     runtime.step()
     assert controller.errors[-1] == pytest.approx(0.25)
+
+
+def test_sensory_stream_runs_online_top_down_learning_and_exposes_plasticity_signal():
+    from perception.top_down_learning import TopDownSensoryLearningRuntime
+
+    class SequenceAdapter:
+        def read_all(self):
+            return SensorBatch(
+                (packet(0, timestamp=1),),
+                timestamp_ns=1,
+            )
+
+    encoder = Encoder()
+    cortex = SensoryCortex()
+    cortex.register_encoder(encoder)
+    learning = TopDownSensoryLearningRuntime()
+    learning.register_predictor(
+        SensorModality.SCREEN,
+        encoder.descriptor.encoder_id,
+        encoder.descriptor.version,
+        context_dim=3,
+        embedding_dim=2,
+        hidden_dim=8,
+    )
+    learning.publish(
+        torch.tensor([0.2, -0.1, 0.7]),
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=1,
+        generated_timestamp_ns=0,
+        source_region="association_cortex",
+        encoder_id=encoder.descriptor.encoder_id,
+        encoder_version=encoder.descriptor.version,
+        prediction_id="screen-frame-1",
+    )
+    runtime = SensoryStreamRuntime(
+        SequenceAdapter(),
+        cortex,
+        Controller(),
+        score_provider=lambda _: {"novelty": 1.0},
+        top_down_learning_runtime=learning,
+    )
+
+    result = runtime.step()
+
+    assert len(result.prediction_errors) == 1
+    assert len(result.prediction_learning) == 1
+    assert result.prediction_learning[0].optimizer_step == 1
+    assert result.plasticity_modulators == (
+        (SensorModality.SCREEN, result.prediction_errors[0].precision_weighted_error),
+    )
+
+
+def test_sensory_stream_rejects_a_different_prediction_buffer_with_learning_runtime():
+    from perception.top_down_learning import TopDownSensoryLearningRuntime
+    from perception.top_down_prediction import TopDownPredictionBuffer
+
+    learning = TopDownSensoryLearningRuntime()
+    with pytest.raises(ValueError, match="own buffer"):
+        SensoryStreamRuntime(
+            Adapter([]),
+            SensoryCortex(),
+            Controller(),
+            top_down_predictions=TopDownPredictionBuffer(),
+            top_down_learning_runtime=learning,
+        )

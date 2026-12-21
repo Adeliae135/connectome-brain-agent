@@ -1,0 +1,149 @@
+import pytest
+import torch
+
+from perception.contracts import SensorModality
+from perception.sensory_cortex import EncodedSensorySignal
+from perception.top_down_learning import TopDownSensoryLearningRuntime
+
+
+def signal(*, timestamp=20, version="v1", vector=None):
+    return EncodedSensorySignal(
+        modality=SensorModality.SCREEN,
+        source="screen-0",
+        sequence=1,
+        timestamp_ns=timestamp,
+        encoder_id="vision-latent",
+        encoder_version=version,
+        representation=(
+            torch.tensor([0.25, -0.5, 0.75, 1.0])
+            if vector is None else vector
+        ),
+    )
+
+
+def make_runtime():
+    runtime = TopDownSensoryLearningRuntime(learning_rate=1e-3)
+    predictor = runtime.register_predictor(
+        SensorModality.SCREEN,
+        "vision-latent",
+        "v1",
+        context_dim=6,
+        embedding_dim=4,
+        hidden_dim=12,
+    )
+    return runtime, predictor
+
+
+def publish(runtime, *, prediction_id="screen-20", target=20, version="v1"):
+    return runtime.publish(
+        torch.randn(6),
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=target,
+        generated_timestamp_ns=target - 1,
+        source_region="association_cortex",
+        encoder_id="vision-latent",
+        encoder_version=version,
+        prediction_id=prediction_id,
+    )
+
+
+def test_matching_observation_trains_predictor_and_exposes_error_signal():
+    runtime, predictor = make_runtime()
+    before = {
+        name: value.detach().clone()
+        for name, value in predictor.state_dict().items()
+    }
+    publish(runtime)
+
+    result = runtime.observe(signal())
+
+    assert result is not None
+    assert result.prediction_error.timestamp_ns == 20
+    assert result.prediction_error.prediction_id == "screen-20"
+    assert result.optimizer_step == 1
+    assert torch.isfinite(torch.tensor(result.training_loss))
+    assert 0.0 <= result.plasticity_modulator <= 1.0
+    assert runtime.pending_count() == 0
+    assert any(
+        not torch.equal(before[name], value)
+        for name, value in predictor.state_dict().items()
+    )
+
+
+def test_observation_before_target_keeps_prediction_pending():
+    runtime, _ = make_runtime()
+    publish(runtime, target=30)
+
+    result = runtime.observe(signal(timestamp=20))
+
+    assert result is None
+    assert runtime.pending_count(SensorModality.SCREEN) == 1
+    assert runtime.buffer.pending_count(SensorModality.SCREEN) == 1
+
+
+def test_late_observation_discards_stale_context_without_training():
+    runtime, _ = make_runtime()
+    publish(runtime, target=20)
+
+    result = runtime.observe(signal(timestamp=21))
+
+    assert result is None
+    assert runtime.buffer.discarded_stale == 1
+    assert runtime.pending_count() == 0
+
+
+def test_incompatible_encoder_version_discards_pair():
+    runtime, _ = make_runtime()
+    publish(runtime)
+
+    result = runtime.observe(signal(version="v2"))
+
+    assert result is None
+    assert runtime.buffer.discarded_incompatible == 1
+    assert runtime.pending_count() == 0
+
+
+def test_prediction_context_queue_obeys_buffer_capacity():
+    runtime = TopDownSensoryLearningRuntime(max_pending_per_modality=2)
+    runtime.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4,
+    )
+    publish(runtime, prediction_id="p1", target=20)
+    publish(runtime, prediction_id="p2", target=30)
+    publish(runtime, prediction_id="p3", target=40)
+
+    assert runtime.pending_count(SensorModality.SCREEN) == 2
+    assert runtime.buffer.pending_count(SensorModality.SCREEN) == 2
+    assert runtime.buffer.discarded_overflow == 1
+
+
+def test_checkpoint_roundtrip_restores_predictor_and_optimizer_steps():
+    runtime, predictor = make_runtime()
+    publish(runtime)
+    result = runtime.observe(signal())
+    assert result is not None
+    checkpoint = runtime.state_dict()
+
+    restored, restored_predictor = make_runtime()
+    restored.load_state_dict(checkpoint)
+
+    assert restored.pending_count() == 0
+    assert restored_predictor.state_dict().keys() == predictor.state_dict().keys()
+    for name, value in predictor.state_dict().items():
+        assert torch.equal(value, restored_predictor.state_dict()[name])
+    assert restored._bindings[
+        (SensorModality.SCREEN, "vision-latent", "v1")
+    ].optimizer_steps == 1
+
+
+def test_checkpoint_rejects_different_encoder_bindings():
+    runtime, _ = make_runtime()
+    checkpoint = runtime.state_dict()
+    other = TopDownSensoryLearningRuntime()
+    other.register_predictor(
+        SensorModality.SCREEN, "different-encoder", "v1",
+        context_dim=6, embedding_dim=4,
+    )
+    with pytest.raises(ValueError, match="bindings"):
+        other.load_state_dict(checkpoint)

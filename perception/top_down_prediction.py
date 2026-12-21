@@ -69,6 +69,7 @@ class SensoryPredictionError:
     cosine_error: float
     confidence: float
     precision_weighted_error: float
+    prediction_id: str | None = None
 
 
 class TopDownSensoryPredictionComparator:
@@ -110,6 +111,7 @@ class TopDownSensoryPredictionComparator:
             cosine_error=error,
             confidence=confidence,
             precision_weighted_error=error * confidence,
+            prediction_id=prediction.prediction_id,
         )
 
 
