@@ -109,8 +109,12 @@ class SensoryStreamRuntime:
             return packet
         scores: dict[str, float] = {}
         previous = self._latest_prediction_errors.get(packet.modality)
-        if previous is not None:
-            scores["prediction_error"] = previous[2]
+        descriptor = self.cortex.encoder_descriptor(packet.modality)
+        if previous is not None and descriptor is not None:
+            if (previous[0], previous[1]) == (descriptor.encoder_id, descriptor.version):
+                scores["prediction_error"] = previous[2]
+            else:
+                self._latest_prediction_errors.pop(packet.modality, None)
         if self.score_provider is not None:
             supplied = self.score_provider(packet)
             if not isinstance(supplied, Mapping):
