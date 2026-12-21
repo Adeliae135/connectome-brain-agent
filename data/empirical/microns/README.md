@@ -37,6 +37,42 @@ identical duplicate rows collapse; unmatched coregistration rows remain in the
 output with `mapping_status=no_scanunit_match`. Process manual and automated
 coregistration exports separately.
 
+## Bounded ScanUnit acquisition
+
+A scan-specific exporter is available:
+
+```bash
+python -m data.empirical.microns.scanunit_acquisition \
+  --session 7 --scan-idx 4 --max-rows 50000 \
+  --output-dir microns-scanunit
+```
+
+It applies the `session` and `scan_idx` restriction in DataJoint before
+fetching, requests at most `max_rows + 1` rows to detect truncation, and
+aborts without writing a partial CSV if the cap is exceeded. The hard ceiling
+is 100,000 rows. It validates both functional-unit and ROI-mask key uniqueness
+and writes a SHA-256 manifest.
+
+The manual GitHub Actions workflow
+`MICrONS ScanUnit Mapping Acquisition` runs the same bounded query. It uses
+the public read-only endpoint details shared by a MICrONS database maintainer
+in a public community discussion; this is not a guarantee of ongoing service
+availability. The workflow permits repository secrets
+`MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, `MICRONS_DJ_PASS`, and
+`MICRONS_DJ_PORT` to override the published defaults if the endpoint or
+credentials change. No credentials are written to artifacts or logs.
+
+Official / primary references:
+- MICrONS DataJoint schema: https://github.com/cajal/microns_phase3_nda
+- MICrONS local database access instructions:
+  https://github.com/cajal/microns-nda-access
+- MICrONS CAVE and DANDI access overview:
+  https://tutorial.microns-explorer.org/python-tools.html
+- Published co-registration notebook (documents the ScanUnit.pkl mapping):
+  https://docs.dandiarchive.org/example-notebooks/000402/MICrONS/coregistration/microns_nwb_coreg_notebook/
+- Public hosted read-only instance announcement:
+  https://github.com/AllenNeuralDynamics/openscope-community-predictive-processing/discussions/113
+
 ## Scientific constraints
 
 - `pt_root_id` values are version-specific and can change with proofreading.

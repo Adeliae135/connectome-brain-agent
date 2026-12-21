@@ -1,0 +1,58 @@
+name: MICrONS ScanUnit Mapping Acquisition
+
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: MICrONS functional recording session number
+        required: true
+        type: string
+      scan_idx:
+        description: Scan index within the selected session
+        required: true
+        type: string
+      max_rows:
+        description: Maximum ScanUnit rows to export (hard ceiling 100000)
+        required: true
+        default: "50000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-scanunit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install DataJoint client
+        run: python -m pip install "datajoint>=0.14.4,<0.15"
+      - name: Query one selected scan
+        env:
+          # Public read-only endpoint/credentials were posted by a MICrONS
+          # database maintainer in the MICrONS community forum. Repository
+          # secrets can override these values if the endpoint rotates.
+          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST || 'db.datajoint.com' }}
+          DJ_USER: ${{ secrets.MICRONS_DJ_USER || 'microns' }}
+          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS || 'microns2023' }}
+          DJ_PORT: ${{ secrets.MICRONS_DJ_PORT || '3306' }}
+          SESSION: ${{ inputs.session }}
+          SCAN_IDX: ${{ inputs.scan_idx }}
+          MAX_ROWS: ${{ inputs.max_rows }}
+        run: |
+          python -m data.empirical.microns.scanunit_acquisition \
+            --session "$SESSION" \
+            --scan-idx "$SCAN_IDX" \
+            --max-rows "$MAX_ROWS" \
+            --output-dir microns-scanunit
+      - name: Upload selected ScanUnit mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-scanunit-session-${{ inputs.session }}-scan-${{ inputs.scan_idx }}
+          path: microns-scanunit/
+          if-no-files-found: error
+          retention-days: 30
