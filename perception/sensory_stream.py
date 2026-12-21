@@ -9,12 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Mapping
 
-from .contracts import SensorAdapter, SensorBatch, SensorPacket
+from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket
 from .sensory_adaptive_dispatch import ScheduledSensoryCortexBatch, process_adaptive
 from .sensory_budget import BoundedSensoryQueue, OverflowPolicy
 from .sensory_cortex import SensoryCortex
 from .top_down_prediction import SensoryPredictionError, TopDownPredictionBuffer
-from .contracts import SensorModality
 
 
 ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
@@ -115,20 +114,6 @@ class SensoryStreamRuntime:
             error=packet.error,
             monotonic_ns=packet.monotonic_ns,
         )
-
-    def _update_top_down_feedback(self, scheduled: ScheduledSensoryCortexBatch) -> tuple[SensoryPredictionError, ...]:
-        if self.top_down_predictions is None:
-            return ()
-        observations: list[SensoryPredictionError] = []
-        for signal in scheduled.encoded.signals:
-            result = self.top_down_predictions.compare(signal)
-            if result is None:
-                continue
-            observations.append(result)
-            self._latest_top_down_errors[signal.modality] = (
-                signal.encoder_id, signal.encoder_version, result.precision_weighted_error
-            )
-        return tuple(observations)
 
     def step(self) -> SensoryStreamStep:
         """Capture and process one cycle; capture exceptions remain adapter-owned."""
