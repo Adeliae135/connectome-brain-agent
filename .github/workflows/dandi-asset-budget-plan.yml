@@ -1,0 +1,63 @@
+name: DANDI Asset Inventory and Byte-Budget Plan
+
+on:
+  workflow_dispatch:
+    inputs:
+      dandiset_id:
+        description: Six-digit DANDI identifier
+        required: true
+        type: string
+      version:
+        description: Published version or draft
+        required: true
+        type: string
+      max_total_gb:
+        description: Maximum total selected asset bytes in decimal GB
+        required: true
+        default: "5"
+        type: string
+      max_asset_gb:
+        description: Maximum individual asset size in decimal GB
+        required: true
+        default: "2"
+        type: string
+      max_pages:
+        description: Maximum metadata pages per asset type
+        required: true
+        default: "10"
+        type: string
+      include_zarr:
+        description: Also inventory Zarr assets (metadata only)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build metadata-only inventory and budget plan
+        run: |
+          python -m data.empirical.public_datasets.asset_plan \
+            --dandiset-id "${{ inputs.dandiset_id }}" \
+            --version "${{ inputs.version }}" \
+            --max-total-gb "${{ inputs.max_total_gb }}" \
+            --max-asset-gb "${{ inputs.max_asset_gb }}" \
+            --max-pages "${{ inputs.max_pages }}" \
+            ${{ inputs.include_zarr && '--include-zarr' || '' }} \
+            --output dandi-asset-plan/report.json
+      - name: Upload inventory and budget plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: dandi-asset-plan-${{ inputs.dandiset_id }}
+          path: dandi-asset-plan/report.json
+          if-no-files-found: error
+          retention-days: 30
