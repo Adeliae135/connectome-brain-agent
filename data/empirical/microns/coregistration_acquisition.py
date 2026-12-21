@@ -26,6 +26,17 @@ REQUIRED_COLUMNS = {
 MAX_ROWS_PER_TABLE = 100_000
 
 
+def _is_zero_root_id(value: Any) -> bool:
+    """Return True for the zero sentinel used for an unassigned root ID."""
+    import numbers
+
+    if isinstance(value, numbers.Integral):
+        return int(value) == 0
+    if isinstance(value, numbers.Real):
+        return value == 0
+    return str(value).strip() in {"0", "0.0"}
+
+
 def _exact_root_id(value: Any) -> str:
     # CAVE root IDs are ~10^18. A float64 cannot represent them exactly;
     # reject unsafe float coercion rather than silently corrupting identities.
@@ -60,9 +71,18 @@ def normalize_coregistration_frame(frame: Any, table_name: str) -> tuple[Any, di
     missing = sorted(REQUIRED_COLUMNS.difference(frame.columns))
     if missing:
         raise ValueError(f"{table_name} missing required columns: {missing}")
+
     total_rows = int(len(frame))
     clean = frame.copy()
     clean = clean.dropna(subset=["pt_root_id", "session", "scan_idx", "unit_id"])
+    rows_missing = total_rows - int(len(clean))
+
+    # The public coregistration table uses pt_root_id=0 for rows without an
+    # assigned structural root. It is a sentinel, not a valid CAVE root ID.
+    zero_root_mask = clean["pt_root_id"].map(_is_zero_root_id)
+    zero_root_rows = int(zero_root_mask.sum())
+    clean = clean.loc[~zero_root_mask].copy()
+
     usable_rows = int(len(clean))
     clean["pt_root_id"] = clean["pt_root_id"].map(_exact_root_id)
     for column in ("id", "session", "scan_idx", "unit_id", "field"):
@@ -70,10 +90,13 @@ def normalize_coregistration_frame(frame: Any, table_name: str) -> tuple[Any, di
             clean[column] = clean[column].map(
                 lambda value: None if pd.isna(value) else int(value)
             )
+
     counts = {
         "rows_returned": total_rows,
         "rows_with_complete_cell_and_unit_ids": usable_rows,
-        "rows_missing_required_mapping_ids": total_rows - usable_rows,
+        "rows_missing_required_mapping_ids": rows_missing,
+        "rows_with_zero_root_id_sentinel": zero_root_rows,
+        "rows_dropped_invalid_root_id": zero_root_rows,
         "unique_root_ids": int(clean["pt_root_id"].nunique()),
         "unique_functional_units": int(
             clean[["session", "scan_idx", "unit_id"]].drop_duplicates().shape[0]
@@ -151,6 +174,7 @@ def acquire(output_dir: Path, version: int, include_automated: bool) -> dict[str
         },
         "important_constraints": [
             "Manual and automated correspondence tables are kept separate.",
+            "Rows with pt_root_id=0 are treated as unassigned-root sentinels and excluded from the usable mapping CSV; their count is recorded.",
             "Manual coregistration can contain repeated root/unit pairs across imaging fields.",
             "The table identifies functional units, not directly the NWB image-mask ROI IDs.",
             "The official DANDI workflow requires the separate ScanUnit.pkl mapping to connect unit_id to field-specific mask_id.",
