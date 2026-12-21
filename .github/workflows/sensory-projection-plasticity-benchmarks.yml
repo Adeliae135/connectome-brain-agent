@@ -41,15 +41,18 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
       - name: Run sensory projection plasticity benchmark
-        env:
-          QUICK: \${{ github.event_name == 'workflow_dispatch' && inputs.quick == 'true' && '--quick' || '' }}
         run: |
-          python -m evaluation.sensory_projection_plasticity_benchmark --device cpu --warmup 2 --runs 5 $QUICK --output artifacts/sensory_projection_plasticity_benchmark.json
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "true" ]; then
+            QUICK_FLAG="--quick"
+          else
+            QUICK_FLAG=""
+          fi
+          python -m evaluation.sensory_projection_plasticity_benchmark --device cpu --warmup 2 --runs 5 $QUICK_FLAG --output artifacts/sensory_projection_plasticity_benchmark.json
 
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
-          name: sensory-projection-plasticity-benchmark-\${{ github.run_id }}
+          name: sensory-projection-plasticity-benchmark-${{ github.run_id }}
           path: artifacts/sensory_projection_plasticity_benchmark.json
           if-no-files-found: error
           retention-days: 30
