@@ -54,6 +54,8 @@ def test_sweep_split_is_deterministic_and_complete_sweep_based():
 
 class FakeNwbData:
     def get_sweep(self, sweep_number):
+        if sweep_number == 0:
+            raise KeyError("object 'Sweep_0' doesn't exist")
         result = _raw_sweep()
         result["stimulus"] = result["stimulus"] * sweep_number
         return result
@@ -72,6 +74,32 @@ class FakeCache:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"mock-nwb-payload")
         return FakeNwbData()
+
+
+def test_acquire_specimen_records_metadata_rows_missing_from_nwb(tmp_path):
+    class PlaceholderSweepCache(FakeCache):
+        def get_ephys_sweeps(self, specimen_id):
+            return [
+                {"sweep_number": 0, "stimulus_name": "placeholder"},
+                {"sweep_number": 3, "stimulus_name": "Long Square"},
+            ]
+
+    manifest = acquire_specimen(
+        PlaceholderSweepCache(),
+        12345,
+        tmp_path,
+        mouse_specimen_ids=[12345],
+    )
+
+    assert len(manifest["sweeps"]) == 1
+    assert manifest["sweeps"][0]["sweep_number"] == 3
+    assert manifest["skipped_sweeps"][0]["sweep_number"] == 0
+    assert manifest["skipped_sweeps"][0]["reason"] == "missing_nwb_epoch"
+    assert manifest["sweep_acquisition_counts"] == {
+        "metadata_rows": 2,
+        "acquired": 1,
+        "skipped_missing_nwb_epoch": 1,
+    }
 
 
 def test_acquire_specimen_writes_npz_and_provenance_manifest(tmp_path):
