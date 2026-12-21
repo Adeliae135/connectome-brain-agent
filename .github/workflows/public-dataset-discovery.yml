@@ -1,0 +1,41 @@
+name: Public Neuroscience Dataset Metadata Discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: Maximum DANDI search pages per query
+        required: true
+        default: "2"
+        type: string
+      page_size:
+        description: DANDI results per page
+        required: true
+        default: "100"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run bounded metadata-only discovery
+        run: |
+          python -m data.empirical.public_datasets.discover \
+            --max-pages "${{ inputs.max_pages }}" \
+            --page-size "${{ inputs.page_size }}" \
+            --output public-dataset-discovery/dandi-report.json
+      - name: Upload metadata report
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-neuroscience-dataset-metadata
+          path: public-dataset-discovery/dandi-report.json
+          if-no-files-found: error
+          retention-days: 30
