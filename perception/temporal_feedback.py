@@ -63,6 +63,9 @@ class OnlineTemporalPredictionFeedback:
                 raise TypeError(f"predictor for {modality!r} must be a torch module")
             if not callable(predictor):
                 raise TypeError(f"predictor for {modality!r} must be callable")
+        self.device = torch.device(device)
+        for predictor in self.predictors.values():
+            predictor.to(self.device)
         self.context_length = context_length
         if isinstance(error_scale, dict):
             scales = dict(error_scale)
@@ -76,7 +79,6 @@ class OnlineTemporalPredictionFeedback:
             if not math.isfinite(float(scale)) or float(scale) <= 0:
                 raise ValueError(f"error scale for {modality!r} must be finite and positive")
         self.error_scales = {key: float(value) for key, value in scales.items()}
-        self.device = torch.device(device)
         self._streams: dict[Hashable, _PredictionStream] = {}
 
     def reset(self, modality: Hashable | None = None) -> None:
