@@ -1,0 +1,52 @@
+name: Allen Mouse Pilot Acquisition
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/allen-mouse-pilot-acquisition.yml"
+      - "data/empirical/allen_cell_types/acquire.py"
+      - "requirements-allen.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-mouse-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-allen.txt
+
+      - name: Install optional AllenSDK dependency
+        run: python -m pip install -r requirements-allen.txt
+
+      - name: Acquire explicitly selected mouse specimens
+        run: |
+          python -m data.empirical.allen_cell_types.acquire \
+            --specimen-id 478058328 \
+            --specimen-id 565191603 \
+            --specimen-id 322536988 \
+            --specimen-id 488380827 \
+            --output-dir ./allen-mouse-pilot-output \
+            --cache-manifest ./allen-cache/manifest.json \
+            --acknowledge-noncommercial-terms
+
+      - name: Upload derived sweeps and provenance manifests only
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-mouse-pilot-derived-data
+          path: |
+            allen-mouse-pilot-output/specimen_*_derived_sweeps.npz
+            allen-mouse-pilot-output/specimen_*_manifest.json
+          if-no-files-found: error
+          retention-days: 7
