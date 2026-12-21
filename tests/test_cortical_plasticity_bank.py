@@ -41,6 +41,7 @@ def spikes(index):
 
 def test_stream_updates_accumulate_on_latest_shared_synaptic_weights():
     expert, bank = make_bank()
+    initial_weights = expert.w_in.detach().clone()
     bank.initial_state("stream-a")
     bank.initial_state("stream-b")
 
@@ -54,7 +55,8 @@ def test_stream_updates_accumulate_on_latest_shared_synaptic_weights():
     bank.step("stream-b", torch.zeros((1, 4), dtype=torch.bool), spikes(0),
               dt_ms=1.0, modulator=1.0)
     after_b = expert.w_in.detach().clone()
-    assert after_b[0, 0] > 0
+    assert after_b[0, 0].sign() == initial_weights[0, 0].sign()
+    assert after_b[0, 0].abs() > initial_weights[0, 0].abs()
 
     # A resumes with its own trace, but must start from B's current weights.
     result_a = bank.step(
@@ -67,7 +69,8 @@ def test_stream_updates_accumulate_on_latest_shared_synaptic_weights():
     after_a = expert.w_in.detach().clone()
 
     assert result_a.updated_synapses > 0
-    assert after_a[0, 0] > after_b[0, 0]
+    assert after_a[0, 0].sign() == after_b[0, 0].sign()
+    assert after_a[0, 0].abs() > after_b[0, 0].abs()
     assert torch.equal(
         result_a.state.three_factor.weights,
         expert.w_in.detach().abs()[bank.adapter.post_indices, bank.adapter.pre_indices].unsqueeze(0),
