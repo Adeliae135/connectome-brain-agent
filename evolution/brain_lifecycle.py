@@ -24,6 +24,12 @@ from core.sleep_runtime import (
     SleepStageSegment,
     SleepStageState,
 )
+from evolution.hippocampal_cortical_transfer import (
+    CorticalRepresentationEncoder,
+    CorticalTransferExample,
+    CorticalTransferReport,
+    HippocampalCorticalTransferRunner,
+)
 from runtime.persistence import RuntimeCheckpointStore
 from runtime.session import BrainSessionState
 
@@ -67,6 +73,7 @@ class BrainLifecycleStep:
     replay_reports: Tuple[HippocampalReplayReport, ...]
     structural_report: Any = None
     evolution_result: Any = None
+    cortical_transfer_report: Optional[CorticalTransferReport] = None
 
 
 def _unit_interval(name: str, value: float) -> float:
@@ -128,6 +135,9 @@ class ContinuousBrainLifecycleRuntime:
         structural_evolution: Optional[StructuralEvolutionProtocol] = None,
         parameter_evolution: Optional[ParameterEvolutionProtocol] = None,
         optimizer_factory=None,
+        cortical_transfer_runner: Optional[HippocampalCorticalTransferRunner] = None,
+        cortical_transfer_optimizer_factory=None,
+        cortical_transfer_epochs: int = 1,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
     ) -> None:
         if not isinstance(agent, torch.nn.Module):
@@ -158,6 +168,16 @@ class ContinuousBrainLifecycleRuntime:
                         "structural pruning is enabled; pruning changes ModuleList indices"
                     )
         self.optimizer_factory = optimizer_factory
+        if isinstance(cortical_transfer_epochs, bool) or not isinstance(cortical_transfer_epochs, int) or cortical_transfer_epochs < 1:
+            raise ValueError("cortical_transfer_epochs must be a positive integer")
+        self.cortical_transfer_runner = (
+            cortical_transfer_runner or HippocampalCorticalTransferRunner()
+        )
+        self.cortical_transfer_optimizer_factory = (
+            cortical_transfer_optimizer_factory
+            or (lambda module: torch.optim.Adam(module.parameters(), lr=1e-3))
+        )
+        self.cortical_transfer_epochs = cortical_transfer_epochs
         self.checkpoint_store = checkpoint_store
         self.sleep_pressure_state = SleepPressureState()
         self.step_index = 0
@@ -217,6 +237,40 @@ class ContinuousBrainLifecycleRuntime:
                 break
         self.awake_steps = 0
         return tuple(reports)
+
+    def _consolidate_cortex_after_sleep(self, replay_reports):
+        """Transfer replayed hippocampal representations into cortical parameters."""
+        replayed_ids = tuple(dict.fromkeys(
+            trace_id
+            for report in replay_reports
+            for trace_id in report.replayed_trace_ids
+        ))
+        if not replayed_ids:
+            return None
+        if self.session.cortex_state is None:
+            raise RuntimeError("cortex state must exist before cortical transfer")
+
+        traces_by_id = {trace.trace_id: trace for trace in self.replay_buffer.traces()}
+        hippocampus = self.agent.cortex.hippocampus
+        memory_state = self.session.cortex_state.hippocampus
+        parameter = next(self.agent.cortex.parameters())
+        examples = []
+        for trace_id in replayed_ids:
+            trace = traces_by_id.get(trace_id)
+            if trace is None:
+                continue
+            embedding = trace.embedding.to(device=parameter.device, dtype=parameter.dtype)
+            examples.append(CorticalTransferExample.from_hippocampus(
+                hippocampus, memory_state, embedding, provenance=trace.provenance,
+            ))
+        if not examples:
+            return None
+
+        encoder = CorticalRepresentationEncoder(self.agent.cortex)
+        optimizer = self.cortical_transfer_optimizer_factory(encoder)
+        return self.cortical_transfer_runner.consolidate(
+            encoder, optimizer, examples, epochs=self.cortical_transfer_epochs
+        )
 
     def _evolve_after_sleep(self, surprise: float, pruning_stream_index):
         structural_report = None
@@ -290,11 +344,13 @@ class ContinuousBrainLifecycleRuntime:
         reports = ()
         structural_report = None
         evolution_result = None
+        cortical_transfer_report = None
         if decision.should_sleep:
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ValueError("replay_limit must be a non-negative integer")
             reports = self._run_sleep_cycle(limit)
+            cortical_transfer_report = self._consolidate_cortex_after_sleep(reports)
             structural_report, evolution_result = self._evolve_after_sleep(
                 surprise_value, pruning_stream_index
             )
@@ -304,6 +360,7 @@ class ContinuousBrainLifecycleRuntime:
             replay_reports=reports,
             structural_report=structural_report,
             evolution_result=evolution_result,
+            cortical_transfer_report=cortical_transfer_report,
         )
 
     def state_dict(self) -> dict[str, Any]:
