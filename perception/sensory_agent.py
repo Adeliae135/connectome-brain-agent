@@ -183,7 +183,7 @@ class SensoryAgentCoordinator(nn.Module):
             requests.append(TopDownPredictionRequest(
                 batch_index=0,
                 modality=signal.modality,
-                target_timestamp_ns=generated_ns,
+                target_timestamp_ns=generated_ns + 1,
                 generated_timestamp_ns=generated_ns,
                 encoder_id=signal.encoder_id,
                 encoder_version=signal.encoder_version,
