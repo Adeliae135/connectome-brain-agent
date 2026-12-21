@@ -52,9 +52,15 @@ def _percentile(values: list[float], fraction: float) -> float:
     return ordered[index]
 
 
-def _make_runtime(projection: nn.Linear) -> SensoryProjectionPlasticityRuntime:
+def _make_runtime(
+    projection: nn.Linear, connectivity_mask: torch.Tensor | None = None
+) -> SensoryProjectionPlasticityRuntime:
     return SensoryProjectionPlasticityRuntime(
         {SensorModality.SCREEN: projection},
+        connectivity_masks=(
+            None if connectivity_mask is None
+            else {SensorModality.SCREEN: connectivity_mask}
+        ),
         stdp_parameters=ThreeFactorSTDPParameters(
             tau_plus_ms=20.0, tau_minus_ms=20.0, tau_eligibility_ms=500.0,
             a_plus=0.01, a_minus=0.01, learning_rate=0.1,
@@ -74,13 +80,19 @@ def _activity(width: int, density: float, *, device: torch.device) -> torch.Tens
 
 
 def _measure_case(*, in_features: int, out_features: int, density: float,
-                  stream_count: int, warmup: int, runs: int,
-                  device: torch.device) -> dict[str, Any]:
+                  connectivity_density: float, stream_count: int, warmup: int,
+                  runs: int, device: torch.device) -> dict[str, Any]:
     torch.manual_seed(20261221 + in_features + out_features + stream_count)
     baseline = nn.Linear(in_features, out_features, device=device, dtype=torch.float32)
     plastic_projection = nn.Linear(in_features, out_features, device=device, dtype=torch.float32)
     plastic_projection.load_state_dict(baseline.state_dict())
-    runtime = _make_runtime(plastic_projection)
+    edge_count = max(0, min(in_features * out_features,
+                            round(in_features * out_features * connectivity_density)))
+    connectivity_mask = torch.zeros(
+        (out_features, in_features), device=device, dtype=torch.bool
+    )
+    connectivity_mask.reshape(-1)[:edge_count] = True
+    runtime = _make_runtime(plastic_projection, connectivity_mask)
     pre = _activity(in_features, density, device=device)
     x = pre
 
@@ -124,6 +136,8 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
         "in_features": in_features,
         "out_features": out_features,
         "synapses": in_features * out_features,
+        "plastic_synapses": edge_count,
+        "connectivity_density": connectivity_density,
         "input_activity": density,
         "output_activity": float((initial_output.abs() >= float(runtime.encoder.threshold)).float().mean().item()),
         "streams_configured": stream_count,
@@ -157,19 +171,25 @@ def run_benchmark(*, device_name: str = "cpu", warmup: int = 2,
     if device.type == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("MPS was requested but is unavailable")
     if quick:
-        dimensions, densities, stream_counts = [(16, 24)], [0.05, 0.5], [1, 2]
+        dimensions, densities, connectivity_densities, stream_counts = (
+            [(16, 24)], [0.05, 0.5], [0.25, 1.0], [1, 2]
+        )
     else:
         dimensions = [(64, 128), (256, 256), (512, 512)]
-        densities, stream_counts = [0.01, 0.05, 0.2, 1.0], [1, 8]
+        densities, connectivity_densities, stream_counts = (
+            [0.01, 0.05, 0.2, 1.0], [0.1, 0.25, 0.5, 1.0], [1, 8]
+        )
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     cases = [
         _measure_case(
             in_features=din, out_features=dout, density=density,
+            connectivity_density=connectivity_density,
             stream_count=streams, warmup=warmup, runs=runs, device=device,
         )
         for din, dout in dimensions
         for density in densities
+        for connectivity_density in connectivity_densities
         for streams in stream_counts
     ]
     return {
@@ -183,7 +203,8 @@ def run_benchmark(*, device_name: str = "cpu", warmup: int = 2,
         "quick": quick,
         "method": {
             "baseline": "nn.Linear forward only",
-            "plasticity": "same nn.Linear forward plus SensoryProjectionPlasticityRuntime.observe",
+            "plasticity": "same nn.Linear forward plus SensoryProjectionPlasticityRuntime.observe on a fixed anatomical edge mask",
+            "connectivity": "deterministic row-major anatomical masks at requested edge density; nn.Linear inference remains dense",
             "stream_policy": "round-robin independent stream IDs; shared projection weights",
             "activity": "deterministic thresholded vectors at requested density",
             "memory": "unique tensor payload bytes in initialized per-stream state; excludes Python/container overhead",
