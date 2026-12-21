@@ -336,7 +336,7 @@ class TopDownSensoryLearningRuntime:
         # Validate the complete batch before mutating the prediction buffer or
         # pending-context map. A rejected batch must have no partial effects.
         seen_ids: set[str] = set()
-        seen_rows: set[int] = set()
+        seen_targets: set[tuple[Any, ...]] = set()
         validated: list[TopDownPredictionRequest] = []
         for request in requests:
             if not isinstance(request, TopDownPredictionRequest):
@@ -345,8 +345,6 @@ class TopDownSensoryLearningRuntime:
                 raise TypeError("batch_index must be an integer")
             if not 0 <= request.batch_index < contexts.shape[0]:
                 raise ValueError("request batch_index is outside the cortical context batch")
-            if request.batch_index in seen_rows:
-                raise ValueError("only one prediction request per batch row is allowed")
             if request.prediction_id in seen_ids:
                 raise ValueError("prediction IDs must be unique within one publication batch")
             if not isinstance(request.modality, SensorModality):
@@ -382,7 +380,16 @@ class TopDownSensoryLearningRuntime:
             self.predictor_for(
                 request.modality, request.encoder_id, request.encoder_version
             )
-            seen_rows.add(request.batch_index)
+            target_key = (
+                request.batch_index,
+                request.modality,
+                request.target_source,
+                request.target_sequence,
+                request.target_timestamp_ns if request.target_source is None else None,
+            )
+            if target_key in seen_targets:
+                raise ValueError("duplicate prediction target in one publication batch")
+            seen_targets.add(target_key)
             seen_ids.add(request.prediction_id)
             validated.append(request)
 
