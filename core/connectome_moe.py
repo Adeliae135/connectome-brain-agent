@@ -25,14 +25,24 @@ class H01MicroExpert(nn.Module):
         self.w_out = nn.Parameter(torch.randn(hidden_dim, hidden_dim) * 0.02)
         self.gate = nn.Linear(hidden_dim, hidden_dim)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward_with_activity(self, x: torch.Tensor):
+        """Return output plus pre/post analog activities for explicit event encoding.
+
+        The returned activities are observations only; this method does not
+        create spikes, mutate synapses, or alter the normal forward state.
+        """
         wi = self.w_in.abs() * self.h01_mask
         wo = self.w_out.abs() * self.h01_mask.t()
         if self.use_ternary:
             wi = ste_ternary_quantize(wi)
             wo = ste_ternary_quantize(wo)
         hidden = F.silu(F.linear(x, wi)) * torch.tanh(self.gate(x))
-        return F.linear(hidden, wo)
+        output = F.linear(hidden, wo)
+        return output, x, hidden
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        output, _, _ = self.forward_with_activity(x)
+        return output
 
 
 class HCPConnectomeRouter(nn.Module):
