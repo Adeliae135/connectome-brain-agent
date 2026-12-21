@@ -1,0 +1,80 @@
+name: H01 bounded acquisition and quality audit
+
+on:
+  pull_request:
+    paths:
+      - "data/microconnectome/h01.py"
+      - "data/microconnectome/h01_quality.py"
+      - "data/microconnectome/h01_download.py"
+      - ".github/workflows/h01-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "data/microconnectome/h01.py"
+      - "data/microconnectome/h01_quality.py"
+      - "data/microconnectome/h01_download.py"
+      - ".github/workflows/h01-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: h01-bounded-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ingestion dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install fastavro numpy scipy pyyaml
+
+      - name: Download bounded H01 C3 sample
+        run: |
+          python -m data.microconnectome.h01_download \
+            --output datasets/raw/h01_c3_synapses \
+            --max-shards 1 \
+            --max-download-mb 512
+
+      - name: Inspect downloaded Avro
+        run: |
+          python -m data.microconnectome.inspect_avro \
+            datasets/raw/h01_c3_synapses --samples 2
+
+      - name: Build SQLite connectome
+        run: |
+          python -m data.microconnectome.h01_cli \
+            --input datasets/raw/h01_c3_synapses \
+            --output datasets/processed/h01_c3 \
+            --batch-size 10000
+
+      - name: Run H01 quality audit
+        run: |
+          python -m data.microconnectome.h01_quality \
+            --input datasets/processed/h01_c3
+
+      - name: Upload bounded dataset and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: h01-c3-bounded-run
+          path: |
+            datasets/raw/h01_c3_synapses/
+            datasets/processed/h01_c3/
+          if-no-files-found: warn
+          retention-days: 14
+
+# Trigger bounded acquisition run.

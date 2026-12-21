@@ -1,0 +1,129 @@
+# Sleep-Inspired Runtime Foundation
+
+## Purpose and boundary
+
+This module provides an engineering control layer inspired by selected sleep
+functions. It is not a biological sleep simulator, EEG/REM classifier, or
+claim of consciousness. Stage labels are schedule labels, not inferred
+physiological states.
+
+## Existing consolidation implementation
+
+The repository already contains `evolution/sleep_consolidator.py` and its
+`SleepConsolidator`. That implementation performs supervised updates from
+episodic tuples only when reward exceeds its configured threshold, tracks a
+gradient-square parameter-importance approximation, attenuates gradients for
+important parameters, clips gradients, and constrains parameter norms.
+
+This PR does not duplicate that optimizer/update algorithm. Instead,
+`SleepConsolidationRunner` delegates NREM-like replay work to the existing
+`SleepConsolidator.consolidate()` method. It rejects AWAKE and REM-like stages
+for this existing replay path. The current class updates the model passed to
+its constructor; therefore the caller MUST instantiate it around a model
+restored into an isolated candidate workspace, not the serving/live model.
+Snapshot IDs are audit metadata and cannot prove isolation.
+
+The legacy consolidator is not a hippocampal-cortical memory system: it uses a
+reward-filtered episodic buffer and cerebellum supervised loss. Its importance
+mask is a gradient-square online approximation, not a full Fisher estimate.
+These limits remain explicit.
+
+## Sleep pressure
+
+`SleepSignals` contains normalized [0, 1] measurements: experience load,
+unconsolidated-memory load, prediction-error load, memory-conflict load,
+elapsed-awake fraction, and urgency.
+
+`SleepPressureController` computes a weighted sum and smooths it with an EMA.
+A trigger requires pressure to remain above threshold for a configured number
+of consecutive observations. High urgency defers sleep; cooldown prevents
+repeated triggers. Weights and thresholds are engineering priors requiring
+calibration against task-level outcomes.
+
+The caller owns observation cadence and supplies strictly increasing step
+indices. No background thread or wall-clock sleep schedule is started.
+
+## Stage schedule
+
+`SleepStageManager` advances through caller-specified durations:
+- NREM_SLOW_WAVE — slow-wave-like replay/consolidation window.
+- NREM_SPINDLE — spindle-like selective replay window.
+- REM — REM-like associative exploration window.
+
+These are scheduling labels, not physiological stage detection. No neural
+oscillations, hippocampal sharp-wave ripples, EEG, or neuromodulator dynamics
+are generated. REM-like associative recombination remains future work.
+
+## Replay selection
+
+`ReplayMemory` and `MemoryReplaySelector` rank replay metadata by importance,
+recency, uncertainty and conflict, with a replay-count penalty. Selection is
+deterministic and preserves provenance. The hippocampal tensor replay buffer
+uses this selector. The legacy `SleepConsolidator` remains a separate reward-
+filtered tuple-buffer path and does not consume these tensor traces.
+
+## Consolidation quality gate
+
+`SleepEvaluationPolicy` compares externally measured baseline and candidate
+scores for retention, generalization, interference burden and predictive
+calibration. Retention, generalization and calibration are higher-is-better;
+interference is lower-is-better. A candidate is accepted only if no metric
+regresses beyond its configured tolerance.
+
+This is an evaluation decision only. It does not deploy a candidate, mutate a
+live memory store, or implement rollback. The caller must retain the baseline
+artifact and promote accepted candidates only through a separate approval
+path.
+
+## Not yet implemented
+
+- Versioned episodic/semantic/procedural memory adapters and payload replay.
+- Hippocampal-cortical replay/consolidation and teacher/student transfer.
+- Synaptic downscaling with protected salient connections.
+- REM-like associative recombination and controlled novelty generation.
+- Sleep-state neural oscillations or neuromodulator dynamics.
+- Automatic scheduling in the daemon or integration into main_agent.py.
+- Persistent cycle checkpoints and crash recovery.
+- Continual-learning benchmarks for retention, transfer, interference,
+  calibration, latency, memory use and energy.
+
+## Validation
+
+Unit tests cover pressure debounce, urgency deferral, cooldown, deterministic
+stage transitions, replay ranking/provenance, capacity eviction, slow-wave
+stage enforcement, fast-weight state isolation, real legacy consolidator
+delegation, snapshot ID guards, and rejection of quality regressions. Synthetic tests validate software contracts only;
+they do not establish biological fidelity or cognitive improvement.
+
+
+## Hippocampal fast-weight episodic replay (incremental implementation)
+
+The runtime now includes `EpisodicTensorTrace`,
+`HippocampalEpisodicReplayBuffer`, and `HippocampalReplayRunner`.
+
+- Each trace stores a detached CPU copy of one `[batch, hidden]` input
+  embedding plus importance, recency, uncertainty, conflict, creation step,
+  replay count and provenance.
+- The buffer is capacity-bounded and evicts the oldest trace when full.
+- Selection uses the same deterministic metadata ranking and replay-count
+  penalty as `MemoryReplaySelector`.
+- `HippocampalReplayRunner` permits this operation only in the configured
+  `NREM_SLOW_WAVE` stage.
+- Replay clones the caller's `HippocampalMemoryState`, then applies the
+  existing `HippocampalFastMemory.update()` rule to the clone under
+  `torch.no_grad()`. The baseline state and module parameters are checked
+  for non-mutation in the report and tests.
+- Batch/hidden shape incompatibilities are reported as skipped traces.
+
+This is an actual fast-weight state replay path, not merely metadata ranking.
+However, it is still limited to self-associative hippocampal fast weights:
+there is no cortical teacher/student transfer, semantic memory consolidation,
+temporal sequence replay, reward-conditioned reconstruction, or learned
+replay trajectory. It does not mutate the persistent model weights. The caller
+must explicitly persist or install the returned candidate state at a safe
+runtime boundary.
+
+The buffer currently stores embeddings only. It does not establish semantic
+meaning, and provenance is caller-supplied metadata. This is an engineering
+approximation inspired by hippocampal replay, not a validated biological
+hippocampal replay model.

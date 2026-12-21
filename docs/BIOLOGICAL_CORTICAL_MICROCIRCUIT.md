@@ -1,0 +1,199 @@
+# Biologically Grounded Cortical Microcircuit Foundation
+
+## Purpose
+
+This document defines the next structural milestone: move from a homogeneous recurrent neuron population to an explicit, evidence-traceable cortical circuit model.
+
+The target is not a literal whole-brain replica. The first goal is a small cortical microcircuit whose layers, projection classes, excitatory/inhibitory populations, synaptic pathways, and cell-model parameters are represented explicitly and can be compared with empirical data.
+
+This is an architecture and data-contract specification. It does not claim that the proposed circuit is already implemented or biologically validated.
+
+## Why a new circuit layer is required
+
+The current recurrent LIF runtime has a population, a directed sparse graph, conductance events, and plastic synapses. It does not encode cortical area, laminar position, projection class, interneuron subtype, thalamic input class, dendritic compartment, or the evidence behind a connection.
+
+A homogeneous population is useful as a simulator baseline, but it cannot express the major structural distinctions that constrain cortical computation. The next step must therefore add anatomical identity and evidence provenance without breaking the existing backend-neutral runtime.
+
+## First pilot: mouse primary visual cortex
+
+Use a bounded mouse primary visual cortex (V1) microcircuit as the first end-to-end structural pilot.
+
+Rationale:
+- MICrONS provides a large mouse visual-cortex connectomics resource with structural and functional observations.
+- Allen Cell Types provides mouse cortical cell electrophysiology and morphology, including visual-cortex specimens.
+- A bounded sensory circuit permits controlled stimulus-response and layer-specific tests before attempting larger-scale human integration.
+
+Species boundary:
+- This pilot is a mouse model. It must remain explicitly separate from human H01 and human Allen records.
+- Cell physiology/morphology from Allen and connectivity from MICrONS are different datasets. Unless a verified shared cell identifier exists, they may constrain compatible population-level priors but must not be joined as if they describe the same individual cells.
+- H01 C3 remains a separate human cortical structural dataset. It is not a substitute for mouse V1 connectivity or for electrophysiology.
+
+The exact MICrONS release, Allen specimen subset, dataset licenses, versions, and checksums must be selected in a separate acquisition manifest before model calibration.
+
+## Circuit representation
+
+### 1. Anatomical identity
+
+Every simulated cell must carry explicit, typed identity fields:
+
+- species and strain/donor where known;
+- brain region and subregion;
+- cortical area;
+- cortical layer (including layer 1 and layers 2/3, 4, 5, and 6);
+- excitatory/inhibitory status with evidence and confidence;
+- cell class and subtype, when supported;
+- projection class (for example, intratelencephalic, corticothalamic, or pyramidal-tract/extratelencephalic where applicable);
+- morphology/model family;
+- empirical source identifiers and provenance.
+
+Unknown values must remain unknown. Do not infer neurotransmitter identity from morphology alone, and do not infer E/I polarity from H01 integer synapse-type annotations unless a validated mapping is available.
+
+### 2. Population classes
+
+The first pilot should support configurable populations rather than hard-code one universal cortical cell inventory.
+
+Candidate excitatory classes:
+- L2/3 intratelencephalic pyramidal populations;
+- L4 spiny stellate and/or pyramidal populations, depending on area and dataset;
+- L5 intratelencephalic and extratelencephalic/pyramidal-tract populations;
+- L6 corticocortical and corticothalamic populations.
+
+Candidate inhibitory classes:
+- PVALB-like fast-spiking interneurons;
+- SST-like dendrite-targeting interneurons;
+- VIP-like disinhibitory interneurons;
+- additional LAMP5/NDNF and other classes only when the selected dataset supports them.
+
+These are modeling categories, not a claim that marker names uniquely determine function or that every cortical area has identical proportions and connectivity. Subtype granularity must be driven by evidence and can be coarsened when data are insufficient.
+
+### 3. Laminar and long-range pathways
+
+The circuit schema must represent, rather than assume away, pathways such as:
+
+- thalamocortical input to L4 and other empirically supported target layers;
+- L4 to L2/3 feedforward excitation;
+- L2/3 to L5/6 and inter-area corticocortical projections;
+- L5 output pathways to subcortical targets and other cortical areas;
+- L6 corticothalamic feedback;
+- local recurrent excitation and inhibition within each represented layer;
+- interlaminar inhibitory and disinhibitory pathways.
+
+The familiar L4 → L2/3 → L5/6 motif is a useful starting hypothesis, not a universal fixed wiring diagram. Direct thalamic input to deep layers, area-specific exceptions, feedback pathways, and cell-type-specific motifs must remain representable.
+
+### 4. Typed connectivity
+
+A connection record must distinguish:
+- pre- and postsynaptic population/cell identities;
+- source and target region/layer;
+- synapse count or connection probability, kept distinct from synaptic efficacy;
+- synapse location/compartment when known;
+- transmission delay and uncertainty;
+- neurotransmitter/receptor class only when evidenced;
+- structural versus functional evidence;
+- species, dataset release, source record, and preprocessing provenance;
+- confidence/quality flags and missing fields.
+
+Connectivity priors must not be silently converted into measured synaptic weights. Structural edge existence, connection probability, synaptic strength, and functional influence are separate quantities.
+
+## Neuron and synapse model ladder
+
+1. Keep LIF as a scalable reference and smoke-test model.
+2. Add cell-class-specific parameters only when they are traceable to electrophysiology or an explicitly declared prior.
+3. Calibrate AdEx or other point-neuron models against held-out current-clamp responses.
+4. Add dendritic compartments for experiments where morphology and data justify them; use Arbor/NEURON candidates for detailed cable models rather than pretending a single-compartment LIF cell captures dendritic computation.
+5. Keep receptor-specific conductances, short-term plasticity, and neuromodulatory mechanisms as separately testable extensions.
+
+The simulator should allow different model fidelity per cell class. A circuit can mix point-neuron and detailed-cell models only through explicit interfaces and measured approximation boundaries.
+
+## Data integration and evidence policy
+
+For every parameter or edge, record one evidence class:
+
+- **measured:** directly present in the selected dataset;
+- **derived:** computed from measured records by a documented transformation;
+- **population prior:** inferred from a separate compatible dataset, not cell-matched;
+- **model assumption:** selected to make an experiment executable;
+- **unknown:** not available.
+
+Do not collapse these categories into one confidence-free number.
+
+Data selection sequence:
+1. Select one versioned MICrONS mouse V1 structural/functional release and document its region, modalities, identifiers, access method, and license.
+2. Select a bounded Allen mouse V1 cell subset with electrophysiology and morphology; preserve specimen IDs and protocol metadata.
+3. Confirm whether cell classes and laminar annotations can be mapped consistently between the chosen sources. If not, keep the datasets as separate constraints.
+4. Define a separate human H01 pathway only after validating the C3 annotations, cortical region, cell identities, and synapse semantics relevant to the intended model.
+5. Never merge human and mouse cells into one simulated population.
+
+## Implementation sequence
+
+### M1 — Schema and validation
+- Add immutable typed records for brain region, cortical layer, cell population, cell identity, connection evidence, and circuit specification.
+- Validate species/region compatibility, unique identifiers, layer labels, edge endpoints, and evidence provenance.
+- Support explicit unknown/uncertain values.
+- Serialize the specification portably and deterministically.
+
+### M2 — Small laminar circuit builder
+- Build a small configurable V1 circuit from a declared specification.
+- Generate only population sizes and edges explicitly requested by the specification.
+- Keep synthetic topology fixtures clearly marked synthetic.
+- Do not claim that a generated circuit is an empirical connectome.
+
+### M3 — Runtime adapter
+- Map circuit populations to existing neural runtime requests without losing cell-class identity.
+- Preserve separate excitatory/inhibitory conductances, event delays, and per-population neuron parameters.
+- Keep the existing homogeneous LIF and Pair-STDP/Three-Factor runtimes unchanged as reference baselines.
+
+### M4 — Calibration and validation
+- Fit selected cell-model parameters on training recordings and report held-out electrophysiology performance.
+- Compare laminar response timing, firing-rate distributions, E/I balance, and stimulus response with empirical observations.
+- Run ablations for laminar pathways, inhibitory subclasses, recurrent excitation, and feedback.
+- Report uncertainty and model mismatch.
+
+### M5 — Plasticity and homeostasis
+- Add homeostatic regulation and cell-/synapse-class-specific plasticity only after the structural circuit is stable.
+- Evaluate firing-rate stability, weight saturation, E/I balance, delayed credit assignment, retention, and task performance together.
+- Never tune homeostasis solely to achieve a desired firing-rate ratio.
+
+## Acceptance criteria
+
+- No simulated cell or connection loses species, region, layer, or provenance when those fields are available.
+- Unknown biological attributes remain unknown rather than being fabricated.
+- Synthetic fixtures and empirical-derived circuit specifications are distinguishable in code and reports.
+- A small laminar circuit can be built deterministically from a versioned specification.
+- The same specification can be mapped to CPU and supported accelerator backends without changing its biological semantics.
+- Tests cover malformed identities, incompatible species, invalid layer references, missing provenance, duplicate IDs, and unsupported connection attributes.
+- Calibration uses held-out data and reports uncertainty, not only training fit.
+- Existing LIF, AdEx, sparse connectivity, STDP, and checkpoint behavior remains regression-tested.
+
+## Scientific limits
+
+A laminar graph is not by itself a functioning cortical model. Real cortical computation depends on cell diversity, dendritic integration, synaptic dynamics, state-dependent modulation, activity, learning, and interactions with other brain systems.
+
+A mouse V1 pilot is a bounded experimental system, not a human brain model. Successful circuit tests would establish only the validated properties measured in those experiments.
+
+## Selected references and data resources
+
+- Allen Institute, Cell Types Database overview: https://celltypes.brain-map.org/
+- Allen Institute, Cell Types Database documentation: https://brain-map.org/support/documentation
+- Allen Institute, Cell Types Database API: https://brain-map.org/support/documentation/cell-types-database-api
+- H01 human cortex release and data caveats: https://h01-release.storage.googleapis.com/landing.html
+- MICrONS Explorer: https://www.microns-explorer.org/
+- Harris et al., *The organization of the cortical microcircuit*: https://pmc.ncbi.nlm.nih.gov/articles/PMC6342189/
+- Review of cortical laminar pathways and exceptions: https://pmc.ncbi.nlm.nih.gov/articles/PMC6402587/
+
+# M1 implementation status: anatomical circuit schema
+
+The first implementation milestone is available in `core/biological_circuit.py`.
+
+It adds immutable, backend-neutral records for species, brain regions, cortical
+layers, cell populations, connection evidence, circuit connections, and a
+versioned circuit specification. Validation covers identifiers, region
+hierarchies, species boundaries, connection endpoints, evidence provenance,
+and numeric connection metadata. Deterministic JSON serialization and a
+SHA-256 fingerprint support reproducible specifications and compatibility
+checks.
+
+This is a data model and validation layer, not a circuit simulator or an
+empirical V1 reconstruction. Unknown biological attributes remain unknown.
+The next milestone is a deterministic builder that consumes an explicit
+specification and distinguishes synthetic topology from empirical edges.

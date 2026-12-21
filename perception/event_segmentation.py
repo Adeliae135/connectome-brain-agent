@@ -134,7 +134,10 @@ class MultimodalEventSegmenter:
             self._embedding_dim = dimension
         elif dimension != self._embedding_dim:
             raise ValueError("embedding dimension cannot change within a stream")
-        return F.normalize(torch.stack(vectors).mean(dim=0), dim=0)
+        fused = torch.stack(vectors).mean(dim=0)
+        if torch.linalg.vector_norm(fused) <= 1e-12:
+            raise ValueError("visual/audio embeddings cancel to a zero fused representation")
+        return F.normalize(fused, dim=0)
 
     def _score(self, embedding: torch.Tensor,
                prediction_error: Optional[float]) -> float:

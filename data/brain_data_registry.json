@@ -1,0 +1,343 @@
+{
+  "schema_version": "1.0",
+  "registry_name": "Brain Data Registry",
+  "project_goal": "Build biologically grounded neural simulations and use them as a foundation for a brain-inspired language model.",
+  "scientific_policy": [
+    "Never merge datasets across species as if they described the same biological circuit.",
+    "Keep micro-, meso-, and macro-scale observations distinct unless an explicit validated mapping exists.",
+    "Do not infer synaptic polarity, cell identity, anatomical location, or functional causality from fields that do not establish them.",
+    "Record dataset-specific license and access terms before downloading, redistribution, or model training.",
+    "Distinguish source availability, local ingestion, simulator integration, and model training as separate states."
+  ],
+  "datasets": [
+    {
+      "dataset_id": "h01-c3-human-cortex",
+      "display_name": "H01 C3 human cortical connectome",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "cerebral cortex",
+        "exact sampled area requires source metadata confirmation"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "serial-section electron microscopy",
+        "synaptic connection annotations"
+      ],
+      "data_types": [
+        "synapse locations",
+        "presynaptic and postsynaptic neuron identifiers",
+        "source annotation type",
+        "confidence",
+        "segmentation identifiers"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static structural reconstruction; no time-resolved neural activity."
+      },
+      "source_url": "https://h01-release.storage.googleapis.com/data.html",
+      "access_mode": "public_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Check the exact release terms before redistribution or model-training use; do not assume the legacy registry label is sufficient."
+      },
+      "simulator_roles": [
+        "empirical microcircuit topology",
+        "synapse placement constraints",
+        "structural graph validation"
+      ],
+      "integration_status": "ingested_for_connectome_pipeline",
+      "priority": "critical",
+      "limitations": [
+        "Approximately 1 mm3 tissue sample, not a whole-brain connectome.",
+        "One human donor sample; do not generalize to all humans.",
+        "Current adapter exposes one location per synapse, not separate pre/post compartment coordinates.",
+        "Source integer type is not a verified E/I label.",
+        "Neuron synapse-location means are not soma or morphology centroids.",
+        "No time-resolved physiology is included."
+      ]
+    },
+    {
+      "dataset_id": "allen-cell-types",
+      "display_name": "Allen Brain Cell Types Database",
+      "source_kind": "dataset_portal",
+      "species": [
+        "mouse",
+        "human"
+      ],
+      "brain_regions": [
+        "multiple brain regions; specimen-specific metadata required"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electrophysiology",
+        "single-cell morphology",
+        "cell characterization"
+      ],
+      "data_types": [
+        "intracellular voltage traces",
+        "stimulus protocols",
+        "reconstructed neuronal morphologies",
+        "cell metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved electrophysiology traces; sampling and protocol details are specimen-specific."
+      },
+      "source_url": "https://celltypes.brain-map.org/",
+      "access_mode": "public_portal_api_or_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": "Allen Institute Terms of Use (updated 2026-10-23)",
+        "notes": "Current Allen Institute Terms of Use permit use, copying, distribution, and derivative works for research or other noncommercial purposes. Commercial use or redistribution requires prior written permission. Review any additional dataset-specific terms, preserve specimen-level provenance, and follow the Allen Institute citation policy. Do not label this source CC-BY or assume unrestricted commercial training rights."
+      },
+      "simulator_roles": [
+        "neuron model parameter fitting",
+        "cell-type-specific morphology",
+        "electrophysiology validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Human and mouse specimens must remain species-separated.",
+        "Recorded cells are a sample, not a complete census.",
+        "Experimental protocols and preparation conditions affect measured responses.",
+        "A morphology or electrophysiology record must be joined only through its authoritative specimen identifiers."
+      ]
+    },
+    {
+      "dataset_id": "allen-human-brain-atlas",
+      "display_name": "Allen Human Brain Atlas",
+      "source_kind": "dataset_portal",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "multiple anatomical brain regions"
+      ],
+      "spatial_scale": "meso",
+      "modalities": [
+        "postmortem gene expression",
+        "anatomical reference"
+      ],
+      "data_types": [
+        "gene expression measurements",
+        "donor metadata",
+        "anatomical sampling locations"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Postmortem expression measurements; not time-resolved neural activity."
+      },
+      "source_url": "https://human.brain-map.org/",
+      "access_mode": "public_portal_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Confirm portal and dataset-specific terms before redistribution or training use."
+      },
+      "simulator_roles": [
+        "cellular phenotype context",
+        "region-specific molecular priors",
+        "ion-channel and receptor hypothesis generation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Gene expression is not a direct measurement of neuronal firing or synaptic efficacy.",
+        "Donor and sampling coverage are limited.",
+        "Mapping to H01 individual neurons is not available without a validated registration method."
+      ]
+    },
+    {
+      "dataset_id": "microns-cortical-mm3",
+      "display_name": "MICrONS cortical millimeter-scale connectomics",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "visual cortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electron microscopy",
+        "calcium imaging",
+        "neuronal segmentation",
+        "connectomics"
+      ],
+      "data_types": [
+        "synaptic connectivity",
+        "neuron morphology",
+        "functional calcium activity",
+        "cell annotations"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Calcium imaging provides time-varying activity; exact temporal properties depend on the released experiment."
+      },
+      "source_url": "https://www.microns-explorer.org/cortical-mm3",
+      "access_mode": "public_explorer_and_data_services",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Check the specific MICrONS release, data service, and derived-data terms."
+      },
+      "simulator_roles": [
+        "structure-function comparison",
+        "microcircuit motif discovery",
+        "connectivity-informed activity validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Mouse data must never be relabeled as human.",
+        "Calcium signals are not identical to membrane voltage or spike trains.",
+        "Segmentation and proofreading quality vary.",
+        "Keep functional and structural records linked only by verified identifiers."
+      ]
+    },
+    {
+      "dataset_id": "hcp-young-adult",
+      "display_name": "Human Connectome Project - Young Adult",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "whole brain",
+        "cortical and subcortical regions"
+      ],
+      "spatial_scale": "macro",
+      "modalities": [
+        "diffusion MRI",
+        "functional MRI",
+        "MEG",
+        "structural MRI"
+      ],
+      "data_types": [
+        "macrostructural connectivity estimates",
+        "functional connectivity",
+        "anatomical images",
+        "parcellations"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "fMRI and MEG are time-resolved at modality-specific sampling rates; dMRI is structural."
+      },
+      "source_url": "https://www.humanconnectome.org/",
+      "access_mode": "registration_or_data_use_agreement_may_be_required",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Check HCP data-use terms and any restrictions for the exact collection."
+      },
+      "simulator_roles": [
+        "large-scale brain network constraints",
+        "region-level architecture",
+        "macro-to-micro research hypotheses"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "Tractography is an indirect estimate, not an axon-by-axon wiring diagram.",
+        "fMRI connectivity is not synaptic connectivity or proof of causation.",
+        "Do not convert macro edges into individual synapses.",
+        "Atlas mapping must be explicit and versioned."
+      ]
+    },
+    {
+      "dataset_id": "dandi-archive-catalog",
+      "display_name": "DANDI Archive neuroscience data catalog",
+      "source_kind": "repository_catalog",
+      "species": [
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "electrophysiology",
+        "calcium imaging",
+        "behavior",
+        "optical physiology"
+      ],
+      "data_types": [
+        "NWB neuroscience recordings",
+        "stimulus metadata",
+        "behavioral observations",
+        "experiment metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Many individual datasets contain time-resolved recordings; inspect each NWB file and its metadata."
+      },
+      "source_url": "https://dandiarchive.org/",
+      "access_mode": "public_catalog_dataset_specific_terms",
+      "license": {
+        "status": "verify_per_dataset",
+        "label": null,
+        "notes": "DANDI is a catalog, not one homogeneous dataset. Record each selected Dandiset ID, version, citation, and license in a child entry before use."
+      },
+      "simulator_roles": [
+        "neural dynamics calibration",
+        "held-out physiology validation",
+        "stimulus-response learning experiments"
+      ],
+      "integration_status": "catalog_registered_no_dataset_selected",
+      "priority": "critical",
+      "limitations": [
+        "Do not treat the archive as one dataset.",
+        "Species, region, protocol, units, and license vary by Dandiset.",
+        "Select exact versioned Dandiset records before downloading or training."
+      ]
+    },
+    {
+      "dataset_id": "neuromorpho-archive",
+      "display_name": "NeuroMorpho.Org neuronal morphology archive",
+      "source_kind": "repository_catalog",
+      "species": [
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by reconstruction"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "neuronal morphology reconstruction"
+      ],
+      "data_types": [
+        "soma and neurite geometry",
+        "reconstruction metadata",
+        "cell and species annotations"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static morphology reconstructions."
+      },
+      "source_url": "https://neuromorpho.org/",
+      "access_mode": "public_archive_download",
+      "license": {
+        "status": "verify_per_record",
+        "label": null,
+        "notes": "Check archive record attribution, source publication, and applicable reuse terms for each reconstruction."
+      },
+      "simulator_roles": [
+        "morphology-informed compartment models",
+        "neurite geometry priors",
+        "cell-type morphology comparison"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Archive contains heterogeneous species, regions, protocols, and reconstruction quality.",
+        "Do not infer electrophysiology from morphology alone.",
+        "Preserve original reconstruction identifiers and publication provenance."
+      ]
+    }
+  ]
+}

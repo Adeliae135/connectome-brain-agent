@@ -1,0 +1,20 @@
+model:
+  name: "Connectome-Seed-Brain-v1"
+  hidden_dim: 1024
+  num_experts: 16
+  top_k_experts: 2
+  block_size: 32
+data:
+  mode: "empirical"  # Use synthetic_demo only for local demonstrations/tests.
+dynamics:
+  predictive_error_threshold: 0.35
+  max_recurrent_loops: 3
+  synaptic_fatigue_decay: 0.85
+  hebbian_lr: 0.01
+  cerebellum_confidence_thresh: 0.90
+evolution:
+  idle_sleep_seconds: 300
+  metaplasticity_rigidity: 0.92
+  neurogenesis_error_thresh: 0.65
+  max_experts: null  # No artificial topology ceiling; set only for explicit resource experiments.
+  min_experts: 1     # One expert per hemisphere is the structural minimum.
