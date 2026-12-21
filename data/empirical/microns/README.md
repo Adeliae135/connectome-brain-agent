@@ -54,11 +54,13 @@ is 100,000 rows. It validates both functional-unit and ROI-mask key uniqueness
 and writes a SHA-256 manifest.
 
 The manual GitHub Actions workflow
-`MICrONS ScanUnit Mapping Acquisition` requires repository Actions secrets
-`MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, and `MICRONS_DJ_PASS`; optional
-`MICRONS_DJ_PORT` defaults to 3306. No endpoint or credentials are
-hardcoded. If credentials are absent, the workflow stops before attempting
-database access. See `SCANUNIT.md` for setup and data-integrity details.
+`MICrONS ScanUnit Mapping Acquisition` uses the free read-only release
+database instance announced by a DataJoint maintainer:
+https://github.com/AllenNeuralDynamics/openscope-community-predictive-processing/discussions/113
+No user-specific credential setup is required. Optional repository Actions
+secrets `MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, `MICRONS_DJ_PASS`, and
+`MICRONS_DJ_PORT` override the public defaults when an authorized alternative
+endpoint is available. See `SCANUNIT.md` for details and caveats.
 
 Official / primary references:
 - MICrONS DataJoint schema: https://github.com/cajal/microns_phase3_nda
