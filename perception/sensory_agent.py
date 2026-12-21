@@ -1,8 +1,8 @@
 """Coordinator joining live sensory capture, thalamic fusion, and top-down learning.
 
 The coordinator deliberately keeps capture adapters and online predictor state
-outside the agent module. Its projection layers are ordinary trainable
-parameters and must be included in the caller's optimizer/checkpoint.
+outside the agent module. Projection layers are registered parameters; their
+state is persisted separately, and any training objective is caller-owned.
 """
 from __future__ import annotations
 
