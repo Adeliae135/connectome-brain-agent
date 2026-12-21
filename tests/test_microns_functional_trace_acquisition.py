@@ -83,6 +83,27 @@ def test_extracts_only_selected_trace_window_and_optional_mask():
     assert result["metadata"]["roi_column_position"] == 1
 
 
+def test_uses_dynamic_table_region_order_for_signal_column_and_mask_row():
+    nwb = FakeNWB()
+    interfaces = nwb.processing["ophys"].data_interfaces
+    interfaces["ImageSegmentation"].plane_segmentations["PlaneSegmentation2"] = (
+        FakePlane(index=(0, 2, 1))
+    )
+    interfaces["Fluorescence"].roi_response_series["RoiResponseSeries2"] = (
+        FakeSeries(roi_region=(2, 0, 1))
+    )
+    result = extract_from_nwb(
+        nwb, field=2, mask_id=1, start_sample=2, stop_sample=5,
+        include_mask=True,
+    )
+    # mask_id 1 is PlaneSegmentation row 2, while the NWB region maps
+    # that row to fluorescence column 0.
+    np.testing.assert_array_equal(result["trace"], [6, 9, 12])
+    np.testing.assert_array_equal(result["image_mask"], [[8, 9], [10, 11]])
+    assert result["metadata"]["plane_row_position"] == 2
+    assert result["metadata"]["roi_column_position"] == 0
+
+
 def test_rejects_out_of_range_or_excessive_sample_window():
     with pytest.raises(ValueError, match="Invalid sample range"):
         extract_from_nwb(FakeNWB(), field=2, mask_id=1, start_sample=8, stop_sample=11)
