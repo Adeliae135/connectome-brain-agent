@@ -24,6 +24,10 @@ import torch
 import torch.nn.functional as F
 
 
+# Include the repository's default 256-dimensional sensory projection path.
+FULL_DIMENSIONS = ((128, 256), (256, 256), (512, 512), (1024, 1024))
+
+
 def _sync(device: torch.device) -> None:
     if device.type == "cuda":
         torch.cuda.synchronize(device)
