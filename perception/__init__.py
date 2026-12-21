@@ -12,7 +12,7 @@ from .alignment import AlignedSensorPacket, SensorWindow, TimestampedSensorWindo
 from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket, SensorStatus
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
 from .platform_adapters import PlatformSensorAdapter
-from .sensory_cortex import (
+from .sensory_encoder_adapters import (\n    AudioSensoryEncoderAdapter,\n    VisionSensoryEncoderAdapter,\n    register_existing_sensory_encoders,\n)\nfrom .sensory_cortex import (
     EncodedSensorySignal,
     EncoderDescriptor,
     SensoryCortex,
@@ -45,7 +45,7 @@ __all__ = [
     "AlignedSensorPacket",
     "AudioEmbeddingBatch",
     "AudioPreprocessor",
-    "AudioSensorEncoder",
+    "AudioSensorEncoder",\n    "AudioSensoryEncoderAdapter",
     "SelfSupervisedAudioEncoder",
     "audio_reconstruction_loss",
     "EncodedSensorySignal",
@@ -78,7 +78,7 @@ __all__ = [
     "split_session_ids",
     "temporal_prediction_loss",
     "UnavailableSensorAdapter",
-    "VisionEmbeddingBatch",
+    "VisionEmbeddingBatch",\n    "VisionSensoryEncoderAdapter",\n    "register_existing_sensory_encoders",
     "VisionSensorEncoder",
     "WindowsWasapiLoopbackCapture",
     "reconstruction_loss",
