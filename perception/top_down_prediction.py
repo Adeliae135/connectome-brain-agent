@@ -138,6 +138,8 @@ class TopDownPredictionBuffer:
         queue = self._pending[prediction.modality]
         if any(item.target_timestamp_ns == prediction.target_timestamp_ns for item in queue):
             raise ValueError("only one pending prediction per modality and target timestamp is allowed")
+        if queue and prediction.target_timestamp_ns < queue[-1].target_timestamp_ns:
+            raise ValueError("predictions must be published in nondecreasing target timestamp order")
         if len(queue) >= self.max_pending_per_modality:
             queue.popleft()
             self.discarded_overflow += 1
