@@ -204,6 +204,36 @@ class SensoryCortex:
     def registered_modalities(self) -> tuple[SensorModality, ...]:
         return tuple(sorted(self._encoders, key=lambda item: item.value))
 
+    @staticmethod
+    def _validate_representation(representation: Any, descriptor: EncoderDescriptor) -> None:
+        """Check declared vector/sequence dimensions without moving tensors."""
+        if descriptor.output_kind == "structured":
+            return
+        shape = getattr(representation, "shape", None)
+        if shape is not None:
+            dimensions = tuple(int(size) for size in shape)
+        else:
+            if isinstance(representation, (str, bytes, bytearray)):
+                raise TypeError("vector and sequence representations cannot be text or bytes")
+            try:
+                outer_length = len(representation)
+            except TypeError as exc:
+                raise TypeError("representation must expose a shape or sequence length") from exc
+            if descriptor.output_kind == "vector":
+                dimensions = (outer_length,)
+            else:
+                if outer_length == 0:
+                    raise ValueError("sequence representation cannot be empty")
+                try:
+                    inner_length = len(representation[0])
+                except TypeError as exc:
+                    raise TypeError("sequence representation must contain feature vectors") from exc
+                dimensions = (outer_length, inner_length)
+        if descriptor.output_kind == "vector":
+            if len(dimensions) != 1 or dimensions[0] != descriptor.output_dim:
+                raise ValueError(f"vector representation must have shape ({descriptor.output_dim},)")
+        elif len(dimensions) < 2 or dimensions[-1] != descriptor.output_dim:
+            raise ValueError(f"sequence representation final dimension must be {descriptor.output_dim}")
     def process(self, batch: SensorBatch) -> SensoryCortexBatch:
         if not isinstance(batch, SensorBatch):
             raise TypeError("batch must be a SensorBatch")
@@ -233,6 +263,9 @@ class SensoryCortex:
             )
             if actual != expected:
                 raise ValueError("encoder output provenance does not match its source packet and descriptor")
+            self._validate_representation(signal.representation, descriptor)
+            if not isinstance(signal.quality, SensoryQuality):
+                raise TypeError("signal quality must be a SensoryQuality instance")
             if signal.domain is None:
                 signal = EncodedSensorySignal(
                     modality=signal.modality,
