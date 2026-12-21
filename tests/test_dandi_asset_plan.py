@@ -115,7 +115,7 @@ def test_budget_plan_does_not_emit_download_url_without_provenance():
 
 def test_budget_plan_can_include_zarr_only_when_explicit():
     result = build_download_plan(
-        [{"asset_id": "z", "path": "image.nwb", "size": 10, "zarr": True}],
+        [{"asset_id": "z", "path": "image.zarr", "size": 10, "zarr": True}],
         max_total_bytes=10,
         max_asset_bytes=10,
         include_zarr=True,
