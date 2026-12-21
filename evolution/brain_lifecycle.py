@@ -10,6 +10,7 @@ from typing import Any, Optional, Protocol, Tuple
 
 import torch
 
+from memory.long_term_memory import LongTermMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
 from core.sleep_runtime import (
     EpisodicTensorTrace,
@@ -138,6 +139,7 @@ class ContinuousBrainLifecycleRuntime:
         cortical_transfer_runner: Optional[HippocampalCorticalTransferRunner] = None,
         cortical_transfer_optimizer_factory=None,
         cortical_transfer_epochs: int = 1,
+        long_term_memory: Optional[LongTermMemory] = None,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
     ) -> None:
         if not isinstance(agent, torch.nn.Module):
@@ -178,6 +180,9 @@ class ContinuousBrainLifecycleRuntime:
             or (lambda module: torch.optim.Adam(module.parameters(), lr=1e-3))
         )
         self.cortical_transfer_epochs = cortical_transfer_epochs
+        if long_term_memory is not None and not isinstance(long_term_memory, LongTermMemory):
+            raise TypeError("long_term_memory must be a LongTermMemory instance")
+        self.long_term_memory = long_term_memory
         self.checkpoint_store = checkpoint_store
         self.sleep_pressure_state = SleepPressureState()
         self.step_index = 0
@@ -198,6 +203,22 @@ class ContinuousBrainLifecycleRuntime:
             created_step=self.step_index,
             provenance=provenance,
         )
+        # Persist the complete episodic trace before placing it in the bounded
+        # replay buffer. Buffer eviction therefore never deletes long-term memory.
+        if self.long_term_memory is not None:
+            self.long_term_memory.store_tensor(
+                trace.embedding,
+                memory_type="episodic",
+                provenance=trace.provenance,
+                metadata={
+                    "trace_id": trace.trace_id,
+                    "created_step": trace.created_step,
+                    "importance": trace.importance,
+                    "uncertainty": trace.uncertainty,
+                    "conflict": trace.conflict,
+                    "modality": "agent_state_embedding",
+                },
+            )
         return self.replay_buffer.add(trace)
 
     def _sleep_signals(self, surprise: float, conflict: float, urgency: float):
