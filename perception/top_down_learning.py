@@ -44,6 +44,20 @@ class TopDownLearningObservation:
             raise ValueError("plasticity_modulator must be finite and non-negative")
 
 
+@dataclass(frozen=True, slots=True)
+class TopDownPredictionRequest:
+    """Metadata for predicting one future sensory observation from a cortical batch row."""
+
+    batch_index: int
+    modality: SensorModality
+    target_timestamp_ns: int
+    generated_timestamp_ns: int
+    encoder_id: str
+    encoder_version: str
+    prediction_id: str
+    source_region: str = "association_cortex"
+
+
 @dataclass
 class _PredictorBinding:
     modality: SensorModality
@@ -282,6 +296,81 @@ class TopDownSensoryLearningRuntime:
             plasticity_modulator=error.precision_weighted_error,
         )
 
+    def publish_from_cortical_contexts(
+        self,
+        contexts: torch.Tensor,
+        requests: tuple[TopDownPredictionRequest, ...] | list[TopDownPredictionRequest],
+    ) -> tuple[TopDownSensoryPrediction, ...]:
+        """Publish predictions directly from the current cortical output batch.
+
+        The caller supplies only target-observation metadata; cortical context
+        vectors are taken from the actual output of the executing cortex.
+        """
+        if not isinstance(contexts, torch.Tensor) or contexts.ndim != 2:
+            raise TypeError("contexts must have shape [batch, hidden]")
+        if not contexts.is_floating_point() or not torch.isfinite(contexts).all():
+            raise ValueError("contexts must contain finite floating-point values")
+        if not isinstance(requests, (tuple, list)):
+            raise TypeError("requests must be a tuple or list")
+        # Validate the complete batch before mutating the prediction buffer or
+        # pending-context map. A rejected batch must have no partial effects.
+        seen_ids: set[str] = set()
+        seen_rows: set[int] = set()
+        validated: list[TopDownPredictionRequest] = []
+        for request in requests:
+            if not isinstance(request, TopDownPredictionRequest):
+                raise TypeError("every request must be a TopDownPredictionRequest")
+            if isinstance(request.batch_index, bool) or not isinstance(request.batch_index, int):
+                raise TypeError("batch_index must be an integer")
+            if not 0 <= request.batch_index < contexts.shape[0]:
+                raise ValueError("request batch_index is outside the cortical context batch")
+            if request.batch_index in seen_rows:
+                raise ValueError("only one prediction request per batch row is allowed")
+            if request.prediction_id in seen_ids:
+                raise ValueError("prediction IDs must be unique within one publication batch")
+            if not isinstance(request.modality, SensorModality):
+                raise TypeError("request modality must be a SensorModality")
+            if not isinstance(request.prediction_id, str) or not request.prediction_id:
+                raise ValueError("prediction_id must be a non-empty string")
+            if not isinstance(request.encoder_id, str) or not request.encoder_id:
+                raise ValueError("encoder_id must be a non-empty string")
+            if not isinstance(request.encoder_version, str) or not request.encoder_version:
+                raise ValueError("encoder_version must be a non-empty string")
+            if (
+                isinstance(request.target_timestamp_ns, bool)
+                or not isinstance(request.target_timestamp_ns, int)
+                or isinstance(request.generated_timestamp_ns, bool)
+                or not isinstance(request.generated_timestamp_ns, int)
+            ):
+                raise TypeError("prediction timestamps must be integers")
+            if request.target_timestamp_ns <= request.generated_timestamp_ns:
+                raise ValueError("target timestamp must be later than generation timestamp")
+            if not isinstance(request.source_region, str) or not request.source_region:
+                raise ValueError("source_region must be a non-empty string")
+            # Resolve the binding now, so a missing encoder registration cannot
+            # leave earlier predictions in the batch published.
+            self.predictor_for(
+                request.modality, request.encoder_id, request.encoder_version
+            )
+            seen_rows.add(request.batch_index)
+            seen_ids.add(request.prediction_id)
+            validated.append(request)
+
+        published = []
+        for request in validated:
+            published.append(self.publish(
+                contexts[request.batch_index].detach(),
+                modality=request.modality,
+                target_timestamp_ns=request.target_timestamp_ns,
+                generated_timestamp_ns=request.generated_timestamp_ns,
+                source_region=request.source_region,
+                encoder_id=request.encoder_id,
+                encoder_version=request.encoder_version,
+                prediction_id=request.prediction_id,
+            ))
+        return tuple(published)
+
+
     def pending_count(self, modality: SensorModality | None = None) -> int:
         if modality is None:
             return len(self._pending)
@@ -337,4 +426,9 @@ class TopDownSensoryLearningRuntime:
         self._pending_by_modality.clear()
 
 
-__all__ = ["TopDownLearningObservation", "TopDownSensoryLearningRuntime"]
+
+__all__ = [
+    "TopDownLearningObservation",
+    "TopDownPredictionRequest",
+    "TopDownSensoryLearningRuntime",
+]

@@ -3,7 +3,10 @@ import torch
 
 from perception.contracts import SensorModality
 from perception.sensory_cortex import EncodedSensorySignal
-from perception.top_down_learning import TopDownSensoryLearningRuntime
+from perception.top_down_learning import (
+    TopDownPredictionRequest,
+    TopDownSensoryLearningRuntime,
+)
 
 
 def signal(*, timestamp=20, version="v1", vector=None):
@@ -147,3 +150,58 @@ def test_checkpoint_rejects_different_encoder_bindings():
     )
     with pytest.raises(ValueError, match="bindings"):
         other.load_state_dict(checkpoint)
+
+
+
+def test_cortical_context_batch_publishes_future_sensory_predictions():
+    runtime = TopDownSensoryLearningRuntime()
+    runtime.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4, hidden_dim=12,
+    )
+    contexts = torch.tensor([
+        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+    ])
+    requests = (
+        TopDownPredictionRequest(
+            batch_index=0, modality=SensorModality.SCREEN,
+            target_timestamp_ns=20, generated_timestamp_ns=10,
+            encoder_id="vision-latent", encoder_version="v1",
+            prediction_id="screen-20",
+        ),
+        TopDownPredictionRequest(
+            batch_index=1, modality=SensorModality.SCREEN,
+            target_timestamp_ns=30, generated_timestamp_ns=10,
+            encoder_id="vision-latent", encoder_version="v1",
+            prediction_id="screen-30",
+        ),
+    )
+
+    predictions = runtime.publish_from_cortical_contexts(contexts, requests)
+
+    assert len(predictions) == 2
+    assert runtime.pending_count(SensorModality.SCREEN) == 2
+    assert predictions[0].prediction_id == "screen-20"
+    assert predictions[1].prediction_id == "screen-30"
+    assert predictions[0].source_region == "association_cortex"
+
+
+def test_cortical_context_batch_rejects_duplicate_rows_before_publication():
+    runtime = TopDownSensoryLearningRuntime()
+    runtime.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4,
+    )
+    request = TopDownPredictionRequest(
+        batch_index=0, modality=SensorModality.SCREEN,
+        target_timestamp_ns=20, generated_timestamp_ns=10,
+        encoder_id="vision-latent", encoder_version="v1",
+        prediction_id="screen-20",
+    )
+
+    with pytest.raises(ValueError, match="one prediction request per batch row"):
+        runtime.publish_from_cortical_contexts(
+            torch.zeros(1, 6), (request, request)
+        )
+    assert runtime.pending_count() == 0

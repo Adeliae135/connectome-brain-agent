@@ -12,6 +12,7 @@ from perception.thalamus_gate import ThalamusAttentionGate
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
+from perception.top_down_learning import TopDownSensoryLearningRuntime, TopDownPredictionRequest
 
 def load_brain_config(path: str = "configs/brain_config.yaml") -> dict:
     if os.path.exists(path):
@@ -128,6 +129,8 @@ class FullConnectomeAGIAgent(nn.Module):
         plasticity_stream_ids=None,
         plasticity_dt_ms=None,
         plasticity_modulator=None,
+        top_down_learning_runtime: TopDownSensoryLearningRuntime | None = None,
+        top_down_prediction_requests: tuple[TopDownPredictionRequest, ...] = (),
     ):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
@@ -163,6 +166,20 @@ class FullConnectomeAGIAgent(nn.Module):
                 plasticity_modulator=plasticity_modulator,
             )
             h = self.volume_field(cortical)
+        if top_down_prediction_requests:
+            if top_down_learning_runtime is None:
+                raise ValueError(
+                    "top_down_prediction_requests require top_down_learning_runtime"
+                )
+            top_down_learning_runtime.publish_from_cortical_contexts(
+                cortical, top_down_prediction_requests
+            )
+        elif top_down_learning_runtime is not None and not isinstance(
+            top_down_learning_runtime, TopDownSensoryLearningRuntime
+        ):
+            raise TypeError(
+                "top_down_learning_runtime must be a TopDownSensoryLearningRuntime"
+            )
         branches = 4 if loops > 1 else 1
         act, pn, val = self.world_model.search_best_action(h, self.action_head, num_branches=branches)
         is_go, score = self.basal_ganglia.evaluate_gate(h, act, val)
