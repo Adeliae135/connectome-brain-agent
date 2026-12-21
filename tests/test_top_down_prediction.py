@@ -81,3 +81,54 @@ def test_modality_mismatch_is_rejected():
     )
     with pytest.raises(ValueError, match="modality"):
         TopDownSensoryPredictionComparator.compare(prediction(), changed)
+
+
+from perception.top_down_prediction import TopDownPredictionBuffer
+
+
+def test_prediction_buffer_matches_exact_target_and_consumes_once():
+    buffer = TopDownPredictionBuffer()
+    buffer.publish(prediction(target=20))
+    result = buffer.compare(actual(timestamp=20))
+    assert result is not None
+    assert result.cosine_error == pytest.approx(0.0)
+    assert buffer.pending_count() == 0
+    assert buffer.compare(actual(timestamp=20)) is None
+
+
+def test_prediction_buffer_waits_for_future_target():
+    buffer = TopDownPredictionBuffer()
+    buffer.publish(prediction(target=30))
+    assert buffer.compare(actual(timestamp=20)) is None
+    assert buffer.pending_count() == 1
+    assert buffer.compare(actual(timestamp=30)) is not None
+
+
+def test_prediction_buffer_discards_late_predictions():
+    buffer = TopDownPredictionBuffer()
+    buffer.publish(prediction(target=20))
+    assert buffer.compare(actual(timestamp=21)) is None
+    assert buffer.discarded_stale == 1
+
+
+def test_prediction_buffer_is_bounded_and_counts_overflow():
+    buffer = TopDownPredictionBuffer(max_pending_per_modality=2)
+    buffer.publish(prediction(target=20))
+    buffer.publish(prediction(target=30, generated=11))
+    buffer.publish(prediction(target=40, generated=12))
+    assert buffer.pending_count() == 2
+    assert buffer.discarded_overflow == 1
+
+
+def test_prediction_buffer_requires_ordered_publication():
+    buffer = TopDownPredictionBuffer()
+    buffer.publish(prediction(target=30))
+    with pytest.raises(ValueError, match="nondecreasing"):
+        buffer.publish(prediction(target=20, generated=11))
+
+
+def test_prediction_buffer_rejects_duplicate_target_timestamp():
+    buffer = TopDownPredictionBuffer()
+    buffer.publish(prediction(target=20))
+    with pytest.raises(ValueError, match="one pending prediction"):
+        buffer.publish(prediction(target=20, generated=11))
