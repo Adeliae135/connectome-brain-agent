@@ -1,0 +1,37 @@
+name: MICrONS Cross-Modal Cell Mapping Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_path:
+        description: Repository-relative JSON mapping file
+        required: true
+        default: data/empirical/microns/mappings.example.json
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate-mappings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate explicit cross-modal correspondences
+        env:
+          INPUT_PATH: ${{ inputs.input_path }}
+        run: |
+          python -m data.empirical.microns.cross_modal_mapping \
+            --input "$INPUT_PATH" \
+            --output microns-mapping-report/report.json
+      - name: Upload provenance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-cross-modal-mapping-report
+          path: microns-mapping-report/report.json
+          if-no-files-found: error
+          retention-days: 30
