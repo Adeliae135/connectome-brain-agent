@@ -152,6 +152,11 @@ def acquire(
         raise ValueError(f"max_rows exceeds hard safety ceiling {HARD_MAX_ROWS}")
 
     rows = query_fn(session=session, scan_idx=scan_idx, max_rows=max_rows)
+    if len(rows) > max_rows:
+        raise ValueError(
+            f"Selected scan returned {len(rows)} rows, exceeding cap {max_rows}; "
+            "no partial export was written."
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
     csv_path = output_dir / f"microns-scanunit-session-{session}-scan-{scan_idx}.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
