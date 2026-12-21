@@ -90,7 +90,9 @@ def _digest(value: Any, hasher: "hashlib._Hash") -> None:
     elif isinstance(value, dict):
         hasher.update(b"D")
         for key in sorted(value, key=lambda item: (type(item).__name__, str(item))):
-            hasher.update(type(key).__name__.encode())
+            # Preserve the original digest for legacy string-keyed checkpoints.
+            if not isinstance(key, str):
+                hasher.update(type(key).__name__.encode())
             hasher.update(str(key).encode())
             _digest(value[key], hasher)
     elif isinstance(value, (list, tuple)):
