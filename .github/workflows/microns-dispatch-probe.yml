@@ -1,0 +1,17 @@
+name: MICrONS Dispatch Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub manual dispatch registration
+        run: |
+          echo "workflow_dispatch reached the runner"
+          echo "ref=${GITHUB_REF}"
+          echo "sha=${GITHUB_SHA}"
