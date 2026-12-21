@@ -47,8 +47,8 @@ jobs:
 
       - name: Run matched dense and sparse forward benchmark
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "true" ]; then
-            QUICK_FLAG="--quick"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "false" ]; then
+            QUICK_FLAG=""
           else
             QUICK_FLAG="--quick"
           fi
