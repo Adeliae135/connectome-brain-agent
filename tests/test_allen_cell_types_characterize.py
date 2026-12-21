@@ -13,10 +13,12 @@ from data.empirical.allen_cell_types.characterize import (
 def _fixture(tmp_path):
     npz_path = tmp_path / "specimen_123_derived_sweeps.npz"
     manifest_path = tmp_path / "specimen_123_manifest.json"
-    stimulus = np.zeros(1000, dtype=np.float64)
-    stimulus[200:700] = 100.0
-    voltage = np.full(1000, -65.0, dtype=np.float64)
-    for spike in (250, 350, 500):
+    stimulus = np.zeros(2000, dtype=np.float64)
+    stimulus[900:1400] = 100.0
+    voltage = np.full(2000, -65.0, dtype=np.float64)
+    voltage[:200] = -55.0
+    voltage[700:900] = -70.0
+    for spike in (950, 1050, 1200):
         voltage[spike - 1] = -30.0
         voltage[spike] = 20.0
     np.savez_compressed(
@@ -40,11 +42,11 @@ def _fixture(tmp_path):
             "sweep_number": 7,
             "sampling_rate_hz": 1000.0,
             "dt_ms": 1.0,
-            "selected_index_range": [100, 1099],
+            "selected_index_range": [100, 2099],
             "split": "train",
             "allen_sweep_metadata": {
                 "stimulus_name": "Long Square",
-                "stimulus_start_time": 0.3,
+                "stimulus_start_time": 1.0,
                 "stimulus_duration": 0.5,
             },
         }],
@@ -58,7 +60,7 @@ def test_load_specimen_checks_hash_and_sweep_pair(tmp_path):
     loaded, sweeps = load_specimen(npz_path, manifest_path)
     assert loaded["specimen_id"] == 123
     assert list(sweeps) == [7]
-    np.testing.assert_allclose(sweeps[7][0][200:700], 100.0)
+    np.testing.assert_allclose(sweeps[7][0][900:1400], 100.0)
 
     manifest["derived_artifact"]["sha256"] = "0" * 64
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -77,7 +79,7 @@ def test_characterization_uses_recorded_step_and_reports_discrete_threshold(tmp_
     assert report["observed_first_spiking_current_is_continuous_rheobase"] is False
     sweep = report["sweeps"][0]
     assert sweep["injected_current_pA"] == pytest.approx(100.0)
-    assert sweep["baseline_voltage_mV"] == pytest.approx(-65.0)
+    assert sweep["baseline_voltage_mV"] == pytest.approx(-70.0)
     assert sweep["spike_count"] == 3
     assert sweep["firing_rate_hz"] == pytest.approx(6.0)
     assert sweep["interspike_intervals_ms"] == [100.0, 150.0]
