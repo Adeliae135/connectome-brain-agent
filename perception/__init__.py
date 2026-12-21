@@ -12,6 +12,12 @@ from .alignment import AlignedSensorPacket, SensorWindow, TimestampedSensorWindo
 from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket, SensorStatus
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
 from .platform_adapters import PlatformSensorAdapter
+from .sensory_adaptive_dispatch import (
+    ProcessingDecision,
+    ScheduledSensoryCortexBatch,
+    SensoryProcessingController,
+    process_adaptive,
+)
 from .sensory_cortex import (
     EncodedSensorySignal,
     EncoderDescriptor,
@@ -62,6 +68,10 @@ __all__ = [
     "SensorStatus",
     "SensorWindow",
     "SelfSupervisedVisionEncoder",
+    "ProcessingDecision",
+    "ScheduledSensoryCortexBatch",
+    "SensoryProcessingController",
+    "process_adaptive",
     "SensoryCortex",
     "SensoryCortexBatch",
     "SensoryDomain",
