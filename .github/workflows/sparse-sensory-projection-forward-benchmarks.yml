@@ -92,6 +92,23 @@ jobs:
               raise SystemExit("This benchmark requires an Apple Silicon runner with MPS available")
           PY
 
+      - name: Run CPU reference on the same Apple Silicon host
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "true" ]; then
+            QUICK_FLAG="--quick"
+          else
+            QUICK_FLAG=""
+          fi
+          python -m evaluation.sparse_sensory_projection_forward_benchmark --device cpu --warmup 3 --runs 15 $QUICK_FLAG --output artifacts/sparse_sensory_projection_forward_macos_cpu.json
+
+      - name: Upload same-host CPU forward benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparse-sensory-projection-forward-macos-cpu-${{ github.run_id }}
+          path: artifacts/sparse_sensory_projection_forward_macos_cpu.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Run matched dense and sparse forward benchmark on MPS
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "true" ]; then
