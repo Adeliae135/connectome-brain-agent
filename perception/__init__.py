@@ -46,6 +46,8 @@ from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapt
 from .top_down_prediction import (
     SensoryPredictionError,
     TopDownPredictionBuffer,
+    TopDownSensoryPredictor,
+    top_down_prediction_loss,
     TopDownSensoryPrediction,
     TopDownSensoryPredictionComparator,
 )
@@ -95,6 +97,8 @@ __all__ = [
     "PlatformSensorAdapter",
     "SensoryPredictionError",
     "TopDownPredictionBuffer",
+    "TopDownSensoryPredictor",
+    "top_down_prediction_loss",
     "TopDownSensoryPrediction",
     "TopDownSensoryPredictionComparator",
     "SensoryPredictionError",
