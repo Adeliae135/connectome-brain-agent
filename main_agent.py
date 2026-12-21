@@ -62,6 +62,7 @@ class FullConnectomeAGIAgent(nn.Module):
     def forward_language_logits(
         self, token_seq: torch.Tensor, cortex_state=None, *,
         update_state: bool = False, return_state: bool = False,
+        cortical_associative_memory_state=None,
     ):
         """Process tokens in temporal order without flattening batch and time."""
         ssm_out, _ = self.oscillatory_ssm(self.lang_io.embed_tokens(token_seq))
@@ -77,6 +78,7 @@ class FullConnectomeAGIAgent(nn.Module):
             cortical, cortex_state = self.cortex(
                 h, surprise=0.3, focus_gain=fg, explore_gain=eg,
                 state=cortex_state, update_state=update_state, return_state=True,
+                associative_memory_state=cortical_associative_memory_state,
             )
             logits.append(self.lang_io.decode_logits(self.volume_field(cortical)))
         result = torch.stack(logits, dim=1)
@@ -86,6 +88,7 @@ class FullConnectomeAGIAgent(nn.Module):
     def process_text_sequence(
         self, prompt: str, ssm_state=None, max_new_bytes: int = 32,
         cortex_state=None, *, return_cortex_state: bool = False,
+        cortical_associative_memory_state=None,
     ):
         dev = next(self.parameters()).device
         token_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
@@ -102,6 +105,7 @@ class FullConnectomeAGIAgent(nn.Module):
             cortical, cortex_state = self.cortex(
                 h, surprise=0.3, focus_gain=fg, explore_gain=eg,
                 state=cortex_state, update_state=True, return_state=True,
+                associative_memory_state=cortical_associative_memory_state,
             )
             ch = self.volume_field(cortical)
             nid = int(torch.argmax(self.lang_io.decode_logits(ch)[:, :259], dim=-1).item())
@@ -119,6 +123,7 @@ class FullConnectomeAGIAgent(nn.Module):
     def step(
         self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
         ssm_s=None, cortex_state=None, *, return_cortex_state: bool = False,
+        cortical_associative_memory_state=None,
     ):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
@@ -147,6 +152,7 @@ class FullConnectomeAGIAgent(nn.Module):
             cortical, cortex_state = self.cortex(
                 h, surprise=tot_surp, focus_gain=fg, explore_gain=eg,
                 state=cortex_state, update_state=True, return_state=True,
+                associative_memory_state=cortical_associative_memory_state,
             )
             h = self.volume_field(cortical)
         branches = 4 if loops > 1 else 1

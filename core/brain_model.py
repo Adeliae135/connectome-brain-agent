@@ -4,6 +4,8 @@ import torch.nn as nn
 from core.connectome_moe import H01MicroExpert, HCPConnectomeRouter
 from core.dynamic_circuits import HippocampalFastMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
+from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
+from core.cortical_memory_attention import CorticalMemoryAttention
 
 
 class NeuromodulatorAndMetabolism(nn.Module):
@@ -79,6 +81,7 @@ class HemisphericDualCortex(nn.Module):
         self.corpus_callosum = nn.Linear(hidden_dim * 2, hidden_dim)
         self.astrocyte = AstrocyteContextBuffer(hidden_dim)
         self.hippocampus = HippocampalFastMemory(hidden_dim, lr=memory_lr)
+        self.memory_attention = CorticalMemoryAttention(hidden_dim)
 
     def initial_state(self, batch_size: int, *, device=None, dtype=None) -> CortexState:
         return CortexState(
@@ -114,6 +117,7 @@ class HemisphericDualCortex(nn.Module):
         self, h: torch.Tensor, surprise: float, focus_gain: torch.Tensor,
         explore_gain: torch.Tensor = None, state: CortexState | None = None, *,
         update_state: bool = False, return_state: bool = False,
+        associative_memory_state: CorticalAssociativeMemoryState | None = None,
     ):
         if h.ndim != 2 or h.shape[-1] != self.hidden_dim:
             raise ValueError(f"h must have shape [batch, {self.hidden_dim}]")
@@ -149,6 +153,8 @@ class HemisphericDualCortex(nn.Module):
             if update_state else state.hippocampus
         )
         out = merged + 0.3 * memory_out
+        if associative_memory_state is not None:
+            out = self.memory_attention(out, associative_memory_state).fused
         k = max(1, int(out.shape[-1] * 0.05))
         _, indices = torch.topk(out.abs(), k, dim=-1)
         mask = torch.zeros_like(out).scatter_(-1, indices, 1.0)
