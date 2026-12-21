@@ -69,3 +69,21 @@ def test_unknown_target_is_rejected():
     import pytest
     with pytest.raises(ValueError):
         score_dataset(record(), "consciousness")
+
+def test_value_per_gb_ranking_puts_known_size_before_unknown_size():
+    small = record(dataset_id="small", size=1_000_000_000)
+    unknown = record(dataset_id="unknown")
+    report = rank_datasets(
+        [unknown, small],
+        target="neuron_dynamics",
+        rank_by="value_per_gb",
+    )
+    assert report["rank_by"] == "value_per_gb"
+    assert report["ranking"][0]["dataset_id"] == "small"
+    assert report["ranking"][1]["dataset_id"] == "unknown"
+
+
+def test_invalid_ranking_mode_is_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        rank_datasets([record()], target="neuron_dynamics", rank_by="downloaded_gb")
