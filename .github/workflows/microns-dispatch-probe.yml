@@ -42,7 +42,7 @@ jobs:
         env:
           DJ_HOST: db.datajoint.com
           DJ_USER: microns
-          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS }}
+          DJ_PASS: ${{ vars.MICRONS_DJ_PASS }}
           DJ_PORT: "3306"
         run: |
           python -m data.empirical.microns.scanunit_acquisition \
