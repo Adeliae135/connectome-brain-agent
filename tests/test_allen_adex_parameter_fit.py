@@ -148,7 +148,7 @@ def test_validation_selector_requires_one_percent_and_never_uses_test_data():
     )
     assert selected["status"] == "candidate_selected_for_finer_replay"
     assert selected["candidate_selected"] is True
-    assert selected["relative_improvement"] == 0.05
+    assert abs(selected["relative_improvement"] - 0.05) < 1e-12
     assert selected["selected_parameters"] == candidate
     assert selected["parameters_applied"] is False
 
