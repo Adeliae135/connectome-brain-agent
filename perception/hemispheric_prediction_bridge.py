@@ -101,6 +101,7 @@ class HemisphericPredictionPublisher:
                 source_region=self.source_region,
                 encoder_id=descriptor.encoder_id,
                 encoder_version=descriptor.version,
+                prediction_id=f"{modality.value}:{generated_timestamp_ns}:{target_timestamp_ns}:{self._sequence}",
             )
             self.buffer.publish(message)
             messages.append(message)
