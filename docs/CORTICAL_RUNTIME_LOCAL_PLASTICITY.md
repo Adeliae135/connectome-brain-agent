@@ -72,9 +72,10 @@ updates before switching learning modes.
 
 ## Checkpointing
 
-The runtime's to_sections() payload stores per-expert, per-stream traces and
-configuration fingerprints. The expert weight tensors are part of the normal
-model checkpoint and are not duplicated in this payload.
+The runtime's to_sections() payload stores per-expert, per-stream traces,
+encoder threshold, and learning configuration fingerprints. The expert weight
+tensors are part of the normal model checkpoint and are not duplicated in this
+payload. Serializing the traces does not require entering no-grad mode.
 
 Restore the model checkpoint first, construct a runtime against that restored
 cortex with the same encoder and learning configuration, and then call
