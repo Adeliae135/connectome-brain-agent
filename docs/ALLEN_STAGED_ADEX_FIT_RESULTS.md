@@ -9,51 +9,68 @@ as the random seed.
 
 The sequence was:
 
-1. Estimate (E_L), (g_L), and (C) from hyperpolarizing training current
-   levels.
+1. Estimate passive (E_L), (g_L), and (C) from hyperpolarizing training
+   current levels.
 2. Fit (V_T), (Delta_T), and reset potential with adaptation disabled.
 3. Hold threshold parameters fixed and fit reset, adaptation coupling,
    adaptation time constant, and spike-triggered adaptation.
-4. Compare the candidate against the passive-calibrated default baseline on
-   held-out depolarizing current levels.
-5. Select a candidate only if its combined validation objective improves by
-   at least 1%.
+4. Evaluate the candidate on held-out depolarizing current levels.
+5. Apply the validation objective gate and the additional spike-count,
+   subthreshold-voltage, and spike-timing guards.
 
 The test partition was not used for candidate selection.
 
-## Validation-based selection
+## Combined objective results
 
-| Specimen | Train objective: default → candidate | Validation objective: default → candidate | Relative validation improvement | Selection |
+| Specimen | Train objective: default → candidate | Validation objective: default → candidate | Relative validation improvement |
+|---|---:|---:|---:|
+| Sst 322536988 | 3.409 → 2.060 | 4.317 → 4.308 | +0.21% |
+| Pvalb 478058328 | 2.544 → 2.526 | 1.826 → 1.872 | -2.50% |
+| Rbp4 488380827 | 16.876 → 1.454 | 5.833 → 1.685 | +71.12% |
+| Vip 565191603 | — | — | insufficient passive fit |
+
+The combined objective alone would retain the Sst default, retain the Pvalb
+default, and appear to select the Rbp4 candidate. However, the Rbp4 result
+demonstrates why a single scalar objective is insufficient.
+
+## Metric-level validation guards
+
+| Specimen | Mean spike-count error: default → candidate | Subthreshold RMSE: default → candidate | Matched spike-time MAE: default → candidate | Result |
 |---|---:|---:|---:|---|
-| Sst 322536988 | 3.409 → 2.060 | 4.317 → 4.308 | +0.21% | Default retained |
-| Pvalb 478058328 | 2.544 → 2.526 | 1.826 → 1.872 | -2.50% | Default retained |
-| Rbp4 488380827 | 16.876 → 1.454 | 5.833 → 1.685 | +71.12% | Candidate selected for finer replay |
-| Vip 565191603 | — | — | — | Insufficient passive fit |
+| Sst | 1.00 → 1.00 | 26.33 → 26.15 mV | unavailable → unavailable | Rejected: objective gain below 1% |
+| Pvalb | 23.00 → 22.50 | 6.53 → 7.30 mV | unavailable → 7.91 ms | Rejected: voltage error regresses; count improvement is too small to compensate for absent baseline timing |
+| Rbp4 | 7.00 → 1.00 | 6.16 → 2.76 mV | 20.00 → 312.68 ms | Rejected: severe spike-timing regression |
 
-The Sst candidate improves training but fails the 1% validation threshold.
-Pvalb's validation objective becomes worse. Rbp4 shows a substantial
-validation improvement and is the only candidate selected for a finer
-forward-model replay.
+**No candidate currently passes all validation guards.**
 
-## Test results after selection
+The Rbp4 candidate reduced spike-count error and subthreshold voltage error,
+but its matched spike-time MAE increased dramatically. Its lower combined
+objective concealed a poor temporal fit. The metric-level guard in PR #207
+therefore rejects it.
 
-The test partition is reported only after the validation-based selection
-decision; it does not influence that decision.
+## Rbp4 finer time-step check
 
-| Specimen | Test objective: default → candidate | Relative test improvement |
-|---|---:|---:|
-| Sst 322536988 | 3.942 → 3.882 | +1.51% |
-| Pvalb 478058328 | 1.862 → 1.878 | -0.89% |
-| Rbp4 488380827 | 5.818 → 1.097 | +81.15% |
+The Rbp4 candidate was also replayed at 0.1 ms and 0.05 ms using the same
+forward dynamics.
 
-The test result is consistent with the validation decision for all three
-specimens. However, each test partition contains only a small number of
-current levels from the same cell.
+| Partition | Interval | Mean spike-count error | Subthreshold RMSE |
+|---|---:|---:|---:|
+| Validation | 0.1 ms | 1.00 | 2.7605 mV |
+| Validation | 0.05 ms | 1.00 | 2.7614 mV |
+| Test | 0.1 ms | 0.67 | 1.9330 mV |
+| Test | 0.05 ms | 0.67 | 1.9332 mV |
 
-## Raw candidate parameters
+The passive/subthreshold trace is numerically stable across these two
+intervals, but the spike mismatch remains:
+- Validation actual/predicted spike counts by sweep: 0/0, 0/0, 2/0, 4/2.
+- Test actual/predicted spike counts by sweep: 0/0, 0/0, 2/0.
 
-All rows below are optimizer outputs. Only the Rbp4 candidate passes the
-validation gate.
+This is numerical convergence of the replay, not biological validation. The
+candidate still fails to reproduce some observed spikes and their timing.
+
+## Raw optimizer candidates
+
+These are exploratory outputs, not accepted biological parameters.
 
 | Specimen | (V_T) | (Delta_T) | (V_{reset}) | (a) | (	au_w) | (b) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -72,39 +89,29 @@ final biological parameter estimate.
 The threshold stage reached its generation limit for all three specimens
 (`success=false` at `maxiter=8`). The adaptation stage reached its
 stopping condition for Pvalb and Rbp4 but not Sst. Optimizer termination
-success is not evidence of biological validity; the validation/test metrics
-remain the deciding evidence.
+success is not evidence of biological validity.
 
 A separate Rbp4 exploratory run with `maxiter=20` changed the candidate and
 reduced its validation improvement relative to the 8-generation candidate.
 This sensitivity reinforces the need for multi-seed stability analysis and
-validation-based selection before any parameter is used.
+metric-level validation.
 
-## Interpretation
+## Interpretation and next work
 
 - The generic AdEx threshold/adaptation settings do not fit all three cells.
-- The same optimizer settings do not produce equally useful candidates across
-  specimens.
-- The current validation gate correctly rejects the weak Sst and Pvalb
-  candidates and retains only Rbp4 for a finer replay experiment.
-- No candidate was applied to the repository defaults, live neural runtime,
-  or online learning rules.
-- These are within-cell current-level holdouts, not independent-cell
-  generalization.
-- The pilot is a selected mouse VISp subset, not a probability sample or
-  cell-class population study.
+- Passive parameter calibration alone does not solve depolarizing spike
+  dynamics.
+- A lower combined objective can conceal severe spike-timing errors.
+- No candidate is currently suitable for application to a live model or
+  specimen profile.
+- The next step is to redesign the fit objective and candidate selection so
+  spike onset, spike count, ISI structure, adaptation, and subthreshold
+  voltage are independently constrained.
+- Additional specimens, especially for Vip, and independent-cell holdouts
+  are required before making cell-class claims.
 
-## Next work
-
-1. Re-evaluate the Rbp4 selected candidate through the actual AdEx runtime at
-   0.1 ms and smaller time steps; check timestep convergence.
-2. Run multiple deterministic seeds and compare candidate stability.
-3. Expand the threshold search bounds only when the validation evidence
-   supports it; inspect boundary hits rather than blindly widening bounds.
-4. Acquire more specimens, especially for Vip, and reserve independent cells
-   for a true generalization test.
-5. Only after these checks consider creating specimen-specific calibration
-   profiles for downstream circuit experiments.
+No parameters were applied to repository defaults, the live neural runtime,
+or online learning rules.
 
 ## Licensing
 
