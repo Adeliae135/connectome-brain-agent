@@ -171,11 +171,16 @@ def apply_size_overrides(records: list[dict[str, Any]], overrides: dict[str, int
     for dataset_id, size in overrides.items():
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
             raise ValueError(f"size override for {dataset_id} must be a non-negative integer")
-    return [
-        {**record, "size_bytes": overrides[record["dataset_id"]]}
-        if record.get("dataset_id") in overrides else record
-        for record in records
-    ]
+    updated = []
+    for record in records:
+        # Registry/metadata estimates are not verified asset sizes. Remove
+        # them unless this dataset has an explicit, user-verified override.
+        clean = {key: value for key, value in record.items() if key != "size_bytes"}
+        dataset_id = record.get("dataset_id")
+        if dataset_id in overrides:
+            clean["size_bytes"] = overrides[dataset_id]
+        updated.append(clean)
+    return updated
 
 
 def main(argv: list[str] | None = None) -> int:

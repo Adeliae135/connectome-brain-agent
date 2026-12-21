@@ -1,0 +1,57 @@
+name: MICrONS Selected-Cell Connectivity Pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      root_ids:
+        description: Comma-separated MICrONS pt_root_id values (maximum 5)
+        required: true
+        type: string
+      materialization_version:
+        description: Pinned CAVE materialization version
+        required: true
+        default: "1926"
+        type: string
+      max_rows_per_direction:
+        description: Hard row cap per selected cell and direction
+        required: true
+        default: "20000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  selected-cell-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install bounded query dependencies
+        run: python -m pip install "caveclient>=7,<9" pandas
+      - name: Query explicitly selected cells only
+        env:
+          CAVE_TOKEN: ${{ secrets.CAVE_TOKEN }}
+          ROOT_IDS: ${{ inputs.root_ids }}
+          MATERIALIZATION_VERSION: ${{ inputs.materialization_version }}
+          MAX_ROWS: ${{ inputs.max_rows_per_direction }}
+        run: |
+          if [ -z "$CAVE_TOKEN" ]; then
+            echo "Repository secret CAVE_TOKEN is required." >&2
+            exit 1
+          fi
+          python -m data.empirical.microns.selected_cell_pilot \
+            --root-ids "$ROOT_IDS" \
+            --version "$MATERIALIZATION_VERSION" \
+            --max-rows-per-direction "$MAX_ROWS" \
+            --output-dir microns-pilot
+      - name: Upload derived connectivity pilot
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-selected-cell-connectivity-v${{ inputs.materialization_version }}
+          path: microns-pilot/
+          if-no-files-found: error
+          retention-days: 30
