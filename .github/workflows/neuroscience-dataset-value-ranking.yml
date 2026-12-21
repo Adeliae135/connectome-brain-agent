@@ -49,20 +49,20 @@ jobs:
         with:
           python-version: "3.11"
       - name: Rank registry records
+        env:
+          TARGET: ${{ inputs.target }}
+          SPECIES: ${{ inputs.species }}
+          SPATIAL_SCALE: ${{ inputs.spatial_scale }}
+          RANK_BY: ${{ inputs.rank_by }}
         run: |
-          SCALE_ARGS=""
-          if [ "${{ inputs.spatial_scale }}" != "all" ] && [ -n "${{ inputs.spatial_scale }}" ]; then
-            SCALE_ARGS="--spatial-scale ${{ inputs.spatial_scale }}"
+          ARGS=(--target "$TARGET" --rank-by "$RANK_BY" --output dataset-ranking/report.json)
+          if [ -n "$SPECIES" ]; then
+            ARGS+=(--species "$SPECIES")
           fi
-          SPECIES_ARGS=""
-          if [ -n "${{ inputs.species }}" ]; then
-            SPECIES_ARGS="--species ${{ inputs.species }}"
+          if [ -n "$SPATIAL_SCALE" ] && [ "$SPATIAL_SCALE" != "all" ]; then
+            ARGS+=(--spatial-scale "$SPATIAL_SCALE")
           fi
-          python -m data.empirical.public_datasets.value_rank \
-            --target "${{ inputs.target }}" \
-            --rank-by "${{ inputs.rank_by }}" \
-            $SCALE_ARGS $SPECIES_ARGS \
-            --output dataset-ranking/report.json
+          python -m data.empirical.public_datasets.value_rank "${ARGS[@]}"
       - name: Upload ranking report
         uses: actions/upload-artifact@v4
         with:
