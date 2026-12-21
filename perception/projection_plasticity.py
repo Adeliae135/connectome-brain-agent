@@ -62,7 +62,7 @@ class _ProjectionPlasticityAdapter:
                 raise ValueError(
                     f"connectivity_mask must have shape {(out_features, in_features)}"
                 )
-            mask = connectivity_mask.to(device=projection.weight.device).contiguous()
+            mask = connectivity_mask.to(device=projection.weight.device).contiguous().clone()
         self.connectivity_mask = mask
         self.post_indices, self.pre_indices = torch.nonzero(mask, as_tuple=True)
         self.rule = ThreeFactorSTDP(
@@ -149,7 +149,9 @@ class SensoryProjectionPlasticityRuntime:
 
     Each modality has one shared projection matrix. Each source owns independent
     pre/post traces and eligibility, while the latest shared matrix remains
-    authoritative. Updates are serialized within this runtime instance.
+    authoritative. Optional Boolean connectivity masks restrict local plasticity
+    to caller-declared anatomical edges; projection inference remains dense.
+    Updates are serialized within this runtime instance.
 
     Call observe only under torch.no_grad(), with a caller-owned signed
     modulator and a positive simulation dt. Prediction-error magnitude is not
