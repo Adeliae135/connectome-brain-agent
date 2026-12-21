@@ -364,8 +364,11 @@ def test_lifecycle_checkpoint_persists_top_down_predictor_and_optimizer(tmp_path
         representation=torch.tensor([0.25, -0.5, 0.75, 1.0]),
     ))
     assert observed is not None
-    runtime.top_down_learning_runtime = learning
-    runtime.checkpoint_store = RuntimeCheckpointStore(path)
+    runtime = ContinuousBrainLifecycleRuntime(
+        runtime.agent, config=runtime.config,
+        checkpoint_store=RuntimeCheckpointStore(path),
+        top_down_learning_runtime=learning,
+    )
     runtime.step(torch.randn(1, 4), surprise=0.2)
     runtime.save_checkpoint()
 
