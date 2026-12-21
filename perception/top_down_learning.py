@@ -56,6 +56,8 @@ class TopDownPredictionRequest:
     encoder_version: str
     prediction_id: str
     source_region: str = "association_cortex"
+    target_source: str | None = None
+    target_sequence: int | None = None
 
 
 @dataclass
@@ -79,6 +81,8 @@ class _PendingContext:
     binding_key: tuple[SensorModality, str, str]
     modality: SensorModality
     target_timestamp_ns: int
+    target_source: str | None
+    target_sequence: int | None
     context: torch.Tensor
 
 
@@ -195,6 +199,8 @@ class TopDownSensoryLearningRuntime:
         encoder_id: str,
         encoder_version: str,
         prediction_id: str,
+        target_source: str | None = None,
+        target_sequence: int | None = None,
     ) -> TopDownSensoryPrediction:
         """Predict a future encoded observation and retain its source context."""
         if not isinstance(context, torch.Tensor) or context.ndim != 1:
@@ -205,6 +211,13 @@ class TopDownSensoryLearningRuntime:
             raise ValueError("prediction_id must be a non-empty string")
         if prediction_id in self._pending:
             raise ValueError("prediction_id is already pending")
+        if (target_source is None) != (target_sequence is None):
+            raise ValueError("target_source and target_sequence must be provided together")
+        if target_source is not None:
+            if not isinstance(target_source, str) or not target_source.strip():
+                raise ValueError("target_source must be a non-empty string")
+            if isinstance(target_sequence, bool) or not isinstance(target_sequence, int) or target_sequence < 0:
+                raise ValueError("target_sequence must be a non-negative integer")
         key = (modality, encoder_id, encoder_version)
         try:
             binding = self._bindings[key]
@@ -227,6 +240,8 @@ class TopDownSensoryLearningRuntime:
             encoder_id=encoder_id,
             encoder_version=encoder_version,
             prediction_id=prediction_id,
+            target_source=target_source,
+            target_sequence=target_sequence,
         )
 
         queue = self._pending_by_modality[modality]
@@ -234,7 +249,7 @@ class TopDownSensoryLearningRuntime:
             self._remove_pending(queue[0])
         self.buffer.publish(prediction)
         self._pending[prediction_id] = _PendingContext(
-            key, modality, target_timestamp_ns, stored_context
+            key, modality, target_timestamp_ns, target_source, target_sequence, stored_context
         )
         self._pending_by_modality[modality].append(prediction_id)
         return prediction
@@ -253,7 +268,13 @@ class TopDownSensoryLearningRuntime:
         if queue:
             for prediction_id in tuple(queue):
                 pending_item = self._pending.get(prediction_id)
-                if pending_item is None or pending_item.target_timestamp_ns <= signal.timestamp_ns:
+                if pending_item is None:
+                    self._remove_pending(prediction_id)
+                elif pending_item.target_source is None:
+                    if pending_item.target_timestamp_ns <= signal.timestamp_ns:
+                        self._remove_pending(prediction_id)
+                elif (pending_item.target_source == signal.source
+                      and pending_item.target_sequence <= signal.sequence):
                     self._remove_pending(prediction_id)
         if error is None or error.prediction_id is None or matched is None:
             return None
@@ -347,6 +368,15 @@ class TopDownSensoryLearningRuntime:
                 raise ValueError("target timestamp must be later than generation timestamp")
             if not isinstance(request.source_region, str) or not request.source_region:
                 raise ValueError("source_region must be a non-empty string")
+            if (request.target_source is None) != (request.target_sequence is None):
+                raise ValueError("target_source and target_sequence must be provided together")
+            if request.target_source is not None:
+                if not isinstance(request.target_source, str) or not request.target_source.strip():
+                    raise ValueError("target_source must be a non-empty string")
+                if (isinstance(request.target_sequence, bool)
+                        or not isinstance(request.target_sequence, int)
+                        or request.target_sequence < 0):
+                    raise ValueError("target_sequence must be a non-negative integer")
             # Resolve the binding now, so a missing encoder registration cannot
             # leave earlier predictions in the batch published.
             self.predictor_for(
@@ -367,6 +397,8 @@ class TopDownSensoryLearningRuntime:
                 encoder_id=request.encoder_id,
                 encoder_version=request.encoder_version,
                 prediction_id=request.prediction_id,
+                target_source=request.target_source,
+                target_sequence=request.target_sequence,
             ))
         return tuple(published)
 
