@@ -18,11 +18,26 @@ on:
         required: true
         default: "50000"
         type: string
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/microns-scanunit-export.yml"
+  workflow_call:
+    inputs:
+      session:
+        required: true
+        type: string
+      scan_idx:
+        required: true
+        type: string
+      max_rows:
+        required: true
+        type: string
+    secrets:
+      MICRONS_DJ_HOST:
+        required: false
+      MICRONS_DJ_USER:
+        required: false
+      MICRONS_DJ_PASS:
+        required: false
+      MICRONS_DJ_PORT:
+        required: false
 
 permissions:
   contents: read
@@ -35,13 +50,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.8"
+          python-version: "3.10"
       - name: Install DataJoint client
         run: python -m pip install "datajoint==0.12.9"
       - name: Query one selected scan
         env:
-          # Public read-only MICrONS release DB credentials documented by the
-          # MICrONS community. Repository secrets may override this endpoint.
           DJ_HOST: ${{ secrets.MICRONS_DJ_HOST || 'db.datajoint.com' }}
           DJ_USER: ${{ secrets.MICRONS_DJ_USER || 'microns' }}
           DJ_PASS: ${{ secrets.MICRONS_DJ_PASS || 'microns2023' }}
