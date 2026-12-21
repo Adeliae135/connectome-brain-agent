@@ -102,6 +102,14 @@ def test_associative_recall_returns_weighted_values_and_top_k():
     assert recalled[0, 0] > recalled[0, 1]
 
 
+def test_associative_state_round_trip_preserves_empty_shape():
+    consolidator = HippocampalCorticalConsolidator()
+    empty = consolidator.initial_state(2, 4)
+    restored = CorticalAssociativeMemoryState.from_dict(empty.to_dict())
+    assert restored.keys.shape == (0, 2, 4)
+    assert restored.values.shape == (0, 2, 4)
+
+
 def test_associative_state_round_trip_preserves_all_slots():
     consolidator = HippocampalCorticalConsolidator()
     keys = torch.randn(17, 2, 4)
