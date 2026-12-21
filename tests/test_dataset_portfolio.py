@@ -97,7 +97,7 @@ def test_verified_size_overrides_are_validated_and_applied():
     records = [rec("a"), rec("b")]
     updated = apply_size_overrides(records, {"a": 1234})
     assert updated[0]["size_bytes"] == 1234
-    assert updated[1]["size_bytes"] == 1_000_000_000
+    assert "size_bytes" not in updated[1]
     with pytest.raises(ValueError):
         apply_size_overrides(records, {"missing": 100})
     with pytest.raises(ValueError):

@@ -30,19 +30,36 @@ python -m data.empirical.microns.selected_cell_pilot \
   --output-dir ./microns-pilot
 ```
 
-The script refuses missing credentials, invalid IDs, unavailable materialization
-versions, and queries exceeding the configured row cap. It writes a CSV and a
-manifest containing the materialization timestamp, query scope, per-cell row
-counts, byte size, and SHA-256 digest. The token is never written to artifacts.
+## Functional ROI mapping
+
+The CAVE coregistration table identifies functional units by
+`session, scan_idx, unit_id, field`; it does **not** directly identify NWB
+ROI mask IDs. The official MICrONS DataJoint `ScanUnit` relation supplies
+the explicit field-specific `mask_id` mapping. Export those rows to CSV
+without changing identifiers, then run:
+
+```bash
+python -m data.empirical.microns.roi_mapping \
+  --coregistration-csv microns-coregistration-manual-v1926.csv \
+  --scanunit-csv scanunit-export.csv \
+  --evidence manual \
+  --output-dir microns-roi-join
+```
+
+Required ScanUnit columns: `session, scan_idx, unit_id, field, mask_id`.
+The join uses all four keys and never guesses a match from anatomy or numeric
+ID similarity. Ambiguous ScanUnit keys mapping to different masks fail closed;
+identical duplicate rows collapse; unmatched coregistration rows remain in the
+output with `mapping_status=no_scanunit_match`. Process manual and automated
+coregistration exports separately. Verify release/version compatibility
+before joining. A successful ROI mapping does not by itself mean the NWB
+fluorescence trace has been acquired.
 
 ## Scientific constraints
 
 - `pt_root_id` values are version-specific and can change with proofreading.
-- The default materialization version is pinned to 1926; do not silently compare
-  outputs from different versions.
 - A selected-cell query is not a representative sample of the full connectome.
 - Functional correspondence must be established through a validated
-  cross-reference; anatomical IDs alone do not prove correspondence to DANDI
-  functional recordings.
-- Review release terms and data-use requirements before downstream redistribution
-  or model training.
+  cross-reference; anatomical IDs alone do not prove correspondence.
+- Review release terms and data-use requirements before redistribution or
+  model training.
