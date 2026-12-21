@@ -43,6 +43,7 @@ from .sensory_cortex import (
     default_sensory_domain,
 )
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
+from .sensory_stream import SensoryStreamRuntime, SensoryStreamStep
 from .top_down_prediction import (
     SensoryPredictionError,
     TopDownPredictionBuffer,
@@ -88,6 +89,8 @@ __all__ = [
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
     "SensoryPredictionError",
+    "SensoryStreamRuntime",
+    "SensoryStreamStep",
     "TopDownSensoryPrediction",
     "TopDownPredictionBuffer",
     "TopDownSensoryPredictionComparator",
