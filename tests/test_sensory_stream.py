@@ -200,6 +200,7 @@ def test_top_down_prediction_error_is_discarded_after_encoder_version_change():
     ))
     runtime = SensoryStreamRuntime(
         Adapter([packet(0, timestamp=1)]), cortex, Controller(),
+        score_provider=lambda _: {"novelty": 1.0},
         top_down_predictions=predictions,
     )
 
