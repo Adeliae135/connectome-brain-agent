@@ -1,0 +1,72 @@
+name: Neuroscience Dataset Research-Value Ranking
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Research objective to rank against
+        required: true
+        type: choice
+        options:
+          - neuron_dynamics
+          - connectivity
+          - cell_identity
+          - population_behavior
+          - multiscale_integration
+      species:
+        description: Optional exact species filter (e.g. mouse or human)
+        required: false
+        type: string
+      spatial_scale:
+        description: Optional spatial scale filter
+        required: false
+        type: choice
+        options:
+          - all
+          - micro
+          - meso
+          - macro
+          - mixed
+      rank_by:
+        description: Sort by metadata relevance or known-size efficiency
+        required: true
+        default: score
+        type: choice
+        options:
+          - score
+          - value_per_gb
+
+permissions:
+  contents: read
+
+jobs:
+  rank:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Rank registry records
+        run: |
+          SCALE_ARGS=""
+          if [ "${{ inputs.spatial_scale }}" != "all" ] && [ -n "${{ inputs.spatial_scale }}" ]; then
+            SCALE_ARGS="--spatial-scale ${{ inputs.spatial_scale }}"
+          fi
+          SPECIES_ARGS=""
+          if [ -n "${{ inputs.species }}" ]; then
+            SPECIES_ARGS="--species ${{ inputs.species }}"
+          fi
+          python -m data.empirical.public_datasets.value_rank \
+            --target "${{ inputs.target }}" \
+            --rank-by "${{ inputs.rank_by }}" \
+            $SCALE_ARGS $SPECIES_ARGS \
+            --output dataset-ranking/report.json
+      - name: Upload ranking report
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuroscience-dataset-ranking-${{ inputs.target }}
+          path: dataset-ranking/report.json
+          if-no-files-found: error
+          retention-days: 30
