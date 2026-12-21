@@ -1,0 +1,55 @@
+name: Sensory Projection Plasticity Benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: "Run the reduced smoke workload"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  pull_request:
+    paths:
+      - "perception/projection_plasticity.py"
+      - "evaluation/sensory_projection_plasticity_benchmark.py"
+      - ".github/workflows/sensory-projection-plasticity-benchmarks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install PyTorch CPU
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Run sensory projection plasticity benchmark
+        env:
+          QUICK: \${{ github.event_name == 'workflow_dispatch' && inputs.quick == 'true' && '--quick' || '' }}
+        run: |
+          python -m evaluation.sensory_projection_plasticity_benchmark --device cpu --warmup 2 --runs 5 $QUICK --output artifacts/sensory_projection_plasticity_benchmark.json
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sensory-projection-plasticity-benchmark-\${{ github.run_id }}
+          path: artifacts/sensory_projection_plasticity_benchmark.json
+          if-no-files-found: error
+          retention-days: 30
