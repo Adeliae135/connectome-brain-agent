@@ -1,32 +1,27 @@
-"""Synchronous orchestration for bounded, adaptive sensory processing.
-
-The runtime coordinates capture, bounded buffering, and SensoryCortex dispatch.
-It deliberately does not create background threads or claim to adapt hardware
-capture cadence; callers control when step() is invoked.
-"""
+"""Synchronous adaptive sensory capture and processing runtime."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Mapping
+import time
+from typing import Callable, Iterable, Mapping
 
-from .contracts import SensorAdapter, SensorBatch, SensorPacket
+from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket
 from .sensory_adaptive_dispatch import ScheduledSensoryCortexBatch, process_adaptive
 from .sensory_budget import BoundedSensoryQueue, OverflowPolicy
 from .sensory_cortex import SensoryCortex
-
 
 ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
 
 
 @dataclass(frozen=True, slots=True)
 class SensoryStreamStep:
-    """Observable result and bounded-queue counters for one capture cycle."""
-
     captured_batch: SensorBatch
     scheduled: ScheduledSensoryCortexBatch
     queue_depth: int
     dropped_count: int
     rejected_count: int
+    requested_modalities: tuple[SensorModality, ...] = ()
+    capture_cadence_supported: bool = False
 
     @property
     def encoded_signals(self):
@@ -38,24 +33,20 @@ class SensoryStreamStep:
 
 
 class SensoryStreamRuntime:
-    """Coordinate one capture cycle with bounded adaptive cortex dispatch.
+    """Capture due modalities, dispatch encoders, and feed back temporal error.
 
-    A step reads one SensorBatch, optionally attaches caller-computed urgency
-    metadata, queues packets, and dispatches the drained batch. Deferred packets
-    are reported explicitly and are not silently retried with stale timestamps.
+    Prediction error is computed after encoding and can only influence a later
+    capture cycle. Selective adapters avoid invoking non-due hardware callbacks.
     """
 
     _SCORE_KEYS = frozenset({"prediction_error", "novelty", "quality"})
 
     def __init__(
-        self,
-        adapter: SensorAdapter,
-        cortex: SensoryCortex,
-        controller,
-        *,
-        queue_capacity: int = 256,
-        overflow: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
-        score_provider: ScoreProvider | None = None,
+        self, adapter: SensorAdapter, cortex: SensoryCortex, controller, *,
+        queue_capacity: int = 256, overflow: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
+        score_provider: ScoreProvider | None = None, temporal_feedback=None,
+        capture_modalities: Iterable[SensorModality] | None = None,
+        clock_ns: Callable[[], int] = time.monotonic_ns,
     ) -> None:
         if not callable(getattr(adapter, "read_all", None)):
             raise TypeError("adapter must provide read_all()")
@@ -65,61 +56,139 @@ class SensoryStreamRuntime:
             raise TypeError("controller must provide evaluate(...)")
         if score_provider is not None and not callable(score_provider):
             raise TypeError("score_provider must be callable")
-        self.adapter = adapter
-        self.cortex = cortex
-        self.controller = controller
-        self.score_provider = score_provider
+        if temporal_feedback is not None and not callable(getattr(temporal_feedback, "observe", None)):
+            raise TypeError("temporal_feedback must provide observe(signal)")
+        if not callable(clock_ns):
+            raise TypeError("clock_ns must be callable")
+
+        self.capture_cadence_supported = callable(getattr(adapter, "read_modalities", None))
+        configured = capture_modalities
+        if configured is None:
+            configured = getattr(adapter, "configured_modalities", None)
+        if configured is None:
+            configured = tuple(SensorModality)
+        configured = tuple(configured)
+        if any(not isinstance(item, SensorModality) for item in configured):
+            raise TypeError("capture_modalities must contain SensorModality values")
+        if len(set(configured)) != len(configured):
+            raise ValueError("capture_modalities must not contain duplicates")
+
+        self.adapter, self.cortex, self.controller = adapter, cortex, controller
+        self.score_provider, self.temporal_feedback = score_provider, temporal_feedback
+        self.capture_modalities, self.clock_ns = configured, clock_ns
+        self._next_capture_ns: dict[SensorModality, int] = {}
+        self._last_clock_ns: int | None = None
+        self._latest_prediction_errors: dict[SensorModality, tuple[str, str, float]] = {}
         self.queue: BoundedSensoryQueue[SensorPacket] = BoundedSensoryQueue(
             queue_capacity, overflow=overflow
         )
 
+    def _now_ns(self) -> int:
+        now = self.clock_ns()
+        if isinstance(now, bool) or not isinstance(now, int) or now < 0:
+            raise ValueError("clock_ns must return a non-negative integer")
+        if self._last_clock_ns is not None and now < self._last_clock_ns:
+            raise ValueError("monotonic clock must not move backwards")
+        self._last_clock_ns = now
+        return now
+
+    def _initial_interval_ns(self) -> int:
+        interval = getattr(getattr(self.controller, "policy", None), "initial_interval_ns", 100_000_000)
+        if isinstance(interval, bool) or not isinstance(interval, int) or interval <= 0:
+            raise ValueError("controller initial interval must be a positive integer")
+        return interval
+
+    def _due_modalities(self, now_ns: int) -> tuple[SensorModality, ...]:
+        return tuple(
+            modality for modality in self.capture_modalities
+            if modality not in self._next_capture_ns or now_ns >= self._next_capture_ns[modality]
+        )
+
     def _with_scores(self, packet: SensorPacket) -> SensorPacket:
-        if self.score_provider is None or not packet.is_valid:
+        if not packet.is_valid:
             return packet
-        scores = self.score_provider(packet)
-        if not isinstance(scores, Mapping):
-            raise TypeError("score_provider must return a mapping")
-        unknown = set(scores) - self._SCORE_KEYS
-        if unknown:
-            raise ValueError(f"unsupported sensory score keys: {sorted(unknown)}")
+        scores: dict[str, float] = {}
+        previous = self._latest_prediction_errors.get(packet.modality)
+        descriptor = self.cortex.encoder_descriptor(packet.modality)
+        if previous is not None and descriptor is not None:
+            if (previous[0], previous[1]) == (descriptor.encoder_id, descriptor.version):
+                scores["prediction_error"] = previous[2]
+            else:
+                self._latest_prediction_errors.pop(packet.modality, None)
+        if self.score_provider is not None:
+            supplied = self.score_provider(packet)
+            if not isinstance(supplied, Mapping):
+                raise TypeError("score_provider must return a mapping")
+            unknown = set(supplied) - self._SCORE_KEYS
+            if unknown:
+                raise ValueError(f"unsupported sensory score keys: {sorted(unknown)}")
+            scores.update(supplied)
         metadata = dict(packet.metadata)
         metadata.update(scores)
         return SensorPacket(
-            modality=packet.modality,
-            timestamp_ns=packet.timestamp_ns,
-            sequence=packet.sequence,
-            source=packet.source,
-            status=packet.status,
-            payload=packet.payload,
-            metadata=metadata,
-            error=packet.error,
+            modality=packet.modality, timestamp_ns=packet.timestamp_ns,
+            sequence=packet.sequence, source=packet.source, status=packet.status,
+            payload=packet.payload, metadata=metadata, error=packet.error,
             monotonic_ns=packet.monotonic_ns,
         )
 
+    def _update_deadlines(self, requested, scheduled, now_ns: int) -> None:
+        intervals = {
+            decision.modality: decision.recommended_interval_ns
+            for decision in scheduled.decisions
+            if isinstance(getattr(decision, "recommended_interval_ns", None), int)
+            and not isinstance(decision.recommended_interval_ns, bool)
+            and decision.recommended_interval_ns > 0
+        }
+        fallback = self._initial_interval_ns()
+        for modality in requested:
+            self._next_capture_ns[modality] = now_ns + intervals.get(modality, fallback)
+
+    def _update_temporal_feedback(self, scheduled: ScheduledSensoryCortexBatch) -> None:
+        if self.temporal_feedback is None:
+            return
+        for signal in scheduled.encoded.signals:
+            result = self.temporal_feedback.observe(signal)
+            if getattr(result, "ready", False):
+                error = getattr(result, "normalized_error", None)
+                if isinstance(error, bool) or not isinstance(error, (int, float)) or not 0.0 <= error <= 1.0:
+                    raise ValueError("temporal feedback must return normalized_error in [0, 1]")
+                self._latest_prediction_errors[signal.modality] = (
+                    signal.encoder_id, signal.encoder_version, float(error)
+                )
+
     def step(self) -> SensoryStreamStep:
-        """Capture and process one cycle; capture exceptions remain adapter-owned."""
-        captured = self.adapter.read_all()
+        now_ns = self._now_ns()
+        if self.capture_cadence_supported:
+            requested = self._due_modalities(now_ns)
+            captured = self.adapter.read_modalities(requested)
+        else:
+            requested = self.capture_modalities
+            captured = self.adapter.read_all()
         if not isinstance(captured, SensorBatch):
-            raise TypeError("adapter.read_all() must return SensorBatch")
+            raise TypeError("sensor adapter must return SensorBatch")
 
         for packet in captured.packets:
             self.queue.push(self._with_scores(packet))
-
-        queued: list[SensorPacket] = []
+        queued = []
         while True:
             packet = self.queue.pop()
             if packet is None:
                 break
             queued.append(packet)
 
-        batch = SensorBatch(tuple(queued), timestamp_ns=captured.timestamp_ns)
-        scheduled = process_adaptive(self.cortex, batch, self.controller)
+        scheduled = process_adaptive(
+            self.cortex, SensorBatch(tuple(queued), timestamp_ns=captured.timestamp_ns),
+            self.controller,
+        )
+        if self.capture_cadence_supported:
+            self._update_deadlines(requested, scheduled, now_ns)
+        self._update_temporal_feedback(scheduled)
         return SensoryStreamStep(
-            captured_batch=captured,
-            scheduled=scheduled,
-            queue_depth=len(self.queue),
-            dropped_count=self.queue.dropped_count,
-            rejected_count=self.queue.rejected_count,
+            captured_batch=captured, scheduled=scheduled, queue_depth=len(self.queue),
+            dropped_count=self.queue.dropped_count, rejected_count=self.queue.rejected_count,
+            requested_modalities=requested,
+            capture_cadence_supported=self.capture_cadence_supported,
         )
 
 

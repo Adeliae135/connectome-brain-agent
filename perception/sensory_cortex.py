@@ -200,6 +200,13 @@ class SensoryCortex:
             raise TypeError("modality must be a SensorModality")
         return self._encoders.pop(modality, None)
 
+    def encoder_descriptor(self, modality: SensorModality) -> EncoderDescriptor | None:
+        """Return the active versioned encoder contract for one modality."""
+        if not isinstance(modality, SensorModality):
+            raise TypeError("modality must be a SensorModality")
+        encoder = self._encoders.get(modality)
+        return None if encoder is None else encoder.descriptor
+
     @property
     def registered_modalities(self) -> tuple[SensorModality, ...]:
         return tuple(sorted(self._encoders, key=lambda item: item.value))
