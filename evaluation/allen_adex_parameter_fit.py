@@ -369,6 +369,65 @@ def _parameter_dict(
     }
 
 
+def select_by_validation(
+    validation_report: dict[str, Any],
+    default_parameters: dict[str, float],
+    candidate_parameters: dict[str, float],
+    *,
+    minimum_relative_improvement: float = 0.01,
+) -> dict[str, Any]:
+    """Select a candidate for finer replay only when validation improves.
+
+    The test partition is intentionally not accepted by this function and
+    therefore cannot influence model selection.
+    """
+    if not 0.0 <= minimum_relative_improvement < 1.0:
+        raise ValueError("minimum_relative_improvement must be in [0, 1)")
+    default_result = validation_report.get("default") if validation_report else None
+    candidate_result = validation_report.get("candidate") if validation_report else None
+    if not validation_report or validation_report.get("sweep_count", 0) < 1:
+        return {
+            "status": "insufficient_validation_data",
+            "candidate_selected": False,
+            "relative_improvement": None,
+            "minimum_relative_improvement": minimum_relative_improvement,
+            "selected_parameters": default_parameters,
+            "parameters_applied": False,
+        }
+    default_objective = default_result.get("objective") if default_result else None
+    candidate_objective = candidate_result.get("objective") if candidate_result else None
+    if (
+        default_objective is None
+        or candidate_objective is None
+        or not np.isfinite(default_objective)
+        or not np.isfinite(candidate_objective)
+    ):
+        return {
+            "status": "invalid_validation_objective",
+            "candidate_selected": False,
+            "relative_improvement": None,
+            "minimum_relative_improvement": minimum_relative_improvement,
+            "selected_parameters": default_parameters,
+            "parameters_applied": False,
+        }
+    absolute_improvement = float(default_objective - candidate_objective)
+    relative_improvement = absolute_improvement / max(abs(float(default_objective)), 1e-8)
+    selected = relative_improvement >= minimum_relative_improvement
+    return {
+        "status": (
+            "candidate_selected_for_finer_replay" if selected else "default_retained"
+        ),
+        "candidate_selected": bool(selected),
+        "default_validation_objective": float(default_objective),
+        "candidate_validation_objective": float(candidate_objective),
+        "absolute_improvement": absolute_improvement,
+        "relative_improvement": float(relative_improvement),
+        "minimum_relative_improvement": minimum_relative_improvement,
+        "selected_parameters": candidate_parameters if selected else default_parameters,
+        "parameters_applied": False,
+    }
+
+
 def fit_adex_specimen(
     manifest: dict[str, Any],
     sweeps: dict[int, tuple[np.ndarray, np.ndarray]],
@@ -504,6 +563,15 @@ def fit_adex_specimen(
             "candidate": _evaluate_dataset(items, fitted_parameters),
         }
 
+    validation_report = evaluate_partition(validation)
+    test_report = evaluate_partition(test)
+    model_selection = select_by_validation(
+        validation_report,
+        default_parameters,
+        fitted_parameters,
+        minimum_relative_improvement=0.01,
+    )
+
     return {
         "specimen_id": specimen_id,
         "status": "candidate_fit_not_applied",
@@ -537,8 +605,9 @@ def fit_adex_specimen(
             "default": baseline_train,
             "candidate": _evaluate_dataset(train, fitted_parameters),
         },
-        "validation": evaluate_partition(validation),
-        "test": evaluate_partition(test),
+        "validation": validation_report,
+        "test": test_report,
+        "model_selection": model_selection,
         "interpretation": {
             "passive_parameters_held_fixed": True,
             "threshold_fitted_before_adaptation": True,
@@ -550,6 +619,7 @@ def fit_adex_specimen(
                 "Current-level holdouts are within-cell, not independent-cell validation.",
                 "Differential evolution is stochastic but seeded for reproducibility; candidate fit quality must be judged on validation/test, not optimizer success alone.",
                 "Candidate parameters are not automatically applied to AdExParameters or a running model.",
+                "The validation selector requires at least 1% relative objective improvement; the test partition is never used for selection.",
             ],
         },
     }
