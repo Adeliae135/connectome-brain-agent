@@ -53,11 +53,11 @@ class DandiArchiveClient:
         *,
         base_url: str = API_BASE,
         timeout: float = 30.0,
-        opener: Callable[..., Any] = urlopen,
+        opener: Callable[..., Any] | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/") + "/"
         self.timeout = timeout
-        self.opener = opener
+        self.opener = opener or urlopen
         parsed = urlparse(self.base_url)
         if parsed.scheme != "https" or parsed.hostname != "api.dandiarchive.org":
             raise ValueError("DANDI API base URL must use https://api.dandiarchive.org")
