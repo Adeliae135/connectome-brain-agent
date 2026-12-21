@@ -172,6 +172,12 @@ class SensoryProjectionPlasticityRuntime:
     def modalities(self) -> tuple[SensorModality, ...]:
         return tuple(sorted(self._adapters, key=lambda item: item.value))
 
+    def projection_for(self, modality: SensorModality) -> nn.Linear:
+        try:
+            return self._adapters[modality].projection
+        except KeyError as exc:
+            raise KeyError(f"no sensory projection is registered for {modality}") from exc
+
     def validate_execution(self) -> None:
         if torch.is_grad_enabled():
             raise RuntimeError(
