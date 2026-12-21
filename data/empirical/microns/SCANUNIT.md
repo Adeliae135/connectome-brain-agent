@@ -17,19 +17,26 @@ fact that no full database dump or global ScanUnit table was fetched.
 
 ## Connection configuration
 
-No public endpoint, username, or password is hardcoded. Before running the
-workflow, configure these repository Actions secrets using connection details
-obtained through an authorized MICrONS/DataJoint access channel:
+The workflow uses the free, read-only MICrONS release database instance
+announced by a DataJoint maintainer in the MICrONS community discussion:
 
-- `MICRONS_DJ_HOST`
-- `MICRONS_DJ_USER`
-- `MICRONS_DJ_PASS`
-- `MICRONS_DJ_PORT` (optional; defaults to 3306)
+- Host: `db.datajoint.com`
+- User: `microns`
+- Password: public read-only release-database credential published in the discussion
+- Port: `3306`
 
-If the required host, username, or password is missing, the workflow stops
-before attempting a database connection. Credentials are passed only as
-environment variables and are not written to artifacts or logs. Never paste
+Source: https://github.com/AllenNeuralDynamics/openscope-community-predictive-processing/discussions/113
+
+No user-specific credential issuance or GitHub secret setup is required for
+the published read-only instance. If the service changes or an authorized
+replacement endpoint is supplied, repository Actions secrets can override
+the defaults: `MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, `MICRONS_DJ_PASS`,
+and optionally `MICRONS_DJ_PORT`. Credentials are passed only as environment
+variables and are not written to artifacts or logs. Never paste private
 credentials into source code, issues, pull requests, or chat.
+
+The public endpoint and credential were announced on 2025-09-29; successful
+connectivity is not assumed until a live workflow run completes.
 
 ## Data integrity
 
