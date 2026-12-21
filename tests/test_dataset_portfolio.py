@@ -89,3 +89,16 @@ def test_spatial_scale_filter_is_applied_before_complementarity_selection():
     )
     assert [item["dataset_id"] for item in report["selection_order"]] == ["micro"]
     assert report["rejected_counts"]["spatial_scale_mismatch"] == 1
+
+def test_verified_size_overrides_are_validated_and_applied():
+    import pytest
+    from data.empirical.public_datasets.portfolio import apply_size_overrides
+
+    records = [rec("a"), rec("b")]
+    updated = apply_size_overrides(records, {"a": 1234})
+    assert updated[0]["size_bytes"] == 1234
+    assert "size_bytes" not in updated[1]
+    with pytest.raises(ValueError):
+        apply_size_overrides(records, {"missing": 100})
+    with pytest.raises(ValueError):
+        apply_size_overrides(records, {"a": True})
