@@ -51,10 +51,14 @@ class LocalPlasticityState:
 
     three_factor: ThreeFactorSTDPState
     hebbian_trace: torch.Tensor
+    engine_fingerprint: str
 
     def to_sections(self) -> dict[str, Any]:
         sections = self.three_factor.to_sections()
-        sections["local_plasticity"] = {\n            "hebbian_trace": self.hebbian_trace,\n            "engine_fingerprint": self.engine_fingerprint,\n        }
+        sections["local_plasticity"] = {
+            "hebbian_trace": self.hebbian_trace,
+            "engine_fingerprint": self.engine_fingerprint,
+        }
         return sections
 
     @classmethod
@@ -63,6 +67,7 @@ class LocalPlasticityState:
         sections: Mapping[str, Any],
         *,
         expected_config_fingerprint: str,
+        expected_engine_fingerprint: str,
         device: str | torch.device = "cpu",
         dtype: torch.dtype = torch.float32,
     ) -> "LocalPlasticityState":
@@ -73,18 +78,25 @@ class LocalPlasticityState:
             dtype=dtype,
         )
         try:
-            trace = sections["local_plasticity"]["hebbian_trace"].to(
+            local_section = sections["local_plasticity"]
+            if local_section["engine_fingerprint"] != expected_engine_fingerprint:
+                raise ValueError("local plasticity checkpoint configuration does not match")
+            trace = local_section["hebbian_trace"].to(
                 device=device, dtype=dtype
             ).contiguous()
         except (KeyError, TypeError, AttributeError) as exc:
-            raise ValueError("checkpoint is missing valid Hebbian trace state") from exc
+            raise ValueError("checkpoint is missing valid local plasticity state") from exc
         if trace.shape != base.weights.shape:
             raise ValueError("Hebbian trace shape must match synaptic weights")
         if not torch.isfinite(trace).all():
             raise ValueError("Hebbian trace must contain only finite values")
         if not trace.is_floating_point():
             raise TypeError("Hebbian trace must use a floating-point dtype")
-        return cls(\n            three_factor=base,\n            hebbian_trace=trace,\n            engine_fingerprint=expected_engine_fingerprint,\n        )
+        return cls(
+            three_factor=base,
+            hebbian_trace=trace,
+            engine_fingerprint=expected_engine_fingerprint,
+        )
 
 
 @dataclass(frozen=True)
@@ -115,7 +127,15 @@ class LocalPlasticityEngine:
 
     @property
     def config_fingerprint(self) -> str:
-        return self.rule.config_fingerprint
+        payload = {
+            "model": "local-plasticity-engine-v1",
+            "rule": self.rule.config_fingerprint,
+            "local_parameters": asdict(self.parameters),
+        }
+        encoded = json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), allow_nan=False
+        )
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
     def initial_state(
         self,
@@ -138,6 +158,7 @@ class LocalPlasticityEngine:
         return LocalPlasticityState(
             three_factor=base,
             hebbian_trace=torch.zeros_like(base.weights),
+            engine_fingerprint=self.config_fingerprint,
         )
 
     def step(
@@ -152,7 +173,9 @@ class LocalPlasticityEngine:
         if not isinstance(state, LocalPlasticityState):
             raise TypeError("state must be a LocalPlasticityState")
         base = state.three_factor
-        if state.engine_fingerprint != self.config_fingerprint:\n            raise ValueError("local plasticity state configuration does not match this engine")\n        if state.hebbian_trace.shape != base.weights.shape:
+        if state.engine_fingerprint != self.config_fingerprint:
+            raise ValueError("local plasticity state configuration does not match this engine")
+        if state.hebbian_trace.shape != base.weights.shape:
             raise ValueError("Hebbian trace shape must match synaptic weights")
         if (
             state.hebbian_trace.device != base.weights.device
@@ -181,7 +204,7 @@ class LocalPlasticityEngine:
             modulator=modulator,
         )
         p = self.parameters
-        decay = math.exp(-float(dt_ms) / p.hebbian_tau_ms)
+        decay = math.exp(float(-dt_ms) / p.hebbian_tau_ms)
         if self.rule.pre_indices.numel():
             pre = pre_spikes.to(dtype=base.weights.dtype).index_select(
                 1, self.rule.pre_indices
@@ -195,13 +218,14 @@ class LocalPlasticityEngine:
         hebbian_trace = state.hebbian_trace * decay + coactivity
         hebbian_delta = p.hebbian_learning_rate * hebbian_trace
         config = self.rule.config
-        weights = (
-            result.state.weights + hebbian_delta
-        ).clamp(config.weight_min, config.weight_max)
+        weights = (result.state.weights + hebbian_delta).clamp(
+            config.weight_min, config.weight_max
+        )
         next_base = replace(result.state, weights=weights)
         next_state = LocalPlasticityState(
             three_factor=next_base,
             hebbian_trace=hebbian_trace,
+            engine_fingerprint=self.config_fingerprint,
         )
         total_delta = weights - base.weights
         if not torch.isfinite(total_delta).all():
