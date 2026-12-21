@@ -39,7 +39,13 @@ def test_summary_exposes_temporal_and_license_gaps():
     summary = summarize_registry(load_registry())
     assert summary["dataset_records"] >= 7
     assert summary["time_resolved_records"] >= 3
-    assert summary["records_requiring_license_review"] == summary["dataset_records"]
+    registry = load_registry()
+    verified = sum(
+        item["license"]["status"] == "verified_for_release"
+        for item in registry["datasets"]
+    )
+    assert summary["records_requiring_license_review"] == summary["dataset_records"] - verified
+    assert 0 < summary["records_requiring_license_review"] <= summary["dataset_records"]
 
 
 def test_validation_rejects_duplicate_ids_and_invalid_scale():
