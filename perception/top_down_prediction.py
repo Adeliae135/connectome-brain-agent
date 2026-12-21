@@ -29,6 +29,8 @@ class TopDownSensoryPrediction:
     expected_representation: torch.Tensor
     confidence: float = 1.0
     prediction_id: str | None = None
+    target_source: str | None = None
+    target_sequence: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.modality, SensorModality):
@@ -45,6 +47,14 @@ class TopDownSensoryPrediction:
             raise ValueError("prediction_id must be a non-empty string when provided")
         if self.generated_timestamp_ns > self.target_timestamp_ns:
             raise ValueError("prediction cannot be generated after its target observation")
+        if (self.target_source is None) != (self.target_sequence is None):
+            raise ValueError("target_source and target_sequence must be provided together")
+        if self.target_source is not None:
+            if not isinstance(self.target_source, str) or not self.target_source.strip():
+                raise ValueError("target_source must be a non-empty string")
+            if (isinstance(self.target_sequence, bool) or not isinstance(self.target_sequence, int)
+                    or self.target_sequence < 0):
+                raise ValueError("target_sequence must be a non-negative integer")
         if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)):
             raise TypeError("confidence must be numeric")
         if not math.isfinite(float(self.confidence)) or not 0.0 <= self.confidence <= 1.0:
@@ -86,8 +96,16 @@ class TopDownSensoryPredictionComparator:
             raise TypeError("actual must be EncodedSensorySignal")
         if prediction.modality is not actual.modality:
             raise ValueError("prediction modality does not match actual signal")
-        if prediction.target_timestamp_ns != actual.timestamp_ns:
-            raise ValueError("prediction target timestamp does not match actual signal")
+        if prediction.target_source is None:
+            if prediction.target_timestamp_ns != actual.timestamp_ns:
+                raise ValueError("prediction target timestamp does not match actual signal")
+        else:
+            if (prediction.target_source, prediction.target_sequence) != (actual.source, actual.sequence):
+                raise ValueError("prediction target source/sequence does not match actual signal")
+            if actual.timestamp_ns < prediction.target_timestamp_ns:
+                raise ValueError("actual signal arrived before the prediction target time")
+            if actual.timestamp_ns <= prediction.generated_timestamp_ns:
+                raise ValueError("actual signal must occur after prediction generation")
         if prediction.encoder_id != actual.encoder_id or prediction.encoder_version != actual.encoder_version:
             raise ValueError("prediction encoder provenance does not match actual signal")
         vector = actual.representation
@@ -142,10 +160,23 @@ class TopDownPredictionBuffer:
         if not isinstance(prediction, TopDownSensoryPrediction):
             raise TypeError("prediction must be TopDownSensoryPrediction")
         queue = self._pending[prediction.modality]
-        if any(item.target_timestamp_ns == prediction.target_timestamp_ns for item in queue):
-            raise ValueError("only one pending prediction per modality and target timestamp is allowed")
-        if queue and prediction.target_timestamp_ns < queue[-1].target_timestamp_ns:
-            raise ValueError("predictions must be published in nondecreasing target timestamp order")
+        for item in queue:
+            if (item.target_source is not None and prediction.target_source is not None
+                    and item.target_source == prediction.target_source
+                    and item.target_sequence == prediction.target_sequence):
+                raise ValueError("a prediction for this source sequence is already pending")
+            if (item.target_source is None or prediction.target_source is None) and (
+                item.target_timestamp_ns == prediction.target_timestamp_ns
+            ):
+                raise ValueError("only one pending prediction is allowed for a modality and target timestamp")
+        if queue:
+            previous = queue[-1]
+            if (previous.target_source is not None and prediction.target_source is not None
+                    and previous.target_source == prediction.target_source):
+                if prediction.target_sequence < previous.target_sequence:
+                    raise ValueError("source-sequence predictions must be published in nondecreasing order")
+            elif prediction.target_timestamp_ns < previous.target_timestamp_ns:
+                raise ValueError("predictions must be published in nondecreasing target timestamp order")
         if len(queue) >= self.max_pending_per_modality:
             queue.popleft()
             self.discarded_overflow += 1
@@ -157,18 +188,33 @@ class TopDownPredictionBuffer:
         queue = self._pending.get(actual.modality)
         if not queue:
             return None
-        while queue and queue[0].target_timestamp_ns < actual.timestamp_ns:
-            queue.popleft()
-            self.discarded_stale += 1
+        prediction = None
+        retained = deque()
+        for candidate in tuple(queue):
+            if candidate.target_source is None:
+                if candidate.target_timestamp_ns < actual.timestamp_ns:
+                    self.discarded_stale += 1
+                    continue
+                if candidate.target_timestamp_ns == actual.timestamp_ns and prediction is None:
+                    prediction = candidate
+                    continue
+            else:
+                if (candidate.target_source == actual.source
+                        and candidate.target_sequence < actual.sequence):
+                    self.discarded_stale += 1
+                    continue
+                if (candidate.target_source == actual.source
+                        and candidate.target_sequence == actual.sequence
+                        and prediction is None):
+                    prediction = candidate
+                    continue
+            retained.append(candidate)
+        queue.clear()
+        queue.extend(retained)
         if not queue:
             self._pending.pop(actual.modality, None)
+        if prediction is None:
             return None
-        prediction = queue[0]
-        if prediction.target_timestamp_ns > actual.timestamp_ns:
-            return None
-        queue.popleft()
-        if not queue:
-            self._pending.pop(actual.modality, None)
         if (prediction.encoder_id, prediction.encoder_version) != (
             actual.encoder_id, actual.encoder_version
         ):
@@ -254,6 +300,8 @@ class TopDownSensoryPredictor(nn.Module):
         encoder_id: str,
         encoder_version: str,
         prediction_id: str,
+        target_source: str | None = None,
+        target_sequence: int | None = None,
     ) -> TopDownSensoryPrediction:
         """Create one detached prediction message from one cortical context."""
         if not isinstance(context, torch.Tensor) or context.ndim != 1:
@@ -274,6 +322,8 @@ class TopDownSensoryPredictor(nn.Module):
             expected_representation=embedding[0].detach().cpu(),
             confidence=confidence,
             prediction_id=prediction_id,
+            target_source=target_source,
+            target_sequence=target_sequence,
         )
 
 

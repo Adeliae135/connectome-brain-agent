@@ -205,3 +205,36 @@ def test_cortical_context_batch_rejects_duplicate_rows_before_publication():
             torch.zeros(1, 6), (request, request)
         )
     assert runtime.pending_count() == 0
+
+
+
+def test_sequence_addressed_observation_trains_despite_timestamp_jitter():
+    runtime, _ = make_runtime()
+    runtime.publish(
+        torch.randn(6),
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=15,
+        generated_timestamp_ns=10,
+        source_region="association_cortex",
+        encoder_id="vision-latent",
+        encoder_version="v1",
+        prediction_id="screen-sequence-8",
+        target_source="screen-0",
+        target_sequence=8,
+    )
+    observed = EncodedSensorySignal(
+        modality=SensorModality.SCREEN,
+        source="screen-0",
+        sequence=8,
+        timestamp_ns=24,
+        encoder_id="vision-latent",
+        encoder_version="v1",
+        representation=torch.tensor([0.25, -0.5, 0.75, 1.0]),
+    )
+
+    result = runtime.observe(observed)
+
+    assert result is not None
+    assert result.prediction_error.timestamp_ns == 24
+    assert result.prediction_error.prediction_id == "screen-sequence-8"
+    assert runtime.pending_count() == 0
