@@ -143,6 +143,12 @@ class SensoryAgentCoordinator(nn.Module):
             {SensorModality(key) for key in self.projections.keys()}
         ):
             raise ValueError("plasticity runtime modalities must match coordinator projections")
+        projection_for = getattr(runtime, "projection_for", None)
+        if not callable(projection_for) or any(
+            projection_for(modality) is not self.projections[modality.value]
+            for modality in modalities
+        ):
+            raise ValueError("plasticity runtime must bind the coordinator's exact projection modules")
         object.__setattr__(self, "_plasticity_runtime", runtime)
 
     def _project_signals(
