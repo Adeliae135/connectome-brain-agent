@@ -25,6 +25,11 @@ from core.sleep_runtime import (
     SleepStageSegment,
     SleepStageState,
 )
+from core.hippocampal_cortical_consolidation import (
+    CorticalAssociativeMemoryState,
+    CorticalConsolidationReport,
+    HippocampalCorticalConsolidator,
+)
 from evolution.hippocampal_cortical_transfer import (
     CorticalRepresentationEncoder,
     CorticalTransferExample,
@@ -75,6 +80,7 @@ class BrainLifecycleStep:
     structural_report: Any = None
     evolution_result: Any = None
     cortical_transfer_report: Optional[CorticalTransferReport] = None
+    associative_consolidation_report: Optional[CorticalConsolidationReport] = None
 
 
 def _unit_interval(name: str, value: float) -> float:
@@ -139,6 +145,7 @@ class ContinuousBrainLifecycleRuntime:
         cortical_transfer_runner: Optional[HippocampalCorticalTransferRunner] = None,
         cortical_transfer_optimizer_factory=None,
         cortical_transfer_epochs: int = 1,
+        cortical_associative_consolidator: Optional[HippocampalCorticalConsolidator] = None,
         long_term_memory: Optional[LongTermMemory] = None,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
     ) -> None:
@@ -180,6 +187,10 @@ class ContinuousBrainLifecycleRuntime:
             or (lambda module: torch.optim.Adam(module.parameters(), lr=1e-3))
         )
         self.cortical_transfer_epochs = cortical_transfer_epochs
+        self.cortical_associative_consolidator = (
+            cortical_associative_consolidator or HippocampalCorticalConsolidator()
+        )
+        self.cortical_associative_memory_state: Optional[CorticalAssociativeMemoryState] = None
         if long_term_memory is not None and not isinstance(long_term_memory, LongTermMemory):
             raise TypeError("long_term_memory must be a LongTermMemory instance")
         self.long_term_memory = long_term_memory
@@ -293,6 +304,49 @@ class ContinuousBrainLifecycleRuntime:
             encoder, optimizer, examples, epochs=self.cortical_transfer_epochs
         )
 
+    def _consolidate_associative_memory_after_sleep(self, replay_reports):
+        replayed_ids = tuple(dict.fromkeys(
+            trace_id
+            for report in replay_reports
+            for trace_id in report.replayed_trace_ids
+        ))
+        if not replayed_ids:
+            return None
+        if self.session.cortex_state is None:
+            raise RuntimeError("cortex state must exist before associative consolidation")
+
+        traces_by_id = {trace.trace_id: trace for trace in self.replay_buffer.traces()}
+        traces = tuple(traces_by_id[item] for item in replayed_ids if item in traces_by_id)
+        if not traces:
+            return None
+        hippocampal_state = self.session.cortex_state.hippocampus
+        if self.cortical_associative_memory_state is None:
+            self.cortical_associative_memory_state = (
+                self.cortical_associative_consolidator.initial_state(
+                    hippocampal_state.fast_weights.shape[0],
+                    hippocampal_state.fast_weights.shape[-1],
+                    device=hippocampal_state.fast_weights.device,
+                    dtype=hippocampal_state.fast_weights.dtype,
+                )
+            )
+        report = self.cortical_associative_consolidator.consolidate(
+            self.agent.cortex.hippocampus, hippocampal_state,
+            self.cortical_associative_memory_state, traces,
+        )
+        self.cortical_associative_memory_state = report.candidate_state
+        return report
+
+    def recall_cortical_associations(
+        self, query: torch.Tensor, *, top_k: Optional[int] = None, temperature: float = 1.0
+    ) -> torch.Tensor:
+        """Retrieve a similarity-weighted association from persistent cortical memory."""
+        if self.cortical_associative_memory_state is None:
+            return torch.zeros_like(query)
+        return self.cortical_associative_consolidator.recall(
+            query, self.cortical_associative_memory_state,
+            top_k=top_k, temperature=temperature,
+        )
+
     def _evolve_after_sleep(self, surprise: float, pruning_stream_index):
         structural_report = None
         evolution_result = None
@@ -366,12 +420,14 @@ class ContinuousBrainLifecycleRuntime:
         structural_report = None
         evolution_result = None
         cortical_transfer_report = None
+        associative_consolidation_report = None
         if decision.should_sleep:
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ValueError("replay_limit must be a non-negative integer")
             reports = self._run_sleep_cycle(limit)
             cortical_transfer_report = self._consolidate_cortex_after_sleep(reports)
+            associative_consolidation_report = self._consolidate_associative_memory_after_sleep(reports)
             structural_report, evolution_result = self._evolve_after_sleep(
                 surprise_value, pruning_stream_index
             )
@@ -382,6 +438,7 @@ class ContinuousBrainLifecycleRuntime:
             structural_report=structural_report,
             evolution_result=evolution_result,
             cortical_transfer_report=cortical_transfer_report,
+            associative_consolidation_report=associative_consolidation_report,
         )
 
     def state_dict(self) -> dict[str, Any]:
@@ -407,6 +464,10 @@ class ContinuousBrainLifecycleRuntime:
             "sleep_pressure_state": asdict(self.sleep_pressure_state),
             "replay_capacity": self.replay_buffer.capacity,
             "traces": traces,
+            "cortical_associative_memory": (
+                None if self.cortical_associative_memory_state is None
+                else self.cortical_associative_memory_state.to_dict()
+            ),
         }
 
     def load_state_dict(self, payload: dict[str, Any], *, device=None) -> None:
@@ -446,6 +507,17 @@ class ContinuousBrainLifecycleRuntime:
         for trace in restored_traces:
             restored_buffer.add(trace)
         self.replay_buffer = restored_buffer
+        associative_payload = payload.get("cortical_associative_memory")
+        self.cortical_associative_memory_state = (
+            None if associative_payload is None
+            else CorticalAssociativeMemoryState.from_dict(
+                associative_payload, device=target_device
+            )
+        )
+        if self.cortical_associative_memory_state is not None:
+            expected_hidden = self.agent.cortex.hippocampus.hidden_dim
+            if self.cortical_associative_memory_state.hidden_dim != expected_hidden:
+                raise ValueError("checkpoint cortical associative memory dimension mismatch")
         self.step_index = step_index
         self.awake_steps = awake_steps
         self.last_surprise = _unit_interval("last_surprise", payload["last_surprise"])
