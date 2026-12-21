@@ -1,0 +1,31 @@
+name: Allen Brain Cell Atlas Metadata Discovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install official ABC Atlas access library
+        run: python -m pip install git+https://github.com/alleninstitute/abc_atlas_access.git
+      - name: Inspect release manifests and file inventory only
+        run: |
+          python -m data.empirical.public_datasets.discover_abc_atlas \
+            --cache-dir ./.cache/abc_atlas_metadata \
+            --output public-dataset-discovery/abc-atlas-report.json
+      - name: Upload metadata inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-brain-cell-atlas-metadata
+          path: public-dataset-discovery/abc-atlas-report.json
+          if-no-files-found: error
+          retention-days: 30
