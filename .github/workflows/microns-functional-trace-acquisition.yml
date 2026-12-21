@@ -59,7 +59,7 @@ jobs:
       - name: Install bounded NWB streaming dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "dandi>=0.67,<0.70" "fsspec[http]>=2024.2" "h5py>=3.10" "pynwb>=2.5,<3" "numpy>=1.26"
+          python -m pip install "dandi>=0.85,<1.0" "fsspec[http]>=2024.2" "h5py>=3.10" "pynwb>=2.5,<3" "numpy>=1.26"
 
       - name: Stream one verified fluorescence ROI
         env:
