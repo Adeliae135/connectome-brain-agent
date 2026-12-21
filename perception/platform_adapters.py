@@ -5,7 +5,7 @@ remain importable. System loopback audio is intentionally injectable.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 import platform
 import time
 from typing import Any
@@ -88,10 +88,16 @@ class PlatformSensorAdapter:
             capturers[SensorModality.SYSTEM_AUDIO] = system_audio_capture
         return cls(capturers)
 
-    def read_all(self) -> SensorBatch:
+    def read_modalities(self, modalities: Iterable[SensorModality]) -> SensorBatch:
+        """Capture only the requested modalities, avoiding unselected device I/O."""
+        requested = tuple(modalities)
+        if any(not isinstance(modality, SensorModality) for modality in requested):
+            raise TypeError("modalities must contain only SensorModality values")
+        if len(set(requested)) != len(requested):
+            raise ValueError("modalities must not contain duplicates")
         packets = []
         host = platform.system().lower() or "unknown"
-        for modality in SensorModality:
+        for modality in requested:
             sequence = self._sequences[modality]
             self._sequences[modality] = sequence + 1
             source = self._sources.get(modality, f"{host}:{modality.value}")
@@ -118,3 +124,7 @@ class PlatformSensorAdapter:
                 packet = SensorPacket(modality=modality, timestamp_ns=timestamp_ns, monotonic_ns=monotonic_ns, sequence=sequence, source=source, status=SensorStatus.CAPTURE_ERROR, metadata={"host_platform": host}, error=f"{type(exc).__name__}: {exc}")
             packets.append(packet)
         return SensorBatch(tuple(packets), timestamp_ns=time.time_ns())
+
+    def read_all(self) -> SensorBatch:
+        """Capture every known modality; compatibility wrapper."""
+        return self.read_modalities(tuple(SensorModality))
