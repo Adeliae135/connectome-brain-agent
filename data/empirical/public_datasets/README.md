@@ -52,3 +52,26 @@ The `Public Neuroscience Dataset Metadata Discovery` workflow is manual-only.
 Open Actions, select that workflow, and run it with a bounded page count. The
 workflow uploads the JSON report as a 30-day artifact. It does not download
 scientific data files or write into the repository.
+
+## Allen Brain Cell Atlas manifest inventory
+
+Install the optional provider package:
+
+```bash
+python -m pip install git+https://github.com/alleninstitute/abc_atlas_access.git
+```
+
+Then inspect available release manifests, directories, file names and
+provider-reported directory sizes:
+
+```bash
+python -m data.empirical.public_datasets.discover_abc_atlas \
+  --cache-dir ./.cache/abc_atlas_metadata \
+  --output ./public-dataset-discovery/abc-atlas-report.json
+```
+
+This initializes the documented `AbcProjectCache` and reads its manifests and
+inventory methods only. It does not call file download methods or retrieve
+expression matrices, image volumes, or other scientific payloads. The cache
+directory may contain small manifest/cache metadata needed by the official
+library; do not commit it.
