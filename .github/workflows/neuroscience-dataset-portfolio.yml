@@ -1,0 +1,74 @@
+name: Neuroscience Dataset Complementary Portfolio
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Research objective
+        required: true
+        type: choice
+        options:
+          - neuron_dynamics
+          - connectivity
+          - cell_identity
+          - population_behavior
+          - multiscale_integration
+      species:
+        description: Exact single species (e.g. mouse or human)
+        required: true
+        type: string
+      spatial_scale:
+        description: Optional scale filter
+        required: false
+        type: choice
+        options:
+          - all
+          - micro
+          - meso
+          - macro
+          - mixed
+      max_datasets:
+        description: Maximum portfolio size
+        required: true
+        default: "5"
+        type: string
+      max_total_gb:
+        description: Optional hard total size budget in decimal GB; leave blank for no byte cap
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  portfolio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Select complementary dataset portfolio
+        env:
+          TARGET: ${{ inputs.target }}
+          SPECIES: ${{ inputs.species }}
+          SPATIAL_SCALE: ${{ inputs.spatial_scale }}
+          MAX_DATASETS: ${{ inputs.max_datasets }}
+          MAX_TOTAL_GB: ${{ inputs.max_total_gb }}
+        run: |
+          ARGS=(--target "$TARGET" --species "$SPECIES" --max-datasets "$MAX_DATASETS" --output dataset-portfolio/report.json)
+          if [ -n "$SPATIAL_SCALE" ] && [ "$SPATIAL_SCALE" != "all" ]; then
+            ARGS+=(--spatial-scale "$SPATIAL_SCALE")
+          fi
+          if [ -n "$MAX_TOTAL_GB" ]; then
+            ARGS+=(--max-total-gb "$MAX_TOTAL_GB")
+          fi
+          python -m data.empirical.public_datasets.portfolio "${ARGS[@]}"
+      - name: Upload portfolio report
+        uses: actions/upload-artifact@v4
+        with:
+          name: neuroscience-dataset-portfolio-${{ inputs.target }}-${{ inputs.species }}
+          path: dataset-portfolio/report.json
+          if-no-files-found: error
+          retention-days: 30
