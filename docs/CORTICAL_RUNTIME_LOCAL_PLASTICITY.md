@@ -8,7 +8,8 @@ HemisphericDualCortex expert execution path.
 
 Local plasticity is opt-in. Calls that do not provide a
 CorticalPlasticityRuntime retain the existing forward path and do not mutate
-expert synapses.
+expert synapses. FullConnectomeAGIAgent.step exposes the same optional runtime,
+stream IDs, timestep, and modulator arguments and forwards them to the cortex.
 
 ## Example
 
