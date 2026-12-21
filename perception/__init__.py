@@ -49,6 +49,12 @@ from .top_down_prediction import (
     TopDownSensoryPrediction,
     TopDownSensoryPredictionComparator,
 )
+from .top_down_prediction import (
+    SensoryPredictionError,
+    TopDownPredictionBuffer,
+    TopDownSensoryPrediction,
+    TopDownSensoryPredictionComparator,
+)
 from .temporal_prediction import (
     TemporalEmbeddingPredictor,
     TemporalWindowBatch,
@@ -87,6 +93,10 @@ __all__ = [
     "FramePreprocessor",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
+    "SensoryPredictionError",
+    "TopDownPredictionBuffer",
+    "TopDownSensoryPrediction",
+    "TopDownSensoryPredictionComparator",
     "SensoryPredictionError",
     "TopDownSensoryPrediction",
     "TopDownPredictionBuffer",

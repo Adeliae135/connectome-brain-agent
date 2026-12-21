@@ -9,6 +9,7 @@ from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket
 from .sensory_adaptive_dispatch import ScheduledSensoryCortexBatch, process_adaptive
 from .sensory_budget import BoundedSensoryQueue, OverflowPolicy
 from .sensory_cortex import SensoryCortex
+from .top_down_prediction import SensoryPredictionError, TopDownPredictionBuffer
 
 ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
 
@@ -22,6 +23,7 @@ class SensoryStreamStep:
     rejected_count: int
     requested_modalities: tuple[SensorModality, ...] = ()
     capture_cadence_supported: bool = False
+    prediction_errors: tuple[SensoryPredictionError, ...] = ()
 
     @property
     def encoded_signals(self):
@@ -47,6 +49,7 @@ class SensoryStreamRuntime:
         score_provider: ScoreProvider | None = None, temporal_feedback=None,
         capture_modalities: Iterable[SensorModality] | None = None,
         clock_ns: Callable[[], int] = time.monotonic_ns,
+        top_down_predictions: TopDownPredictionBuffer | None = None,
     ) -> None:
         if not callable(getattr(adapter, "read_all", None)):
             raise TypeError("adapter must provide read_all()")
@@ -60,6 +63,8 @@ class SensoryStreamRuntime:
             raise TypeError("temporal_feedback must provide observe(signal)")
         if not callable(clock_ns):
             raise TypeError("clock_ns must be callable")
+        if top_down_predictions is not None and not isinstance(top_down_predictions, TopDownPredictionBuffer):
+            raise TypeError("top_down_predictions must be a TopDownPredictionBuffer or None")
 
         self.capture_cadence_supported = callable(getattr(adapter, "read_modalities", None))
         configured = capture_modalities
@@ -75,6 +80,8 @@ class SensoryStreamRuntime:
 
         self.adapter, self.cortex, self.controller = adapter, cortex, controller
         self.score_provider, self.temporal_feedback = score_provider, temporal_feedback
+        self.top_down_predictions = top_down_predictions
+        self._latest_top_down_errors: dict[SensorModality, tuple[str, str, float]] = {}
         self.capture_modalities, self.clock_ns = configured, clock_ns
         self._next_capture_ns: dict[SensorModality, int] = {}
         self._last_clock_ns: int | None = None
@@ -115,6 +122,14 @@ class SensoryStreamRuntime:
                 scores["prediction_error"] = previous[2]
             else:
                 self._latest_prediction_errors.pop(packet.modality, None)
+        previous_top_down = self._latest_top_down_errors.get(packet.modality)
+        if previous_top_down is not None:
+            if descriptor is not None and (previous_top_down[0], previous_top_down[1]) == (
+                descriptor.encoder_id, descriptor.version
+            ):
+                scores["prediction_error"] = max(scores.get("prediction_error", 0.0), previous_top_down[2])
+            else:
+                self._latest_top_down_errors.pop(packet.modality, None)
         if self.score_provider is not None:
             supplied = self.score_provider(packet)
             if not isinstance(supplied, Mapping):
@@ -184,11 +199,23 @@ class SensoryStreamRuntime:
         if self.capture_cadence_supported:
             self._update_deadlines(requested, scheduled, now_ns)
         self._update_temporal_feedback(scheduled)
+        prediction_errors: tuple[SensoryPredictionError, ...] = ()
+        if self.top_down_predictions is not None:
+            observations: list[SensoryPredictionError] = []
+            for signal in scheduled.encoded.signals:
+                error = self.top_down_predictions.compare(signal)
+                if error is not None:
+                    observations.append(error)
+                    self._latest_top_down_errors[signal.modality] = (
+                        signal.encoder_id, signal.encoder_version, error.precision_weighted_error
+                    )
+            prediction_errors = tuple(observations)
         return SensoryStreamStep(
             captured_batch=captured, scheduled=scheduled, queue_depth=len(self.queue),
             dropped_count=self.queue.dropped_count, rejected_count=self.queue.rejected_count,
             requested_modalities=requested,
             capture_cadence_supported=self.capture_cadence_supported,
+            prediction_errors=prediction_errors,
         )
 
 
