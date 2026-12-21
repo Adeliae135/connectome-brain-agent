@@ -127,10 +127,10 @@ class EventMemoryStore:
             raise ValueError("event embedding must contain finite floating-point values")
 
         source_ids = tuple(source_sensory_event_ids)
-        if len(set(source_ids)) != len(source_ids):
-            raise ValueError("source_sensory_event_ids must be unique")
         for source_id in source_ids:
             self._validate_id(source_id, "source sensory event ID")
+        if len(set(source_ids)) != len(source_ids):
+            raise ValueError("source_sensory_event_ids must be unique")
             if self.sensory_archive is not None:
                 source = self.sensory_archive.get_event(source_id)
                 if source is None:
