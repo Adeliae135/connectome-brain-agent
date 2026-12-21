@@ -312,9 +312,11 @@ class TopDownSensoryLearningRuntime:
             raise ValueError("contexts must contain finite floating-point values")
         if not isinstance(requests, (tuple, list)):
             raise TypeError("requests must be a tuple or list")
+        # Validate the complete batch before mutating the prediction buffer or
+        # pending-context map. A rejected batch must have no partial effects.
         seen_ids: set[str] = set()
         seen_rows: set[int] = set()
-        published = []
+        validated: list[TopDownPredictionRequest] = []
         for request in requests:
             if not isinstance(request, TopDownPredictionRequest):
                 raise TypeError("every request must be a TopDownPredictionRequest")
@@ -326,8 +328,36 @@ class TopDownSensoryLearningRuntime:
                 raise ValueError("only one prediction request per batch row is allowed")
             if request.prediction_id in seen_ids:
                 raise ValueError("prediction IDs must be unique within one publication batch")
+            if not isinstance(request.modality, SensorModality):
+                raise TypeError("request modality must be a SensorModality")
+            if not isinstance(request.prediction_id, str) or not request.prediction_id:
+                raise ValueError("prediction_id must be a non-empty string")
+            if not isinstance(request.encoder_id, str) or not request.encoder_id:
+                raise ValueError("encoder_id must be a non-empty string")
+            if not isinstance(request.encoder_version, str) or not request.encoder_version:
+                raise ValueError("encoder_version must be a non-empty string")
+            if (
+                isinstance(request.target_timestamp_ns, bool)
+                or not isinstance(request.target_timestamp_ns, int)
+                or isinstance(request.generated_timestamp_ns, bool)
+                or not isinstance(request.generated_timestamp_ns, int)
+            ):
+                raise TypeError("prediction timestamps must be integers")
+            if request.target_timestamp_ns <= request.generated_timestamp_ns:
+                raise ValueError("target timestamp must be later than generation timestamp")
+            if not isinstance(request.source_region, str) or not request.source_region:
+                raise ValueError("source_region must be a non-empty string")
+            # Resolve the binding now, so a missing encoder registration cannot
+            # leave earlier predictions in the batch published.
+            self.predictor_for(
+                request.modality, request.encoder_id, request.encoder_version
+            )
             seen_rows.add(request.batch_index)
             seen_ids.add(request.prediction_id)
+            validated.append(request)
+
+        published = []
+        for request in validated:
             published.append(self.publish(
                 contexts[request.batch_index].detach(),
                 modality=request.modality,
