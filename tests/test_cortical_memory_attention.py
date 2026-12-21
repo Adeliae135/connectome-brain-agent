@@ -70,7 +70,7 @@ def test_memory_attention_is_wired_into_cortical_forward():
         hidden_dim=8,
         num_experts=4,
         hcp_adj=torch.eye(4),
-        h01_mask=torch.ones(4, 4),
+        h01_mask=torch.ones(8, 8),
         top_k=2,
     ).eval()
     query = torch.randn(2, 8)
