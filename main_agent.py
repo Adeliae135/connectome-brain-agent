@@ -131,8 +131,11 @@ class FullConnectomeAGIAgent(nn.Module):
         plasticity_modulator=None,
         top_down_learning_runtime: TopDownSensoryLearningRuntime | None = None,
         top_down_prediction_requests: tuple[TopDownPredictionRequest, ...] = (),
+        modality_mask: torch.Tensor | None = None,
     ):
-        fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
+        fused, _, surp = self.thalamus(
+            s_emb, c_emb, a_emb, prev_s, modality_mask=modality_mask
+        )
         if text_ctx is not None:
             fused = fused + 0.5 * text_ctx
         fused, ssm_s = self.oscillatory_ssm(fused, ssm_s)
