@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       session:
-        description: MICrONS functional recording session number
+        description: MICrONS functional recording session number (official tutorial example: 4)
         required: true
         default: "4"
         type: string
       scan_idx:
-        description: Scan index within the selected session
+        description: Scan index within the selected session (official tutorial example: 7)
         required: true
         default: "7"
         type: string
@@ -35,10 +35,12 @@ jobs:
         run: python -m pip install "datajoint==0.12.9"
       - name: Query one selected scan
         env:
-          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST }}
-          DJ_USER: ${{ secrets.MICRONS_DJ_USER }}
-          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS }}
-          DJ_PORT: ${{ secrets.MICRONS_DJ_PORT }}
+          # Public read-only MICrONS release DB credentials documented by the
+          # MICrONS community. Repository secrets may override this endpoint.
+          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST || 'db.datajoint.com' }}
+          DJ_USER: ${{ secrets.MICRONS_DJ_USER || 'microns' }}
+          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS || 'microns2023' }}
+          DJ_PORT: ${{ secrets.MICRONS_DJ_PORT || '3306' }}
           SESSION: ${{ inputs.session }}
           SCAN_IDX: ${{ inputs.scan_idx }}
           MAX_ROWS: ${{ inputs.max_rows }}
