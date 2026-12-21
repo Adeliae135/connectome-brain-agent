@@ -40,10 +40,10 @@ jobs:
 
       - name: Query one selected MICrONS scan
         env:
-          DJ_HOST: ${{ vars.MICRONS_DJ_HOST }}
-          DJ_USER: ${{ vars.MICRONS_DJ_USER }}
+          DJ_HOST: db.datajoint.com
+          DJ_USER: microns
           DJ_PASS: ${{ vars.MICRONS_DJ_PASS }}
-          DJ_PORT: ${{ vars.MICRONS_DJ_PORT || '3306' }}
+          DJ_PORT: "3306"
         run: |
           python -m data.empirical.microns.scanunit_acquisition \
             --session "${{ inputs.session }}" \
