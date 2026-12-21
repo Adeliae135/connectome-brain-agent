@@ -34,9 +34,9 @@ on:
         default: "0"
         type: string
       stop_sample:
-        description: "Last sample (exclusive); maximum 200000"
+        description: "Last sample (exclusive); this MICrONS scan currently contains 40000 samples"
         required: true
-        default: "50000"
+        default: "40000"
         type: string
 
 permissions:
