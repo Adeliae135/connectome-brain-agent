@@ -10,6 +10,7 @@ from .sensory_adaptive_dispatch import ScheduledSensoryCortexBatch, process_adap
 from .sensory_budget import BoundedSensoryQueue, OverflowPolicy
 from .sensory_cortex import SensoryCortex
 from .top_down_prediction import SensoryPredictionError, TopDownPredictionBuffer
+from .top_down_learning import TopDownLearningObservation
 
 ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
 
@@ -24,6 +25,15 @@ class SensoryStreamStep:
     requested_modalities: tuple[SensorModality, ...] = ()
     capture_cadence_supported: bool = False
     prediction_errors: tuple[SensoryPredictionError, ...] = ()
+    prediction_learning: tuple[TopDownLearningObservation, ...] = ()
+
+    @property
+    def plasticity_modulators(self) -> tuple[tuple[SensorModality, float], ...]:
+        """Positive prediction-error salience values for explicit local-plasticity use."""
+        return tuple(
+            (item.prediction_error.modality, item.plasticity_modulator)
+            for item in self.prediction_learning
+        )
 
     @property
     def encoded_signals(self):
@@ -50,6 +60,7 @@ class SensoryStreamRuntime:
         capture_modalities: Iterable[SensorModality] | None = None,
         clock_ns: Callable[[], int] = time.monotonic_ns,
         top_down_predictions: TopDownPredictionBuffer | None = None,
+        top_down_learning_runtime=None,
     ) -> None:
         if not callable(getattr(adapter, "read_all", None)):
             raise TypeError("adapter must provide read_all()")
@@ -65,6 +76,14 @@ class SensoryStreamRuntime:
             raise TypeError("clock_ns must be callable")
         if top_down_predictions is not None and not isinstance(top_down_predictions, TopDownPredictionBuffer):
             raise TypeError("top_down_predictions must be a TopDownPredictionBuffer or None")
+        if top_down_learning_runtime is not None:
+            if not callable(getattr(top_down_learning_runtime, "observe", None)):
+                raise TypeError("top_down_learning_runtime must provide observe(signal)")
+            runtime_buffer = getattr(top_down_learning_runtime, "buffer", None)
+            if not isinstance(runtime_buffer, TopDownPredictionBuffer):
+                raise TypeError("top_down_learning_runtime must expose a TopDownPredictionBuffer")
+            if top_down_predictions is not None and top_down_predictions is not runtime_buffer:
+                raise ValueError("top_down_predictions must be the learning runtime's own buffer")
 
         self.capture_cadence_supported = callable(getattr(adapter, "read_modalities", None))
         configured = capture_modalities
@@ -80,7 +99,12 @@ class SensoryStreamRuntime:
 
         self.adapter, self.cortex, self.controller = adapter, cortex, controller
         self.score_provider, self.temporal_feedback = score_provider, temporal_feedback
-        self.top_down_predictions = top_down_predictions
+        self.top_down_learning_runtime = top_down_learning_runtime
+        self.top_down_predictions = (
+            top_down_learning_runtime.buffer
+            if top_down_learning_runtime is not None
+            else top_down_predictions
+        )
         self._latest_top_down_errors: dict[SensorModality, tuple[str, str, float]] = {}
         self.capture_modalities, self.clock_ns = configured, clock_ns
         self._next_capture_ns: dict[SensorModality, int] = {}
@@ -200,7 +224,20 @@ class SensoryStreamRuntime:
             self._update_deadlines(requested, scheduled, now_ns)
         self._update_temporal_feedback(scheduled)
         prediction_errors: tuple[SensoryPredictionError, ...] = ()
-        if self.top_down_predictions is not None:
+        prediction_learning: tuple[TopDownLearningObservation, ...] = ()
+        if self.top_down_learning_runtime is not None:
+            learned: list[TopDownLearningObservation] = []
+            for signal in scheduled.encoded.signals:
+                result = self.top_down_learning_runtime.observe(signal)
+                if result is not None:
+                    learned.append(result)
+                    error = result.prediction_error
+                    self._latest_top_down_errors[signal.modality] = (
+                        signal.encoder_id, signal.encoder_version, error.precision_weighted_error
+                    )
+            prediction_learning = tuple(learned)
+            prediction_errors = tuple(item.prediction_error for item in learned)
+        elif self.top_down_predictions is not None:
             observations: list[SensoryPredictionError] = []
             for signal in scheduled.encoded.signals:
                 error = self.top_down_predictions.compare(signal)
@@ -216,6 +253,7 @@ class SensoryStreamRuntime:
             requested_modalities=requested,
             capture_cadence_supported=self.capture_cadence_supported,
             prediction_errors=prediction_errors,
+            prediction_learning=prediction_learning,
         )
 
 
