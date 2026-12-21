@@ -75,3 +75,37 @@ inventory methods only. It does not call file download methods or retrieve
 expression matrices, image volumes, or other scientific payloads. The cache
 directory may contain small manifest/cache metadata needed by the official
 library; do not commit it.
+
+## File-level inventory and byte-budget planning
+
+Inspect a specific Dandiset version without downloading any scientific assets:
+
+```bash
+python -m data.empirical.public_datasets.asset_plan \
+  --dandiset-id 000409 \
+  --version 0.240827.1809 \
+  --max-pages 10 \
+  --max-total-gb 5 \
+  --max-asset-gb 2 \
+  --extension .nwb \
+  --output ./public-dataset-discovery/ibl-asset-plan.json
+```
+
+The planner reads paginated asset metadata (paths, identifiers and sizes), then
+creates a deterministic selection manifest constrained by both a total byte
+budget and a per-asset byte budget. Unknown-size assets are never selected.
+Zarr assets are excluded unless `--include-zarr` is explicitly supplied; when
+enabled, Zarr metadata is queried separately and `.zarr` assets are included
+in the candidate set. The planner never downloads payloads.
+
+A manual-only GitHub Actions workflow, **DANDI Asset Inventory and Byte-Budget
+Plan**, accepts a Dandiset ID, version, and size limits and uploads the report.
+The default example budget is 5 decimal GB total and 2 decimal GB per asset.
+These are planning limits, not an automatic download authorization.
+
+Before any later download step, review the selected manifest, exact release
+license/consent terms, storage availability and the scientific value of each
+file. Use the official DANDI CLI for downloads of approved individual assets;
+do not download an entire Dandiset by default. The DANDI documentation
+describes single-file and subject-filtered downloads:
+https://docs.dandiarchive.org/user-guide-using/accessing-data/downloading/
