@@ -184,13 +184,13 @@ map of registry dataset IDs to verified byte counts:
 
 ```json
 {
-  "allen-cell-types": 2500000000,
-  "microns-v1": 1800000000
+  "registry-dataset-id-from-data-brain-data-registry.json": 1234567890
 }
 ```
 
-Pass it with `--size-overrides ./verified-dataset-sizes.json`. These values
-must represent the actual intended acquisition scope (not a portal's entire
+Pass it with `--size-overrides ./verified-dataset-sizes.json`. The key must be an exact `dataset_id` from the registry; the numeric value
+above is illustrative only, not a measured dataset size. Real values must
+represent the actual intended acquisition scope (not a portal's entire
 archive size or an incomplete asset-plan selection). The tool validates IDs
 and non-negative integer byte counts; it does not infer sizes from archive
 totals. Without verified sizes, run the selector without a hard byte budget
