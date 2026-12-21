@@ -93,6 +93,25 @@ def query_scanunit_rows(
 ) -> list[dict[str, int]]:
     """Query only one scan using DataJoint's server-side restriction and LIMIT."""
     if datajoint_module is None:
+        # DataJoint 0.12.x still references collection ABCs removed from
+        # collections in Python 3.10+. Restore the compatibility aliases
+        # before importing DataJoint; this is isolated to the legacy client.
+        import collections
+        import collections.abc
+
+        for name in (
+            "Mapping",
+            "MutableMapping",
+            "Sequence",
+            "MutableSequence",
+            "Iterable",
+            "Callable",
+            "Set",
+            "MutableSet",
+        ):
+            if not hasattr(collections, name):
+                setattr(collections, name, getattr(collections.abc, name))
+
         import datajoint as datajoint_module  # type: ignore[no-redef]
 
     host = os.environ.get("DJ_HOST", "").strip()
