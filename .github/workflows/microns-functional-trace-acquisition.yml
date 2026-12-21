@@ -1,0 +1,93 @@
+name: MICrONS Functional ROI Trace Acquisition
+
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "MICrONS session number"
+        required: true
+        default: "4"
+        type: string
+      scan:
+        description: "MICrONS scan number"
+        required: true
+        default: "7"
+        type: string
+      field:
+        description: "Field number from the verified ROI mapping"
+        required: true
+        default: "4"
+        type: string
+      mask_id:
+        description: "Field-specific ScanUnit mask_id"
+        required: true
+        default: "485"
+        type: string
+      subject:
+        description: "DANDI subject ID"
+        required: true
+        default: "sub-17797"
+        type: string
+      start_sample:
+        description: "First sample (inclusive)"
+        required: true
+        default: "0"
+        type: string
+      stop_sample:
+        description: "Last sample (exclusive); maximum 200000"
+        required: true
+        default: "50000"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-functional-trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install bounded NWB streaming dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "dandi>=0.67,<0.70" "fsspec[http]>=2024.2" "h5py>=3.10" "pynwb>=2.5,<3" "numpy>=1.26"
+
+      - name: Stream one verified fluorescence ROI
+        env:
+          SESSION: ${{ inputs.session }}
+          SCAN: ${{ inputs.scan }}
+          FIELD: ${{ inputs.field }}
+          MASK_ID: ${{ inputs.mask_id }}
+          SUBJECT: ${{ inputs.subject }}
+          START_SAMPLE: ${{ inputs.start_sample }}
+          STOP_SAMPLE: ${{ inputs.stop_sample }}
+        run: |
+          set -euo pipefail
+          python -m data.empirical.microns.functional_trace_acquisition \
+            --session "$SESSION" \
+            --scan "$SCAN" \
+            --field "$FIELD" \
+            --mask-id "$MASK_ID" \
+            --subject "$SUBJECT" \
+            --start-sample "$START_SAMPLE" \
+            --stop-sample "$STOP_SAMPLE" \
+            --output microns-functional-roi.npz
+
+      - name: Upload derived ROI trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-${{ inputs.mask_id }}
+          path: |
+            microns-functional-roi.npz
+            microns-functional-roi.manifest.json
+          if-no-files-found: error
+          retention-days: 30
