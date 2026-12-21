@@ -1,0 +1,52 @@
+name: MICrONS Functional-Structural Coregistration
+
+on:
+  workflow_dispatch:
+    inputs:
+      materialization_version:
+        description: Pinned MICrONS CAVE materialization version
+        required: true
+        default: "1926"
+        type: string
+      include_automated:
+        description: Also acquire the larger automated table (kept separate)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-coregistration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install bounded CAVE dependencies
+        run: python -m pip install "caveclient>=7,<9" pandas
+      - name: Acquire official coregistration tables
+        env:
+          CAVE_TOKEN: ${{ secrets.CAVE_TOKEN }}
+          MATERIALIZATION_VERSION: ${{ inputs.materialization_version }}
+          INCLUDE_AUTOMATED: ${{ inputs.include_automated }}
+        run: |
+          if [ -z "$CAVE_TOKEN" ]; then
+            echo "Repository secret CAVE_TOKEN is required." >&2
+            exit 1
+          fi
+          args=(--version "$MATERIALIZATION_VERSION" --output-dir microns-coregistration)
+          if [ "$INCLUDE_AUTOMATED" = "true" ]; then
+            args+=(--include-automated)
+          fi
+          python -m data.empirical.microns.coregistration_acquisition "${args[@]}"
+      - name: Upload derived coregistration data
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-coregistration-v${{ inputs.materialization_version }}
+          path: microns-coregistration/
+          if-no-files-found: error
+          retention-days: 30
