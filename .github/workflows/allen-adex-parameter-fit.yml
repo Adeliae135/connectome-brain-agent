@@ -1,0 +1,84 @@
+name: Allen Staged AdEx Parameter Fit
+
+on:
+  workflow_dispatch:
+    inputs:
+      acquisition_run_id:
+        description: GitHub Actions run ID that produced allen-mouse-pilot-derived-data
+        required: true
+        default: "50823836282"
+        type: string
+      maxiter:
+        description: Differential-evolution generations per fitting stage
+        required: true
+        default: "8"
+        type: string
+      popsize:
+        description: Differential-evolution population multiplier
+        required: true
+        default: "5"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download derived Allen pilot artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: allen-mouse-pilot-derived-data
+          run-id: ${{ inputs.acquisition_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./allen-mouse-pilot-output
+
+      - name: Validate derived input files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("allen-mouse-pilot-output")
+          manifests = sorted(root.glob("specimen_*_manifest.json"))
+          if len(manifests) != 4:
+              raise SystemExit(f"expected 4 specimen manifests, found {len(manifests)}")
+          for manifest in manifests:
+              specimen = manifest.name.removeprefix("specimen_").removesuffix("_manifest.json")
+              npz = root / f"specimen_{specimen}_derived_sweeps.npz"
+              if not npz.is_file():
+                  raise SystemExit(f"missing derived sweep array: {npz}")
+          print(f"validated {len(manifests)} specimen manifest/NPZ pairs")
+          PY
+
+      - name: Fit staged AdEx parameters
+        run: |
+          python -m evaluation.allen_adex_parameter_fit \
+            --input-dir ./allen-mouse-pilot-output \
+            --output ./allen-adex-parameter-fit.json \
+            --maxiter "${{ inputs.maxiter }}" \
+            --popsize "${{ inputs.popsize }}"
+
+      - name: Upload derived calibration report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-adex-staged-parameter-fit
+          path: allen-adex-parameter-fit.json
+          if-no-files-found: error
+          retention-days: 14
