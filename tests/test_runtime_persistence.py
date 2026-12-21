@@ -226,3 +226,30 @@ def test_load_rejects_rechecksummed_non_finite_weights_before_model_mutation(tmp
 
     for name, expected in before.items():
         assert torch.equal(target.state_dict()[name], expected)
+
+
+def test_round_trip_tensor_runtime_state_with_integer_optimizer_keys(tmp_path):
+    model = nn.Linear(2, 2)
+    store = RuntimeCheckpointStore(tmp_path / "runtime-state.pt")
+    runtime_state = {
+        "predictor": {
+            "weights": {"layer.weight": torch.tensor([[1.0, 2.0]])},
+            "optimizer": {
+                "state": {0: {"step": torch.tensor(3), "exp_avg": torch.tensor([0.1, 0.2])}},
+                "param_groups": [{"params": [0], "lr": 1e-3}],
+            },
+            "sequence": (1, "pending-cleared-on-restore"),
+        }
+    }
+    store.save(model, runtime_state=runtime_state)
+    restored = store.load(nn.Linear(2, 2), map_location="cpu")["runtime_state"]
+
+    assert torch.equal(
+        restored["predictor"]["weights"]["layer.weight"],
+        runtime_state["predictor"]["weights"]["layer.weight"],
+    )
+    assert torch.equal(
+        restored["predictor"]["optimizer"]["state"][0]["exp_avg"],
+        runtime_state["predictor"]["optimizer"]["state"][0]["exp_avg"],
+    )
+    assert restored["predictor"]["sequence"] == runtime_state["predictor"]["sequence"]

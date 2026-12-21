@@ -148,6 +148,7 @@ class ContinuousBrainLifecycleRuntime:
         cortical_associative_consolidator: Optional[HippocampalCorticalConsolidator] = None,
         long_term_memory: Optional[LongTermMemory] = None,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
+        top_down_learning_runtime=None,
     ) -> None:
         if not isinstance(agent, torch.nn.Module):
             raise TypeError("agent must be a torch.nn.Module")
@@ -195,6 +196,12 @@ class ContinuousBrainLifecycleRuntime:
             raise TypeError("long_term_memory must be a LongTermMemory instance")
         self.long_term_memory = long_term_memory
         self.checkpoint_store = checkpoint_store
+        if top_down_learning_runtime is not None and not (
+            callable(getattr(top_down_learning_runtime, "state_dict", None))
+            and callable(getattr(top_down_learning_runtime, "load_state_dict", None))
+        ):
+            raise TypeError("top_down_learning_runtime must expose state_dict and load_state_dict")
+        self.top_down_learning_runtime = top_down_learning_runtime
         self.sleep_pressure_state = SleepPressureState()
         self.step_index = 0
         self.awake_steps = 0
@@ -384,6 +391,19 @@ class ContinuousBrainLifecycleRuntime:
         """
         if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
             raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
+        supplied_learning_runtime = agent_kwargs.get("top_down_learning_runtime")
+        if supplied_learning_runtime is not None:
+            if (
+                self.top_down_learning_runtime is not None
+                and supplied_learning_runtime is not self.top_down_learning_runtime
+            ):
+                raise ValueError(
+                    "agent step top-down runtime must match the lifecycle-managed runtime"
+                )
+            self.top_down_learning_runtime = supplied_learning_runtime
+        if self.top_down_learning_runtime is not None:
+            agent_kwargs["top_down_learning_runtime"] = self.top_down_learning_runtime
+
         result = self.agent.step(
             *agent_args,
             cortex_state=self.session.cortex_state,
@@ -538,9 +558,15 @@ class ContinuousBrainLifecycleRuntime:
             text_context=self.session.text_context,
             cortex_state=_cortex_state_to_mapping(self.session.cortex_state),
         )
+        runtime_state = None
+        if self.top_down_learning_runtime is not None:
+            runtime_state = {
+                "top_down_learning": self.top_down_learning_runtime.state_dict()
+            }
         path = self.checkpoint_store.save(
             self.agent, session=checkpoint_session, optimizer=optimizer,
             metadata={"brain_lifecycle": self.state_dict()},
+            runtime_state=runtime_state,
         )
         if self.parameter_evolution is not None:
             save_evolution = getattr(self.parameter_evolution, "save_evolution_checkpoint", None)
@@ -564,6 +590,16 @@ class ContinuousBrainLifecycleRuntime:
         if lifecycle_state is None:
             raise ValueError("checkpoint is missing brain lifecycle state")
         self.load_state_dict(lifecycle_state, device=map_location)
+        runtime_state = restored.get("runtime_state") or {}
+        saved_top_down = runtime_state.get("top_down_learning")
+        if self.top_down_learning_runtime is None and saved_top_down is not None:
+            raise ValueError(
+                "checkpoint contains top-down learning state but no runtime was configured"
+            )
+        if self.top_down_learning_runtime is not None:
+            if saved_top_down is None:
+                raise ValueError("checkpoint is missing configured top-down learning state")
+            self.top_down_learning_runtime.load_state_dict(saved_top_down)
         return restored
 
 
