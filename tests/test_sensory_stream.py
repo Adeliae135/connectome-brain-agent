@@ -131,3 +131,123 @@ def test_score_provider_rejects_unknown_fields():
 
     with pytest.raises(ValueError, match="unsupported sensory score keys"):
         runtime.step()
+
+
+from perception.top_down_prediction import TopDownPredictionBuffer, TopDownSensoryPrediction
+
+
+def test_top_down_prediction_error_flows_back_into_next_processing_cycle():
+    class SequenceAdapter:
+        def __init__(self):
+            self.sequence = 0
+
+        def read_all(self):
+            self.sequence += 1
+            return SensorBatch(
+                (packet(self.sequence - 1, timestamp=self.sequence),),
+                timestamp_ns=self.sequence,
+            )
+
+    class RecordingController:
+        def __init__(self):
+            self.errors = []
+
+        def evaluate(self, modality, timestamp_ns, *, prediction_error, novelty, quality):
+            self.errors.append(prediction_error)
+            return Decision(modality, timestamp_ns, True)
+
+    encoder = Encoder()
+    cortex = SensoryCortex()
+    cortex.register_encoder(encoder)
+    predictions = TopDownPredictionBuffer()
+    predictions.publish(TopDownSensoryPrediction(
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=1,
+        generated_timestamp_ns=0,
+        source_region="association_cortex",
+        encoder_id=encoder.descriptor.encoder_id,
+        encoder_version=encoder.descriptor.version,
+        expected_representation=torch.tensor([-1.0, 0.0]),
+        confidence=1.0,
+    ))
+    controller = RecordingController()
+    runtime = SensoryStreamRuntime(
+        SequenceAdapter(), cortex, controller, top_down_predictions=predictions
+    )
+
+    first = runtime.step()
+    assert len(first.prediction_errors) == 1
+    assert first.prediction_errors[0].precision_weighted_error == pytest.approx(1.0)
+    assert controller.errors == [0.0]
+
+    runtime.step()
+    assert controller.errors[-1] == pytest.approx(1.0)
+
+
+def test_top_down_prediction_error_is_discarded_after_encoder_version_change():
+    encoder = Encoder()
+    cortex = SensoryCortex()
+    cortex.register_encoder(encoder)
+    predictions = TopDownPredictionBuffer()
+    predictions.publish(TopDownSensoryPrediction(
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=1,
+        generated_timestamp_ns=0,
+        source_region="association_cortex",
+        encoder_id=encoder.descriptor.encoder_id,
+        encoder_version="old-version",
+        expected_representation=torch.tensor([1.0, 0.0]),
+    ))
+    runtime = SensoryStreamRuntime(
+        Adapter([packet(0, timestamp=1)]), cortex, Controller(),
+        top_down_predictions=predictions,
+    )
+
+    result = runtime.step()
+
+    assert result.prediction_errors == ()
+    assert predictions.discarded_incompatible == 1
+
+
+def test_explicit_score_provider_overrides_cached_top_down_prediction_error():
+    class SequenceAdapter:
+        def __init__(self):
+            self.sequence = 0
+
+        def read_all(self):
+            self.sequence += 1
+            return SensorBatch(
+                (packet(self.sequence - 1, timestamp=self.sequence),),
+                timestamp_ns=self.sequence,
+            )
+
+    class RecordingController:
+        def __init__(self):
+            self.errors = []
+
+        def evaluate(self, modality, timestamp_ns, *, prediction_error, novelty, quality):
+            self.errors.append(prediction_error)
+            return Decision(modality, timestamp_ns, True)
+
+    encoder = Encoder()
+    cortex = SensoryCortex()
+    cortex.register_encoder(encoder)
+    predictions = TopDownPredictionBuffer()
+    predictions.publish(TopDownSensoryPrediction(
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=1,
+        generated_timestamp_ns=0,
+        source_region="association_cortex",
+        encoder_id=encoder.descriptor.encoder_id,
+        encoder_version=encoder.descriptor.version,
+        expected_representation=torch.tensor([-1.0, 0.0]),
+    ))
+    controller = RecordingController()
+    runtime = SensoryStreamRuntime(
+        SequenceAdapter(), cortex, controller,
+        score_provider=lambda _: {"prediction_error": 0.25},
+        top_down_predictions=predictions,
+    )
+    runtime.step()
+    runtime.step()
+    assert controller.errors[-1] == pytest.approx(0.25)
