@@ -114,6 +114,7 @@ class HemisphericDualCortex(nn.Module):
         self, h: torch.Tensor, surprise: float, focus_gain: torch.Tensor,
         explore_gain: torch.Tensor = None, state: CortexState | None = None, *,
         update_state: bool = False, return_state: bool = False,
+        return_hemispheric_context: bool = False,
     ):
         if h.ndim != 2 or h.shape[-1] != self.hidden_dim:
             raise ValueError(f"h must have shape [batch, {self.hidden_dim}]")
@@ -135,7 +136,8 @@ class HemisphericDualCortex(nn.Module):
             h, self.right_router, self.right_experts, boost, state.right_router,
             update_state=update_state,
         )
-        merged = torch.tanh(self.corpus_callosum(torch.cat([lh + 0.5 * lh2, rh], dim=-1))) * focus_gain
+        hemispheric_context = torch.cat([lh + 0.5 * lh2, rh], dim=-1)
+        merged = torch.tanh(self.corpus_callosum(hemispheric_context)) * focus_gain
         if update_state:
             merged, astro_state = self.astrocyte(
                 h + merged, state.astrocyte, update_state=True
@@ -154,7 +156,11 @@ class HemisphericDualCortex(nn.Module):
         mask = torch.zeros_like(out).scatter_(-1, indices, 1.0)
         out = out * mask
 
+        next_state = CortexState(left_state, right_state, astro_state, memory_state)
+        if return_state and return_hemispheric_context:
+            return out, next_state, hemispheric_context
         if return_state:
-            next_state = CortexState(left_state, right_state, astro_state, memory_state)
             return out, next_state
+        if return_hemispheric_context:
+            return out, hemispheric_context
         return out
