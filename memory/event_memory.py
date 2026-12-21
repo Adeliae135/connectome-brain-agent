@@ -131,7 +131,8 @@ class EventMemoryStore:
             self._validate_id(source_id, "source sensory event ID")
         if len(set(source_ids)) != len(source_ids):
             raise ValueError("source_sensory_event_ids must be unique")
-            if self.sensory_archive is not None:
+        if self.sensory_archive is not None:
+            for source_id in source_ids:
                 source = self.sensory_archive.get_event(source_id)
                 if source is None:
                     raise KeyError(f"unknown sensory archive event: {source_id}")
