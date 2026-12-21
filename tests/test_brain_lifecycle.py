@@ -407,3 +407,72 @@ def test_lifecycle_checkpoint_persists_top_down_predictor_and_optimizer(tmp_path
                 assert torch.equal(value, other)
             else:
                 assert value == other
+
+
+
+class FakeSensoryPlasticityState:
+    def __init__(self, value=1.0):
+        self.value = torch.tensor([value])
+
+    def to_sections(self):
+        return {"trace": self.value.clone()}
+
+    def load_sections(self, sections):
+        self.value = sections["trace"].clone()
+
+
+class FakeSensoryCoordinator(nn.Module):
+    def __init__(self, agent):
+        super().__init__()
+        self.agent = agent
+        self.projection = nn.Linear(4, 4)
+        self.plasticity_runtime = FakeSensoryPlasticityState()
+
+
+def test_lifecycle_checkpoint_persists_sensory_projection_and_plasticity(tmp_path):
+    path = tmp_path / "sensory-lifecycle.pt"
+    agent = LifecycleAgent()
+    coordinator = FakeSensoryCoordinator(agent)
+    with torch.no_grad():
+        coordinator.projection.weight.fill_(0.375)
+        coordinator.plasticity_runtime.value.fill_(7.0)
+
+    runtime = ContinuousBrainLifecycleRuntime(
+        agent,
+        config=BrainLifecycleConfig(replay_capacity=8, replay_limit=1),
+        checkpoint_store=RuntimeCheckpointStore(path),
+        sensory_agent_coordinator=coordinator,
+    )
+    runtime.save_checkpoint()
+
+    restored_agent = LifecycleAgent()
+    restored_coordinator = FakeSensoryCoordinator(restored_agent)
+    with torch.no_grad():
+        restored_coordinator.projection.weight.zero_()
+        restored_coordinator.plasticity_runtime.value.zero_()
+    restored = ContinuousBrainLifecycleRuntime(
+        restored_agent,
+        config=runtime.config,
+        checkpoint_store=RuntimeCheckpointStore(path),
+        sensory_agent_coordinator=restored_coordinator,
+    )
+    restored.restore_checkpoint(map_location="cpu")
+
+    assert torch.equal(
+        restored_coordinator.projection.weight,
+        coordinator.projection.weight,
+    )
+    assert torch.equal(
+        restored_coordinator.plasticity_runtime.value,
+        coordinator.plasticity_runtime.value,
+    )
+
+
+def test_lifecycle_rejects_sensory_coordinator_for_different_agent():
+    agent = LifecycleAgent()
+    other_agent = LifecycleAgent()
+    coordinator = FakeSensoryCoordinator(other_agent)
+    with pytest.raises(ValueError, match="must wrap the lifecycle agent"):
+        ContinuousBrainLifecycleRuntime(
+            agent, sensory_agent_coordinator=coordinator,
+        )

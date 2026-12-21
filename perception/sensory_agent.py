@@ -118,6 +118,17 @@ class SensoryAgentCoordinator(nn.Module):
     def agent(self) -> nn.Module:
         return self._agent
 
+    def bind_agent(self, agent: nn.Module) -> None:
+        """Rebind the coordinator after lifecycle parameter evolution replaces the agent."""
+        if not isinstance(agent, nn.Module):
+            raise TypeError("agent must be a torch.nn.Module")
+        thalamus = getattr(agent, "thalamus", None)
+        screen_projection = getattr(thalamus, "screen_proj", None)
+        hidden_dim = getattr(screen_projection, "in_features", None)
+        if hidden_dim != self.hidden_dim:
+            raise ValueError("replacement agent hidden dimension does not match sensory projections")
+        object.__setattr__(self, "_agent", agent)
+
     @property
     def stream_runtime(self) -> Any:
         return self._stream_runtime
