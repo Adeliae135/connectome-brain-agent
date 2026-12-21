@@ -7,6 +7,7 @@ from evaluation.sparse_sensory_projection_forward_benchmark import (
     csr_projection,
     dense_projection,
     run_benchmark,
+    FULL_DIMENSIONS,
 )
 
 
@@ -58,3 +59,7 @@ def test_quick_benchmark_reports_matched_forward_paths():
         if case["csr"]["status"] == "available":
             assert case["csr"]["max_abs_error"] <= 1e-5
             assert case["csr"]["nnz"] == case["anatomical_synapses"]
+
+
+def test_full_benchmark_includes_default_sensory_projection_shape():
+    assert (256, 256) in FULL_DIMENSIONS

@@ -24,6 +24,10 @@ import torch
 import torch.nn.functional as F
 
 
+# Include the repository's default 256-dimensional sensory projection path.
+FULL_DIMENSIONS = ((128, 256), (256, 256), (512, 512), (1024, 1024))
+
+
 def _sync(device: torch.device) -> None:
     if device.type == "cuda":
         torch.cuda.synchronize(device)
@@ -231,7 +235,7 @@ def run_benchmark(
         connectivity_densities = [0.1, 0.5]
         input_activities = [0.01, 0.2]
     else:
-        dimensions = [(128, 256), (512, 512), (1024, 1024)]
+        dimensions = list(FULL_DIMENSIONS)
         connectivity_densities = [0.1, 0.25, 0.5, 1.0]
         input_activities = [0.01, 0.05, 0.2, 1.0]
 
@@ -270,6 +274,7 @@ def run_benchmark(
                 "all methods use identical masked weights, input, and bias; "
                 "topology conversion is setup and excluded from per-step timing"
             ),
+            "representative_default_projection": "256x256 (default 256-dim vision/audio embedding to 256-wide channel)",
             "limitations": (
                 "batch size one; no plasticity updates; synthetic projection; "
                 "hardware-specific results are required before backend selection"
