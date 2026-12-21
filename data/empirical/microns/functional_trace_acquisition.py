@@ -29,28 +29,39 @@ def build_asset_path(subject: str, session: int, scan: int) -> str:
     return f"{subject}/{subject}_ses-{session}-scan-{scan}_behavior+image+ophys.nwb"
 
 
-def resolve_roi_position(plane_segmentation: Any, mask_id: int) -> int:
-    """Resolve mask_id using the official MICrONS PlaneSegmentation row index."""
+def resolve_roi_positions(
+    plane_segmentation: Any, roi_table_region: Any, mask_id: int
+) -> tuple[int, int]:
+    """Resolve a ScanUnit mask_id to PlaneSegmentation row and signal column."""
     if mask_id < 0:
         raise ValueError("mask_id must be non-negative")
     table = plane_segmentation.to_dataframe()
-    index_values = list(table.index)
-    matches = [position for position, value in enumerate(index_values) if int(value) == mask_id]
+    matches = [
+        position for position, value in enumerate(table.index)
+        if int(value) == mask_id
+    ]
     if len(matches) != 1:
         raise ValueError(
             f"mask_id {mask_id} must identify exactly one PlaneSegmentation row; "
             f"found {len(matches)}"
         )
-    position = matches[0]
-    # MICrONS' published ScanUnit convention uses mask_id as the row index.
-    # Require the index and positional column to agree before indexing image_mask
-    # and RoiResponseSeries arrays, which are ordered by ROI position.
-    if position != mask_id:
+    plane_row_position = matches[0]
+
+    # NWB DynamicTableRegion maps each RoiResponseSeries data column to a
+    # PlaneSegmentation row position. The table index label is not a column index.
+    region_data = getattr(roi_table_region, "data", None)
+    if region_data is None:
+        raise ValueError("RoiResponseSeries.rois has no DynamicTableRegion data")
+    import numpy as np
+    region_indices = np.asarray(region_data[:], dtype=np.int64).reshape(-1)
+    column_matches = np.flatnonzero(region_indices == plane_row_position)
+    if len(column_matches) != 1:
         raise ValueError(
-            f"mask_id {mask_id} resolves to row position {position}; "
-            "refusing an unverified index-to-array-position assumption"
+            f"PlaneSegmentation row {plane_row_position} for mask_id {mask_id} "
+            f"must occur exactly once in RoiResponseSeries.rois; "
+            f"found {len(column_matches)}"
         )
-    return position
+    return plane_row_position, int(column_matches[0])
 
 
 def _read_timestamps(series: Any, start: int, stop: int):
@@ -98,13 +109,15 @@ def extract_from_nwb(
 
     plane = image_segmentation.plane_segmentations[plane_name]
     series = fluorescence.roi_response_series[series_name]
-    roi_position = resolve_roi_position(plane, mask_id)
+    plane_row_position, roi_column_position = resolve_roi_positions(
+        plane, series.rois, mask_id
+    )
     shape = tuple(series.data.shape)
     if len(shape) != 2:
         raise ValueError(f"Expected time x ROI fluorescence array, got shape {shape}")
-    if roi_position >= shape[1]:
+    if roi_column_position >= shape[1]:
         raise ValueError(
-            f"mask_id {mask_id} maps to ROI position {roi_position}, "
+            f"mask_id {mask_id} maps to fluorescence column {roi_column_position}, "
             f"but fluorescence has only {shape[1]} ROI columns"
         )
     if start_sample < 0:
@@ -117,7 +130,7 @@ def extract_from_nwb(
 
     # h5py-backed datasets support this selection. Only the chosen ROI column
     # and requested time window are materialized into local memory.
-    trace = np.asarray(series.data[start_sample:stop, roi_position])
+    trace = np.asarray(series.data[start_sample:stop, roi_column_position])
     times, time_source = _read_timestamps(series, start_sample, stop)
     if trace.ndim != 1 or len(trace) != len(times):
         raise ValueError("Selected fluorescence trace and timestamps have incompatible shapes")
@@ -129,7 +142,8 @@ def extract_from_nwb(
             "roi_response_series": series_name,
             "field": field,
             "mask_id": mask_id,
-            "roi_position": roi_position,
+            "plane_row_position": plane_row_position,
+            "roi_column_position": roi_column_position,
             "source_shape_time_roi": list(shape),
             "sample_start": start_sample,
             "sample_stop_exclusive": stop,
@@ -142,7 +156,7 @@ def extract_from_nwb(
         masks = getattr(plane, "image_mask", None)
         if masks is None:
             raise ValueError("PlaneSegmentation has no image_mask column")
-        result["image_mask"] = np.asarray(masks[roi_position])
+        result["image_mask"] = np.asarray(masks[plane_row_position])
     estimated = sum(
         int(value.nbytes) for value in result.values()
         if hasattr(value, "nbytes")
@@ -240,7 +254,7 @@ def stream_trace(
         },
         "limitations": [
             "The published ScanUnit convention maps mask_id to the PlaneSegmentation row index.",
-            "The index-to-array-position equality is checked; ambiguous or non-contiguous mappings fail closed.",
+            "The NWB RoiResponseSeries DynamicTableRegion maps PlaneSegmentation row positions to signal columns; ambiguous mappings fail closed.",
             "Fluorescence is a calcium-imaging signal, not a direct electrophysiological spike train.",
             "The selected trace is not by itself proof of a causal synaptic connection.",
         ],
