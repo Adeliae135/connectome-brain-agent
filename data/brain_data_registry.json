@@ -216,7 +216,8 @@
         "diffusion MRI",
         "functional MRI",
         "MEG",
-        "structural MRI"
+        "structural MRI",
+        "task and resting-state fMRI"
       ],
       "data_types": [
         "macrostructural connectivity estimates",
@@ -238,7 +239,10 @@
       "simulator_roles": [
         "large-scale brain network constraints",
         "region-level architecture",
-        "macro-to-micro research hypotheses"
+        "macro-to-micro research hypotheses",
+        "large-scale human network constraints",
+        "functional network dynamics",
+        "cognition and behavior correlations"
       ],
       "integration_status": "metadata_registered",
       "priority": "medium",
@@ -247,7 +251,8 @@
         "fMRI connectivity is not synaptic connectivity or proof of causation.",
         "Do not convert macro edges into individual synapses.",
         "Atlas mapping must be explicit and versioned."
-      ]
+      ],
+      "discovery_notes": "Keep collection-specific access and data-use terms; this record extends the existing HCP entry rather than creating a duplicate."
     },
     {
       "dataset_id": "dandi-archive-catalog",
@@ -338,6 +343,2133 @@
         "Do not infer electrophysiology from morphology alone.",
         "Preserve original reconstruction identifiers and publication provenance."
       ]
+    },
+    {
+      "dataset_id": "allen-brain-cell-atlas-mouse-whole-brain",
+      "display_name": "Allen Brain Cell Atlas — mouse whole-brain transcriptomic and spatial atlas",
+      "source_kind": "dataset_portal",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "whole brain"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "single-cell transcriptomics",
+        "single-nucleus transcriptomics",
+        "MERFISH spatial transcriptomics"
+      ],
+      "data_types": [
+        "cell gene-expression profiles",
+        "cell-type taxonomy",
+        "spatial cell coordinates and annotations",
+        "cluster and neighborhood metadata"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static molecular and spatial measurements; no neural activity time series."
+      },
+      "source_url": "https://alleninstitute.github.io/abc_atlas_access/intro.html",
+      "access_mode": "public_aws_s3_no_login",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "whole-brain cell taxonomy",
+        "cell-type molecular priors",
+        "spatial cell distribution"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Transcriptomic clusters are not direct electrophysiological cell classes.",
+        "MERFISH spatial data and sequencing data have different sampling and resolution.",
+        "Preserve atlas release and taxonomy version."
+      ],
+      "source_release": "Fall 2026 public beta (resolve exact current manifest before acquisition)",
+      "discovery_notes": "Public S3 bucket arn:aws:s3:::allen-brain-cell-atlas; AbcProjectCache and release manifest recommended."
+    },
+    {
+      "dataset_id": "allen-brain-cell-atlas-human-whole-brain",
+      "display_name": "Allen Brain Cell Atlas — human whole-brain transcriptomic atlas",
+      "source_kind": "dataset_portal",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "whole brain; sampled regions defined by release metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "single-nucleus transcriptomics"
+      ],
+      "data_types": [
+        "gene-expression profiles",
+        "cell-type taxonomy",
+        "donor and anatomical sampling metadata"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static postmortem molecular data."
+      },
+      "source_url": "https://alleninstitute.github.io/abc_atlas_access/intro.html",
+      "access_mode": "public_aws_s3_no_login",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "human cell taxonomy",
+        "region-specific molecular priors",
+        "cross-species cell-type comparison"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Postmortem transcriptomes do not measure neural firing.",
+        "Human and mouse taxonomies must remain separate; cross-species mappings require explicit evidence.",
+        "Donor and region sampling are not a complete census."
+      ],
+      "source_release": "Fall 2026 public beta (resolve exact current manifest before acquisition)"
+    },
+    {
+      "dataset_id": "ibl-brain-wide-map-2025",
+      "display_name": "International Brain Laboratory — Brain-wide Map (DANDI:000409)",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "241 analyzed brain regions; 279 regions described in paper"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "Neuropixels extracellular electrophysiology",
+        "spike sorting",
+        "behavioral video and pose",
+        "sensory and task event metadata"
+      ],
+      "data_types": [
+        "459 sessions",
+        "699 probe insertions",
+        "621733 sorted units including multiunit clusters",
+        "75708 quality-controlled units",
+        "stimulus, choice, movement and reward-aligned activity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved extracellular recordings and task/behavior events."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000409",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "brain-wide activity validation",
+        "sensory-motor-decision dynamics",
+        "population activity and behavior alignment"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "One standardized mouse decision task, not a universal brain activity sample.",
+        "621733 are sorted units; 75708 pass the cited good-quality criteria.",
+        "Probe coverage is spatially broad but not simultaneous whole-brain recording.",
+        "Spike sorting and anatomical registration uncertainty must be retained."
+      ],
+      "source_release": "2025 Brain-wide Map release; inspect current Dandiset version",
+      "catalog_id": "DANDI:000409",
+      "discovery_notes": "IBL ONE API and standardized IBL data structure; dataset docs report 459 sessions, 699 insertions, 139 mice and 12 labs."
+    },
+    {
+      "dataset_id": "ibl-widefield-dandi-001712",
+      "display_name": "IBL Widefield (DANDI:001712)",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "cortex; exact coverage per session metadata"
+      ],
+      "spatial_scale": "meso",
+      "modalities": [
+        "widefield optical imaging",
+        "behavioral/task recordings"
+      ],
+      "data_types": [
+        "cortical population activity",
+        "behavioral and task-aligned time series"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved optical activity; exact frame rate and signal depend on recording."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/001712",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "mesoscale cortical dynamics",
+        "population-level activity validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Widefield signals are population-level optical measurements, not single-neuron voltage or direct synaptic connectivity.",
+        "Inspect sensor, indicator, preprocessing and spatial registration per file."
+      ],
+      "catalog_id": "DANDI:001712"
+    },
+    {
+      "dataset_id": "microns-two-photon-dandi-000402",
+      "display_name": "MICrONS Two Photon Functional Imaging (DANDI:000402)",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "visual cortex; exact subregion and field per session metadata"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "two-photon calcium imaging"
+      ],
+      "data_types": [
+        "time-varying neuronal calcium responses",
+        "stimulus and experiment metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved two-photon calcium imaging; sampling differs by recording."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000402",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "sensory response validation",
+        "functional population dynamics",
+        "comparison with MICrONS structural connectome when identifiers are verified"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Calcium fluorescence is an indirect and temporally filtered proxy for neural activity.",
+        "Do not assume all files can be mapped one-to-one to the EM connectome without validated identifiers.",
+        "Keep imaging fields and structural volume boundaries explicit."
+      ],
+      "catalog_id": "DANDI:000402"
+    },
+    {
+      "dataset_id": "mesoscale-activity-map-dandi-000363",
+      "display_name": "Mesoscale Activity Map Dataset (DANDI:000363)",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "connected regions from anterior lateral motor cortex to medulla; verify per file"
+      ],
+      "spatial_scale": "meso",
+      "modalities": [
+        "multi-region extracellular electrophysiology",
+        "spike sorting",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "174 files",
+        "65.7 TB",
+        "28 subjects",
+        "Units and ElectricalSeries",
+        "behavioral events and behavior-aligned neural activity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity; inspect exact NWB series metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000363",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC0-1.0",
+        "notes": "DANDI version 0.231012.2129 lists CC0-1.0. Verify terms again for any newer/draft version and retain provenance."
+      },
+      "simulator_roles": [
+        "mesoscale multi-region activity dynamics",
+        "memory-guided movement circuits",
+        "cross-region population activity"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "DANDI metadata does not fully specify anatomical regions; verify exact coverage from file-level metadata.",
+        "Extracellular recordings are not direct intracellular membrane-voltage measurements.",
+        "Task and pathway coverage are specific to the memory-guided movement paradigm."
+      ],
+      "catalog_id": "DANDI:000363",
+      "discovery_notes": "Official DANDI record identifies electrophysiological and behavioral approaches, 28 mouse subjects, 174 files, and 65.7 TB; CC0-1.0 is listed for version 0.231012.2129."
+    },
+    {
+      "dataset_id": "celegans-neural-signal-propagation-dandi-001075",
+      "display_name": "Neural Signal Propagation Atlas of Caenorhabditis elegans (DANDI:001075)",
+      "source_kind": "dataset",
+      "species": [
+        "Caenorhabditis elegans"
+      ],
+      "brain_regions": [
+        "nervous system; exact preparation per release"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "neural activity imaging",
+        "connectome-linked analysis; verify source modalities"
+      ],
+      "data_types": [
+        "neural signal propagation",
+        "stimulus-response activity",
+        "specimen metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved signal propagation dataset; inspect exact recording series."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/001075",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "small nervous-system signal propagation",
+        "connectome-to-dynamics methods validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "A nematode nervous system is not a mammalian brain.",
+        "Confirm whether each file contains direct activity, derived activity, or model output.",
+        "Do not treat the dataset as a complete connectome unless linked structural data is independently verified."
+      ],
+      "catalog_id": "DANDI:001075"
+    },
+    {
+      "dataset_id": "drosophila-locomotion-dandi-000727",
+      "display_name": "Mapping the Neural Dynamics of Locomotion across the Drosophila Brain (DANDI:000727)",
+      "source_kind": "dataset",
+      "species": [
+        "Drosophila melanogaster"
+      ],
+      "brain_regions": [
+        "brain; exact coverage per recording"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "neural activity imaging",
+        "locomotor behavior"
+      ],
+      "data_types": [
+        "brain activity during locomotion",
+        "behavioral time series"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved neural and behavioral measurements; inspect NWB series."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000727",
+      "access_mode": "public_dandi_nwb_download",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "sensorimotor dynamics",
+        "whole-brain activity/behavior coupling"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Species-specific insect circuitry; do not transplant cell identities into mammalian models.",
+        "Verify imaging modality, coverage and temporal sampling per file."
+      ],
+      "catalog_id": "DANDI:000727"
+    },
+    {
+      "dataset_id": "human-intracranial-ajile12-dandi-000055",
+      "display_name": "AJILE12 — Long-term naturalistic human intracranial neural recordings and pose (DANDI:000055)",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "implant-specific cortical regions; subject metadata required"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "intracranial electrophysiology",
+        "behavioral video and pose"
+      ],
+      "data_types": [
+        "long-term neural recordings",
+        "naturalistic behavior and pose",
+        "event-aligned activity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Long-term time-resolved intracranial recordings and behavioral pose."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000055",
+      "access_mode": "public_dandi_nwb_download_dataset_terms_apply",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "human neural activity validation",
+        "naturalistic behavior and neural coupling"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Invasive recordings cover only implanted locations, not whole brain.",
+        "Human subject data may have additional access and privacy restrictions; inspect exact release terms.",
+        "Do not assume unrestricted redistribution or training permission."
+      ],
+      "catalog_id": "DANDI:000055"
+    },
+    {
+      "dataset_id": "macaque-mptp-dandi-001636",
+      "display_name": "Pyramidal tract and corticostriatal neuron recordings in MPTP-treated macaque (DANDI:001636)",
+      "source_kind": "dataset",
+      "species": [
+        "Macaca mulatta"
+      ],
+      "brain_regions": [
+        "motor cortex and corticostriatal pathways; confirm per record"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "behavioral task"
+      ],
+      "data_types": [
+        "single-unit activity",
+        "pathway-specific recordings",
+        "disease-model metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved neuronal recordings."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/001636",
+      "access_mode": "public_dandi_nwb_download_dataset_terms_apply",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "primate motor circuit dynamics",
+        "cross-species model validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "MPTP Parkinsonian model is a disease condition, not healthy baseline.",
+        "Keep macaque species and disease state explicit.",
+        "Pathway labels must be verified from experiment metadata."
+      ],
+      "catalog_id": "DANDI:001636"
+    },
+    {
+      "dataset_id": "flywire-fafb-v783",
+      "display_name": "FlyWire FAFB whole adult female fly brain connectome v783",
+      "source_kind": "dataset",
+      "species": [
+        "Drosophila melanogaster"
+      ],
+      "brain_regions": [
+        "adult female brain"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "serial-section electron microscopy",
+        "proofread connectomics",
+        "neurotransmitter predictions"
+      ],
+      "data_types": [
+        "139255 proofread neurons",
+        "approximately 3.7 million proofread neuron-to-neuron connections",
+        "approximately 130 million synapses in synapse-position file",
+        "neuropil-specific connectivity"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static EM connectome."
+      },
+      "source_url": "https://dill.inf.ed.ac.uk/docs/data/download-connectomes/",
+      "access_mode": "public_zenodo_bulk_download",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC BY 4.0",
+        "notes": "Static v783 release DOI 10.5281/zenodo.10676866; retain attribution and verify Zenodo record at acquisition."
+      },
+      "simulator_roles": [
+        "whole-brain connectome algorithms",
+        "motif and network topology analysis",
+        "connectome completeness experiments"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Insect brain; not a mammalian template.",
+        "Static structural connectome has no time-resolved activity.",
+        "Neurotransmitter labels are predictions/probabilities and not equivalent to verified synaptic polarity in every connection."
+      ],
+      "source_release": "FAFB FlyWire v783",
+      "discovery_notes": "Bulk release approximately 10.6 GB; synapse-position file approximately 9.5 GB. Connection table is substantially smaller."
+    },
+    {
+      "dataset_id": "c-elegans-wormwiring-connectome",
+      "display_name": "C. elegans reference connectome collections (WormWiring)",
+      "source_kind": "dataset",
+      "species": [
+        "Caenorhabditis elegans"
+      ],
+      "brain_regions": [
+        "nervous system"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electron microscopy reconstructions",
+        "chemical synapse annotations",
+        "gap junction annotations"
+      ],
+      "data_types": [
+        "neuron identities",
+        "directed chemical synapse connectivity",
+        "electrical coupling",
+        "sex- and developmental-stage-specific connectome versions"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static structural connectome."
+      },
+      "source_url": "https://www.wormwiring.org/pages/adjacency.html",
+      "access_mode": "public_web_download_or_api_verify_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "small nervous-system full-circuit analysis",
+        "structural graph and circuit motif validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Connectome versions differ by sex, developmental stage and reconstruction source.",
+        "A reference wiring diagram is not a complete dynamic physiological model.",
+        "Retain uncertainty and source-specific cell naming."
+      ]
+    },
+    {
+      "dataset_id": "fish1-zebrafish-connectome",
+      "display_name": "Fish1 larval zebrafish brain and nervous system EM dataset",
+      "source_kind": "dataset",
+      "species": [
+        "Danio rerio"
+      ],
+      "brain_regions": [
+        "brain",
+        "spinal cord",
+        "ganglia; 7 days post fertilization"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electron microscopy",
+        "segmentation",
+        "synapse annotations",
+        "optical microscopy; exact linked modalities per release"
+      ],
+      "data_types": [
+        "cell segmentation",
+        "synaptic connectivity",
+        "cell annotations",
+        "volume and morphology"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "EM connectome is static; any optical activity must be registered as a separate linked dataset."
+      },
+      "source_url": "https://fish1-release.storage.googleapis.com/index.html",
+      "access_mode": "public_release_download_and_data_services",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "vertebrate circuit reconstruction",
+        "connectome graph methods",
+        "developmental nervous system comparison"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "Larval zebrafish is a distinct developmental stage and species.",
+        "Confirm which modalities and annotations are released and linked in each volume.",
+        "Do not infer mammalian cell types from fish homolog labels without orthology evidence."
+      ]
+    },
+    {
+      "dataset_id": "biccn-data-catalog",
+      "display_name": "BICCN / BRAIN Initiative Cell Census Network data catalog and archives",
+      "source_kind": "repository_catalog",
+      "species": [
+        "mouse",
+        "human",
+        "non-human primate",
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "single-cell and single-nucleus omics",
+        "epigenomics",
+        "anatomical imaging",
+        "electron microscopy",
+        "neurophysiology"
+      ],
+      "data_types": [
+        "dataset inventory",
+        "raw and processed omics",
+        "brain images and volumes",
+        "NWB neurophysiology",
+        "connectomics"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Varies by linked dataset; many omics and EM records are static."
+      },
+      "source_url": "https://biccn.org/data",
+      "access_mode": "public_catalog_dataset_specific_access",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "discover cross-modal cell census datasets",
+        "find paired molecular, anatomical and functional records"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "This is a catalog and archive network, not one homogeneous dataset.",
+        "NeMO, BIL, DANDI and BossDB records need individual dataset IDs, versions, species, terms and provenance.",
+        "Some human sequence-level data require approval."
+      ]
+    },
+    {
+      "dataset_id": "openneuro-catalog",
+      "display_name": "OpenNeuro neuroimaging and electrophysiology catalog",
+      "source_kind": "repository_catalog",
+      "species": [
+        "human",
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "MRI",
+        "fMRI",
+        "EEG",
+        "MEG",
+        "iEEG",
+        "PET; dataset-specific"
+      ],
+      "data_types": [
+        "BIDS-formatted neuroimaging and electrophysiology",
+        "task and behavioral metadata"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Depends on modality; fMRI/EEG/MEG/iEEG are time-resolved at modality-specific rates."
+      },
+      "source_url": "https://openneuro.org/",
+      "access_mode": "public_catalog_dataset_specific_terms",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "human brain network and cognition validation",
+        "neuroimaging benchmark discovery"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Catalog-level entry only; add exact dataset accession and version before use.",
+        "Modalities, quality, participant counts and licenses vary.",
+        "fMRI functional connectivity is not direct synaptic connectivity."
+      ]
+    },
+    {
+      "dataset_id": "crcns-catalog",
+      "display_name": "Collaborative Research in Computational Neuroscience (CRCNS) data repository",
+      "source_kind": "repository_catalog",
+      "species": [
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "electrophysiology",
+        "calcium imaging",
+        "behavior",
+        "anatomy; dataset-specific"
+      ],
+      "data_types": [
+        "spike trains",
+        "intracellular/extracellular recordings",
+        "stimulus and behavioral data"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Many datasets contain time-resolved neural recordings."
+      },
+      "source_url": "https://crcns.org/",
+      "access_mode": "public_catalog_dataset_specific_terms",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "neural dynamics calibration",
+        "independent task-specific validation",
+        "computational neuroscience benchmarks"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Catalog is heterogeneous; inspect each dataset's species, region, protocol, version and terms.",
+        "Some older datasets use legacy formats requiring conversion."
+      ]
+    },
+    {
+      "dataset_id": "nemo-archive-catalog",
+      "display_name": "NeMO Archive — BRAIN Initiative multi-omics catalog",
+      "source_kind": "repository_catalog",
+      "species": [
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "transcriptomics",
+        "epigenomics",
+        "single-cell sequencing",
+        "spatial omics"
+      ],
+      "data_types": [
+        "gene-expression matrices",
+        "epigenetic profiles",
+        "sample and donor metadata"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Primarily static molecular measurements."
+      },
+      "source_url": "https://nemoarchive.org/",
+      "access_mode": "public_catalog_dataset_specific_access",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "molecular cell taxonomy",
+        "gene regulatory priors",
+        "cell state and developmental comparisons"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Catalog-level record only; exact accessions and versions must be registered individually.",
+        "Restricted human sequence-level data may require approval.",
+        "Omics do not directly measure neural activity."
+      ]
+    },
+    {
+      "dataset_id": "bossdb-catalog",
+      "display_name": "BossDB — Brain Observatory Storage Service and Database",
+      "source_kind": "repository_catalog",
+      "species": [
+        "multiple"
+      ],
+      "brain_regions": [
+        "varies by dataset"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "3D/4D electron microscopy",
+        "X-ray microtomography",
+        "segmentation",
+        "connectomics"
+      ],
+      "data_types": [
+        "volumetric image data",
+        "registered segmentations",
+        "annotations",
+        "meshes",
+        "connectome queries"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Mostly static volumetric anatomy; 4D records are dataset-specific."
+      },
+      "source_url": "https://bossdb.org/",
+      "access_mode": "public_catalog_dataset_specific_access",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "large-volume EM discovery",
+        "connectome reconstruction and validation",
+        "morphology and spatial constraints"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Catalog-level entry only; exact dataset volume, species, scale and license must be recorded.",
+        "Large volumetric data may require cloud or in-place processing.",
+        "Segmentation quality and proofreading vary by dataset."
+      ]
+    },
+    {
+      "dataset_id": "brainminds-marmoset-catalog",
+      "display_name": "Brain/MINDS marmoset brain imaging and connectivity resources",
+      "source_kind": "repository_catalog",
+      "species": [
+        "Callithrix jacchus"
+      ],
+      "brain_regions": [
+        "whole brain; atlas- and tracer-specific regions"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "MRI",
+        "diffusion MRI",
+        "tract tracing",
+        "histology"
+      ],
+      "data_types": [
+        "anatomical reference",
+        "structural connectivity estimates",
+        "tracer-derived projection data"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Primarily structural and anatomical data."
+      },
+      "source_url": "https://dataportal.brainminds.jp/datasets",
+      "access_mode": "public_catalog_dataset_specific_terms",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+      },
+      "simulator_roles": [
+        "primate brain atlas",
+        "long-range projection constraints",
+        "cross-species macro connectivity"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "Do not equate tractography with axonal ground truth.",
+        "Tracer datasets and MRI datasets are distinct modalities and cohorts.",
+        "Confirm access terms and exact sample metadata per dataset."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000728-allen-visual-coding",
+      "display_name": "Allen Institute Visual Coding — Optical Physiology",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "visual cortex",
+        "hippocampus",
+        "thalamus"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "two-photon calcium imaging",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "3,036 files",
+        "62.5 TB",
+        "271 subjects",
+        "visually evoked calcium responses",
+        "GCaMP6 recordings across layers, areas and Cre lines"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000728-allen-visual-coding",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "visual sensory response modeling",
+        "cell population dynamics",
+        "stimulus encoding and adaptation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Calcium fluorescence is an indirect, temporally filtered activity proxy.",
+        "Large archive: prioritize selected sessions and fields of view.",
+        "Mouse visual system data must not be generalized to the whole brain."
+      ],
+      "discovery_notes": "DANDI page lists CC-BY-4.0 and OpenAccess for version 0.240827.1809; draft updates also exist."
+    },
+    {
+      "dataset_id": "dandi-000026-human-brain-cell-census-ba44-45",
+      "display_name": "Human Brain Cell Census for Broca Areas 44/45",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "Broca area 44",
+        "Broca area 45",
+        "motor cortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "MRI",
+        "immunohistochemistry",
+        "confocal light-sheet fluorescence microscopy",
+        "optical coherence tomography"
+      ],
+      "data_types": [
+        "40,993 files",
+        "38.5 TB",
+        "5 subjects",
+        "cell counts and stereological reference",
+        "nuclear, NeuN-positive cell and vascular imaging"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static anatomical or tissue imaging; no neural activity time series is asserted."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000026-human-brain-cell-census-ba44-45",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "human cortical cellular anatomy",
+        "cell-density and tissue-architecture priors",
+        "cross-scale atlas registration"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Human postmortem tissue sampling is region-specific, not a whole-brain census.",
+        "Imaging and cell counts are not neural activity recordings.",
+        "Preserve donor, tissue and section provenance."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess; latest draft metadata must be checked."
+    },
+    {
+      "dataset_id": "dandi-000115-rat-hippocampal-replay",
+      "display_name": "Gillespie et al. — Hippocampal Replay and Past Experience",
+      "source_kind": "dataset",
+      "species": [
+        "rat"
+      ],
+      "brain_regions": [
+        "dorsal hippocampus",
+        "CA1"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "behavioral tracking",
+        "event recordings"
+      ],
+      "data_types": [
+        "57 files",
+        "9.1 TB",
+        "4 subjects",
+        "dorsal CA1 tetrode recordings",
+        "position, port triggers and reward delivery"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000115-rat-hippocampal-replay",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "episodic and associative memory dynamics",
+        "replay sequence analysis",
+        "memory versus planning discrimination"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Rat hippocampal recordings are not mouse or human cell-type data.",
+        "Replay events require source-specific detection and validation.",
+        "Behavioral context is task-specific."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0; confirm exact version and access fields."
+    },
+    {
+      "dataset_id": "dandi-000350-zebrafish-glia-behavior",
+      "display_name": "Glia Accumulate Evidence that Actions Are Futile and Suppress Unsuccessful Behavior",
+      "source_kind": "dataset",
+      "species": [
+        "zebrafish"
+      ],
+      "brain_regions": [
+        "larval brain; exact regions per release"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "optical physiology",
+        "behavioral imaging",
+        "glial signaling measurements"
+      ],
+      "data_types": [
+        "12 files",
+        "5.9 TB",
+        "larval zebrafish virtual-reality swimming",
+        "failed-action feedback and behavioral-state switching",
+        "glia and noradrenergic signaling"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000350-zebrafish-glia-behavior",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "glial modulation",
+        "evidence accumulation and behavioral state",
+        "neuromodulatory control"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Larval zebrafish and virtual-reality behavior are species- and preparation-specific.",
+        "Do not assume glial signals are equivalent to neuronal spikes.",
+        "Verify cell-specific indicators and exact imaging modality from NWB metadata."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000559-spontaneous-behavior-dopamine",
+      "display_name": "Spontaneous Behaviour Structured by Reinforcement without Explicit Reward",
+      "source_kind": "dataset",
+      "species": [
+        "human",
+        "mouse"
+      ],
+      "brain_regions": [
+        "dorsolateral striatum",
+        "basal ganglia"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "fiber photometry",
+        "optogenetics",
+        "behavioral tracking"
+      ],
+      "data_types": [
+        "4,425 files",
+        "14.8 TB",
+        "69 subjects",
+        "striatal dopamine dynamics",
+        "spontaneous action modules and behavior"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000559-spontaneous-behavior-dopamine",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "dopaminergic neuromodulation",
+        "reinforcement without explicit reward",
+        "action sequencing and state-dependent learning"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "DANDI metadata lists more than one species; separate human and mouse records at file level if both are present.",
+        "Photometry is a population proxy, not single-neuron spiking.",
+        "Do not infer causality from correlational recordings alone."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess; confirm species and modality per file."
+    },
+    {
+      "dataset_id": "dandi-000971-dorsomedial-striatal-dopamine",
+      "display_name": "Dopamine Signaling in Dorsomedial Striatum Promotes Compulsive Behavior",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "dorsomedial striatum",
+        "substantia nigra"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "fiber photometry",
+        "optogenetics",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "4,066 files",
+        "25 GB",
+        "dopamine signaling",
+        "reward learning and habit formation",
+        "punishment-resistant reward seeking"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000971-dorsomedial-striatal-dopamine",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "dopamine-modulated plasticity",
+        "habit formation and behavioral policy",
+        "neuromodulatory control"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Compulsive-behavior paradigm is not a healthy baseline.",
+        "Separate observation from optogenetic perturbation conditions.",
+        "Confirm exact subject species and per-file metadata."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess for version 0.261215.2041."
+    },
+    {
+      "dataset_id": "dandi-000129-macaque-motor-reaching",
+      "display_name": "MC_RTT — Macaque Motor Cortex Spiking during Self-Paced Reaching",
+      "source_kind": "dataset",
+      "species": [
+        "rhesus macaque"
+      ],
+      "brain_regions": [
+        "primary motor cortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "behavioral kinematics"
+      ],
+      "data_types": [
+        "2 files",
+        "51 MB",
+        "1 subject",
+        "sorted unit spike times",
+        "self-paced reaching and target-grid kinematics"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000129-macaque-motor-reaching",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "primate motor control validation",
+        "neural decoding and sensorimotor mapping"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "Single-animal dataset; limited population generalization.",
+        "Task and arm-movement specific.",
+        "Do not merge macaque cell identities with human or mouse taxonomies."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000108-human-brain-light-sheet",
+      "display_name": "Light Sheet Imaging of the Human Brain",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "sampled human brain tissue; exact region per sample"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "light-sheet microscopy",
+        "immunostaining",
+        "OME/NGFF imaging",
+        "BIDS"
+      ],
+      "data_types": [
+        "8,609 files",
+        "376.7 TB",
+        "147 samples",
+        "5 subjects",
+        "nuclei, NeuN-positive cells and blood-vessel imaging"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static anatomical or tissue imaging; no neural activity time series is asserted."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000108-human-brain-light-sheet",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "human tissue morphology",
+        "cellular and vascular spatial priors",
+        "neurovascular architecture"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Very large image archive; use remote metadata and region-specific crops before download.",
+        "Structural tissue imaging does not provide neural activity.",
+        "Current draft has validation errors; verify asset status and published version before acquisition."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0/OpenAccess metadata but 19 asset validation errors on the current draft."
+    },
+    {
+      "dataset_id": "dandi-000015-mouse-motor-anticipatory-activity",
+      "display_name": "A Map of Anticipatory Activity in Mouse Motor Cortex",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "motor cortex"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "two-photon calcium imaging",
+        "behavioral event recordings"
+      ],
+      "data_types": [
+        "210 files",
+        "17.2 GB",
+        "6 subjects",
+        "anticipatory population activity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000015-mouse-motor-anticipatory-activity",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "predictive motor processing",
+        "movement preparation",
+        "population dynamics"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Small cohort; task-specific anticipation.",
+        "Calcium activity is an indirect proxy.",
+        "Confirm exact imaging fields and timing."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000013-active-touch-layer4",
+      "display_name": "Low-Noise Encoding of Active Touch by Layer 4 in Somatosensory Cortex",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "primary somatosensory cortex",
+        "layer 4"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "patch-clamp electrophysiology",
+        "current clamp",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "52 files",
+        "11.4 GB",
+        "23 subjects",
+        "CurrentClampSeries and PatchClampSeries",
+        "active touch encoding"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000013-active-touch-layer4",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "somatosensory input encoding",
+        "sensory prediction and error",
+        "single-cell response calibration"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Layer- and task-specific measurements; not a complete cortical cell census.",
+        "Distinguish intracellular voltage from extracellular spike recordings.",
+        "Preserve stimulus timing and behavioral state."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000010-motor-cortex-planning-movement",
+      "display_name": "A Motor Cortex Circuit for Motor Planning and Movement",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "motor cortex"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "extracellular electrophysiology",
+        "calcium imaging",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "158 files",
+        "40 GB",
+        "23 subjects",
+        "Units, electrode groups, behavioral events and imaging segmentations"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000010-motor-cortex-planning-movement",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "motor planning and execution",
+        "cortical population dynamics",
+        "sensorimotor transformation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Task-specific circuit dataset.",
+        "Modalities and file coverage vary by asset.",
+        "Avoid treating motor cortex activity as a universal cognitive representation."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000009-frontal-thalamocortical-persistent-activity",
+      "display_name": "Maintenance of Persistent Activity in a Frontal Thalamocortical Loop",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "anterior lateral motor cortex",
+        "thalamus"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "optogenetics",
+        "current clamp",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "173 files",
+        "12.9 GB",
+        "31 subjects",
+        "persistent delay activity and perturbation recordings"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000009-frontal-thalamocortical-persistent-activity",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "recurrent working-memory-like activity",
+        "thalamocortical loop dynamics",
+        "causal circuit perturbation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Persistent activity is task- and circuit-specific.",
+        "Optogenetic perturbation must be separated from baseline recordings.",
+        "Do not infer universal working memory architecture from one task."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000007-corticocerebellar-motor-planning",
+      "display_name": "A Cortico-Cerebellar Loop for Motor Planning",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "anterior lateral motor cortex",
+        "cerebellum"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "extracellular electrophysiology"
+      ],
+      "data_types": [
+        "54 files",
+        "199.4 MB",
+        "13 subjects",
+        "motor planning loop recordings"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000007-corticocerebellar-motor-planning",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "cortico-cerebellar circuit topology",
+        "motor prediction and timing",
+        "long-range recurrent coordination"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "The public metadata has limited anatomical detail; verify exact electrode regions from source metadata.",
+        "Static circuit hypotheses must not be substituted for measured connectivity."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000006-mouse-alm-delay-response",
+      "display_name": "Mouse Anterior Lateral Motor Cortex in Delay Response Task",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "anterior lateral motor cortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "behavioral event recordings"
+      ],
+      "data_types": [
+        "53 files",
+        "139.6 MB",
+        "12 subjects",
+        "pyramidal tract neuron populations and movement-related activity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000006-mouse-alm-delay-response",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "motor planning and delay activity",
+        "corticofugal population dynamics"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "medium",
+      "limitations": [
+        "Some files in the original distribution were reported broken; validate asset-level integrity.",
+        "Task-specific and region-specific."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-001687-mouse-whisker-brainstem-distance-coding",
+      "display_name": "Peri-Head Distance Coding in the Mouse Brainstem",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "principal sensory nucleus of trigeminal nerve",
+        "whisker brainstem"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "LFP",
+        "behavioral recordings"
+      ],
+      "data_types": [
+        "191 files",
+        "2.1 TB",
+        "36 subjects",
+        "awake mouse recordings during wall-passing",
+        "proximity and map-like distance codes"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-001687-mouse-whisker-brainstem-distance-coding",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "tactile and peripersonal-space coding",
+        "population decoding",
+        "inhibition and disinhibition mechanisms"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Brainstem sensory circuit; do not generalize directly to cortex.",
+        "Separate baseline and perturbation conditions.",
+        "Large archive; select sessions based on metadata and QC."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess; version 0.260821.2126."
+    },
+    {
+      "dataset_id": "dandi-001464-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2025-06",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "human neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "128 files",
+        "7.7 GB",
+        "14 subjects",
+        "CurrentClampSeries and VoltageClampSeries",
+        "electrophysiology linked to transcriptomic identity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-001464-human-patchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "human neuron parameter calibration",
+        "molecular-to-physiological cell mapping",
+        "cross-species comparison"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Confirm exact brain regions and cell-selection strategy per sample.",
+        "Patch-seq sample sizes are not a census of human cell diversity.",
+        "Keep electrophysiology and RNA measurements linked by specimen ID."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-001465-macaque-patchseq",
+      "display_name": "Allen Institute Non-Human Primate Patch-seq — 2025-06",
+      "source_kind": "dataset",
+      "species": [
+        "Macaca nemestrina"
+      ],
+      "brain_regions": [
+        "brain regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "308 files",
+        "18.4 GB",
+        "11 subjects",
+        "CurrentClampSeries and VoltageClampSeries"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-001465-macaque-patchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "primate neuron physiology",
+        "molecular-to-physiological cell mapping",
+        "cross-species cell taxonomy"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Species is macaque, not human; preserve species-specific taxonomy.",
+        "Confirm exact region and cell-type labels per specimen.",
+        "Patch-seq is a selected sample, not a complete cell census."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-001709-openscope-cross-species-ophys",
+      "display_name": "Allen OpenScope Cross-Species V2 — Optical Physiology",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "visual cortex; exact areas per file metadata"
+      ],
+      "spatial_scale": "mixed",
+      "modalities": [
+        "two-photon calcium imaging",
+        "mesoscope imaging"
+      ],
+      "data_types": [
+        "18 files",
+        "32.5 GB",
+        "6 subjects",
+        "visual cortical activity and area delineation"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-001709-openscope-cross-species-ophys",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "visual hierarchy comparison",
+        "cross-species visual-area hypotheses",
+        "population response dynamics"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Current release metadata describes mouse records; do not infer another species without file-level evidence.",
+        "Current draft status and embargo metadata must be rechecked."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0; verify current access/embargo and version."
+    },
+    {
+      "dataset_id": "dandi-001568-openscope-cross-species-ephys",
+      "display_name": "Allen OpenScope Cross-Species V2 — Electrophysiology",
+      "source_kind": "dataset",
+      "species": [
+        "mouse"
+      ],
+      "brain_regions": [
+        "visual cortex; exact areas per file metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Neuropixels electrophysiology",
+        "LFP",
+        "spike sorting"
+      ],
+      "data_types": [
+        "8 files",
+        "74.9 GB",
+        "8 subjects",
+        "Units, ElectricalSeries and LFP"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-001568-openscope-cross-species-ephys",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "visual cortical hierarchy",
+        "cross-species comparison",
+        "spiking and field-potential dynamics"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Current draft has no published version; check access status and release before acquisition.",
+        "Do not conflate this ephys dataset with the separate optical physiology release."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0; embargo status must be rechecked."
+    },
+    {
+      "dataset_id": "dandi-000337-human-neocortical-patchseq",
+      "display_name": "Human Neocortical Patch-seq — Mansvelder Lab",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "whole-cell patch clamp",
+        "current clamp",
+        "voltage clamp",
+        "RNA sequencing"
+      ],
+      "data_types": [
+        "21 files",
+        "1.5 GB",
+        "12 subjects",
+        "current- and voltage-clamp recordings"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/dandi-000337-human-neocortical-patchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+      },
+      "simulator_roles": [
+        "human cortical neuron dynamics",
+        "cell-type and physiology association",
+        "AdEx parameter candidate calibration"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Small, selected cohort; not a representative human cell census.",
+        "Maintain cell-level linkage between RNA and patch-clamp traces."
+      ],
+      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+    },
+    {
+      "dataset_id": "dandi-000142-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2021-09",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "717 files",
+        "26.8 GB",
+        "68 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000209-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2021-12",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "291 files",
+        "11.1 GB",
+        "67 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000228-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2022-03",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "91 files",
+        "5.8 GB",
+        "32 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000288-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2022-06",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "36 files",
+        "1.0 GB",
+        "12 subjects",
+        "36 cells",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000769-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2023-12",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "177 files",
+        "10.3 GB",
+        "20 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-001625-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2025-10",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "87 files",
+        "4.4 GB",
+        "8 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
     }
-  ]
+  ],
+  "discovery_metadata": {
+    "last_expansion": "2026-12-21",
+    "expansion_scope": "Public neuroscience datasets and discovery catalogs identified for follow-up validation; records do not imply data acquisition.",
+    "source_policy": "Catalog records are discovery leads. Exact release, dataset version, license, access and file-level metadata must be validated before download or training.",
+    "recommended_next": "Resolve versioned DANDI records and ABC Atlas manifests; then run bounded metadata-only discovery before downloading selected files."
+  }
 }
