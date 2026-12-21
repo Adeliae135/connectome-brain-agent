@@ -12,6 +12,14 @@ from .alignment import AlignedSensorPacket, SensorWindow, TimestampedSensorWindo
 from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket, SensorStatus
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
 from .platform_adapters import PlatformSensorAdapter
+from .sensory_budget import (
+    AdaptiveSensoryProcessingController,
+    BoundedSensoryQueue,
+    OverflowPolicy,
+    QueuePushResult,
+    SensoryBudgetPolicy,
+    SensoryProcessingDecision,
+)
 from .sensory_cortex import (
     EncodedSensorySignal,
     EncoderDescriptor,
@@ -42,6 +50,12 @@ from .vision import (
 )
 
 __all__ = [
+    "AdaptiveSensoryProcessingController",
+    "BoundedSensoryQueue",
+    "OverflowPolicy",
+    "QueuePushResult",
+    "SensoryBudgetPolicy",
+    "SensoryProcessingDecision",
     "AlignedSensorPacket",
     "AudioEmbeddingBatch",
     "AudioPreprocessor",
