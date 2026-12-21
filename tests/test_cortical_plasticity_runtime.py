@@ -125,7 +125,7 @@ def test_runtime_stream_traces_roundtrip_after_model_weights_are_restored():
     with torch.no_grad():
         run_plastic_cortex(cortex, runtime, x, 0.0)
         run_plastic_cortex(cortex, runtime, x, 1.0)
-        sections = runtime.to_sections()
+    sections = runtime.to_sections()
 
     restored_cortex = make_cortex()
     restored_cortex.load_state_dict(cortex.state_dict())
