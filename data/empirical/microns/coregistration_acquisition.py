@@ -26,7 +26,37 @@ REQUIRED_COLUMNS = {
 MAX_ROWS_PER_TABLE = 100_000
 
 
+def _exact_root_id(value: Any) -> str:
+    # CAVE root IDs are ~10^18. A float64 cannot represent them exactly;
+    # reject unsafe float coercion rather than silently corrupting identities.
+    import math
+    import numbers
+
+    if isinstance(value, numbers.Integral):
+        result = int(value)
+    elif isinstance(value, numbers.Real):
+        numeric = float(value)
+        if not math.isfinite(numeric) or not numeric.is_integer():
+            raise ValueError(f"Invalid pt_root_id value: {value!r}")
+        if abs(numeric) > 2**53:
+            raise ValueError(
+                "pt_root_id arrived as an unsafe floating-point value; "
+                "exact 64-bit cell identity cannot be recovered."
+            )
+        result = int(numeric)
+    else:
+        text = str(value).strip()
+        if not text.isdigit():
+            raise ValueError(f"Invalid pt_root_id value: {value!r}")
+        result = int(text)
+    if result <= 0:
+        raise ValueError(f"pt_root_id must be positive: {value!r}")
+    return str(result)
+
+
 def normalize_coregistration_frame(frame: Any, table_name: str) -> tuple[Any, dict[str, int]]:
+    import pandas as pd
+
     missing = sorted(REQUIRED_COLUMNS.difference(frame.columns))
     if missing:
         raise ValueError(f"{table_name} missing required columns: {missing}")
@@ -34,11 +64,11 @@ def normalize_coregistration_frame(frame: Any, table_name: str) -> tuple[Any, di
     clean = frame.copy()
     clean = clean.dropna(subset=["pt_root_id", "session", "scan_idx", "unit_id"])
     usable_rows = int(len(clean))
-    clean["pt_root_id"] = clean["pt_root_id"].map(lambda value: str(int(value)))
+    clean["pt_root_id"] = clean["pt_root_id"].map(_exact_root_id)
     for column in ("id", "session", "scan_idx", "unit_id", "field"):
         if column in clean.columns:
             clean[column] = clean[column].map(
-                lambda value: int(value) if value is not None else None
+                lambda value: None if pd.isna(value) else int(value)
             )
     counts = {
         "rows_returned": total_rows,
