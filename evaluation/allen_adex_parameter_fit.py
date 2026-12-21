@@ -341,6 +341,10 @@ def _evaluate_dataset(
             row["subthreshold_voltage_rmse_mV"]
             for row in rows if row["subthreshold_voltage_rmse_mV"] is not None
         ])) if any(row["subthreshold_voltage_rmse_mV"] is not None for row in rows) else None,
+        "mean_matched_spike_time_mae_ms": float(np.mean([
+            row["matched_spike_time_mae_ms"]
+            for row in rows if row["matched_spike_time_mae_ms"] is not None
+        ])) if any(row["matched_spike_time_mae_ms"] is not None for row in rows) else None,
         "sweeps": rows,
     }
 
@@ -375,8 +379,14 @@ def select_by_validation(
     candidate_parameters: dict[str, float],
     *,
     minimum_relative_improvement: float = 0.01,
+    count_error_relative_tolerance: float = 0.05,
+    subthreshold_relative_tolerance: float = 0.05,
+    spike_time_relative_tolerance: float = 0.10,
+    spike_time_absolute_tolerance_ms: float = 1.0,
+    maximum_unmatched_spike_time_mae_ms: float = 50.0,
+    minimum_count_error_improvement_without_baseline_timing: float = 0.10,
 ) -> dict[str, Any]:
-    """Select a candidate for finer replay only when validation improves.
+    """Select a candidate only when the objective and key validation metrics agree.
 
     The test partition is intentionally not accepted by this function and
     therefore cannot influence model selection.
@@ -390,7 +400,6 @@ def select_by_validation(
             "status": "insufficient_validation_data",
             "candidate_selected": False,
             "relative_improvement": None,
-            "minimum_relative_improvement": minimum_relative_improvement,
             "selected_parameters": default_parameters,
             "parameters_applied": False,
         }
@@ -406,23 +415,76 @@ def select_by_validation(
             "status": "invalid_validation_objective",
             "candidate_selected": False,
             "relative_improvement": None,
-            "minimum_relative_improvement": minimum_relative_improvement,
             "selected_parameters": default_parameters,
             "parameters_applied": False,
         }
     absolute_improvement = float(default_objective - candidate_objective)
     relative_improvement = absolute_improvement / max(abs(float(default_objective)), 1e-8)
-    selected = relative_improvement >= minimum_relative_improvement
+
+    default_count = default_result.get("mean_spike_count_absolute_error")
+    candidate_count = candidate_result.get("mean_spike_count_absolute_error")
+    count_guard = (
+        default_count is not None
+        and candidate_count is not None
+        and candidate_count <= default_count * (1.0 + count_error_relative_tolerance) + 0.1
+    )
+
+    default_voltage = default_result.get("mean_subthreshold_voltage_rmse_mV")
+    candidate_voltage = candidate_result.get("mean_subthreshold_voltage_rmse_mV")
+    if default_voltage is None and candidate_voltage is None:
+        voltage_guard = True
+    elif default_voltage is None or candidate_voltage is None:
+        voltage_guard = False
+    else:
+        voltage_guard = (
+            candidate_voltage
+            <= default_voltage * (1.0 + subthreshold_relative_tolerance) + 0.1
+        )
+
+    default_spike_time = default_result.get("mean_matched_spike_time_mae_ms")
+    candidate_spike_time = candidate_result.get("mean_matched_spike_time_mae_ms")
+    if default_spike_time is None and candidate_spike_time is None:
+        timing_guard = True
+    elif default_spike_time is not None and candidate_spike_time is None:
+        timing_guard = False
+    elif default_spike_time is None and candidate_spike_time is not None:
+        count_improvement = (
+            (default_count - candidate_count) / max(default_count, 1.0)
+            if default_count is not None and candidate_count is not None else 0.0
+        )
+        timing_guard = (
+            candidate_spike_time <= maximum_unmatched_spike_time_mae_ms
+            and count_improvement >= minimum_count_error_improvement_without_baseline_timing
+        )
+    else:
+        timing_guard = (
+            candidate_spike_time
+            <= default_spike_time * (1.0 + spike_time_relative_tolerance)
+            + spike_time_absolute_tolerance_ms
+        )
+
+    guards = {
+        "spike_count_error_not_regressed": bool(count_guard),
+        "subthreshold_voltage_error_not_regressed": bool(voltage_guard),
+        "spike_timing_not_regressed": bool(timing_guard),
+    }
+    objective_improved = relative_improvement >= minimum_relative_improvement
+    selected = objective_improved and all(guards.values())
+    if selected:
+        status = "candidate_selected_for_finer_replay"
+    elif objective_improved:
+        status = "candidate_rejected_by_validation_metric_guard"
+    else:
+        status = "default_retained"
     return {
-        "status": (
-            "candidate_selected_for_finer_replay" if selected else "default_retained"
-        ),
+        "status": status,
         "candidate_selected": bool(selected),
         "default_validation_objective": float(default_objective),
         "candidate_validation_objective": float(candidate_objective),
         "absolute_improvement": absolute_improvement,
         "relative_improvement": float(relative_improvement),
         "minimum_relative_improvement": minimum_relative_improvement,
+        "metric_guards": guards,
         "selected_parameters": candidate_parameters if selected else default_parameters,
         "parameters_applied": False,
     }
