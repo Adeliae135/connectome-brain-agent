@@ -173,6 +173,7 @@ def acquire_specimen(
         specimen_id, file_name=str(raw_nwb_path)
     )
     sweep_metadata: list[dict[str, Any]] = []
+    skipped_sweeps: list[dict[str, Any]] = []
     arrays: dict[str, np.ndarray] = {}
     seen: set[int] = set()
 
@@ -184,7 +185,20 @@ def acquire_specimen(
         if sweep_number in seen:
             raise ValueError(f"duplicate sweep_number {sweep_number}")
         seen.add(sweep_number)
-        raw = nwb_data.get_sweep(sweep_number)
+        try:
+            raw = nwb_data.get_sweep(sweep_number)
+        except KeyError as exc:
+            # Allen's metadata endpoint can list sweep IDs that are absent
+            # from the downloaded NWB epochs (including placeholder Sweep_0).
+            # Preserve this discrepancy in provenance rather than aborting
+            # the entire specimen or silently pretending it was acquired.
+            skipped_sweeps.append({
+                "sweep_number": sweep_number,
+                "reason": "missing_nwb_epoch",
+                "detail": str(exc),
+                "allen_sweep_metadata": _json_safe(row),
+            })
+            continue
         metadata, stimulus_pa, response_mv = normalize_sweep(
             raw, specimen_id=specimen_id, sweep_number=sweep_number
         )
@@ -193,6 +207,11 @@ def acquire_specimen(
         arrays[f"sweep_{sweep_number}_stimulus_pA"] = stimulus_pa
         arrays[f"sweep_{sweep_number}_response_mV"] = response_mv
 
+    if not sweep_metadata:
+        raise RuntimeError(
+            f"specimen {specimen_id} has no sweeps present in its NWB epochs; "
+            f"skipped={len(skipped_sweeps)}"
+        )
     sweep_metadata.sort(key=lambda item: item["sweep_number"])
     artifact_path = out / f"specimen_{specimen_id}_derived_sweeps.npz"
     np.savez_compressed(artifact_path, **arrays)
@@ -233,6 +252,12 @@ def acquire_specimen(
             },
         },
         "sweeps": sweep_metadata,
+        "skipped_sweeps": skipped_sweeps,
+        "sweep_acquisition_counts": {
+            "metadata_rows": len(sweep_rows),
+            "acquired": len(sweep_metadata),
+            "skipped_missing_nwb_epoch": len(skipped_sweeps),
+        },
         "license": {
             "status": "noncommercial_research_only_unless_written_permission",
             "terms_url": "https://alleninstitute.org/legal/terms-of-use",
