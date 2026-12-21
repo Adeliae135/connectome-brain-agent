@@ -2169,8 +2169,8 @@
       "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
     },
     {
-      "dataset_id": "dandi-human-patchseq-archive",
-      "display_name": "Allen Institute Human Patch-seq historical cohorts (DANDI:000142, 000209, 000228, 000288, 000769, 001625)",
+      "dataset_id": "dandi-000142-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2021-09",
       "source_kind": "dataset",
       "species": [
         "human"
@@ -2181,38 +2181,281 @@
       "spatial_scale": "micro",
       "modalities": [
         "Patch-seq",
+        "whole-cell electrophysiology",
         "current clamp",
         "voltage clamp",
         "single-cell RNA sequencing"
       ],
       "data_types": [
-        "multiple Dandisets and releases",
-        "whole-cell electrophysiology linked to transcriptomic profiles"
+        "717 files",
+        "26.8 GB",
+        "68 subjects",
+        "electrophysiology linked to transcriptomic profiles"
       ],
       "temporal_resolution": {
         "available": true,
-        "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
       },
-      "source_url": "https://dandiarchive.org/dandiset/dandi-human-patchseq-archive",
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
         "status": "verify_per_release",
         "label": null,
-        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
       },
       "simulator_roles": [
-        "expanded human neuronal physiology",
-        "molecular-to-dynamic parameter mapping",
-        "independent cell-level validation"
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
       ],
       "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
-        "This is a discovery grouping across separate Dandisets, not one homogeneous dataset.",
-        "Preserve per-Dandiset version, specimen and license provenance.",
-        "Do not pool recordings without harmonizing protocols and sampling."
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000209-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2021-12",
+      "source_kind": "dataset",
+      "species": [
+        "human"
       ],
-      "discovery_notes": "Each constituent Dandiset must be resolved independently; see 000142, 000209, 000228, 000288, 000769 and 001625."
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "291 files",
+        "11.1 GB",
+        "67 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000228-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2022-03",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "91 files",
+        "5.8 GB",
+        "32 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000288-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2022-06",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "36 files",
+        "1.0 GB",
+        "12 subjects",
+        "36 cells",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-000769-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2023-12",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "177 files",
+        "10.3 GB",
+        "20 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
+    },
+    {
+      "dataset_id": "dandi-001625-human-patchseq",
+      "display_name": "Allen Institute Human Patch-seq — 2025-10",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; exact regions per specimen metadata"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "voltage clamp",
+        "single-cell RNA sequencing"
+      ],
+      "data_types": [
+        "87 files",
+        "4.4 GB",
+        "8 subjects",
+        "electrophysiology linked to transcriptomic profiles"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verify_per_release",
+        "label": null,
+        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "molecular-to-physiological cell mapping",
+        "cross-cohort independent cell-level validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Patch-seq cohorts are selected samples, not a representative human cell census.",
+        "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
+        "Harmonize protocols before pooling across cohorts."
+      ]
     }
   ],
   "discovery_metadata": {
