@@ -85,15 +85,9 @@ def detect_fluorescence_events(
         raise ValueError("threshold_sigma must be positive and refractory_seconds non-negative")
     residual = x - b
     noise = robust_noise_scale(residual)
-    if noise == 0.0:
-        return {
-            "event_sample_indices": [],
-            "event_times_seconds": [],
-            "threshold": 0.0,
-            "noise_scale_mad": 0.0,
-            "event_count": 0,
-            "interpretation": "no_positive_excursions_above_zero_mad_threshold",
-        }
+    # A sparse trace can have an exactly zero MAD even when it contains
+    # isolated positive transients. In that case retain a zero threshold and
+    # require strictly positive residuals below; do not discard all events.
     threshold = threshold_sigma * noise
     candidates = np.flatnonzero(
         (residual[1:-1] >= residual[:-2])
@@ -151,7 +145,12 @@ def autocorrelation_summary(
     if denom <= np.finfo(float).eps:
         return {"lags_seconds": [], "autocorrelation": [], "interpretation": "constant_signal"}
     max_lag = min(len(y) - 1, int(max_lag_seconds / dt))
-    ac = np.correlate(y, y, mode="full")[len(y) - 1:len(y) + max_lag] / denom
+    # FFT-based linear autocorrelation avoids O(N^2) work on long recordings.
+    from scipy.fft import irfft, next_fast_len, rfft
+
+    nfft = next_fast_len(2 * len(y) - 1)
+    spectrum = rfft(y, n=nfft)
+    ac = irfft(spectrum * np.conjugate(spectrum), n=nfft)[:max_lag + 1] / denom
     return {
         "lags_seconds": (np.arange(max_lag + 1) * dt).astype(float).tolist(),
         "autocorrelation": ac.astype(float).tolist(),
