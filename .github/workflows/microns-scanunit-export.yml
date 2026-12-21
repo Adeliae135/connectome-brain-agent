@@ -18,6 +18,11 @@ on:
         required: true
         default: "50000"
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/microns-scanunit-export.yml"
 
 permissions:
   contents: read
@@ -41,9 +46,9 @@ jobs:
           DJ_USER: ${{ secrets.MICRONS_DJ_USER || 'microns' }}
           DJ_PASS: ${{ secrets.MICRONS_DJ_PASS || 'microns2023' }}
           DJ_PORT: ${{ secrets.MICRONS_DJ_PORT || '3306' }}
-          SESSION: ${{ inputs.session }}
-          SCAN_IDX: ${{ inputs.scan_idx }}
-          MAX_ROWS: ${{ inputs.max_rows }}
+          SESSION: ${{ inputs.session || '4' }}
+          SCAN_IDX: ${{ inputs.scan_idx || '7' }}
+          MAX_ROWS: ${{ inputs.max_rows || '50000' }}
         run: |
           python -m data.empirical.microns.scanunit_acquisition \
             --session "$SESSION" \
@@ -53,7 +58,7 @@ jobs:
       - name: Upload selected ScanUnit mapping
         uses: actions/upload-artifact@v4
         with:
-          name: microns-scanunit-session-${{ inputs.session }}-scan-${{ inputs.scan_idx }}
+          name: microns-scanunit-session-${{ inputs.session || '4' }}-scan-${{ inputs.scan_idx || '7' }}
           path: microns-scanunit/
           if-no-files-found: error
           retention-days: 30
