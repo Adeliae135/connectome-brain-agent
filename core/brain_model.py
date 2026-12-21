@@ -167,6 +167,7 @@ class HemisphericDualCortex(nn.Module):
         else:
             if not isinstance(plasticity_runtime, CorticalPlasticityRuntime):
                 raise TypeError("plasticity_runtime must be a CorticalPlasticityRuntime")
+            plasticity_runtime.validate_cortex(self)
             if plasticity_stream_ids is None or plasticity_dt_ms is None or plasticity_modulator is None:
                 raise ValueError(
                     "local plasticity requires stream IDs, dt_ms, and an explicit third-factor modulator"
