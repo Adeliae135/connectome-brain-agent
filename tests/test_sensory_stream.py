@@ -1,16 +1,13 @@
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import pytest
 import torch
 
-from perception.contracts import SensorBatch, SensorModality, SensorPacket, SensorStatus
-from perception.sensory_cortex import (
-    EncodedSensorySignal,
-    EncoderDescriptor,
-    SensoryCortex,
-)
+from perception.contracts import SensorBatch, SensorModality
+from perception.sensory_cortex import EncodedSensorySignal, EncoderDescriptor, SensoryCortex
 from perception.sensory_stream import SensoryStreamRuntime
-from perception.sensory_budget import OverflowPolicy
+from perception.platform_adapters import PlatformSensorAdapter
 
 
 @dataclass(frozen=True)
@@ -18,116 +15,119 @@ class Decision:
     modality: SensorModality
     timestamp_ns: int
     should_process: bool
+    recommended_interval_ns: int = 100
 
 
 class Controller:
+    def __init__(self, interval=100):
+        self.interval = interval
+        self.errors = []
+
     def evaluate(self, modality, timestamp_ns, *, prediction_error, novelty, quality):
-        return Decision(modality, timestamp_ns, novelty >= 0.5)
+        self.errors.append((modality, prediction_error))
+        return Decision(modality, timestamp_ns, True, self.interval)
 
 
 class Encoder:
-    def __init__(self):
+    def __init__(self, modality):
         self.descriptor = EncoderDescriptor(
-            modality=SensorModality.SCREEN,
-            encoder_id="test-screen",
-            version="1",
-            output_dim=2,
+            modality=modality, encoder_id=f"encoder-{modality.value}",
+            version="1", output_dim=2,
         )
-        self.calls = 0
 
     def encode(self, packet):
-        self.calls += 1
         return EncodedSensorySignal(
-            modality=packet.modality,
-            source=packet.source,
-            sequence=packet.sequence,
-            timestamp_ns=packet.timestamp_ns,
-            encoder_id=self.descriptor.encoder_id,
-            encoder_version=self.descriptor.version,
-            representation=torch.tensor([1.0, 0.0]),
+            modality=packet.modality, source=packet.source, sequence=packet.sequence,
+            timestamp_ns=packet.timestamp_ns, encoder_id=self.descriptor.encoder_id,
+            encoder_version="1", representation=torch.tensor([1.0, 0.0]),
         )
 
 
-class Adapter:
-    def __init__(self, packets):
-        self.packets = tuple(packets)
-
-    def read_all(self):
-        return SensorBatch(self.packets, timestamp_ns=100)
-
-
-def packet(sequence, *, timestamp=None, status=SensorStatus.VALID):
-    kwargs = dict(
-        modality=SensorModality.SCREEN,
-        timestamp_ns=sequence + 1 if timestamp is None else timestamp,
-        sequence=sequence,
-        source="test-screen",
-        status=status,
-    )
-    if status is SensorStatus.VALID:
-        kwargs["payload"] = b"frame"
-    return SensorPacket(**kwargs)
-
-
-def test_runtime_dispatches_only_packets_allowed_by_controller():
-    encoder = Encoder()
+def test_platform_adapter_skips_modalities_before_their_deadlines():
+    calls = []
+    adapter = PlatformSensorAdapter({
+        SensorModality.SCREEN: lambda: calls.append("screen") or b"screen",
+        SensorModality.MICROPHONE: lambda: calls.append("mic") or b"audio",
+    })
     cortex = SensoryCortex()
-    cortex.register_encoder(encoder)
-    runtime = SensoryStreamRuntime(
-        Adapter([packet(0), packet(1)]),
-        cortex,
-        Controller(),
-        score_provider=lambda item: {"novelty": 1.0 if item.sequence == 0 else 0.0},
-    )
+    cortex.register_encoder(Encoder(SensorModality.SCREEN))
+    cortex.register_encoder(Encoder(SensorModality.MICROPHONE))
+    clock = [0]
+    runtime = SensoryStreamRuntime(adapter, cortex, Controller(), clock_ns=lambda: clock[0])
 
-    result = runtime.step()
+    first = runtime.step()
+    assert first.requested_modalities == (SensorModality.SCREEN, SensorModality.MICROPHONE)
+    assert calls == ["screen", "mic"]
+    clock[0] = 50
+    second = runtime.step()
+    assert second.requested_modalities == ()
+    assert second.captured_batch.packets == ()
+    assert calls == ["screen", "mic"]
+    clock[0] = 100
+    third = runtime.step()
+    assert third.requested_modalities == (SensorModality.SCREEN, SensorModality.MICROPHONE)
+    assert calls == ["screen", "mic", "screen", "mic"]
 
-    assert len(result.encoded_signals) == 1
-    assert result.encoded_signals[0].sequence == 0
-    assert [item.sequence for item in result.deferred_packets] == [1]
-    assert encoder.calls == 1
-    assert result.queue_depth == 0
 
-
-def test_runtime_preserves_invalid_packets_for_explicit_reporting():
+def test_capture_deadlines_are_independent_per_modality():
+    calls = []
+    adapter = PlatformSensorAdapter({
+        SensorModality.SCREEN: lambda: calls.append("screen") or b"screen",
+        SensorModality.MICROPHONE: lambda: calls.append("mic") or b"audio",
+    })
     cortex = SensoryCortex()
-    runtime = SensoryStreamRuntime(
-        Adapter([packet(0, status=SensorStatus.UNAVAILABLE)]),
-        cortex,
-        Controller(),
-    )
-
+    cortex.register_encoder(Encoder(SensorModality.SCREEN))
+    cortex.register_encoder(Encoder(SensorModality.MICROPHONE))
+    clock = [0]
+    runtime = SensoryStreamRuntime(adapter, cortex, Controller(), clock_ns=lambda: clock[0])
+    runtime.step()
+    runtime._next_capture_ns[SensorModality.SCREEN] = 200
+    runtime._next_capture_ns[SensorModality.MICROPHONE] = 50
+    clock[0] = 60
     result = runtime.step()
+    assert result.requested_modalities == (SensorModality.MICROPHONE,)
+    assert calls == ["screen", "mic", "mic"]
 
-    assert len(result.scheduled.encoded.invalid_packets) == 1
-    assert result.scheduled.encoded.invalid_packets[0].status is SensorStatus.UNAVAILABLE
 
+def test_temporal_error_is_used_on_a_later_cycle():
+    class Feedback:
+        def observe(self, signal):
+            return SimpleNamespace(ready=True, normalized_error=0.75)
 
-def test_runtime_applies_bounded_queue_overflow_policy():
-    packets = [packet(i) for i in range(3)]
+    adapter = PlatformSensorAdapter({SensorModality.SCREEN: lambda: b"screen"})
+    cortex = SensoryCortex()
+    cortex.register_encoder(Encoder(SensorModality.SCREEN))
+    controller = Controller()
+    clock = [0]
     runtime = SensoryStreamRuntime(
-        Adapter(packets),
-        SensoryCortex(),
-        Controller(),
-        queue_capacity=2,
-        overflow=OverflowPolicy.DROP_OLDEST,
+        adapter, cortex, controller, temporal_feedback=Feedback(), clock_ns=lambda: clock[0]
     )
-
-    result = runtime.step()
-
-    assert result.dropped_count == 1
-    assert result.rejected_count == 0
-    assert result.queue_depth == 0
-    assert [item.sequence for item in result.scheduled.encoded.unsupported_packets] == [1, 2]
+    runtime.step()
+    clock[0] = 100
+    runtime.step()
+    assert controller.errors[-1] == (SensorModality.SCREEN, 0.75)
 
 
-def test_score_provider_rejects_unknown_fields():
-    runtime = SensoryStreamRuntime(
-        Adapter([packet(0)]),
-        SensoryCortex(),
-        Controller(),
-        score_provider=lambda _: {"confidence_magic": 1.0},
-    )
+def test_nonselective_adapter_keeps_read_all_compatibility():
+    class Adapter:
+        def __init__(self):
+            self.calls = 0
+        def read_all(self):
+            self.calls += 1
+            return SensorBatch((), timestamp_ns=1)
 
-    with pytest.raises(ValueError, match="unsupported sensory score keys"):
+    adapter = Adapter()
+    runtime = SensoryStreamRuntime(adapter, SensoryCortex(), Controller(), clock_ns=lambda: 0)
+    assert runtime.step().capture_cadence_supported is False
+    assert runtime.step().capture_cadence_supported is False
+    assert adapter.calls == 2
+
+
+def test_clock_must_be_monotonic():
+    adapter = PlatformSensorAdapter({SensorModality.SCREEN: lambda: b"screen"})
+    clock = [10]
+    runtime = SensoryStreamRuntime(adapter, SensoryCortex(), Controller(), clock_ns=lambda: clock[0])
+    runtime.step()
+    clock[0] = 9
+    with pytest.raises(ValueError, match="move backwards"):
         runtime.step()
