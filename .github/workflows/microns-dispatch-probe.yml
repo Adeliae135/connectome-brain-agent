@@ -1,17 +1,31 @@
-name: MICrONS Dispatch Probe
+name: MICrONS ScanUnit Mapping Acquisition
 
 on:
   workflow_dispatch:
+    inputs:
+      session:
+        description: MICrONS functional recording session number (official tutorial example: 4)
+        required: true
+        default: "4"
+        type: string
+      scan_idx:
+        description: Scan index within the selected session (official tutorial example: 7)
+        required: true
+        default: "7"
+        type: string
+      max_rows:
+        description: Maximum ScanUnit rows to export (hard ceiling 100000)
+        required: true
+        default: "50000"
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  dispatch-probe:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Confirm GitHub manual dispatch registration
-        run: |
-          echo "workflow_dispatch reached the runner"
-          echo "ref=${GITHUB_REF}"
-          echo "sha=${GITHUB_SHA}"
+  acquire-scanunit:
+    uses: ./.github/workflows/microns-scanunit-export.yml
+    with:
+      session: ${{ inputs.session || '4' }}
+      scan_idx: ${{ inputs.scan_idx || '7' }}
+      max_rows: ${{ inputs.max_rows || '50000' }}
