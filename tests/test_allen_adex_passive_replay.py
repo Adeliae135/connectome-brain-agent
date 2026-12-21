@@ -84,6 +84,8 @@ def test_replay_refuses_insufficient_passive_fit(tmp_path):
         stimulus = np.zeros(1000, dtype=np.float64)
         stimulus[200:700] = current
         voltage = np.full(1000, -70.0, dtype=np.float64)
+        time = np.arange(500, dtype=np.float64)
+        voltage[200:700] = -70.0 + current / 10.0 * (1.0 - np.exp(-time / 10.0))
         arrays[f"sweep_{sweep_number}_stimulus_pA"] = stimulus
         arrays[f"sweep_{sweep_number}_response_mV"] = voltage
         rows.append({
