@@ -92,8 +92,13 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
 
     baseline_times: list[float] = []
     plastic_times: list[float] = []
+    # Initialize every configured stream before collecting measurements. This
+    # keeps per-stream memory accounting valid even when warmup + runs is
+    # smaller than the requested stream count.
+    effective_warmup = max(warmup, stream_count)
+    stream_states = {}
     with torch.no_grad():
-        for step in range(warmup + runs):
+        for step in range(effective_warmup + runs):
             stream_id = f"stream-{step % stream_count}"
             start = time.perf_counter()
             _ = baseline(x)
@@ -102,18 +107,18 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
 
             start = time.perf_counter()
             projected = plastic_projection(x)
-            runtime.observe(
+            report = runtime.observe(
                 SensorModality.SCREEN, stream_id, pre, projected,
                 dt_ms=10.0, modulator=0.5,
             )
+            stream_states[stream_id] = report.state
             _sync(device)
             plastic_ms = (time.perf_counter() - start) * 1000.0
-            if step >= warmup:
+            if step >= effective_warmup:
                 baseline_times.append(base_ms)
                 plastic_times.append(plastic_ms)
 
-    states = runtime._states[SensorModality.SCREEN]
-    state_bytes = _tensor_bytes(states)
+    state_bytes = _tensor_bytes(stream_states)
     delta = plastic_projection.weight - baseline.weight
     return {
         "in_features": in_features,
@@ -122,7 +127,7 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
         "input_activity": density,
         "output_activity": float((initial_output.abs() >= float(runtime.encoder.threshold)).float().mean().item()),
         "streams_configured": stream_count,
-        "streams_initialized": len(states),
+        "streams_initialized": len(stream_states),
         "baseline_forward_ms": {
             "median": statistics.median(baseline_times),
             "p95": _percentile(baseline_times, 0.95),
@@ -182,7 +187,7 @@ def run_benchmark(*, device_name: str = "cpu", warmup: int = 2,
             "stream_policy": "round-robin independent stream IDs; shared projection weights",
             "activity": "deterministic thresholded vectors at requested density",
             "memory": "unique tensor payload bytes in initialized per-stream state; excludes Python/container overhead",
-            "timing": "wall-clock milliseconds; CUDA synchronized around measured regions",
+            "timing": "wall-clock milliseconds; CUDA/MPS synchronized around measured regions",
         },
         "cuda_peak_allocated_bytes": (
             torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
