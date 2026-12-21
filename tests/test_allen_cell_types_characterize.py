@@ -42,7 +42,7 @@ def _fixture(tmp_path):
             "sweep_number": 7,
             "sampling_rate_hz": 1000.0,
             "dt_ms": 1.0,
-            "selected_index_range": [100, 1099],
+            "selected_index_range": [100, 2099],
             "split": "train",
             "allen_sweep_metadata": {
                 "stimulus_name": "Long Square",
