@@ -85,5 +85,12 @@ def test_rejects_out_of_range_or_excessive_sample_window():
 def test_rejects_unknown_field_and_roi_column_mismatch():
     with pytest.raises(ValueError, match="field"):
         extract_from_nwb(FakeNWB(), field=9, mask_id=1)
-    with pytest.raises(ValueError, match="only 3 ROI columns"):
+    with pytest.raises(ValueError, match="must identify exactly one PlaneSegmentation row"):
         extract_from_nwb(FakeNWB(), field=2, mask_id=3)
+
+    nwb = FakeNWB()
+    nwb.processing["ophys"].data_interfaces["ImageSegmentation"].plane_segmentations[
+        "PlaneSegmentation2"
+    ] = FakePlane(index=(0, 1, 2, 3))
+    with pytest.raises(ValueError, match="only 3 ROI columns"):
+        extract_from_nwb(nwb, field=2, mask_id=3)
