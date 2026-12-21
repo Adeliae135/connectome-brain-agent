@@ -32,7 +32,7 @@ payloads, or modify `data/brain_data_registry.json`.
 
 The query and page limits are deliberate: broad searches can return many
 records and metadata-only discovery should remain cheap and reproducible.
-Use a larger page limit only after reviewing the initial report.
+The default candidate-resolution cap is 200 Dandisets per run. Raise it only after reviewing the initial report and available API capacity.
 
 ## Important interpretation rules
 
