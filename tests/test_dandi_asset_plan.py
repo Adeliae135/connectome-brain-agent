@@ -47,6 +47,22 @@ def test_asset_inventory_is_paginated_and_metadata_only():
     assert result["operation"] == "asset_metadata_only_no_payload_download"
 
 
+
+def test_asset_inventory_can_optionally_include_zarr_metadata():
+    client = FakeClient([
+        {"results": [{"asset_id": "n1", "path": "session.nwb", "size": 100}], "next": None},
+        {"results": [{"asset_id": "z1", "path": "image.zarr", "size": 500}], "next": None},
+    ])
+    result = list_dandiset_assets(
+        client, "000409", "draft", max_pages=1, include_zarr=True
+    )
+    assert result["asset_count_seen"] == 2
+    assert result["pages_read"] == 2
+    assert any("zarr=true" in url for url in client.urls)
+    assert any("zarr=false" in url for url in client.urls)
+    assert next(a for a in result["assets"] if a["asset_id"] == "z1")["zarr"] is True
+
+
 def test_asset_inventory_rejects_untrusted_pagination():
     client = FakeClient([
         {"results": [], "next": "https://example.com/steal"}
