@@ -119,6 +119,38 @@ def test_discovery_deduplicates_search_and_seed_ids_and_reports_errors():
     assert report["operation"] == "metadata_only_no_asset_download"
 
 
+
+def test_discovery_caps_resolved_candidates_and_prioritizes_curated_ids():
+    class FakeClient:
+        def search_dandisets(self, query, **kwargs):
+            return [
+                {"identifier": "000728"},
+                {"identifier": "000350"},
+                {"identifier": "000971"},
+            ]
+
+        def get_dandiset(self, identifier):
+            return {
+                "dandiset_id": identifier,
+                "metadata_only": True,
+                "asset_payloads_downloaded": False,
+            }
+
+    report = discover(
+        FakeClient(),
+        queries=("visual",),
+        dandiset_ids=("000409", "000402"),
+        max_pages=1,
+        page_size=10,
+        max_candidates=3,
+    )
+    assert report["discovered_candidate_count"] == 5
+    assert report["candidate_count"] == 3
+    assert report["truncated_candidate_count"] == 2
+    assert [row["dandiset_id"] for row in report["records"]] == [
+        "000409", "000402", "000728"
+    ]
+
 def test_get_dandiset_rejects_invalid_identifier():
     with pytest.raises(ValueError):
         DandiArchiveClient(opener=lambda *args, **kwargs: None).get_dandiset("../bad")
