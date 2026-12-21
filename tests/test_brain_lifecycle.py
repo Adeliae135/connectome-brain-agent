@@ -25,7 +25,9 @@ class LifecycleAgent(nn.Module):
         self.projection = nn.Linear(4, 4)
 
     def step(self, x, *, cortex_state=None, return_cortex_state=False,
-             cortical_associative_memory_state=None):
+             cortical_associative_memory_state=None,
+             top_down_learning_runtime=None, top_down_prediction_requests=()):
+        self.received_top_down_learning_runtime = top_down_learning_runtime
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
                 x.shape[0], device=x.device, dtype=x.dtype
@@ -370,6 +372,7 @@ def test_lifecycle_checkpoint_persists_top_down_predictor_and_optimizer(tmp_path
         top_down_learning_runtime=learning,
     )
     runtime.step(torch.randn(1, 4), surprise=0.2)
+    assert runtime.agent.received_top_down_learning_runtime is learning
     runtime.save_checkpoint()
 
     restored_learning = TopDownSensoryLearningRuntime(learning_rate=1e-3)
