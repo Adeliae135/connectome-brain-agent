@@ -38,8 +38,9 @@ class SensoryAgentCoordinator(nn.Module):
     never become valid observations.
 
     The wrapped agent and stream runtime are references, not child modules.
-    Train the agent and coordinator projection parameters together by passing
-    both parameter iterators to the optimizer. Persist this module's state_dict
+    Projection weights are registered parameters, but this inference
+    coordinator does not perform gradient updates. Train them through an
+    explicit projection objective and persist this module's state_dict
     separately from the agent and the top-down learning runtime state_dict.
     """
 
