@@ -109,3 +109,33 @@ file. Use the official DANDI CLI for downloads of approved individual assets;
 do not download an entire Dandiset by default. The DANDI documentation
 describes single-file and subject-filtered downloads:
 https://docs.dandiarchive.org/user-guide-using/accessing-data/downloading/
+
+## Research-value ranking and storage efficiency
+
+Rank registry records against a specific modeling objective using only explicit
+registry metadata. This is a transparent heuristic for triage, not a scientific
+quality score:
+
+```bash
+python -m data.empirical.public_datasets.value_rank \
+  --target neuron_dynamics \
+  --species mouse \
+  --spatial-scale micro \
+  --rank-by score \
+  --output ./public-dataset-discovery/neuron-dynamics-ranking.json
+```
+
+Supported targets are `neuron_dynamics`, `connectivity`, `cell_identity`,
+`population_behavior`, and `multiscale_integration`. The score reports
+matched modality, data-type and simulator-role evidence, temporal metadata,
+registry-priority adjustment, and license-review readiness. Use
+`--rank-by value_per_gb` only when a record contains a known byte size;
+records without size remain explicitly marked unknown and are not assigned a
+fabricated efficiency value.
+
+The scoring profile and weights are versioned in `value_rank.py`. Species and
+spatial scale filters are applied before ranking; records are never merged
+across species or scales. The score does not establish representativeness,
+data quality, causal validity, or whether the data can legally be used for
+training. Verify release-specific license, consent and access conditions
+before acquisition.
