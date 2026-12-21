@@ -28,6 +28,7 @@ class TopDownSensoryPrediction:
     encoder_version: str
     expected_representation: torch.Tensor
     confidence: float = 1.0
+    prediction_id: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.modality, SensorModality):
@@ -40,6 +41,8 @@ class TopDownSensoryPrediction:
                 raise ValueError(f"{name} must be a non-negative integer")
         if not self.source_region.strip() or not self.encoder_id.strip() or not self.encoder_version.strip():
             raise ValueError("source region and encoder identity must be non-empty")
+        if self.prediction_id is not None and (not isinstance(self.prediction_id, str) or not self.prediction_id.strip()):
+            raise ValueError("prediction_id must be a non-empty string when provided")
         if self.generated_timestamp_ns > self.target_timestamp_ns:
             raise ValueError("prediction cannot be generated after its target observation")
         if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)):
@@ -268,6 +271,7 @@ class TopDownSensoryPredictor(nn.Module):
             encoder_version=encoder_version,
             expected_representation=embedding[0].detach().cpu(),
             confidence=confidence,
+            prediction_id=prediction_id,
         )
 
 
