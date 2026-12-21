@@ -67,8 +67,8 @@ def list_dandiset_assets(
         raise ValueError("dandiset_id must be exactly six digits")
     if not VERSION_RE.fullmatch(version):
         raise ValueError("version must be 'draft' or a published DANDI version")
-    if max_pages < 1 or page_size < 1:
-        raise ValueError("max_pages and page_size must be positive")
+    if max_pages < 1 or page_size < 1 or page_size > 1000:
+        raise ValueError("max_pages must be positive and page_size must be between 1 and 1000")
 
     base = (
         f"{client.base_url}dandisets/{dandiset_id}/versions/{version}/assets/"
