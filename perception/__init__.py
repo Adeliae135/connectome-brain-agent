@@ -47,6 +47,8 @@ from .sensory_stream import SensoryStreamRuntime, SensoryStreamStep
 from .top_down_prediction import (
     SensoryPredictionError,
     TopDownPredictionBuffer,
+    TopDownSensoryPredictor,
+    top_down_prediction_loss,
     TopDownSensoryPrediction,
     TopDownSensoryPredictionComparator,
 )
@@ -93,6 +95,8 @@ __all__ = [
     "SensoryStreamStep",
     "TopDownSensoryPrediction",
     "TopDownPredictionBuffer",
+    "TopDownSensoryPredictor",
+    "top_down_prediction_loss",
     "TopDownSensoryPredictionComparator",
     "ProcessingDecision",
     "SensorAdapter",
