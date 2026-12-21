@@ -1,2 +1,0 @@
-# Optional research-data acquisition dependency; not part of core runtime.
-allensdk>=2.16.0
