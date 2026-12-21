@@ -70,7 +70,8 @@ def test_hebbian_trace_decays_and_checkpoint_round_trips():
 
     restored = LocalPlasticityState.from_sections(
         sections,
-        expected_config_fingerprint=engine.rule.config_fingerprint,\n        expected_engine_fingerprint=engine.config_fingerprint,
+        expected_config_fingerprint=engine.rule.config_fingerprint,
+        expected_engine_fingerprint=engine.config_fingerprint,
     )
     assert torch.equal(restored.hebbian_trace, state.hebbian_trace)
     assert restored.three_factor.logical_step == state.three_factor.logical_step
