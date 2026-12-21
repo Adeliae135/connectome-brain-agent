@@ -1,8 +1,7 @@
-"""Sequence-level self-supervised prediction for visual embeddings.
+"""Session-safe temporal prediction for learned sensory embeddings.
 
-This module predicts future latent observations from past visual embeddings.
-It deliberately does not claim semantic scene understanding: temporal
-predictability is evaluated against a persistence baseline on held-out sessions.
+The same predictor is modality-agnostic: it can learn temporal structure from
+vision or audio embeddings, provided each session uses one fixed encoder.
 """
 from __future__ import annotations
 
@@ -43,12 +42,7 @@ def build_temporal_windows(
     horizon: int,
     stride: int = 1,
 ) -> TemporalWindowBatch:
-    """Build windows without crossing session boundaries.
-
-    Each mapping entry is one independent recording/session with shape
-    [frames, embedding_dim]. Split session IDs into train/validation sets
-    *before* building or assigning windows to avoid adjacent-frame leakage.
-    """
+    """Build windows without crossing recording/session boundaries."""
     for name, value in (("context_length", context_length), ("horizon", horizon), ("stride", stride)):
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f"{name} must be a positive integer")
@@ -60,12 +54,11 @@ def build_temporal_windows(
     session_ids: list[str] = []
     start_indices: list[int] = []
     feature_dim: int | None = None
-
     for session_id, sequence in sequences.items():
         if not isinstance(session_id, str) or not session_id.strip():
             raise ValueError("session IDs must be non-empty strings")
         if not isinstance(sequence, torch.Tensor) or sequence.ndim != 2:
-            raise TypeError("each sequence must be a [frames, features] torch.Tensor")
+            raise TypeError("each sequence must be a [frames_or_segments, embedding_dim] tensor")
         if not sequence.is_floating_point():
             raise TypeError("sequence embeddings must use a floating-point dtype")
         if not torch.isfinite(sequence).all():
@@ -83,7 +76,6 @@ def build_temporal_windows(
             targets.append(sequence[start + context_length : start + context_length + horizon])
             session_ids.append(session_id)
             start_indices.append(start)
-
     if not contexts:
         raise ValueError("no windows available; sessions are shorter than context_length + horizon")
     return TemporalWindowBatch(
@@ -116,8 +108,8 @@ def split_session_ids(
     return train, validation
 
 
-class TemporalVisualPredictor(nn.Module):
-    """Autoregressively predict future visual embeddings from a context window."""
+class TemporalEmbeddingPredictor(nn.Module):
+    """Autoregressively predict future embeddings from a sensory context window."""
 
     def __init__(self, embedding_dim: int = 256, hidden_dim: int = 256, horizon: int = 4) -> None:
         super().__init__()
@@ -149,12 +141,13 @@ class TemporalVisualPredictor(nn.Module):
         return torch.cat(predictions, dim=1)
 
 
+class TemporalVisualPredictor(TemporalEmbeddingPredictor):
+    """Backward-compatible name for the original visual temporal predictor."""
+
+
 def temporal_prediction_loss(predictions: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
-    """Mean-squared latent prediction error."""
-    if predictions.shape != targets.shape:
-        raise ValueError("predictions and targets must have identical shapes")
-    if predictions.ndim != 3:
-        raise ValueError("predictions and targets must have shape [batch, horizon, features]")
+    if predictions.shape != targets.shape or predictions.ndim != 3:
+        raise ValueError("predictions and targets must have identical [batch, horizon, features] shapes")
     return F.mse_loss(predictions, targets)
 
 
@@ -170,10 +163,7 @@ def persistence_baseline_mse(contexts: torch.Tensor, targets: torch.Tensor) -> t
 
 
 __all__ = [
-    "TemporalWindowBatch",
-    "TemporalVisualPredictor",
-    "build_temporal_windows",
-    "persistence_baseline_mse",
-    "split_session_ids",
+    "TemporalEmbeddingPredictor", "TemporalVisualPredictor", "TemporalWindowBatch",
+    "build_temporal_windows", "persistence_baseline_mse", "split_session_ids",
     "temporal_prediction_loss",
 ]
