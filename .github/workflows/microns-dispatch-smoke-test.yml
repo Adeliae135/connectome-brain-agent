@@ -1,0 +1,17 @@
+name: MICrONS Dispatch Smoke Test
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm manual dispatch
+        run: |
+          echo "workflow_dispatch was invoked"
+          echo "ref=$GITHUB_REF"
+          echo "sha=$GITHUB_SHA"
