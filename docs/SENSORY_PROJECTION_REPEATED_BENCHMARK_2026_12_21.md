@@ -15,11 +15,11 @@
 
 ## Environment
 
-| Device | Runner architecture | OS | PyTorch | Logical CPUs | PyTorch threads |
+| Device | Runner architecture | OS release | PyTorch | Logical CPUs | PyTorch threads |
 |---|---|---|---|---:|---:|
-| Linux CPU | x86_64 | Linux | 2.16.0+cpu | 4 | 2 |
-| Apple Silicon CPU | arm64 | macOS 14.6 | 2.16.0 | 3 | 3 |
-| Apple Silicon MPS | arm64 | macOS 14.6 | 2.16.0 | 3 | 3 |
+| Linux CPU | x86_64 | Linux 7.0.0-1021-aws | 2.16.0+cpu | 4 | 2 |
+| Apple Silicon CPU | arm64 | Darwin 24.6.0 | 2.16.0 | 3 | 3 |
+| Apple Silicon MPS | arm64 | Darwin 24.6.0 | 2.16.0 | 3 | 3 |
 
 These are GitHub-hosted CI runners. The Apple Silicon result is **not** a measurement on the project's owner's M1 Max machine.
 
