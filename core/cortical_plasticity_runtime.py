@@ -74,13 +74,7 @@ class CorticalPlasticityRuntime:
         if cortex is not self.cortex:
             raise ValueError("plasticity runtime is bound to a different cortex instance")
 
-    def validate_execution(self) -> None:
-        """Reject autograd/optimizer overlap before any local update is applied."""
-        if torch.is_grad_enabled():
-            raise RuntimeError(
-                "cortical local plasticity requires torch.no_grad(); "
-                "do not run it concurrently with gradient-based updates"
-            )
+    def _validate_topology(self) -> None:
         current = dict(self._expert_items(self.cortex))
         if current.keys() != self._expert_refs.keys() or any(
             current[key] is not self._expert_refs[key] for key in self._expert_refs
@@ -89,6 +83,15 @@ class CorticalPlasticityRuntime:
                 "cortical expert topology changed; rebuild the plasticity runtime "
                 "and explicitly migrate compatible stream state"
             )
+
+    def validate_execution(self) -> None:
+        """Reject autograd/optimizer overlap before any local update is applied."""
+        if torch.is_grad_enabled():
+            raise RuntimeError(
+                "cortical local plasticity requires torch.no_grad(); "
+                "do not run it concurrently with gradient-based updates"
+            )
+        self._validate_topology()
         for key, expert in self._expert_refs.items():
             if expert.w_in.grad is not None:
                 raise RuntimeError(
@@ -166,7 +169,7 @@ class CorticalPlasticityRuntime:
 
     def to_sections(self) -> dict[str, Any]:
         """Return checkpoint-ready stream traces; expert weights remain model state."""
-        self.validate_execution()
+        self._validate_topology()
         return {
             "cortical_plasticity_runtime": {
                 "format_version": self.FORMAT_VERSION,
@@ -180,6 +183,7 @@ class CorticalPlasticityRuntime:
 
     def load_sections(self, sections: Mapping[str, Any]) -> None:
         """Restore stream traces after the matching model weights are restored."""
+        self._validate_topology()
         try:
             payload = sections["cortical_plasticity_runtime"]
             version = payload["format_version"]
