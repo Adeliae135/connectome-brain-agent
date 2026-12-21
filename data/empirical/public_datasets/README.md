@@ -45,3 +45,10 @@ Use a larger page limit only after reviewing the initial report.
   remain separate.
 - Neural activity, calcium fluorescence, transcriptomics, MRI connectivity and
   static EM connectomes are not interchangeable measurements.
+
+## Manual GitHub Actions run
+
+The `Public Neuroscience Dataset Metadata Discovery` workflow is manual-only.
+Open Actions, select that workflow, and run it with a bounded page count. The
+workflow uploads the JSON report as a 30-day artifact. It does not download
+scientific data files or write into the repository.
