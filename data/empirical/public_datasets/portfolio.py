@@ -157,6 +157,27 @@ def select_complementary_portfolio(
     }
 
 
+
+
+
+def apply_size_overrides(records: list[dict[str, Any]], overrides: dict[str, int]) -> list[dict[str, Any]]:
+    """Apply an explicit, user-verified byte-size map to known registry IDs."""
+    if not isinstance(overrides, dict):
+        raise ValueError("size overrides must be a JSON object")
+    known_ids = {record.get("dataset_id") for record in records}
+    unknown_ids = set(overrides) - known_ids
+    if unknown_ids:
+        raise ValueError(f"unknown dataset IDs in size overrides: {sorted(unknown_ids)}")
+    for dataset_id, size in overrides.items():
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError(f"size override for {dataset_id} must be a non-negative integer")
+    return [
+        {**record, "size_bytes": overrides[record["dataset_id"]]}
+        if record.get("dataset_id") in overrides else record
+        for record in records
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry", type=Path)
@@ -182,18 +203,10 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"cannot read --size-overrides JSON: {exc}")
         if not isinstance(overrides, dict):
             parser.error("--size-overrides must be a JSON object of dataset_id to size_bytes")
-        known_ids = {record.get("dataset_id") for record in records}
-        unknown_ids = set(overrides) - known_ids
-        if unknown_ids:
-            parser.error(f"unknown dataset IDs in --size-overrides: {sorted(unknown_ids)}")
-        for dataset_id, size in overrides.items():
-            if isinstance(size, bool) or not isinstance(size, int) or size < 0:
-                parser.error(f"size override for {dataset_id} must be a non-negative integer byte count")
-        records = [
-            {**record, "size_bytes": overrides[record["dataset_id"]]}
-            if record.get("dataset_id") in overrides else record
-            for record in records
-        ]
+        try:
+            records = apply_size_overrides(records, overrides)
+        except ValueError as exc:
+            parser.error(str(exc))
     report = select_complementary_portfolio(
         records,
         target=args.target,
