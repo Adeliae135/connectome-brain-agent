@@ -67,6 +67,7 @@ class CorticalAssociativeMemoryState:
     def to_dict(self) -> dict:
         return {
             "schema_version": 1,
+            "shape": list(self.keys.shape),
             "keys": self.keys.detach().cpu().tolist(),
             "values": self.values.detach().cpu().tolist(),
             "dtype": str(self.keys.dtype).replace("torch.", ""),
@@ -87,8 +88,18 @@ class CorticalAssociativeMemoryState:
             raise ValueError("unsupported cortical associative memory dtype")
         try:
             target = torch.device(device or "cpu")
-            keys = torch.tensor(payload["keys"], dtype=dtype, device=target)
-            values = torch.tensor(payload["values"], dtype=dtype, device=target)
+            shape = tuple(payload["shape"])
+            if len(shape) != 3 or any(
+                isinstance(size, bool) or not isinstance(size, int) or size < 0
+                for size in shape
+            ):
+                raise ValueError("invalid cortical associative memory shape")
+            if shape[0] == 0:
+                keys = torch.empty(shape, dtype=dtype, device=target)
+                values = torch.empty(shape, dtype=dtype, device=target)
+            else:
+                keys = torch.tensor(payload["keys"], dtype=dtype, device=target)
+                values = torch.tensor(payload["values"], dtype=dtype, device=target)
             ids = tuple(payload["trace_ids"])
             provenance = tuple(payload["provenance"])
         except (KeyError, TypeError, ValueError) as exc:
