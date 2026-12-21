@@ -388,6 +388,7 @@ class ContinuousBrainLifecycleRuntime:
             *agent_args,
             cortex_state=self.session.cortex_state,
             return_cortex_state=True,
+            cortical_associative_memory_state=self.cortical_associative_memory_state,
             **agent_kwargs,
         )
         if not isinstance(result, tuple) or len(result) != 7:
