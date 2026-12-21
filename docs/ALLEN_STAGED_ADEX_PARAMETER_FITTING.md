@@ -72,3 +72,12 @@ combined objective can conceal a poor individual metric.
 
 This is a parameter-identification experiment, not a change to the online
 learning rule. No backpropagation through discrete spike events is introduced.
+
+
+## Validation-based candidate selection
+
+The fitter now selects a candidate for finer replay only when its combined
+validation objective improves by at least 1% relative to the passive-calibrated
+default baseline. Otherwise it retains the default threshold/adaptation
+parameters. The test partition is never used for selection. This selection is
+a recommendation only; `parameters_applied` remains false.

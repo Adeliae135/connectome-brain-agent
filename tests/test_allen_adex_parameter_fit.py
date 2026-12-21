@@ -7,6 +7,7 @@ from evaluation.allen_adex_parameter_fit import (
     _current_level_partitions,
     _evaluate_dataset,
     simulate_adex_batch,
+    select_by_validation,
 )
 
 
@@ -100,3 +101,63 @@ def test_objective_evaluates_spike_and_voltage_metrics_without_autograd():
     assert report["sweep_count"] == 1
     assert np.isfinite(report["objective"])
     assert report["sweeps"][0]["spike_count_absolute_error"] >= 0
+
+
+
+def test_validation_selector_rejects_small_or_negative_improvement():
+    defaults = {"threshold": -50.0}
+    candidate = {"threshold": -55.0}
+    small = select_by_validation(
+        {
+            "sweep_count": 2,
+            "default": {"objective": 4.0},
+            "candidate": {"objective": 3.99},
+        },
+        defaults,
+        candidate,
+    )
+    assert small["status"] == "default_retained"
+    assert small["candidate_selected"] is False
+    assert small["selected_parameters"] == defaults
+
+    worse = select_by_validation(
+        {
+            "sweep_count": 2,
+            "default": {"objective": 4.0},
+            "candidate": {"objective": 4.2},
+        },
+        defaults,
+        candidate,
+    )
+    assert worse["status"] == "default_retained"
+    assert worse["relative_improvement"] < 0
+
+
+def test_validation_selector_requires_one_percent_and_never_uses_test_data():
+    defaults = {"threshold": -50.0}
+    candidate = {"threshold": -58.0}
+    selected = select_by_validation(
+        {
+            "sweep_count": 2,
+            "default": {"objective": 4.0},
+            "candidate": {"objective": 3.8},
+            "test": {"objective": -1000.0},
+        },
+        defaults,
+        candidate,
+    )
+    assert selected["status"] == "candidate_selected_for_finer_replay"
+    assert selected["candidate_selected"] is True
+    assert abs(selected["relative_improvement"] - 0.05) < 1e-12
+    assert selected["selected_parameters"] == candidate
+    assert selected["parameters_applied"] is False
+
+
+def test_validation_selector_retains_defaults_without_holdout():
+    result = select_by_validation(
+        {"sweep_count": 0, "default": None, "candidate": None},
+        {"threshold": -50.0},
+        {"threshold": -60.0},
+    )
+    assert result["status"] == "insufficient_validation_data"
+    assert result["candidate_selected"] is False
