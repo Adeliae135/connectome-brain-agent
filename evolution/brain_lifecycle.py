@@ -385,6 +385,13 @@ class ContinuousBrainLifecycleRuntime:
         if self.config.evolve_after_sleep and self.parameter_evolution is not None:
             evolution_result = self.parameter_evolution.step()
             self.agent = self.parameter_evolution.model
+            if self.sensory_agent_coordinator is not None:
+                bind_agent = getattr(self.sensory_agent_coordinator, "bind_agent", None)
+                if not callable(bind_agent):
+                    raise TypeError(
+                        "sensory coordinator must support rebinding after parameter evolution"
+                    )
+                bind_agent(self.agent)
         return structural_report, evolution_result
 
     def step(
