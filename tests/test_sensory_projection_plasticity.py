@@ -239,3 +239,45 @@ def test_coordinator_rejects_runtime_bound_to_another_projection():
 
     with pytest.raises(ValueError, match="exact projection modules"):
         coordinator.attach_plasticity_runtime(runtime)
+
+
+def test_projection_plasticity_supports_different_pre_and_post_population_widths():
+    projection = nn.Linear(2, 3, bias=False)
+    with torch.no_grad():
+        projection.weight.fill_(0.5)
+    runtime = _runtime(projection)
+
+    _observe(runtime, torch.tensor([[1.0, 0.0]]), torch.zeros(1, 3))
+    report = _observe(
+        runtime,
+        torch.zeros(1, 2),
+        torch.tensor([[1.0, 0.0, 0.0]]),
+        modulator=1.0,
+    )
+
+    assert report.updated_synapses > 0
+    assert report.state.three_factor.pre_trace.shape == (1, 2)
+    assert report.state.three_factor.post_trace.shape == (1, 3)
+
+
+def test_projection_plasticity_preserves_signed_synapse_polarity_and_bias():
+    projection = nn.Linear(2, 2, bias=True)
+    with torch.no_grad():
+        projection.weight.copy_(torch.tensor([[0.5, -0.5], [0.5, -0.5]]))
+        projection.bias.fill_(0.25)
+    runtime = _runtime(projection)
+    before_bias = projection.bias.detach().clone()
+
+    _observe(runtime, torch.tensor([[1.0, 0.0]]), torch.zeros(1, 2))
+    _observe(
+        runtime,
+        torch.zeros(1, 2),
+        torch.tensor([[1.0, 0.0]]),
+        modulator=1.0,
+    )
+
+    assert projection.weight[0, 0] > 0
+    assert projection.weight[0, 1] < 0
+    assert projection.weight[1, 0] > 0
+    assert projection.weight[1, 1] < 0
+    assert torch.equal(projection.bias, before_bias)
