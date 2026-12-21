@@ -13,6 +13,11 @@ on:
         required: true
         default: "100"
         type: string
+      max_candidates:
+        description: Maximum Dandisets whose detailed metadata is resolved
+        required: true
+        default: "200"
+        type: string
 
 permissions:
   contents: read
@@ -31,6 +36,7 @@ jobs:
           python -m data.empirical.public_datasets.discover \
             --max-pages "${{ inputs.max_pages }}" \
             --page-size "${{ inputs.page_size }}" \
+            --max-candidates "${{ inputs.max_candidates }}" \
             --output public-dataset-discovery/dandi-report.json
       - name: Upload metadata report
         uses: actions/upload-artifact@v4
