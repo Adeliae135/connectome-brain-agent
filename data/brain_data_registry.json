@@ -581,16 +581,20 @@
         "mouse"
       ],
       "brain_regions": [
-        "multiple cortical regions; verify per file"
+        "connected regions from anterior lateral motor cortex to medulla; verify per file"
       ],
       "spatial_scale": "meso",
       "modalities": [
-        "optical physiology",
-        "population imaging"
+        "multi-region extracellular electrophysiology",
+        "spike sorting",
+        "behavioral recordings"
       ],
       "data_types": [
-        "mesoscale neural activity time series",
-        "experiment metadata"
+        "174 files",
+        "65.7 TB",
+        "28 subjects",
+        "Units and ElectricalSeries",
+        "behavioral events and behavior-aligned neural activity"
       ],
       "temporal_resolution": {
         "available": true,
@@ -599,20 +603,24 @@
       "source_url": "https://dandiarchive.org/dandiset/000363",
       "access_mode": "public_dandi_nwb_download",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+        "status": "verified_for_release",
+        "label": "CC0-1.0",
+        "notes": "DANDI version 0.231012.2129 lists CC0-1.0. Verify terms again for any newer/draft version and retain provenance."
       },
       "simulator_roles": [
-        "mesoscale activity dynamics",
+        "mesoscale multi-region activity dynamics",
+        "memory-guided movement circuits",
         "cross-region population activity"
       ],
       "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
-        "Exact species, region, indicator and sampling must be confirmed from the versioned Dandiset metadata before acquisition."
+        "DANDI metadata does not fully specify anatomical regions; verify exact coverage from file-level metadata.",
+        "Extracellular recordings are not direct intracellular membrane-voltage measurements.",
+        "Task and pathway coverage are specific to the memory-guided movement paradigm."
       ],
-      "catalog_id": "DANDI:000363"
+      "catalog_id": "DANDI:000363",
+      "discovery_notes": "Official DANDI record identifies electrophysiological and behavioral approaches, 28 mouse subjects, 174 files, and 65.7 TB; CC0-1.0 is listed for version 0.231012.2129."
     },
     {
       "dataset_id": "celegans-neural-signal-propagation-dandi-001075",
