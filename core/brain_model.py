@@ -6,6 +6,7 @@ from core.dynamic_circuits import HippocampalFastMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
 from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
 from core.cortical_memory_attention import CorticalMemoryAttention
+from core.cortical_plasticity_runtime import CorticalPlasticityRuntime
 
 
 class NeuromodulatorAndMetabolism(nn.Module):
@@ -95,6 +96,11 @@ class HemisphericDualCortex(nn.Module):
     def _run_hemisphere(
         h: torch.Tensor, router: HCPConnectomeRouter, experts: nn.ModuleList,
         explore_gain: torch.Tensor, state: RouterState, *, update_state: bool,
+        plasticity_runtime: CorticalPlasticityRuntime | None = None,
+        plasticity_stream_ids: tuple[str, ...] | None = None,
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
+        hemisphere: str = "",
     ):
         if len(experts) == 0:
             raise RuntimeError("A hemisphere must contain at least one expert.")
@@ -109,7 +115,31 @@ class HemisphericDualCortex(nn.Module):
             if not torch.any(row_mask):
                 continue
             route_weight = (weights * selected.to(weights.dtype)).sum(dim=-1, keepdim=True)
-            out[row_mask] += route_weight[row_mask] * expert(h[row_mask])
+            if plasticity_runtime is None:
+                expert_output = expert(h[row_mask])
+            else:
+                selected_rows = torch.nonzero(row_mask, as_tuple=False).flatten()
+                selected_stream_ids = tuple(
+                    plasticity_stream_ids[index] for index in selected_rows.tolist()
+                )
+                if torch.is_tensor(plasticity_modulator) and plasticity_modulator.ndim == 1:
+                    selected_modulator = plasticity_modulator.index_select(
+                        0, selected_rows.to(device=plasticity_modulator.device)
+                    )
+                else:
+                    selected_modulator = plasticity_modulator
+                expert_output, pre_activity, post_activity = expert.forward_with_activity(
+                    h[row_mask]
+                )
+                plasticity_runtime.observe(
+                    f"{hemisphere}:{expert_idx}",
+                    selected_stream_ids,
+                    pre_activity,
+                    post_activity,
+                    dt_ms=plasticity_dt_ms,
+                    modulator=selected_modulator,
+                )
+            out[row_mask] += route_weight[row_mask] * expert_output
         next_state = router.update_state(state, top_idx) if update_state else state
         return out, next_state
 
@@ -118,6 +148,10 @@ class HemisphericDualCortex(nn.Module):
         explore_gain: torch.Tensor = None, state: CortexState | None = None, *,
         update_state: bool = False, return_state: bool = False,
         associative_memory_state: CorticalAssociativeMemoryState | None = None,
+        plasticity_runtime: CorticalPlasticityRuntime | None = None,
+        plasticity_stream_ids: tuple[str, ...] | None = None,
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
     ):
         if h.ndim != 2 or h.shape[-1] != self.hidden_dim:
             raise ValueError(f"h must have shape [batch, {self.hidden_dim}]")
@@ -125,19 +159,56 @@ class HemisphericDualCortex(nn.Module):
             state = self.initial_state(h.shape[0], device=h.device, dtype=h.dtype)
         if explore_gain is None:
             explore_gain = torch.zeros_like(focus_gain)
+        if plasticity_runtime is None:
+            if any(value is not None for value in (
+                plasticity_stream_ids, plasticity_dt_ms, plasticity_modulator
+            )):
+                raise ValueError("plasticity arguments require a plasticity_runtime")
+        else:
+            if not isinstance(plasticity_runtime, CorticalPlasticityRuntime):
+                raise TypeError("plasticity_runtime must be a CorticalPlasticityRuntime")
+            plasticity_runtime.validate_cortex(self)
+            if plasticity_stream_ids is None or plasticity_dt_ms is None or plasticity_modulator is None:
+                raise ValueError(
+                    "local plasticity requires stream IDs, dt_ms, and an explicit third-factor modulator"
+                )
+            if len(plasticity_stream_ids) != h.shape[0]:
+                raise ValueError("plasticity_stream_ids length must match the input batch")
+            if len(set(plasticity_stream_ids)) != len(plasticity_stream_ids):
+                raise ValueError("plasticity_stream_ids must be unique within the batch")
+            if torch.is_tensor(plasticity_modulator):
+                if not plasticity_modulator.is_floating_point():
+                    raise TypeError("plasticity_modulator tensor must be floating point")
+                if plasticity_modulator.ndim not in (0, 1):
+                    raise ValueError("plasticity_modulator must be scalar or shape [batch]")
+                if plasticity_modulator.ndim == 1 and plasticity_modulator.shape != (h.shape[0],):
+                    raise ValueError("plasticity_modulator vector must match the input batch")
+                if not torch.isfinite(plasticity_modulator).all():
+                    raise ValueError("plasticity_modulator must be finite")
+            elif isinstance(plasticity_modulator, bool) or not isinstance(
+                plasticity_modulator, (int, float)
+            ):
+                raise TypeError("plasticity_modulator must be a finite scalar or tensor")
+            plasticity_runtime.validate_execution()
         boost = explore_gain * (1.0 + max(0.0, min(float(surprise), 2.0)))
 
         lh, left_state = self._run_hemisphere(
             h, self.left_router, self.left_experts, boost, state.left_router,
-            update_state=update_state,
+            update_state=update_state, plasticity_runtime=plasticity_runtime,
+            plasticity_stream_ids=plasticity_stream_ids, plasticity_dt_ms=plasticity_dt_ms,
+            plasticity_modulator=plasticity_modulator, hemisphere="left",
         )
         lh2, left_state = self._run_hemisphere(
             lh, self.left_router, self.left_experts, boost, left_state,
-            update_state=update_state,
+            update_state=update_state, plasticity_runtime=plasticity_runtime,
+            plasticity_stream_ids=plasticity_stream_ids, plasticity_dt_ms=plasticity_dt_ms,
+            plasticity_modulator=plasticity_modulator, hemisphere="left",
         )
         rh, right_state = self._run_hemisphere(
             h, self.right_router, self.right_experts, boost, state.right_router,
-            update_state=update_state,
+            update_state=update_state, plasticity_runtime=plasticity_runtime,
+            plasticity_stream_ids=plasticity_stream_ids, plasticity_dt_ms=plasticity_dt_ms,
+            plasticity_modulator=plasticity_modulator, hemisphere="right",
         )
         merged = torch.tanh(self.corpus_callosum(torch.cat([lh + 0.5 * lh2, rh], dim=-1))) * focus_gain
         if update_state:

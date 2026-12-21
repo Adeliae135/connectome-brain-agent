@@ -124,6 +124,10 @@ class FullConnectomeAGIAgent(nn.Module):
         self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
         ssm_s=None, cortex_state=None, *, return_cortex_state: bool = False,
         cortical_associative_memory_state=None,
+        cortical_plasticity_runtime=None,
+        plasticity_stream_ids=None,
+        plasticity_dt_ms=None,
+        plasticity_modulator=None,
     ):
         fused, _, surp = self.thalamus(s_emb, c_emb, a_emb, prev_s)
         if text_ctx is not None:
@@ -153,6 +157,10 @@ class FullConnectomeAGIAgent(nn.Module):
                 h, surprise=tot_surp, focus_gain=fg, explore_gain=eg,
                 state=cortex_state, update_state=True, return_state=True,
                 associative_memory_state=cortical_associative_memory_state,
+                plasticity_runtime=cortical_plasticity_runtime,
+                plasticity_stream_ids=plasticity_stream_ids,
+                plasticity_dt_ms=plasticity_dt_ms,
+                plasticity_modulator=plasticity_modulator,
             )
             h = self.volume_field(cortical)
         branches = 4 if loops > 1 else 1
