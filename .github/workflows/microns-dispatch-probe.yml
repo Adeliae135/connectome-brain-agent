@@ -1,15 +1,15 @@
-name: MICrONS ScanUnit Mapping Acquisition
+name: MICrONS Dispatch Probe
 
 on:
   workflow_dispatch:
     inputs:
       session:
-        description: MICrONS functional recording session number (official tutorial example: 4)
+        description: MICrONS functional recording session number
         required: true
         default: "4"
         type: string
       scan_idx:
-        description: Scan index within the selected session (official tutorial example: 7)
+        description: Scan index within the selected session
         required: true
         default: "7"
         type: string
@@ -24,8 +24,37 @@ permissions:
 
 jobs:
   acquire-scanunit:
-    uses: ./.github/workflows/microns-scanunit-export.yml
-    with:
-      session: ${{ inputs.session || '4' }}
-      scan_idx: ${{ inputs.scan_idx || '7' }}
-      max_rows: ${{ inputs.max_rows || '50000' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install DataJoint client
+        run: python -m pip install "datajoint==0.12.9"
+
+      - name: Query one selected MICrONS scan
+        env:
+          DJ_HOST: ${{ vars.MICRONS_DJ_HOST }}
+          DJ_USER: ${{ vars.MICRONS_DJ_USER }}
+          DJ_PASS: ${{ vars.MICRONS_DJ_PASS }}
+          DJ_PORT: ${{ vars.MICRONS_DJ_PORT || '3306' }}
+        run: |
+          python -m data.empirical.microns.scanunit_acquisition \
+            --session "${{ inputs.session }}" \
+            --scan-idx "${{ inputs.scan_idx }}" \
+            --max-rows "${{ inputs.max_rows }}" \
+            --output-dir microns-scanunit
+
+      - name: Upload bounded ScanUnit mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-scanunit-session-${{ inputs.session }}-scan-${{ inputs.scan_idx }}
+          path: microns-scanunit/
+          if-no-files-found: error
+          retention-days: 30
