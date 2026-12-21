@@ -17,6 +17,16 @@ class SensorModality(str, Enum):
     CAMERA = "camera"
     MICROPHONE = "microphone"
     SYSTEM_AUDIO = "system_audio"
+    TEXT = "text"
+    TOUCH = "touch"
+    SMELL = "smell"
+    TASTE = "taste"
+    PROPRIOCEPTION = "proprioception"
+    INTEROCEPTION = "interoception"
+    SPATIAL = "spatial"
+    TEMPORAL = "temporal"
+    SYSTEM_TELEMETRY = "system_telemetry"
+    ACTION = "action"
 
 
 class SensorStatus(str, Enum):
@@ -52,19 +62,23 @@ class SensorPacket:
             raise TypeError("modality must be a SensorModality")
         if not isinstance(self.status, SensorStatus):
             raise TypeError("status must be a SensorStatus")
-        if self.timestamp_ns < 0:
-            raise ValueError("timestamp_ns must be non-negative")
-        if self.sequence < 0:
-            raise ValueError("sequence must be non-negative")
-        if not self.source or not self.source.strip():
+        if isinstance(self.timestamp_ns, bool) or not isinstance(self.timestamp_ns, int) or self.timestamp_ns < 0:
+            raise ValueError("timestamp_ns must be a non-negative integer")
+        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 0:
+            raise ValueError("sequence must be a non-negative integer")
+        if not isinstance(self.source, str) or not self.source.strip():
             raise ValueError("source must be a non-empty string")
-        if self.monotonic_ns is not None and self.monotonic_ns < 0:
-            raise ValueError("monotonic_ns must be non-negative")
+        if self.monotonic_ns is not None and (
+            isinstance(self.monotonic_ns, bool)
+            or not isinstance(self.monotonic_ns, int)
+            or self.monotonic_ns < 0
+        ):
+            raise ValueError("monotonic_ns must be a non-negative integer")
         if self.status is SensorStatus.VALID and self.payload is None:
             raise ValueError("valid packets require a payload")
         if self.status is not SensorStatus.VALID and self.payload is not None:
             raise ValueError("non-valid packets must not contain a payload")
-        if self.error is not None and not self.error.strip():
+        if self.error is not None and (not isinstance(self.error, str) or not self.error.strip()):
             raise ValueError("error must be non-empty when provided")
         object.__setattr__(self, "metadata", MappingProxyType(dict(self.metadata)))
 
@@ -108,8 +122,8 @@ class SensorBatch:
         packets = tuple(self.packets)
         if any(not isinstance(packet, SensorPacket) for packet in packets):
             raise TypeError("packets must contain only SensorPacket instances")
-        if self.timestamp_ns < 0:
-            raise ValueError("timestamp_ns must be non-negative")
+        if isinstance(self.timestamp_ns, bool) or not isinstance(self.timestamp_ns, int) or self.timestamp_ns < 0:
+            raise ValueError("timestamp_ns must be a non-negative integer")
         object.__setattr__(self, "packets", packets)
 
     def for_modality(self, modality: SensorModality) -> tuple[SensorPacket, ...]:

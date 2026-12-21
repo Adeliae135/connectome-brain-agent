@@ -12,8 +12,20 @@ from .alignment import AlignedSensorPacket, SensorWindow, TimestampedSensorWindo
 from .contracts import SensorAdapter, SensorBatch, SensorModality, SensorPacket, SensorStatus
 from .encoding import SensorBatchEncoder, SensorEmbeddingBatch
 from .platform_adapters import PlatformSensorAdapter
+from .sensory_cortex import (
+    EncodedSensorySignal,
+    EncoderDescriptor,
+    SensoryCortex,
+    SensoryCortexBatch,
+    SensoryDomain,
+    SensoryEncoder,
+    SensoryQuality,
+    SpatialReference,
+    default_sensory_domain,
+)
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
 from .temporal_prediction import (
+    TemporalEmbeddingPredictor,
     TemporalWindowBatch,
     TemporalVisualPredictor,
     build_temporal_windows,
@@ -36,6 +48,8 @@ __all__ = [
     "AudioSensorEncoder",
     "SelfSupervisedAudioEncoder",
     "audio_reconstruction_loss",
+    "EncodedSensorySignal",
+    "EncoderDescriptor",
     "FramePreprocessor",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
@@ -48,10 +62,18 @@ __all__ = [
     "SensorStatus",
     "SensorWindow",
     "SelfSupervisedVisionEncoder",
+    "SensoryCortex",
+    "SensoryCortexBatch",
+    "SensoryDomain",
+    "SensoryEncoder",
+    "SensoryQuality",
+    "SpatialReference",
     "TimestampedSensorWindowAssembler",
+    "TemporalEmbeddingPredictor",
     "TemporalWindowBatch",
     "TemporalVisualPredictor",
     "build_temporal_windows",
+    "default_sensory_domain",
     "persistence_baseline_mse",
     "split_session_ids",
     "temporal_prediction_loss",
