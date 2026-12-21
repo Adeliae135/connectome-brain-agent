@@ -1,6 +1,6 @@
 name: MICrONS ScanUnit Mapping Acquisition
 
-"on":
+on:
   workflow_dispatch:
     inputs:
       session:
