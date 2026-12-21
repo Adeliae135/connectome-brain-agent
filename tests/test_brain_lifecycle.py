@@ -338,3 +338,66 @@ def test_lifecycle_persists_all_experiences_beyond_bounded_replay_buffer(tmp_pat
         memory.load_tensor(archived[0].memory_id),
         first_embedding,
     )
+
+
+def test_lifecycle_checkpoint_persists_top_down_predictor_and_optimizer(tmp_path):
+    from perception.contracts import SensorModality
+    from perception.sensory_cortex import EncodedSensorySignal
+    from perception.top_down_learning import TopDownSensoryLearningRuntime
+
+    path = tmp_path / "top-down-lifecycle.pt"
+    runtime, _, _ = make_runtime()
+    learning = TopDownSensoryLearningRuntime(learning_rate=1e-3)
+    predictor = learning.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4, hidden_dim=12,
+    )
+    learning.publish(
+        torch.randn(6), modality=SensorModality.SCREEN,
+        target_timestamp_ns=20, generated_timestamp_ns=10,
+        source_region="association_cortex", encoder_id="vision-latent",
+        encoder_version="v1", prediction_id="screen-20",
+    )
+    observed = learning.observe(EncodedSensorySignal(
+        modality=SensorModality.SCREEN, source="screen-0", sequence=1,
+        timestamp_ns=20, encoder_id="vision-latent", encoder_version="v1",
+        representation=torch.tensor([0.25, -0.5, 0.75, 1.0]),
+    ))
+    assert observed is not None
+    runtime.top_down_learning_runtime = learning
+    runtime.checkpoint_store = RuntimeCheckpointStore(path)
+    runtime.step(torch.randn(1, 4), surprise=0.2)
+    runtime.save_checkpoint()
+
+    restored_learning = TopDownSensoryLearningRuntime(learning_rate=1e-3)
+    restored_predictor = restored_learning.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4, hidden_dim=12,
+    )
+    restored = ContinuousBrainLifecycleRuntime(
+        LifecycleAgent(), config=runtime.config,
+        checkpoint_store=RuntimeCheckpointStore(path),
+        top_down_learning_runtime=restored_learning,
+    )
+    restored.restore_checkpoint(map_location="cpu")
+
+    assert restored_learning.pending_count() == 0
+    assert restored_learning._bindings[
+        (SensorModality.SCREEN, "vision-latent", "v1")
+    ].optimizer_steps == 1
+    for name, value in predictor.state_dict().items():
+        assert torch.equal(value, restored_predictor.state_dict()[name])
+    source_optimizer = learning._bindings[
+        (SensorModality.SCREEN, "vision-latent", "v1")
+    ].optimizer.state_dict()
+    restored_optimizer = restored_learning._bindings[
+        (SensorModality.SCREEN, "vision-latent", "v1")
+    ].optimizer.state_dict()
+    assert source_optimizer["state"].keys() == restored_optimizer["state"].keys()
+    for key, state in source_optimizer["state"].items():
+        for state_name, value in state.items():
+            other = restored_optimizer["state"][key][state_name]
+            if torch.is_tensor(value):
+                assert torch.equal(value, other)
+            else:
+                assert value == other
