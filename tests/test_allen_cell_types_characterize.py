@@ -46,7 +46,7 @@ def _fixture(tmp_path):
             "split": "train",
             "allen_sweep_metadata": {
                 "stimulus_name": "Long Square",
-                "stimulus_start_time": 0.3,
+                "stimulus_start_time": 1.0,
                 "stimulus_duration": 0.5,
             },
         }],
