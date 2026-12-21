@@ -244,9 +244,15 @@ def discover(
     dandiset_ids: tuple[str, ...] = DEFAULT_DANDISET_IDS,
     max_pages: int = 2,
     page_size: int = 100,
+    max_candidates: int = 100,
 ) -> dict[str, Any]:
     """Search catalog metadata and resolve a bounded set of candidate records."""
-    candidates: dict[str, dict[str, Any]] = {}
+    if max_candidates < 1:
+        raise ValueError("max_candidates must be positive")
+    candidates: dict[str, dict[str, Any]] = {
+        str(identifier).zfill(6): {"identifier": str(identifier).zfill(6)}
+        for identifier in dandiset_ids
+    }
     query_counts: dict[str, int] = {}
     errors: list[dict[str, str]] = []
 
@@ -261,11 +267,12 @@ def discover(
         except (DandiAPIError, ValueError) as exc:
             errors.append({"source": "search", "query": query, "error": str(exc)})
 
-    for identifier in dandiset_ids:
-        candidates.setdefault(str(identifier).zfill(6), {"identifier": str(identifier).zfill(6)})
+    discovered_candidate_count = len(candidates)
+    selected_ids = list(candidates)[:max_candidates]
+    truncated_candidate_count = max(0, discovered_candidate_count - len(selected_ids))
 
     records: list[dict[str, Any]] = []
-    for identifier in sorted(candidates):
+    for identifier in selected_ids:
         try:
             records.append(client.get_dandiset(identifier))
         except (DandiAPIError, ValueError) as exc:
@@ -281,7 +288,10 @@ def discover(
         "requested_seed_ids": list(dandiset_ids),
         "max_pages_per_query": max_pages,
         "page_size": page_size,
-        "candidate_count": len(candidates),
+        "discovered_candidate_count": discovered_candidate_count,
+        "candidate_limit": max_candidates,
+        "truncated_candidate_count": truncated_candidate_count,
+        "candidate_count": len(selected_ids),
         "resolved_count": len(records),
         "records": records,
         "errors": errors,
@@ -302,13 +312,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dandiset-id", action="append", dest="dandiset_ids")
     parser.add_argument("--max-pages", type=int, default=2)
     parser.add_argument("--page-size", type=int, default=100)
+    parser.add_argument("--max-candidates", type=int, default=100)
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--skip-search", action="store_true")
     args = parser.parse_args(argv)
 
-    if args.max_pages < 1 or args.page_size < 1 or args.timeout <= 0:
-        parser.error("--max-pages, --page-size and --timeout must be positive")
+    if args.max_pages < 1 or args.page_size < 1 or args.max_candidates < 1 or args.timeout <= 0:
+        parser.error("--max-pages, --page-size, --max-candidates and --timeout must be positive")
 
     queries = tuple(args.queries) if args.queries else (() if args.skip_search else DEFAULT_QUERIES)
     dandiset_ids = tuple(args.dandiset_ids) if args.dandiset_ids else DEFAULT_DANDISET_IDS
@@ -318,6 +329,7 @@ def main(argv: list[str] | None = None) -> int:
         dandiset_ids=dandiset_ids,
         max_pages=args.max_pages,
         page_size=args.page_size,
+        max_candidates=args.max_candidates,
     )
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.output:
