@@ -281,3 +281,58 @@ def test_projection_plasticity_preserves_signed_synapse_polarity_and_bias():
     assert projection.weight[1, 0] > 0
     assert projection.weight[1, 1] < 0
     assert torch.equal(projection.bias, before_bias)
+
+
+
+def test_sparse_connectivity_mask_limits_plasticity_to_anatomical_edges():
+    projection = nn.Linear(2, 2, bias=False)
+    with torch.no_grad():
+        projection.weight.fill_(0.5)
+    mask = torch.tensor([[True, False], [False, True]])
+    runtime = SensoryProjectionPlasticityRuntime(
+        {SensorModality.SCREEN: projection},
+        connectivity_masks={SensorModality.SCREEN: mask},
+        stdp_parameters=ThreeFactorSTDPParameters(
+            tau_plus_ms=20.0,
+            tau_minus_ms=20.0,
+            tau_eligibility_ms=500.0,
+            a_plus=0.1,
+            a_minus=0.1,
+            learning_rate=1.0,
+            weight_min=0.0,
+            weight_max=2.0,
+        ),
+    )
+    before = projection.weight.detach().clone()
+
+    _observe(runtime, torch.tensor([[1.0, 0.0]]), torch.zeros(1, 2))
+    report = _observe(
+        runtime,
+        torch.zeros(1, 2),
+        torch.tensor([[1.0, 0.0]]),
+        modulator=1.0,
+    )
+
+    assert report.state.three_factor.weights.shape == (1, 2)
+    assert report.updated_synapses == 1
+    assert projection.weight[0, 0] > before[0, 0]
+    assert torch.equal(projection.weight[0, 1], before[0, 1])
+    assert torch.equal(projection.weight[1, 0], before[1, 0])
+    assert torch.equal(projection.weight[1, 1], before[1, 1])
+
+
+def test_sparse_connectivity_mask_is_part_of_checkpoint_topology():
+    projection = nn.Linear(2, 2, bias=False)
+    first_mask = torch.tensor([[True, False], [False, True]])
+    second_mask = torch.tensor([[False, True], [True, False]])
+    first = SensoryProjectionPlasticityRuntime(
+        {SensorModality.SCREEN: projection},
+        connectivity_masks={SensorModality.SCREEN: first_mask},
+    )
+    second = SensoryProjectionPlasticityRuntime(
+        {SensorModality.SCREEN: projection},
+        connectivity_masks={SensorModality.SCREEN: second_mask},
+    )
+
+    with pytest.raises(ValueError, match="configuration does not match"):
+        second.load_sections(first.to_sections())

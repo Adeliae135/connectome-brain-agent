@@ -40,21 +40,34 @@ class _ProjectionPlasticityAdapter:
         encoder: ThresholdActivitySpikeEncoder,
         stdp_parameters: ThreeFactorSTDPParameters,
         local_parameters: LocalPlasticityParameters,
+        connectivity_mask: torch.Tensor | None = None,
     ) -> None:
         if not isinstance(projection, nn.Linear):
             raise TypeError("sensory projection must be nn.Linear")
         self.projection = projection
         self.encoder = encoder
         out_features, in_features = projection.weight.shape
-        post_indices = torch.arange(
-            out_features, device=projection.weight.device, dtype=torch.int64
-        ).repeat_interleave(in_features)
-        pre_indices = torch.arange(
-            in_features, device=projection.weight.device, dtype=torch.int64
-        ).repeat(out_features)
+        if connectivity_mask is None:
+            mask = torch.ones(
+                (out_features, in_features),
+                device=projection.weight.device,
+                dtype=torch.bool,
+            )
+        else:
+            if not isinstance(connectivity_mask, torch.Tensor):
+                raise TypeError("connectivity_mask must be a torch.Tensor")
+            if connectivity_mask.dtype != torch.bool:
+                raise TypeError("connectivity_mask must use torch.bool")
+            if tuple(connectivity_mask.shape) != (out_features, in_features):
+                raise ValueError(
+                    f"connectivity_mask must have shape {(out_features, in_features)}"
+                )
+            mask = connectivity_mask.to(device=projection.weight.device).contiguous().clone()
+        self.connectivity_mask = mask
+        self.post_indices, self.pre_indices = torch.nonzero(mask, as_tuple=True)
         self.rule = ThreeFactorSTDP(
-            pre_indices,
-            post_indices,
+            self.pre_indices,
+            self.post_indices,
             stdp_parameters,
         )
         self.engine = LocalPlasticityEngine(self.rule, local_parameters)
@@ -62,7 +75,7 @@ class _ProjectionPlasticityAdapter:
     def initial_state(self) -> LocalPlasticityState:
         with torch.no_grad():
             weight = self.projection.weight.detach()
-            edge_weights = weight.abs().reshape(-1).clone()
+            edge_weights = weight[self.post_indices, self.pre_indices].abs().clone()
         return self.engine.initial_state(
             1,
             self.projection.in_features,
@@ -74,7 +87,9 @@ class _ProjectionPlasticityAdapter:
 
     def synchronize_weights(self, state: LocalPlasticityState) -> LocalPlasticityState:
         with torch.no_grad():
-            live = self.projection.weight.detach().abs().reshape(1, -1).clone()
+            live = self.projection.weight.detach()[
+                self.post_indices, self.pre_indices
+            ].abs().reshape(1, -1).clone()
         return replace(
             state,
             three_factor=replace(state.three_factor, weights=live),
@@ -121,9 +136,10 @@ class _ProjectionPlasticityAdapter:
         )
         with torch.no_grad():
             raw = self.projection.weight
-            signs = torch.where(raw >= 0, torch.ones_like(raw), -torch.ones_like(raw))
-            raw.copy_(
-                signs * result.state.three_factor.weights.reshape_as(raw)
+            selected = raw[self.post_indices, self.pre_indices]
+            signs = torch.where(selected >= 0, torch.ones_like(selected), -torch.ones_like(selected))
+            raw[self.post_indices, self.pre_indices] = (
+                signs * result.state.three_factor.weights.reshape(-1)
             )
         return result.state, result.delta_weights
 
@@ -133,7 +149,9 @@ class SensoryProjectionPlasticityRuntime:
 
     Each modality has one shared projection matrix. Each source owns independent
     pre/post traces and eligibility, while the latest shared matrix remains
-    authoritative. Updates are serialized within this runtime instance.
+    authoritative. Optional Boolean connectivity masks restrict local plasticity
+    to caller-declared anatomical edges; projection inference remains dense.
+    Updates are serialized within this runtime instance.
 
     Call observe only under torch.no_grad(), with a caller-owned signed
     modulator and a positive simulation dt. Prediction-error magnitude is not
@@ -149,6 +167,7 @@ class SensoryProjectionPlasticityRuntime:
         encoder: ThresholdActivitySpikeEncoder | None = None,
         stdp_parameters: ThreeFactorSTDPParameters | None = None,
         local_parameters: LocalPlasticityParameters | None = None,
+        connectivity_masks: Mapping[SensorModality, torch.Tensor] | None = None,
     ) -> None:
         if not isinstance(projections, Mapping) or not projections:
             raise ValueError("projections must be a non-empty modality mapping")
@@ -159,6 +178,11 @@ class SensoryProjectionPlasticityRuntime:
             weight_min=0.0, weight_max=2.0
         )
         local = local_parameters or LocalPlasticityParameters()
+        if connectivity_masks is not None and (
+            not isinstance(connectivity_masks, Mapping)
+            or not set(connectivity_masks).issubset(set(projections))
+        ):
+            raise ValueError("connectivity_masks keys must be a subset of projections")
         self._adapters: dict[SensorModality, _ProjectionPlasticityAdapter] = {}
         self._states: dict[SensorModality, dict[str, LocalPlasticityState]] = {}
         self._lock = threading.RLock()
@@ -170,6 +194,9 @@ class SensoryProjectionPlasticityRuntime:
                 encoder=self.encoder,
                 stdp_parameters=stdp,
                 local_parameters=local,
+                connectivity_mask=(
+                    None if connectivity_masks is None else connectivity_masks.get(modality)
+                ),
             )
             self._states[modality] = {}
 
@@ -295,10 +322,7 @@ class SensoryProjectionPlasticityRuntime:
                     device=adapter.projection.weight.device,
                     dtype=adapter.projection.weight.dtype,
                 )
-                expected_edges = (
-                    1,
-                    adapter.projection.in_features * adapter.projection.out_features,
-                )
+                expected_edges = (1, adapter.rule.pre_indices.numel())
                 if state.three_factor.weights.shape != expected_edges:
                     raise ValueError("checkpoint state does not match projection topology")
                 if state.three_factor.pre_trace.shape != (1, adapter.projection.in_features):
