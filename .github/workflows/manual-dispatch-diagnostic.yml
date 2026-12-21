@@ -1,0 +1,24 @@
+name: Manual Dispatch Diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Safe no-op diagnostic marker
+        required: true
+        default: "ios-manual-test"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm manual dispatch
+        run: |
+          echo "workflow_dispatch received"
+          echo "probe=${{ inputs.probe }}"
+          echo "ref=${GITHUB_REF}"
+          echo "sha=${GITHUB_SHA}"
