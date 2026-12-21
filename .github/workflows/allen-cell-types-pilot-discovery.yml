@@ -1,6 +1,12 @@
 name: Allen Cell Types Pilot Discovery
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/allen-cell-types-pilot-discovery.yml
+      - data/empirical/allen_cell_types/discover.py
+      - requirements-allen.txt
   workflow_dispatch:
     inputs:
       limit:
@@ -42,9 +48,9 @@ jobs:
 
       - name: Discover bounded mouse-only specimen candidates
         env:
-          LIMIT: ${{ inputs.limit }}
-          MIN_SWEEPS: ${{ inputs.min_sweeps }}
-          SEED: ${{ inputs.seed }}
+          LIMIT: ${{ inputs.limit || '25' }}
+          MIN_SWEEPS: ${{ inputs.min_sweeps || '5' }}
+          SEED: ${{ inputs.seed || '20261221' }}
         run: |
           python -m data.empirical.allen_cell_types.discover \
             --limit "$LIMIT" \
