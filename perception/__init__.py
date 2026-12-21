@@ -43,7 +43,11 @@ from .sensory_cortex import (
     default_sensory_domain,
 )
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
-from .top_down_learning import TopDownLearningObservation, TopDownSensoryLearningRuntime
+from .top_down_learning import (
+    TopDownLearningObservation,
+    TopDownPredictionRequest,
+    TopDownSensoryLearningRuntime,
+)
 from .top_down_prediction import (
     SensoryPredictionError,
     TopDownPredictionBuffer,
@@ -100,6 +104,7 @@ __all__ = [
     "TopDownPredictionBuffer",
     "TopDownSensoryPredictor",
     "TopDownLearningObservation",
+    "TopDownPredictionRequest",
     "TopDownSensoryLearningRuntime",
     "top_down_prediction_loss",
     "TopDownSensoryPrediction",
