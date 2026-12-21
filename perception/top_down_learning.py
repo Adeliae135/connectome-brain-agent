@@ -381,7 +381,6 @@ class TopDownSensoryLearningRuntime:
                 request.modality, request.encoder_id, request.encoder_version
             )
             target_key = (
-                request.batch_index,
                 request.modality,
                 request.target_source,
                 request.target_sequence,
