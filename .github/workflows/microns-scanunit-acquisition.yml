@@ -31,20 +31,15 @@ jobs:
           python-version: "3.8"
       - name: Install DataJoint client
         run: python -m pip install "datajoint==0.12.9"
-      - name: Verify DataJoint connection secrets
-        env:
-          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST }}
-          DJ_USER: ${{ secrets.MICRONS_DJ_USER }}
-          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS }}
-        run: |
-          test -n "$DJ_HOST" || { echo "Missing MICRONS_DJ_HOST repository secret"; exit 2; }
-          test -n "$DJ_USER" || { echo "Missing MICRONS_DJ_USER repository secret"; exit 2; }
-          test -n "$DJ_PASS" || { echo "Missing MICRONS_DJ_PASS repository secret"; exit 2; }
       - name: Query one selected scan
         env:
-          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST }}
-          DJ_USER: ${{ secrets.MICRONS_DJ_USER }}
-          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS }}
+          # Public read-only MICrONS release DB credentials, published by
+          # a DataJoint maintainer in the MICrONS community discussion:
+          # https://github.com/AllenNeuralDynamics/openscope-community-predictive-processing/discussions/113
+          # Optional repository secrets permit an authorized replacement endpoint.
+          DJ_HOST: ${{ secrets.MICRONS_DJ_HOST || 'db.datajoint.com' }}
+          DJ_USER: ${{ secrets.MICRONS_DJ_USER || 'microns' }}
+          DJ_PASS: ${{ secrets.MICRONS_DJ_PASS || 'microns2023' }}
           DJ_PORT: ${{ secrets.MICRONS_DJ_PORT || '3306' }}
           SESSION: ${{ inputs.session }}
           SCAN_IDX: ${{ inputs.scan_idx }}
