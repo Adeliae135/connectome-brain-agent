@@ -430,6 +430,7 @@ class TorchThreeFactorRecurrentPopulationBackend:
                     dt_ms=request.dt_ms, modulator=signal,
                 )
                 plasticity_state = update.state
+                weight_delta = update.delta_weights
             else:
                 local_update = local_engine.step(
                     emitted,
@@ -440,11 +441,7 @@ class TorchThreeFactorRecurrentPopulationBackend:
                 )
                 local_state = local_update.state
                 plasticity_state = local_state.three_factor
-                update = local_update.three_factor_result
-                update = type(update)(
-                    state=plasticity_state,
-                    delta_weights=local_update.delta_weights,
-                )
+                weight_delta = local_update.delta_weights
 
             voltage_steps.append(neuron_state.voltage_mV.reshape(batch_size, neuron_count))
             spike_steps.append(emitted)
@@ -452,7 +449,7 @@ class TorchThreeFactorRecurrentPopulationBackend:
             excitatory_steps.append(synaptic.excitatory_pA.reshape(batch_size, neuron_count))
             inhibitory_steps.append(synaptic.inhibitory_pA.reshape(batch_size, neuron_count))
             weight_steps.append(plasticity_state.weights)
-            delta_steps.append(update.delta_weights)
+            delta_steps.append(weight_delta)
             eligibility_steps.append(plasticity_state.eligibility)
 
         final_state = ThreeFactorPopulationRuntimeState(
