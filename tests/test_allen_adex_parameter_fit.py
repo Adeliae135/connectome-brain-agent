@@ -139,8 +139,18 @@ def test_validation_selector_requires_one_percent_and_never_uses_test_data():
     selected = select_by_validation(
         {
             "sweep_count": 2,
-            "default": {"objective": 4.0},
-            "candidate": {"objective": 3.8},
+            "default": {
+                "objective": 4.0,
+                "mean_spike_count_absolute_error": 10.0,
+                "mean_subthreshold_voltage_rmse_mV": 5.0,
+                "mean_matched_spike_time_mae_ms": 20.0,
+            },
+            "candidate": {
+                "objective": 3.8,
+                "mean_spike_count_absolute_error": 8.0,
+                "mean_subthreshold_voltage_rmse_mV": 4.0,
+                "mean_matched_spike_time_mae_ms": 15.0,
+            },
             "test": {"objective": -1000.0},
         },
         defaults,
@@ -161,3 +171,53 @@ def test_validation_selector_retains_defaults_without_holdout():
     )
     assert result["status"] == "insufficient_validation_data"
     assert result["candidate_selected"] is False
+
+
+
+def test_validation_metric_guard_rejects_better_objective_with_bad_spike_timing():
+    result = select_by_validation(
+        {
+            "sweep_count": 4,
+            "default": {
+                "objective": 5.0,
+                "mean_spike_count_absolute_error": 7.0,
+                "mean_subthreshold_voltage_rmse_mV": 6.0,
+                "mean_matched_spike_time_mae_ms": 20.0,
+            },
+            "candidate": {
+                "objective": 2.0,
+                "mean_spike_count_absolute_error": 1.0,
+                "mean_subthreshold_voltage_rmse_mV": 3.0,
+                "mean_matched_spike_time_mae_ms": 300.0,
+            },
+        },
+        {"threshold": -50.0},
+        {"threshold": -40.0},
+    )
+    assert result["status"] == "candidate_rejected_by_validation_metric_guard"
+    assert result["candidate_selected"] is False
+    assert result["metric_guards"]["spike_timing_not_regressed"] is False
+
+
+def test_validation_metric_guard_rejects_subthreshold_regression():
+    result = select_by_validation(
+        {
+            "sweep_count": 2,
+            "default": {
+                "objective": 5.0,
+                "mean_spike_count_absolute_error": 10.0,
+                "mean_subthreshold_voltage_rmse_mV": 4.0,
+                "mean_matched_spike_time_mae_ms": None,
+            },
+            "candidate": {
+                "objective": 2.0,
+                "mean_spike_count_absolute_error": 8.0,
+                "mean_subthreshold_voltage_rmse_mV": 8.0,
+                "mean_matched_spike_time_mae_ms": None,
+            },
+        },
+        {"threshold": -50.0},
+        {"threshold": -40.0},
+    )
+    assert result["candidate_selected"] is False
+    assert result["metric_guards"]["subthreshold_voltage_error_not_regressed"] is False

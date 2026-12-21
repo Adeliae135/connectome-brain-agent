@@ -81,3 +81,19 @@ validation objective improves by at least 1% relative to the passive-calibrated
 default baseline. Otherwise it retains the default threshold/adaptation
 parameters. The test partition is never used for selection. This selection is
 a recommendation only; `parameters_applied` remains false.
+
+
+## Metric-level validation guards
+
+A candidate is not selected solely because the combined objective improves.
+The validation gate also requires:
+- Mean absolute spike-count error does not regress by more than 5%.
+- Mean subthreshold voltage RMSE does not regress by more than 5%.
+- Matched spike-time MAE does not regress by more than 10% (with a 1 ms
+  absolute allowance).
+- If the default has no matched spike-time metric, a candidate must have
+  spike-time MAE at most 50 ms and improve spike-count error by at least 10%.
+
+If the combined objective improves but any metric guard fails, the status is
+`candidate_rejected_by_validation_metric_guard`. The test partition remains
+excluded from all selection logic.
