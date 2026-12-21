@@ -168,7 +168,7 @@ class TopDownPredictionBuffer:
             if (item.target_source is None or prediction.target_source is None) and (
                 item.target_timestamp_ns == prediction.target_timestamp_ns
             ):
-                raise ValueError("only one timestamp-addressed prediction per modality and target timestamp is allowed")
+                raise ValueError("only one pending prediction is allowed for a modality and target timestamp")
         if queue:
             previous = queue[-1]
             if (previous.target_source is not None and prediction.target_source is not None
