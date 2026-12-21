@@ -230,24 +230,20 @@ class TopDownSensoryLearningRuntime:
         if not isinstance(signal, EncodedSensorySignal):
             raise TypeError("signal must be an EncodedSensorySignal")
         error = self.buffer.compare(signal)
+        matched = (
+            self._pending.get(error.prediction_id)
+            if error is not None and error.prediction_id is not None
+            else None
+        )
         queue = self._pending_by_modality.get(signal.modality)
         if queue:
             for prediction_id in tuple(queue):
-                pending = self._pending.get(prediction_id)
-                if pending is None or pending.target_timestamp_ns <= signal.timestamp_ns:
+                pending_item = self._pending.get(prediction_id)
+                if pending_item is None or pending_item.target_timestamp_ns <= signal.timestamp_ns:
                     self._remove_pending(prediction_id)
-        if error is None or error.prediction_id is None:
+        if error is None or error.prediction_id is None or matched is None:
             return None
-        # The matching context is removed above only for <= timestamps. Keep a
-        # local copy before pruning by resolving the ID from the original queue.
-        # The exact matched ID is carried by SensoryPredictionError.
-        pending = self._pending.pop(error.prediction_id, None)
-        if pending is None:
-            return None
-        try:
-            self._pending_by_modality[pending.modality].remove(error.prediction_id)
-        except ValueError:
-            pass
+        pending = matched
         binding = self._bindings[pending.binding_key]
         parameter = next(binding.predictor.parameters())
         target = signal.representation
