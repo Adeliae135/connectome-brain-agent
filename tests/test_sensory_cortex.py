@@ -120,3 +120,22 @@ def test_sensor_modality_includes_future_senses_without_claiming_support():
     assert default_sensory_domain(SensorModality.INTEROCEPTION) is SensoryDomain.INTERNAL
     assert default_sensory_domain(SensorModality.SYSTEM_TELEMETRY) is SensoryDomain.INTERNAL
     assert default_sensory_domain(SensorModality.PROPRIOCEPTION) is SensoryDomain.PROPRIOCEPTIVE
+
+
+def test_encoder_representation_must_match_declared_output_dimension():
+    class WrongDimensionEncoder(StubEncoder):
+        def encode(self, packet):
+            return EncodedSensorySignal(
+                modality=packet.modality,
+                source=packet.source,
+                sequence=packet.sequence,
+                timestamp_ns=packet.timestamp_ns,
+                encoder_id=self.descriptor.encoder_id,
+                encoder_version=self.descriptor.version,
+                representation=(0.1, 0.2),
+            )
+
+    cortex = SensoryCortex()
+    cortex.register_encoder(WrongDimensionEncoder())
+    with pytest.raises(ValueError, match="shape"):
+        cortex.process(SensorBatch((text_packet(),)))
