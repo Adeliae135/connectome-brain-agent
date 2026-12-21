@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import torch
 
@@ -200,9 +202,9 @@ def test_cortical_context_batch_rejects_duplicate_rows_before_publication():
         prediction_id="screen-20",
     )
 
-    with pytest.raises(ValueError, match="one prediction request per batch row"):
+    with pytest.raises(ValueError, match="duplicate prediction target"):
         runtime.publish_from_cortical_contexts(
-            torch.zeros(1, 6), (request, request)
+            torch.zeros(1, 6), (request, replace(request, prediction_id='screen-20-duplicate'))
         )
     assert runtime.pending_count() == 0
 
@@ -238,3 +240,37 @@ def test_sequence_addressed_observation_trains_despite_timestamp_jitter():
     assert result.prediction_error.timestamp_ns == 24
     assert result.prediction_error.prediction_id == "screen-sequence-8"
     assert runtime.pending_count() == 0
+
+
+def test_cortical_context_can_predict_multiple_modalities_from_one_batch_row():
+    runtime = TopDownSensoryLearningRuntime()
+    runtime.register_predictor(
+        SensorModality.SCREEN, "vision-latent", "v1",
+        context_dim=6, embedding_dim=4,
+    )
+    runtime.register_predictor(
+        SensorModality.SYSTEM_AUDIO, "audio-latent", "v1",
+        context_dim=6, embedding_dim=3,
+    )
+    requests = (
+        TopDownPredictionRequest(
+            batch_index=0, modality=SensorModality.SCREEN,
+            target_timestamp_ns=20, generated_timestamp_ns=10,
+            encoder_id="vision-latent", encoder_version="v1",
+            prediction_id="screen-next", target_source="screen-0",
+            target_sequence=2,
+        ),
+        TopDownPredictionRequest(
+            batch_index=0, modality=SensorModality.SYSTEM_AUDIO,
+            target_timestamp_ns=20, generated_timestamp_ns=10,
+            encoder_id="audio-latent", encoder_version="v1",
+            prediction_id="audio-next", target_source="loopback-0",
+            target_sequence=2,
+        ),
+    )
+
+    predictions = runtime.publish_from_cortical_contexts(torch.ones(1, 6), requests)
+
+    assert len(predictions) == 2
+    assert runtime.pending_count(SensorModality.SCREEN) == 1
+    assert runtime.pending_count(SensorModality.SYSTEM_AUDIO) == 1

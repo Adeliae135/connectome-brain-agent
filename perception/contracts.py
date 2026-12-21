@@ -44,7 +44,9 @@ class SensorPacket:
 
     timestamp_ns is Unix time in nanoseconds for cross-process correlation.
     monotonic_ns is local-process monotonic time for latency measurement and
-    must not be compared across machines.
+    must not be compared across machines. Sequence numbers are contiguous and
+    monotonic per (modality, source), and each capture attempt consumes one
+    number even when the observation is unavailable or capture fails.
     """
 
     modality: SensorModality
