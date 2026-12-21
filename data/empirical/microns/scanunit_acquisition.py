@@ -116,7 +116,7 @@ def query_scanunit_rows(
             raise RuntimeError(f"{TABLE_NAME} schema missing required columns: {missing}")
 
         # Fetch one extra row to detect truncation. Never silently emit a partial map.
-        rows = relation.limit(max_rows + 1).fetch(as_dict=True)
+        rows = relation.fetch(as_dict=True, limit=max_rows + 1)
         if len(rows) > max_rows:
             raise RuntimeError(
                 f"Selected scan returned more than the configured {max_rows} row cap; "

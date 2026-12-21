@@ -38,11 +38,8 @@ class FakeRelation:
         self.restriction = restriction
         return self
 
-    def limit(self, value):
-        self.limit_value = value
-        return self
-
-    def fetch(self, as_dict=False):
+    def fetch(self, as_dict=False, limit=None):
+        self.limit_value = limit
         assert as_dict is True
         rows = [
             row for row in self.rows
