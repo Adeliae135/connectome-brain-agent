@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import torch
 
@@ -166,12 +168,10 @@ def test_source_sequence_addressing_matches_with_timestamp_jitter():
 def test_prediction_buffer_matches_source_sequence_not_other_source():
     buffer = TopDownPredictionBuffer()
     first = prediction(target=15, generated=10)
-    first = TopDownSensoryPrediction(
-        **{
-            **first.__dict__,
-            "target_source": "display-A",
-            "target_sequence": 3,
-        }
+    first = replace(
+        first,
+        target_source="display-A",
+        target_sequence=3,
     )
     second = TopDownSensoryPrediction(
         modality=SensorModality.SCREEN,
