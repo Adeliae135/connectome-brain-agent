@@ -51,17 +51,18 @@ def summarize_embedding_activity(
     if not torch.isfinite(values).all():
         raise ValueError("embeddings contain non-finite values")
     if not thresholds or any(
-        isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0
+        isinstance(value, bool) or not isinstance(value, (int, float))
+        or not torch.isfinite(torch.tensor(float(value))) or value < 0
         for value in thresholds
     ):
-        raise ValueError("thresholds must be a non-empty sequence of non-negative numbers")
+        raise ValueError("thresholds must be a non-empty sequence of finite non-negative numbers")
 
     absolute = values.abs()
-    per_sample = []
+    activity = []
     for threshold in thresholds:
         active = absolute > float(threshold)
         counts = active.sum(dim=1).to(torch.float64)
-        per_sample.append({
+        activity.append({
             "absolute_threshold": float(threshold),
             "active_fraction": float(active.to(torch.float64).mean().item()),
             "mean_active_features_per_sample": float(counts.mean().item()),
@@ -83,16 +84,18 @@ def summarize_embedding_activity(
         "p90_absolute": float(torch.quantile(flattened, 0.9).item()),
         "p99_absolute": float(torch.quantile(flattened, 0.99).item()),
         "max_absolute": float(absolute.max().item()),
-        "activity_by_threshold": per_sample,
+        "activity_by_threshold": activity,
     }
 
 
 def _load_checkpoint(path: Path) -> dict[str, Any]:
     try:
         payload = torch.load(path, map_location="cpu", weights_only=True)
-    except TypeError:
-        # Compatibility with older PyTorch versions lacking weights_only.
-        payload = torch.load(path, map_location="cpu")
+    except TypeError as exc:
+        raise RuntimeError(
+            "this profiler requires a PyTorch version supporting "
+            "torch.load(weights_only=True)"
+        ) from exc
     if not isinstance(payload, dict) or payload.get("schema_version") != 1:
         raise ValueError("checkpoint must be a schema_version=1 training checkpoint")
     if not isinstance(payload.get("model"), dict):
@@ -182,11 +185,11 @@ def _audio_embeddings(
             pending.append(preprocess(samples, {"sample_rate_hz": int(rate)}))
             used.append(str(path))
             if len(pending) == batch_size:
-                batch = torch.stack(pending).unsqueeze(1).to(device)
+                batch = torch.stack(pending).to(device)
                 batches.append(model.encode(batch).detach().cpu())
                 pending.clear()
         if pending:
-            batch = torch.stack(pending).unsqueeze(1).to(device)
+            batch = torch.stack(pending).to(device)
             batches.append(model.encode(batch).detach().cpu())
     return torch.cat(batches, dim=0), used
 
