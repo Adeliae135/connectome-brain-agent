@@ -78,7 +78,7 @@ class TimestampedSensorWindowAssembler:
         window_duration_ns: int,
         max_lateness_ns: int = 0,
         clock_offsets_ns: Mapping[str, int] | None = None,
-        required_modalities: tuple[SensorModality, ...] = tuple(SensorModality),
+        required_modalities: tuple[SensorModality, ...] = (\n            SensorModality.SCREEN, SensorModality.CAMERA,\n            SensorModality.MICROPHONE, SensorModality.SYSTEM_AUDIO,\n        ),
     ) -> None:
         if isinstance(window_duration_ns, bool) or not isinstance(window_duration_ns, int) or window_duration_ns <= 0:
             raise ValueError("window_duration_ns must be a positive integer")
