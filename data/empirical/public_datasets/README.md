@@ -143,3 +143,37 @@ before acquisition.
 A manual-only GitHub Actions workflow, **Neuroscience Dataset Research-Value
 Ranking**, runs the same report generator and stores the JSON result as a
 30-day artifact. It does not download data or modify the registry.
+
+## Complementary dataset portfolio selection
+
+Select a small set of records that adds complementary evidence for one
+research objective, without pooling species:
+
+```bash
+python -m data.empirical.public_datasets.portfolio \
+  --target neuron_dynamics \
+  --species mouse \
+  --max-datasets 5 \
+  --max-total-gb 5 \
+  --output ./dataset-portfolio/mouse-dynamics.json
+```
+
+The selector uses greedy marginal evidence coverage across modalities,
+data types, simulator roles and time-resolved availability. It prefers new
+evidence over repeated metadata signals; ties prefer smaller known records
+and then stable dataset IDs. A hard byte budget excludes records with unknown
+sizes and records that would exceed the remaining budget. Without a hard byte
+budget, unknown-size records may be ranked but the portfolio's total size is
+reported as unknown.
+
+**Species is mandatory.** A registry record whose species field lists multiple
+species is excluded unless a specimen-level species-partitioned record is
+provided. Spatial scale can be constrained independently. This is a
+metadata-level selection heuristic, not proof that measurements are
+biologically compatible or directly joinable. Each selected dataset still
+requires specimen/subject-level compatibility checks, release-specific license
+and consent review, and scientific validation before model integration.
+
+A manual-only GitHub Actions workflow, **Neuroscience Dataset Complementary
+Portfolio**, produces the same JSON report as a short-lived artifact. It does
+not download scientific data or modify model parameters.
