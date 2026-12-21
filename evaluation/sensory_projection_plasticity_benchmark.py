@@ -88,10 +88,18 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
     plastic_projection.load_state_dict(baseline.state_dict())
     edge_count = max(0, min(in_features * out_features,
                             round(in_features * out_features * connectivity_density)))
+    # Spread selected edges across the full matrix instead of filling the
+    # first rows. A CPU generator keeps the topology deterministic across
+    # CPU/CUDA/MPS runs; only the final Boolean mask is moved to the target.
+    mask_seed = 20261221 + in_features * 1009 + out_features * 9176
+    generator = torch.Generator(device="cpu").manual_seed(mask_seed)
+    selected_edges = torch.randperm(
+        in_features * out_features, generator=generator
+    )[:edge_count].to(device=device)
     connectivity_mask = torch.zeros(
         (out_features, in_features), device=device, dtype=torch.bool
     )
-    connectivity_mask.reshape(-1)[:edge_count] = True
+    connectivity_mask.reshape(-1)[selected_edges] = True
     runtime = _make_runtime(plastic_projection, connectivity_mask)
     pre = _activity(in_features, density, device=device)
     x = pre
@@ -138,6 +146,10 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
         "synapses": in_features * out_features,
         "plastic_synapses": edge_count,
         "connectivity_density": connectivity_density,
+        "out_degree_min": int(connectivity_mask.sum(dim=1).min().item()),
+        "out_degree_max": int(connectivity_mask.sum(dim=1).max().item()),
+        "in_degree_min": int(connectivity_mask.sum(dim=0).min().item()),
+        "in_degree_max": int(connectivity_mask.sum(dim=0).max().item()),
         "input_activity": density,
         "output_activity": float((initial_output.abs() >= float(runtime.encoder.threshold)).float().mean().item()),
         "streams_configured": stream_count,
@@ -204,7 +216,7 @@ def run_benchmark(*, device_name: str = "cpu", warmup: int = 2,
         "method": {
             "baseline": "nn.Linear forward only",
             "plasticity": "same nn.Linear forward plus SensoryProjectionPlasticityRuntime.observe on a fixed anatomical edge mask",
-            "connectivity": "deterministic row-major anatomical masks at requested edge density; nn.Linear inference remains dense",
+            "connectivity": "seeded uniform random edge masks at exact requested density, distributed across the full projection matrix; nn.Linear inference remains dense",
             "stream_policy": "round-robin independent stream IDs; shared projection weights",
             "activity": "deterministic thresholded vectors at requested density",
             "memory": "unique tensor payload bytes in initialized per-stream state; excludes Python/container overhead",
