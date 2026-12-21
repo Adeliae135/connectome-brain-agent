@@ -7,6 +7,7 @@ with wall-clock timestamps here.
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
@@ -68,8 +69,10 @@ class TimestampedSensorWindowAssembler:
         required_modalities: Modalities that must have at least one VALID packet
             for the resulting window to be considered complete.
 
-    Duplicate identity is (modality, source, sequence). Invalid packets are
-    retained for diagnostics but do not satisfy a required modality.
+    Duplicate identity is (modality, source, sequence). Duplicate tracking is
+    bounded by max_seen_identities; an identity older than this recent-history
+    horizon may be accepted again. Invalid packets are retained for diagnostics
+    but do not satisfy a required modality.
     """
 
     def __init__(
@@ -79,11 +82,14 @@ class TimestampedSensorWindowAssembler:
         max_lateness_ns: int = 0,
         clock_offsets_ns: Mapping[str, int] | None = None,
         required_modalities: tuple[SensorModality, ...] = tuple(SensorModality),
+        max_seen_identities: int = 100_000,
     ) -> None:
         if isinstance(window_duration_ns, bool) or not isinstance(window_duration_ns, int) or window_duration_ns <= 0:
             raise ValueError("window_duration_ns must be a positive integer")
         if isinstance(max_lateness_ns, bool) or not isinstance(max_lateness_ns, int) or max_lateness_ns < 0:
             raise ValueError("max_lateness_ns must be a non-negative integer")
+        if isinstance(max_seen_identities, bool) or not isinstance(max_seen_identities, int) or max_seen_identities < 1:
+            raise ValueError("max_seen_identities must be a positive integer")
         offsets = dict(clock_offsets_ns or {})
         if any(not isinstance(source, str) or not source.strip() for source in offsets):
             raise ValueError("clock offset source names must be non-empty strings")
@@ -96,8 +102,10 @@ class TimestampedSensorWindowAssembler:
         self.max_lateness_ns = int(max_lateness_ns)
         self.clock_offsets_ns = MappingProxyType(offsets)
         self.required_modalities = tuple(dict.fromkeys(required))
+        self.max_seen_identities = max_seen_identities
         self._pending: dict[tuple[SensorModality, str, int], AlignedSensorPacket] = {}
         self._seen: set[tuple[SensorModality, str, int]] = set()
+        self._seen_order: deque[tuple[SensorModality, str, int]] = deque()
         self._max_seen_timestamp_ns: int | None = None
         self.duplicate_count = 0
         self.late_count = 0
@@ -128,6 +136,10 @@ class TimestampedSensorWindowAssembler:
                 self.duplicate_count += 1
                 continue
             self._seen.add(identity)
+            self._seen_order.append(identity)
+            while len(self._seen_order) > self.max_seen_identities:
+                expired = self._seen_order.popleft()
+                self._seen.discard(expired)
             offset = self.clock_offsets_ns.get(packet.source, 0)
             aligned_timestamp = packet.timestamp_ns + offset
             if aligned_timestamp < 0:
