@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+from data.empirical.microns.coregistration_acquisition import _exact_root_id
+
 from data.empirical.microns.coregistration_acquisition import (
     MAX_ROWS_PER_TABLE,
     normalize_coregistration_frame,
@@ -38,3 +40,13 @@ def test_missing_required_columns_fail_closed():
 
 def test_table_cap_is_explicitly_below_cave_global_synapse_cap():
     assert MAX_ROWS_PER_TABLE == 100_000
+
+
+
+def test_exact_root_id_rejects_float64_precision_loss():
+    with pytest.raises(ValueError, match="unsafe floating-point"):
+        _exact_root_id(float(864691136968109774))
+
+
+def test_exact_root_id_preserves_integer_string_exactly():
+    assert _exact_root_id(864691136968109774) == "864691136968109774"
