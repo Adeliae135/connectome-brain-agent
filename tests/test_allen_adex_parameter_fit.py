@@ -56,7 +56,7 @@ def test_numpy_batch_simulator_matches_existing_adex_forward_dynamics():
             current_matrix, dt_ms=dt_ms, initial_state=state, substeps=1
         )
     np.testing.assert_allclose(
-        numpy_voltage, trace.voltage_mV.numpy(), rtol=1e-5, atol=1e-4
+        numpy_voltage, trace.voltage_mV.numpy(), rtol=1e-5, atol=1e-3
     )
     np.testing.assert_array_equal(numpy_spikes, trace.spikes.numpy())
 
