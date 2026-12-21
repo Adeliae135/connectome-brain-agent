@@ -155,3 +155,28 @@ def test_runtime_rejects_changed_expert_topology_instead_of_misattaching_traces(
     with torch.no_grad():
         with pytest.raises(RuntimeError, match="topology changed"):
             runtime.validate_execution()
+
+
+def test_runtime_rejects_different_cortex_and_encoder_configuration():
+    cortex = make_cortex()
+    runtime = make_runtime(cortex)
+    other_cortex = make_cortex()
+    with pytest.raises(ValueError, match="different cortex"):
+        runtime.validate_cortex(other_cortex)
+
+    with torch.no_grad():
+        payload = runtime.to_sections()
+    incompatible = CorticalPlasticityRuntime(
+        make_cortex(),
+        encoder=ThresholdActivitySpikeEncoder(threshold=0.25),
+        stdp_parameters=ThreeFactorSTDPParameters(
+            tau_plus_ms=20.0, tau_minus_ms=20.0, tau_eligibility_ms=500.0,
+            a_plus=0.2, a_minus=0.0, learning_rate=1.0,
+            weight_min=0.0, weight_max=2.0,
+        ),
+        local_parameters=LocalPlasticityParameters(
+            hebbian_learning_rate=0.0, hebbian_tau_ms=100.0,
+        ),
+    )
+    with pytest.raises(ValueError, match="encoder configuration"):
+        incompatible.load_sections(payload)
