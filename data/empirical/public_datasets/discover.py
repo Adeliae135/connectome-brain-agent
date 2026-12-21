@@ -104,7 +104,7 @@ class DandiArchiveClient:
             found.extend(self._results(payload))
             pages += 1
             if isinstance(payload, dict) and payload.get("next"):
-                next_url = urljoin(self.base_url, str(payload["next"]))
+                next_url = urljoin(next_url, str(payload["next"]))
                 parsed = urlparse(next_url)
                 if parsed.hostname != "api.dandiarchive.org" or parsed.scheme != "https":
                     raise DandiAPIError("DANDI pagination returned an untrusted next URL")
