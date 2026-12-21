@@ -38,6 +38,24 @@ DEFAULT_QUERIES = (
     "whole-brain imaging",
     "macaque",
     "microglia",
+    "connectivity",
+    "dendritic",
+    "neurovascular",
+    "working memory",
+    "speech",
+    "dopamine",
+    "hippocampus",
+    "motor cortex",
+    "somatosensory",
+    "olfaction",
+    "visual cortex",
+    "developmental",
+    "cerebellum",
+    "brainstem",
+    "organoid",
+    "primate",
+    "rat",
+    "zebrafish",
 )
 DEFAULT_DANDISET_IDS = (
     "000409",  # IBL Brain-wide Map
@@ -73,6 +91,51 @@ DEFAULT_DANDISET_IDS = (
     "000142",  # Human neocortical Patch-seq
     "000769",  # Human Patch-seq
     "001625",  # Human Patch-seq
+    "001933",  # Parkinsonian dopamine axon release sites
+    "001754",  # Rat hippocampal place cells during space flight
+    "001349",  # Developing mouse S1 GABAergic subnetworks
+    "000624",  # Rat brainstem defensive facial reactions
+    "001412",  # BRAIN CONNECTS LINC macaque and mouse
+    "001847",  # Retrosplenial goal-directed sensorimotor transformation
+    "000871",  # Predictive learning and somato-dendritic coupling
+    "000020",  # Mouse visual cortex Patch-seq
+    "000568",  # Hippocampal subthreshold dynamics by pulsed optogenetics
+    "000981",  # C. elegans whole-brain chemosensory responses
+    "000565",  # C. elegans neuroPAL and calcium imaging
+    "000223",  # Paired spine calcium imaging and extracellular spiking
+    "000465",  # Human multichannel intracranial brain mapping
+    "000008",  # Mouse motor cortex transcriptomic cell types and physiology
+    "000294",  # Single-neuron model fitting with patch clamp and HDMEA
+    "001424",  # OpenScope predictive processing
+    "001543",  # Neurovascular impulse response and neuromodulation
+    "001172",  # Dual-color acetylcholine and calcium neocortical imaging
+    "000044",  # Hippocampal sequence firing dynamics
+    "001187",  # Human hippocampal persistent activity and memory formation
+    "000043",  # Human, macaque and mouse L5 pyramidal physiology
+    "000768",  # Non-human-primate Patch-seq
+    "001753",  # Macaque Patch-seq BICAN/HMBA
+    "001748",  # Mouse Patch-seq neuromodulation cohort
+    "001534",  # Mouse Patch-seq neuromodulation cohort
+    "001701",  # Entorhinal remote-location coding
+    "001635",  # Stroke motor recovery circuits
+    "000620",  # Macaque frontal multi-object working memory
+    "000004",  # Human single-neuron declarative memory activity
+    "000005",  # Thalamic and cortical somatosensory electrophysiology
+    "000019",  # Human ECoG speech
+    "000576",  # Human amygdala neurons and intracranial EEG
+    "001453",  # Zebrafish and Danionella visuomotor circuits
+    "001414",  # Astrocytic cAMP and cerebral blood flow
+    "000674",  # Human and non-human-primate whole-brain volumetric imaging
+    "000874",  # Infant brainstem multimodal imaging
+    "001850",  # Brain organoid multimodal imaging
+    "001751",  # Primate anterior insular microcircuits
+    "000221",  # Midbrain-thalamus-cortex motor initiation
+    "000296",  # Drosophila visual neural responses
+    "000540",  # Behavioral state and motor output dynamics
+    "001188",  # Long-term motor memory neural code
+    "000978",  # Single-day W-track learning
+    "000943",  # Grid-cell firing and path integration
+    "000678",  # Pupil and movement during discrimination
 )
 USER_AGENT = "connectome-brain-agent-public-dataset-discovery/1.0"
 
@@ -244,7 +307,7 @@ def discover(
     dandiset_ids: tuple[str, ...] = DEFAULT_DANDISET_IDS,
     max_pages: int = 2,
     page_size: int = 100,
-    max_candidates: int = 100,
+    max_candidates: int = 200,
 ) -> dict[str, Any]:
     """Search catalog metadata and resolve a bounded set of candidate records."""
     if max_candidates < 1:
@@ -312,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dandiset-id", action="append", dest="dandiset_ids")
     parser.add_argument("--max-pages", type=int, default=2)
     parser.add_argument("--page-size", type=int, default=100)
-    parser.add_argument("--max-candidates", type=int, default=100)
+    parser.add_argument("--max-candidates", type=int, default=200)
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--skip-search", action="store_true")
