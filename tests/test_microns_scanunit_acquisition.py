@@ -91,6 +91,16 @@ class ScanUnitAcquisitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate ScanUnit ROI-mask key"):
             _normalize_rows([make_row(), make_row(unit_id=9292)], 7, 4)
 
+    def test_missing_connection_secrets_fail_before_connecting(self):
+        fake = FakeDataJoint([make_row()])
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "DJ_HOST, DJ_USER and DJ_PASS"):
+                query_scanunit_rows(
+                    session=7, scan_idx=4, max_rows=20, datajoint_module=fake
+                )
+        self.assertFalse(fake.connection.closed)
+        self.assertEqual(fake.relation.limit_value, None)
+
     def test_server_side_scan_restriction_and_limit(self):
         rows = [make_row(), make_row(session=8, unit_id=2)]
         fake = FakeDataJoint(rows)

@@ -54,13 +54,11 @@ is 100,000 rows. It validates both functional-unit and ROI-mask key uniqueness
 and writes a SHA-256 manifest.
 
 The manual GitHub Actions workflow
-`MICrONS ScanUnit Mapping Acquisition` runs the same bounded query. It uses
-the public read-only endpoint details shared by a MICrONS database maintainer
-in a public community discussion; this is not a guarantee of ongoing service
-availability. The workflow permits repository secrets
-`MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, `MICRONS_DJ_PASS`, and
-`MICRONS_DJ_PORT` to override the published defaults if the endpoint or
-credentials change. No credentials are written to artifacts or logs.
+`MICrONS ScanUnit Mapping Acquisition` requires repository Actions secrets
+`MICRONS_DJ_HOST`, `MICRONS_DJ_USER`, and `MICRONS_DJ_PASS`; optional
+`MICRONS_DJ_PORT` defaults to 3306. No endpoint or credentials are
+hardcoded. If credentials are absent, the workflow stops before attempting
+database access. See `SCANUNIT.md` for setup and data-integrity details.
 
 Official / primary references:
 - MICrONS DataJoint schema: https://github.com/cajal/microns_phase3_nda
@@ -68,10 +66,8 @@ Official / primary references:
   https://github.com/cajal/microns-nda-access
 - MICrONS CAVE and DANDI access overview:
   https://tutorial.microns-explorer.org/python-tools.html
-- Published co-registration notebook (documents the ScanUnit.pkl mapping):
+- Published co-registration notebook (documents the ScanUnit mapping):
   https://docs.dandiarchive.org/example-notebooks/000402/MICrONS/coregistration/microns_nwb_coreg_notebook/
-- Public hosted read-only instance announcement:
-  https://github.com/AllenNeuralDynamics/openscope-community-predictive-processing/discussions/113
 
 ## Scientific constraints
 

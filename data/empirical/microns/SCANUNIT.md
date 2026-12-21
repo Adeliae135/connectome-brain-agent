@@ -15,21 +15,21 @@ The workflow uploads a CSV and manifest for 30 days. The manifest records
 the exact restriction, row cap, returned count, file size, SHA-256, and the
 fact that no full database dump or global ScanUnit table was fetched.
 
-## Connection
+## Connection configuration
 
-The workflow uses the publicly announced MICrONS read-only DataJoint
-instance as its default. The announcement is from a MICrONS database
-maintainer in the public MICrONS community discussion. Publicly posted
-connection defaults are not guaranteed to remain available. If they rotate,
-set repository Actions secrets:
+No public endpoint, username, or password is hardcoded. Before running the
+workflow, configure these repository Actions secrets using connection details
+obtained through an authorized MICrONS/DataJoint access channel:
 
 - `MICRONS_DJ_HOST`
 - `MICRONS_DJ_USER`
 - `MICRONS_DJ_PASS`
 - `MICRONS_DJ_PORT` (optional; defaults to 3306)
 
-The credentials are used only as process environment variables and are not
-written to the artifact. Never put private credentials in source control.
+If the required host, username, or password is missing, the workflow stops
+before attempting a database connection. Credentials are passed only as
+environment variables and are not written to artifacts or logs. Never paste
+credentials into source code, issues, pull requests, or chat.
 
 ## Data integrity
 
