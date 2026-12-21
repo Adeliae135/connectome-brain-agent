@@ -266,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--page-size", type=int, default=100)
     parser.add_argument("--max-total-gb", type=float, default=5.0)
     parser.add_argument("--max-asset-gb", type=float, default=2.0)
-    parser.add_argument("--extension", action="append", default=[".nwb"])
+    parser.add_argument("--extension", action="append", default=None)
     parser.add_argument("--include-zarr", action="store_true")
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--output", type=Path, required=True)
@@ -285,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         page_size=args.page_size,
         max_total_bytes=int(args.max_total_gb * 1_000_000_000),
         max_asset_bytes=int(args.max_asset_gb * 1_000_000_000),
-        allowed_extensions=tuple(dict.fromkeys(args.extension)),
+        allowed_extensions=tuple(dict.fromkeys(args.extension or [".nwb"])),
         include_zarr=args.include_zarr,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
