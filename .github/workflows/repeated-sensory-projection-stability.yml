@@ -25,6 +25,11 @@ on:
       - "evaluation/repeated_sparse_sensory_projection_benchmark.py"
       - "tests/test_repeated_sparse_sensory_projection_benchmark.py"
       - ".github/workflows/repeated-sensory-projection-stability.yml"
+  push:
+    branches: [main]
+    paths:
+      - "evaluation/repeated_sparse_sensory_projection_benchmark.py"
+      - ".github/workflows/repeated-sensory-projection-stability.yml"
 
 permissions:
   contents: read
@@ -52,7 +57,7 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
             python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_cpu.json
           else
-            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_cpu.json
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions || '5' }}" --warmup 3 --runs "${{ inputs.runs || '15' }}" > artifacts/repeated_sensory_cpu.json
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -92,7 +97,7 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
             python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_macos_cpu.json
           else
-            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_macos_cpu.json
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions || '5' }}" --warmup 3 --runs "${{ inputs.runs || '15' }}" > artifacts/repeated_sensory_macos_cpu.json
           fi
       - name: Run Apple MPS benchmark
         env:
@@ -101,7 +106,7 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
             python -m evaluation.repeated_sparse_sensory_projection_benchmark --device mps --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_mps.json
           else
-            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device mps --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_mps.json
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device mps --repetitions "${{ inputs.repetitions || '5' }}" --warmup 3 --runs "${{ inputs.runs || '15' }}" > artifacts/repeated_sensory_mps.json
           fi
       - uses: actions/upload-artifact@v4
         with:
