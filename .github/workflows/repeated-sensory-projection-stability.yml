@@ -1,0 +1,111 @@
+name: Repeated Sensory Projection Stability Benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: "Independent Python process repetitions"
+        required: false
+        default: "5"
+        type: choice
+        options: ["3", "5", "7"]
+      runs:
+        description: "Timed iterations per case"
+        required: false
+        default: "15"
+        type: choice
+        options: ["5", "15", "25"]
+      quick:
+        description: "Use the reduced smoke workload"
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+    paths:
+      - "evaluation/repeated_sparse_sensory_projection_benchmark.py"
+      - "tests/test_repeated_sparse_sensory_projection_benchmark.py"
+      - ".github/workflows/repeated-sensory-projection-stability.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install PyTorch CPU
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run repeated CPU benchmark
+        env:
+          PYTHONPATH: .
+        run: |
+          mkdir -p artifacts
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_cpu.json
+          else
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_cpu.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repeated-sensory-projection-linux-cpu-${{ github.run_id }}
+          path: artifacts/repeated_sensory_cpu.json
+          if-no-files-found: error
+          retention-days: 30
+
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy torch
+      - name: Verify Apple Silicon MPS
+        run: |
+          python - <<'PY'
+          import platform, torch
+          print("platform=", platform.platform())
+          print("architecture=", platform.machine())
+          print("torch=", torch.__version__)
+          print("mps_available=", torch.backends.mps.is_available())
+          if platform.machine() != "arm64" or not torch.backends.mps.is_available():
+              raise SystemExit("Apple Silicon MPS is required")
+          PY
+      - name: Run same-host Apple CPU benchmark
+        env:
+          PYTHONPATH: .
+        run: |
+          mkdir -p artifacts
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_macos_cpu.json
+          else
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device cpu --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_macos_cpu.json
+          fi
+      - name: Run Apple MPS benchmark
+        env:
+          PYTHONPATH: .
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device mps --repetitions 2 --warmup 1 --runs 3 --threads 1 --quick > artifacts/repeated_sensory_mps.json
+          else
+            python -m evaluation.repeated_sparse_sensory_projection_benchmark --device mps --repetitions "${{ inputs.repetitions }}" --warmup 3 --runs "${{ inputs.runs }}" > artifacts/repeated_sensory_mps.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repeated-sensory-projection-apple-silicon-${{ github.run_id }}
+          path: artifacts/repeated_sensory_*.json
+          if-no-files-found: error
+          retention-days: 30
