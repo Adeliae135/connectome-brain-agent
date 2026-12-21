@@ -245,11 +245,12 @@ def _three_factor_population_fingerprint(
             request.conductance_parameters or ConductanceSynapseParameters()
         ),
         "plasticity_fingerprint": plasticity.config_fingerprint,
-        "local_plasticity_fingerprint": (
-            None if local_plasticity is None else local_plasticity.config_fingerprint
-        ),
         "event_delay_steps": 1,
     }
+    # Preserve the exact pre-feature fingerprint for legacy checkpoints when
+    # the optional local-plasticity integration is disabled.
+    if local_plasticity is not None:
+        config["local_plasticity_fingerprint"] = local_plasticity.config_fingerprint
     digest = hashlib.sha256(
         json.dumps(config, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     )
