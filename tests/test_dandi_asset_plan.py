@@ -77,6 +77,8 @@ def test_asset_inventory_rejects_invalid_identifiers_and_versions():
         list_dandiset_assets(client, "../bad", "draft")
     with pytest.raises(ValueError):
         list_dandiset_assets(client, "000409", "../../secret")
+    with pytest.raises(ValueError):
+        list_dandiset_assets(client, "000409", "draft", page_size=1001)
 
 
 def test_budget_plan_selects_only_nwb_under_total_and_per_file_caps():
