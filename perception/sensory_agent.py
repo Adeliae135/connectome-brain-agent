@@ -27,6 +27,7 @@ class SensoryAgentStep:
     modality_mask: torch.Tensor
     prediction_requests: tuple[TopDownPredictionRequest, ...]
     predictions_published: bool = False
+    plasticity_reports: tuple[Any, ...] = ()
 
 
 class SensoryAgentCoordinator(nn.Module):
@@ -77,6 +78,7 @@ class SensoryAgentCoordinator(nn.Module):
         object.__setattr__(self, "_agent", agent)
         object.__setattr__(self, "_stream_runtime", stream_runtime)
         object.__setattr__(self, "_learning_runtime", learning_runtime)
+        object.__setattr__(self, "_plasticity_runtime", None)
         self.projections = nn.ModuleDict()
 
         parameter = next(agent.parameters(), None)
@@ -124,11 +126,33 @@ class SensoryAgentCoordinator(nn.Module):
     def top_down_learning_runtime(self) -> Any:
         return self._learning_runtime
 
+    @property
+    def plasticity_runtime(self) -> Any:
+        return self._plasticity_runtime
+
+    def attach_plasticity_runtime(self, runtime: Any) -> None:
+        """Attach an explicit local-plasticity runtime after projections exist."""
+        if not callable(getattr(runtime, "observe", None)):
+            raise TypeError("plasticity runtime must provide observe()")
+        if not callable(getattr(runtime, "to_sections", None)) or not callable(
+            getattr(runtime, "load_sections", None)
+        ):
+            raise TypeError("plasticity runtime must support checkpoint sections")
+        modalities = getattr(runtime, "modalities", None)
+        if modalities is None or not set(modalities).issubset(
+            {SensorModality(key) for key in self.projections.keys()}
+        ):
+            raise ValueError("plasticity runtime modalities must match coordinator projections")
+        object.__setattr__(self, "_plasticity_runtime", runtime)
+
     def _project_signals(
         self, signals: tuple[EncodedSensorySignal, ...], *,
         device: torch.device, dtype: torch.dtype,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, tuple[Any, ...]]:
         channel_values: list[list[torch.Tensor]] = [[], [], []]
+        plasticity_reports: list[Any] = []
         for signal in signals:
             if not isinstance(signal, EncodedSensorySignal):
                 raise TypeError("sensory stream signals must be EncodedSensorySignal instances")
@@ -153,7 +177,24 @@ class SensoryAgentCoordinator(nn.Module):
             if not value.is_floating_point() or not torch.isfinite(value).all():
                 raise ValueError("sensory representations must be finite floating-point vectors")
             projection = self.projections[key]
-            projected = projection(value.detach().to(device=device, dtype=dtype))
+            pre_activity = value.detach().to(device=device, dtype=dtype).unsqueeze(0)
+            projected = projection(pre_activity).squeeze(0).detach()
+            if self._plasticity_runtime is not None:
+                if plasticity_dt_ms is None or plasticity_modulator is None:
+                    raise ValueError(
+                        "local sensory plasticity requires explicit plasticity_dt_ms "
+                        "and signed plasticity_modulator"
+                    )
+                with torch.no_grad():
+                    report = self._plasticity_runtime.observe(
+                        modality,
+                        signal.source,
+                        pre_activity,
+                        projected.unsqueeze(0),
+                        dt_ms=plasticity_dt_ms,
+                        modulator=plasticity_modulator,
+                    )
+                plasticity_reports.append(report)
             channel_values[self._CHANNELS[modality]].append(projected)
 
         zero = torch.zeros(self.hidden_dim, device=device, dtype=dtype)
@@ -165,7 +206,7 @@ class SensoryAgentCoordinator(nn.Module):
                 mask[0, index] = True
             else:
                 channels.append(zero)
-        return torch.stack(channels, dim=0).unsqueeze(0), mask
+        return torch.stack(channels, dim=0).unsqueeze(0), mask, tuple(plasticity_reports)
 
     @staticmethod
     def _prediction_requests(
@@ -198,12 +239,18 @@ class SensoryAgentCoordinator(nn.Module):
             ))
         return tuple(requests)
 
-    def step(self, **agent_step_kwargs: Any) -> SensoryAgentStep:
+    def step(
+        self,
+        *,
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
+        **agent_step_kwargs: Any,
+    ) -> SensoryAgentStep:
         """Capture/encode one cycle, fuse available channels, then run the agent.
 
-        The caller may pass recurrent states and other existing agent.step
-        arguments. Modality mask and prediction arguments are owned by this
-        coordinator and cannot be overridden.
+        Local projection plasticity is opt-in through attach_plasticity_runtime.
+        When attached, every observed source requires an explicit simulation
+        interval and caller-owned signed third-factor signal.
         """
         reserved = {
             "modality_mask", "top_down_learning_runtime",
@@ -218,8 +265,16 @@ class SensoryAgentCoordinator(nn.Module):
         parameter = next(self._agent.parameters(), None)
         device = parameter.device if parameter is not None else torch.device("cpu")
         dtype = parameter.dtype if parameter is not None and parameter.is_floating_point() else torch.float32
-        channels, modality_mask = self._project_signals(
-            signals, device=device, dtype=dtype
+        if self._plasticity_runtime is None and (
+            plasticity_dt_ms is not None or plasticity_modulator is not None
+        ):
+            raise ValueError("sensory plasticity arguments require an attached runtime")
+        channels, modality_mask, plasticity_reports = self._project_signals(
+            signals,
+            device=device,
+            dtype=dtype,
+            plasticity_dt_ms=plasticity_dt_ms,
+            plasticity_modulator=plasticity_modulator,
         )
 
         if not bool(modality_mask.any(dim=-1).all()):
@@ -228,6 +283,7 @@ class SensoryAgentCoordinator(nn.Module):
                 agent_result=None,
                 modality_mask=modality_mask,
                 prediction_requests=(),
+                plasticity_reports=plasticity_reports,
             )
 
         requests = (
@@ -253,6 +309,7 @@ class SensoryAgentCoordinator(nn.Module):
             modality_mask=modality_mask,
             prediction_requests=requests if predictions_published else (),
             predictions_published=predictions_published,
+            plasticity_reports=plasticity_reports,
         )
 
 
