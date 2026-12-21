@@ -1372,7 +1372,7 @@
       "brain_regions": [
         "larval brain; exact regions per release"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "optical physiology",
         "behavioral imaging",
@@ -1614,7 +1614,7 @@
       "brain_regions": [
         "motor cortex"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "two-photon calcium imaging",
         "behavioral event recordings"
@@ -1709,7 +1709,7 @@
       "brain_regions": [
         "motor cortex"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "extracellular electrophysiology",
         "calcium imaging",
@@ -1806,7 +1806,7 @@
         "anterior lateral motor cortex",
         "cerebellum"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "extracellular electrophysiology"
       ],
@@ -2040,7 +2040,7 @@
       "brain_regions": [
         "visual cortex; exact areas per file metadata"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "two-photon calcium imaging",
         "mesoscope imaging"
