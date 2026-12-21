@@ -154,7 +154,6 @@ python -m data.empirical.public_datasets.portfolio \
   --target neuron_dynamics \
   --species mouse \
   --max-datasets 5 \
-  --max-total-gb 5 \
   --output ./dataset-portfolio/mouse-dynamics.json
 ```
 
@@ -177,3 +176,22 @@ and consent review, and scientific validation before model integration.
 A manual-only GitHub Actions workflow, **Neuroscience Dataset Complementary
 Portfolio**, produces the same JSON report as a short-lived artifact. It does
 not download scientific data or modify model parameters.
+
+The registry currently does not contain verified byte sizes for most dataset
+records. Therefore, a hard `--max-total-gb` budget will conservatively exclude
+records whose sizes are unknown. To use a hard budget, provide an audited JSON
+map of registry dataset IDs to verified byte counts:
+
+```json
+{
+  "allen-cell-types": 2500000000,
+  "microns-v1": 1800000000
+}
+```
+
+Pass it with `--size-overrides ./verified-dataset-sizes.json`. These values
+must represent the actual intended acquisition scope (not a portal's entire
+archive size or an incomplete asset-plan selection). The tool validates IDs
+and non-negative integer byte counts; it does not infer sizes from archive
+totals. Without verified sizes, run the selector without a hard byte budget
+and treat storage as unresolved rather than pretending it is bounded.
