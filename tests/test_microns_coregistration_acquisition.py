@@ -10,14 +10,18 @@ from data.empirical.microns.coregistration_acquisition import (
 
 
 def sample_frame():
-    return pd.DataFrame([
-        {"id": 10, "pt_root_id": 864691136968109774, "session": 4,
-         "scan_idx": 7, "unit_id": 11, "field": 1, "residual": 2.1, "score": 3.2},
-        {"id": 10, "pt_root_id": 864691136968109774, "session": 4,
-         "scan_idx": 7, "unit_id": 11, "field": 2, "residual": 2.4, "score": 3.0},
-        {"id": 12, "pt_root_id": None, "session": 4,
-         "scan_idx": 7, "unit_id": 13, "field": 1, "residual": 1.0, "score": 1.0},
+    frame = pd.DataFrame([
+        {"id": 10, "session": 4, "scan_idx": 7, "unit_id": 11,
+         "field": 1, "residual": 2.1, "score": 3.2},
+        {"id": 10, "session": 4, "scan_idx": 7, "unit_id": 11,
+         "field": 2, "residual": 2.4, "score": 3.0},
+        {"id": 12, "session": 4, "scan_idx": 7, "unit_id": 13,
+         "field": 1, "residual": 1.0, "score": 1.0},
     ])
+    frame["pt_root_id"] = pd.array(
+        [864691136968109774, 864691136968109774, None], dtype="Int64"
+    )
+    return frame
 
 
 def test_normalization_preserves_field_duplicates_and_counts_unique_pairs():
