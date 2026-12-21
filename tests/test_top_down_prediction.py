@@ -132,3 +132,71 @@ def test_prediction_buffer_rejects_duplicate_target_timestamp():
     buffer.publish(prediction(target=20))
     with pytest.raises(ValueError, match="one pending prediction"):
         buffer.publish(prediction(target=20, generated=11))
+
+
+
+def test_source_sequence_addressing_matches_with_timestamp_jitter():
+    item = TopDownSensoryPrediction(
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=15,
+        generated_timestamp_ns=10,
+        source_region="association_cortex",
+        encoder_id="vision-encoder",
+        encoder_version="v1",
+        expected_representation=torch.tensor([1.0, 0.0]),
+        target_source="display-0",
+        target_sequence=42,
+    )
+    observed = EncodedSensorySignal(
+        modality=SensorModality.SCREEN,
+        source="display-0",
+        sequence=42,
+        timestamp_ns=25,
+        encoder_id="vision-encoder",
+        encoder_version="v1",
+        representation=torch.tensor([1.0, 0.0]),
+    )
+
+    result = TopDownSensoryPredictionComparator.compare(item, observed)
+
+    assert result.timestamp_ns == 25
+    assert result.cosine_error == pytest.approx(0.0)
+
+
+def test_prediction_buffer_matches_source_sequence_not_other_source():
+    buffer = TopDownPredictionBuffer()
+    first = prediction(target=15, generated=10)
+    first = TopDownSensoryPrediction(
+        **{
+            **first.__dict__,
+            "target_source": "display-A",
+            "target_sequence": 3,
+        }
+    )
+    second = TopDownSensoryPrediction(
+        modality=SensorModality.SCREEN,
+        target_timestamp_ns=15,
+        generated_timestamp_ns=10,
+        source_region="association_cortex",
+        encoder_id="vision-encoder",
+        encoder_version="v1",
+        expected_representation=torch.tensor([1.0, 0.0]),
+        target_source="display-B",
+        target_sequence=3,
+    )
+    buffer.publish(first)
+    buffer.publish(second)
+    observed = EncodedSensorySignal(
+        modality=SensorModality.SCREEN,
+        source="display-B",
+        sequence=3,
+        timestamp_ns=22,
+        encoder_id="vision-encoder",
+        encoder_version="v1",
+        representation=torch.tensor([1.0, 0.0]),
+    )
+
+    result = buffer.compare(observed)
+
+    assert result is not None
+    assert buffer.pending_count() == 1
