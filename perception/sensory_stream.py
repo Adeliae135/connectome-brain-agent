@@ -14,6 +14,7 @@ from .sensory_adaptive_dispatch import ScheduledSensoryCortexBatch, process_adap
 from .sensory_budget import BoundedSensoryQueue, OverflowPolicy
 from .sensory_cortex import SensoryCortex
 from .top_down_prediction import SensoryPredictionError, TopDownPredictionBuffer
+from .contracts import SensorModality
 
 
 ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
@@ -28,6 +29,7 @@ class SensoryStreamStep:
     queue_depth: int
     dropped_count: int
     rejected_count: int
+    prediction_errors: tuple[SensoryPredictionError, ...] = ()
 
     @property
     def encoded_signals(self):
@@ -57,6 +59,7 @@ class SensoryStreamRuntime:
         queue_capacity: int = 256,
         overflow: OverflowPolicy = OverflowPolicy.DROP_OLDEST,
         score_provider: ScoreProvider | None = None,
+        top_down_predictions: TopDownPredictionBuffer | None = None,
     ) -> None:
         if not callable(getattr(adapter, "read_all", None)):
             raise TypeError("adapter must provide read_all()")
@@ -66,20 +69,36 @@ class SensoryStreamRuntime:
             raise TypeError("controller must provide evaluate(...)")
         if score_provider is not None and not callable(score_provider):
             raise TypeError("score_provider must be callable")
+        if top_down_predictions is not None and not isinstance(top_down_predictions, TopDownPredictionBuffer):
+            raise TypeError("top_down_predictions must be a TopDownPredictionBuffer or None")
         self.adapter = adapter
         self.cortex = cortex
         self.controller = controller
         self.score_provider = score_provider
+        self.top_down_predictions = top_down_predictions
+        self._latest_top_down_errors: dict[SensorModality, tuple[str, str, float]] = {}
         self.queue: BoundedSensoryQueue[SensorPacket] = BoundedSensoryQueue(
             queue_capacity, overflow=overflow
         )
 
     def _with_scores(self, packet: SensorPacket) -> SensorPacket:
-        if self.score_provider is None or not packet.is_valid:
+        if not packet.is_valid:
             return packet
-        scores = self.score_provider(packet)
-        if not isinstance(scores, Mapping):
-            raise TypeError("score_provider must return a mapping")
+        scores: dict[str, float] = {}
+        if self.score_provider is not None:
+            provided = self.score_provider(packet)
+            if not isinstance(provided, Mapping):
+                raise TypeError("score_provider must return a mapping")
+            scores.update(provided)
+        previous = self._latest_top_down_errors.get(packet.modality)
+        descriptor = self.cortex.encoder_descriptor(packet.modality)
+        if previous is not None:
+            if descriptor is not None and (previous[0], previous[1]) == (descriptor.encoder_id, descriptor.version):
+                scores["prediction_error"] = max(float(scores.get("prediction_error", 0.0)), previous[2])
+            else:
+                self._latest_top_down_errors.pop(packet.modality, None)
+        if not scores:
+            return packet
         unknown = set(scores) - self._SCORE_KEYS
         if unknown:
             raise ValueError(f"unsupported sensory score keys: {sorted(unknown)}")
@@ -129,12 +148,25 @@ class SensoryStreamRuntime:
 
         batch = SensorBatch(tuple(queued), timestamp_ns=captured.timestamp_ns)
         scheduled = process_adaptive(self.cortex, batch, self.controller)
+        prediction_errors: tuple[SensoryPredictionError, ...] = ()
+        if self.top_down_predictions is not None:
+            observations: list[SensoryPredictionError] = []
+            for signal in scheduled.encoded.signals:
+                error = self.top_down_predictions.compare(signal)
+                if error is not None:
+                    observations.append(error)
+                    self._latest_top_down_errors[signal.modality] = (
+                        signal.encoder_id, signal.encoder_version, error.precision_weighted_error
+                    )
+            prediction_errors = tuple(observations)
+
         return SensoryStreamStep(
             captured_batch=captured,
             scheduled=scheduled,
             queue_depth=len(self.queue),
             dropped_count=self.queue.dropped_count,
             rejected_count=self.queue.rejected_count,
+            prediction_errors=prediction_errors,
         )
 
 
