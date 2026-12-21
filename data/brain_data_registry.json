@@ -382,14 +382,14 @@
         "cell-type molecular priors",
         "spatial cell distribution"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
         "Transcriptomic clusters are not direct electrophysiological cell classes.",
         "MERFISH spatial data and sequencing data have different sampling and resolution.",
         "Preserve atlas release and taxonomy version."
       ],
-      "source_release": "Early-Winter 2026 public beta",
+      "source_release": "Fall 2026 public beta (resolve exact current manifest before acquisition)",
       "discovery_notes": "Public S3 bucket arn:aws:s3:::allen-brain-cell-atlas; AbcProjectCache and release manifest recommended."
     },
     {
@@ -427,14 +427,14 @@
         "region-specific molecular priors",
         "cross-species cell-type comparison"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Postmortem transcriptomes do not measure neural firing.",
         "Human and mouse taxonomies must remain separate; cross-species mappings require explicit evidence.",
         "Donor and region sampling are not a complete census."
       ],
-      "source_release": "Early-Winter 2026 public beta"
+      "source_release": "Fall 2026 public beta (resolve exact current manifest before acquisition)"
     },
     {
       "dataset_id": "ibl-brain-wide-map-2025",
@@ -446,7 +446,7 @@
       "brain_regions": [
         "241 analyzed brain regions; 279 regions described in paper"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "Neuropixels extracellular electrophysiology",
         "spike sorting",
@@ -476,7 +476,7 @@
         "sensory-motor-decision dynamics",
         "population activity and behavior alignment"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
         "One standardized mouse decision task, not a universal brain activity sample.",
@@ -522,7 +522,7 @@
         "mesoscale cortical dynamics",
         "population-level activity validation"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Widefield signals are population-level optical measurements, not single-neuron voltage or direct synaptic connectivity.",
@@ -540,7 +540,7 @@
       "brain_regions": [
         "visual cortex; exact subregion and field per session metadata"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "two-photon calcium imaging"
       ],
@@ -564,7 +564,7 @@
         "functional population dynamics",
         "comparison with MICrONS structural connectome when identifiers are verified"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
         "Calcium fluorescence is an indirect and temporally filtered proxy for neural activity.",
@@ -607,7 +607,7 @@
         "mesoscale activity dynamics",
         "cross-region population activity"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Exact species, region, indicator and sampling must be confirmed from the versioned Dandiset metadata before acquisition."
@@ -649,7 +649,7 @@
         "small nervous-system signal propagation",
         "connectome-to-dynamics methods validation"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "A nematode nervous system is not a mammalian brain.",
@@ -668,7 +668,7 @@
       "brain_regions": [
         "brain; exact coverage per recording"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "neural activity imaging",
         "locomotor behavior"
@@ -692,7 +692,7 @@
         "sensorimotor dynamics",
         "whole-brain activity/behavior coupling"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Species-specific insect circuitry; do not transplant cell identities into mammalian models.",
@@ -710,7 +710,7 @@
       "brain_regions": [
         "implant-specific cortical regions; subject metadata required"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "intracranial electrophysiology",
         "behavioral video and pose"
@@ -735,7 +735,7 @@
         "human neural activity validation",
         "naturalistic behavior and neural coupling"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
         "Invasive recordings cover only implanted locations, not whole brain.",
@@ -779,7 +779,7 @@
         "primate motor circuit dynamics",
         "cross-species model validation"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "medium",
       "limitations": [
         "MPTP Parkinsonian model is a disease condition, not healthy baseline.",
@@ -826,7 +826,7 @@
         "motif and network topology analysis",
         "connectome completeness experiments"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Insect brain; not a mammalian template.",
@@ -873,7 +873,7 @@
         "small nervous-system full-circuit analysis",
         "structural graph and circuit motif validation"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Connectome versions differ by sex, developmental stage and reconstruction source.",
@@ -922,7 +922,7 @@
         "connectome graph methods",
         "developmental nervous system comparison"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "medium",
       "limitations": [
         "Larval zebrafish is a distinct developmental stage and species.",
@@ -973,7 +973,7 @@
         "discover cross-modal cell census datasets",
         "find paired molecular, anatomical and functional records"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "critical",
       "limitations": [
         "This is a catalog and archive network, not one homogeneous dataset.",
@@ -992,7 +992,7 @@
       "brain_regions": [
         "varies by dataset"
       ],
-      "spatial_scale": "macro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "MRI",
         "fMRI",
@@ -1020,7 +1020,7 @@
         "human brain network and cognition validation",
         "neuroimaging benchmark discovery"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Catalog-level entry only; add exact dataset accession and version before use.",
@@ -1038,7 +1038,7 @@
       "brain_regions": [
         "varies by dataset"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "electrophysiology",
         "calcium imaging",
@@ -1066,7 +1066,7 @@
         "independent task-specific validation",
         "computational neuroscience benchmarks"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Catalog is heterogeneous; inspect each dataset's species, region, protocol, version and terms.",
@@ -1083,7 +1083,7 @@
       "brain_regions": [
         "varies by dataset"
       ],
-      "spatial_scale": "micro_to_meso",
+      "spatial_scale": "mixed",
       "modalities": [
         "transcriptomics",
         "epigenomics",
@@ -1111,7 +1111,7 @@
         "gene regulatory priors",
         "cell state and developmental comparisons"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Catalog-level record only; exact accessions and versions must be registered individually.",
@@ -1159,7 +1159,7 @@
         "connectome reconstruction and validation",
         "morphology and spatial constraints"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "high",
       "limitations": [
         "Catalog-level entry only; exact dataset volume, species, scale and license must be recorded.",
@@ -1177,7 +1177,7 @@
       "brain_regions": [
         "whole brain; atlas- and tracer-specific regions"
       ],
-      "spatial_scale": "meso_to_macro",
+      "spatial_scale": "mixed",
       "modalities": [
         "MRI",
         "diffusion MRI",
@@ -1205,7 +1205,7 @@
         "long-range projection constraints",
         "cross-species macro connectivity"
       ],
-      "integration_status": "discovered_not_ingested",
+      "integration_status": "metadata_registered",
       "priority": "medium",
       "limitations": [
         "Do not equate tractography with axonal ground truth.",
