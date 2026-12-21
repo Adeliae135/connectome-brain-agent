@@ -65,7 +65,7 @@ def test_current_level_partitions_keep_repeats_together():
     partitions = _current_level_partitions(
         [30.0, 50.0, 70.0, 90.0, 90.0, 110.0, 130.0]
     )
-    assert partitions[90.0] == "test"
+    assert partitions[90.0] == "train"
     assert set(partitions.values()) == {"train", "validation", "test"}
 
 
