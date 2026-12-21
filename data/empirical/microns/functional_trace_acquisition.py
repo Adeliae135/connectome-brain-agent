@@ -110,10 +110,10 @@ def extract_from_nwb(
     if start_sample < 0:
         raise ValueError("start_sample must be non-negative")
     stop = shape[0] if stop_sample is None else int(stop_sample)
-    if stop <= start_sample or stop > shape[0]:
-        raise ValueError(f"Invalid sample range [{start_sample}, {stop}) for {shape[0]} samples")
     if stop - start_sample > MAX_SAMPLES:
         raise ValueError(f"Requested {stop-start_sample} samples; cap is {MAX_SAMPLES}")
+    if stop <= start_sample or stop > shape[0]:
+        raise ValueError(f"Invalid sample range [{start_sample}, {stop}) for {shape[0]} samples")
 
     # h5py-backed datasets support this selection. Only the chosen ROI column
     # and requested time window are materialized into local memory.
