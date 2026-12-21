@@ -139,3 +139,7 @@ across species or scales. The score does not establish representativeness,
 data quality, causal validity, or whether the data can legally be used for
 training. Verify release-specific license, consent and access conditions
 before acquisition.
+
+A manual-only GitHub Actions workflow, **Neuroscience Dataset Research-Value
+Ranking**, runs the same report generator and stores the JSON result as a
+30-day artifact. It does not download data or modify the registry.
