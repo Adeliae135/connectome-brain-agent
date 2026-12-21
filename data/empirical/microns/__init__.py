@@ -1,1 +1,1 @@
-"""Bounded MICrONS empirical data acquisition tools."""\n
+"""Bounded MICrONS empirical data acquisition tools."""
