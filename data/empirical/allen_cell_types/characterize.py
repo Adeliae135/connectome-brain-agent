@@ -11,7 +11,6 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from statistics import median
 from typing import Any
 
 import numpy as np
@@ -110,14 +109,15 @@ def characterize_long_square(manifest: dict[str, Any],
         if start < 2 or stop > stimulus.size or stop <= start:
             raise ValueError(f"sweep {sweep_number} stimulus window is outside selected samples")
 
-        # Use a fixed 200 ms pre-step baseline where available; preserve the
-        # actual selected-sample time origin when locating the stimulus.
-        baseline_stop = min(start, int(round(200.0 / dt_ms)))
-        if baseline_stop < 2:
+        # Use the 200 ms immediately preceding the stimulus, not the first
+        # 200 ms of the recording. The latter can include settling transients
+        # or drift when the stimulus begins later in the sweep.
+        baseline_start = max(0, start - int(round(200.0 / dt_ms)))
+        if start - baseline_start < 2:
             raise ValueError(f"sweep {sweep_number} has insufficient pre-stimulus baseline")
-        baseline_current = float(np.median(stimulus[:baseline_stop]))
+        baseline_current = float(np.median(stimulus[baseline_start:start]))
         injected_current = float(np.median(stimulus[start:stop]) - baseline_current)
-        baseline_voltage = float(np.median(voltage[:baseline_stop]))
+        baseline_voltage = float(np.median(voltage[baseline_start:start]))
         stimulus_voltage = voltage[start:stop]
         spike_times_absolute = _crossing_spike_times(
             voltage, dt_ms, start, stop, threshold_mV, refractory_ms
