@@ -131,8 +131,11 @@ def rank_datasets(
     target: str,
     species: str | None = None,
     spatial_scale: str | None = None,
+    rank_by: str = "score",
 ) -> dict[str, Any]:
     """Rank records without combining species, scales, or evidence modalities."""
+    if rank_by not in {"score", "value_per_gb"}:
+        raise ValueError("rank_by must be 'score' or 'value_per_gb'")
     selected = []
     for record in records:
         if species and species.lower() not in {str(item).lower() for item in record.get("species", [])}:
@@ -142,8 +145,9 @@ def rank_datasets(
         selected.append(score_dataset(record, target))
     selected.sort(
         key=lambda item: (
+            item["value_per_gb"] is not None if rank_by == "value_per_gb" else True,
+            item["value_per_gb"] if rank_by == "value_per_gb" and item["value_per_gb"] is not None else item["score"],
             item["score"],
-            item["value_per_gb"] if item["value_per_gb"] is not None else -1,
             item["dataset_id"] or "",
         ),
         reverse=True,
@@ -152,6 +156,7 @@ def rank_datasets(
         "schema_version": "1.0",
         "target": target,
         "filters": {"species": species, "spatial_scale": spatial_scale},
+        "rank_by": rank_by,
         "ranking_count": len(selected),
         "ranking": selected,
         "method": {
@@ -170,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target", choices=sorted(TARGETS), required=True)
     parser.add_argument("--species")
     parser.add_argument("--spatial-scale", choices=("micro", "meso", "macro", "mixed"))
+    parser.add_argument("--rank-by", choices=("score", "value_per_gb"), default="score")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     registry = load_registry(args.registry) if args.registry else load_registry()
@@ -178,8 +184,9 @@ def main(argv: list[str] | None = None) -> int:
         target=args.target,
         species=args.species,
         spatial_scale=args.spatial_scale,
+        rank_by=args.rank_by,
     )
-    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\\n"
+    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered, encoding="utf-8")
