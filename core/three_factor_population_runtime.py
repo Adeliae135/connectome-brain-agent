@@ -26,6 +26,11 @@ from core.eligibility_traces import (
     ThreeFactorSTDPState,
 )
 from core.neuron_dynamics import LIFNeuron, LIFParameters, LIFState
+from core.plasticity_engine import (
+    LocalPlasticityEngine,
+    LocalPlasticityParameters,
+    LocalPlasticityState,
+)
 from core.sparse_connectivity import SparseConnectivity, SparseEventProjector
 
 
@@ -40,9 +45,10 @@ class ThreeFactorPopulationRuntimeState:
     pending_inhibitory_nS: torch.Tensor
     logical_step: int = 0
     config_fingerprint: str = ""
+    local_plasticity: LocalPlasticityState | None = None
 
     def to_sections(self) -> dict[str, Any]:
-        return {
+        values = {
             "three_factor_recurrent_population": {
                 "logical_step": self.logical_step,
                 "config_fingerprint": self.config_fingerprint,
@@ -55,6 +61,12 @@ class ThreeFactorPopulationRuntimeState:
                 "pending_inhibitory_nS": self.pending_inhibitory_nS,
             }
         }
+        if self.local_plasticity is not None:
+            values["three_factor_recurrent_population"]["local_plasticity"] = {
+                "hebbian_trace": self.local_plasticity.hebbian_trace,
+                "engine_fingerprint": self.local_plasticity.engine_fingerprint,
+            }
+        return values
 
     @classmethod
     def from_sections(
@@ -63,6 +75,7 @@ class ThreeFactorPopulationRuntimeState:
         *,
         expected_config_fingerprint: str,
         expected_plasticity_fingerprint: str,
+        expected_local_plasticity_fingerprint: str | None = None,
         device: str | torch.device = "cpu",
         dtype: torch.dtype = torch.float32,
     ) -> "ThreeFactorPopulationRuntimeState":
@@ -90,6 +103,31 @@ class ThreeFactorPopulationRuntimeState:
                 device=device,
                 dtype=dtype,
             )
+            local_state = None
+            local_values = values.get("local_plasticity")
+            if expected_local_plasticity_fingerprint is None:
+                if local_values is not None:
+                    raise ValueError(
+                        "checkpoint contains local plasticity state but request disables it"
+                    )
+            else:
+                if not isinstance(local_values, Mapping):
+                    raise ValueError("checkpoint is missing local plasticity state")
+                if local_values.get("engine_fingerprint") != expected_local_plasticity_fingerprint:
+                    raise ValueError("local plasticity checkpoint configuration does not match")
+                trace_value = local_values.get("hebbian_trace")
+                if not torch.is_tensor(trace_value):
+                    raise TypeError("hebbian_trace must be a tensor")
+                trace = trace_value.to(device=device, dtype=dtype).contiguous()
+                if trace.shape != plasticity.weights.shape:
+                    raise ValueError("Hebbian trace shape must match synaptic weights")
+                if not torch.isfinite(trace).all():
+                    raise ValueError("Hebbian trace must be finite")
+                local_state = LocalPlasticityState(
+                    three_factor=plasticity,
+                    hebbian_trace=trace,
+                    engine_fingerprint=expected_local_plasticity_fingerprint,
+                )
             return cls(
                 neuron=LIFState(
                     voltage_mV=tensor("neuron_voltage_mV"),
@@ -104,6 +142,7 @@ class ThreeFactorPopulationRuntimeState:
                 pending_inhibitory_nS=tensor("pending_inhibitory_nS"),
                 logical_step=logical_step,
                 config_fingerprint=fingerprint,
+                local_plasticity=local_state,
             )
         except KeyError as exc:
             raise ValueError(
@@ -122,6 +161,7 @@ class ThreeFactorPopulationSimulationRequest:
     conductance_parameters: ConductanceSynapseParameters | None = None
     neuron_parameters: LIFParameters | None = None
     initial_runtime_state: ThreeFactorPopulationRuntimeState | None = None
+    local_plasticity_parameters: LocalPlasticityParameters | None = None
 
     def __post_init__(self) -> None:
         current = self.current_pA
@@ -187,11 +227,13 @@ class ThreeFactorPopulationSimulationResult:
     final_plasticity_state: ThreeFactorSTDPState
     final_runtime_state: ThreeFactorPopulationRuntimeState
     metadata: dict[str, object]
+    final_local_plasticity_state: LocalPlasticityState | None = None
 
 
 def _three_factor_population_fingerprint(
     request: ThreeFactorPopulationSimulationRequest,
     plasticity: ThreeFactorSTDP,
+    local_plasticity: LocalPlasticityEngine | None = None,
 ) -> str:
     graph = request.connectivity
     config = {
@@ -207,6 +249,10 @@ def _three_factor_population_fingerprint(
         "plasticity_fingerprint": plasticity.config_fingerprint,
         "event_delay_steps": 1,
     }
+    # Preserve the exact pre-feature fingerprint for legacy checkpoints when
+    # the optional local-plasticity integration is disabled.
+    if local_plasticity is not None:
+        config["local_plasticity_fingerprint"] = local_plasticity.config_fingerprint
     digest = hashlib.sha256(
         json.dumps(config, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     )
@@ -229,23 +275,47 @@ class TorchThreeFactorRecurrentPopulationBackend:
         plasticity = ThreeFactorSTDP(
             graph.pre_indices, graph.post_indices, request.plasticity_parameters
         )
+        local_engine = (
+            None
+            if request.local_plasticity_parameters is None
+            else LocalPlasticityEngine(plasticity, request.local_plasticity_parameters)
+        )
         neuron = LIFNeuron(request.neuron_parameters)
         synapses = ConductanceSynapses(request.conductance_parameters)
         projector = SparseEventProjector(graph)
-        config_fingerprint = _three_factor_population_fingerprint(request, plasticity)
+        config_fingerprint = _three_factor_population_fingerprint(
+            request, plasticity, local_engine
+        )
 
         if request.initial_runtime_state is None:
-            plasticity_state = plasticity.initial_state(
-                batch_size,
-                neuron_count,
-                neuron_count,
-                device=current.device,
-                dtype=current.dtype,
-                initial_weights=(
-                    graph.weights_nS
-                    if request.initial_weights_nS is None
-                    else request.initial_weights_nS
-                ),
+            initial_weights = (
+                graph.weights_nS
+                if request.initial_weights_nS is None
+                else request.initial_weights_nS
+            )
+            local_state = (
+                None
+                if local_engine is None
+                else local_engine.initial_state(
+                    batch_size,
+                    neuron_count,
+                    neuron_count,
+                    device=current.device,
+                    dtype=current.dtype,
+                    initial_weights=initial_weights,
+                )
+            )
+            plasticity_state = (
+                plasticity.initial_state(
+                    batch_size,
+                    neuron_count,
+                    neuron_count,
+                    device=current.device,
+                    dtype=current.dtype,
+                    initial_weights=initial_weights,
+                )
+                if local_state is None
+                else local_state.three_factor
             )
             neuron_state = neuron.initial_state(
                 batch_size * neuron_count,
@@ -293,6 +363,27 @@ class TorchThreeFactorRecurrentPopulationBackend:
                 raise ValueError("restored pending events must match [batch, neuron]")
             if any(t.device != current.device or t.dtype != current.dtype for t in pending):
                 raise ValueError("restored pending events must match current device and dtype")
+            if (local_engine is None) != (restored.local_plasticity is None):
+                raise ValueError(
+                    "restored local plasticity state must match request configuration"
+                )
+            local_state = restored.local_plasticity
+            if local_state is not None:
+                if local_state.engine_fingerprint != local_engine.config_fingerprint:
+                    raise ValueError("restored local plasticity configuration does not match")
+                if (
+                    local_state.hebbian_trace.shape != restored.plasticity.weights.shape
+                    or local_state.hebbian_trace.device != current.device
+                    or local_state.hebbian_trace.dtype != current.dtype
+                ):
+                    raise ValueError("restored Hebbian trace must match population weights")
+                if not torch.isfinite(local_state.hebbian_trace).all():
+                    raise ValueError("restored Hebbian trace must be finite")
+                local_state = LocalPlasticityState(
+                    three_factor=restored.plasticity,
+                    hebbian_trace=local_state.hebbian_trace,
+                    engine_fingerprint=local_state.engine_fingerprint,
+                )
             neuron_state = restored.neuron
             synapse_state = restored.synapse
             plasticity_state = restored.plasticity
@@ -336,11 +427,24 @@ class TorchThreeFactorRecurrentPopulationBackend:
             # Eligibility is updated from local spike timing before the
             # explicitly supplied third-factor signal is applied.
             signal = rewards[index]
-            update = plasticity.step(
-                emitted, emitted, plasticity_state,
-                dt_ms=request.dt_ms, modulator=signal,
-            )
-            plasticity_state = update.state
+            if local_engine is None:
+                update = plasticity.step(
+                    emitted, emitted, plasticity_state,
+                    dt_ms=request.dt_ms, modulator=signal,
+                )
+                plasticity_state = update.state
+                weight_delta = update.delta_weights
+            else:
+                local_update = local_engine.step(
+                    emitted,
+                    emitted,
+                    local_state,
+                    dt_ms=request.dt_ms,
+                    modulator=signal,
+                )
+                local_state = local_update.state
+                plasticity_state = local_state.three_factor
+                weight_delta = local_update.delta_weights
 
             voltage_steps.append(neuron_state.voltage_mV.reshape(batch_size, neuron_count))
             spike_steps.append(emitted)
@@ -348,7 +452,7 @@ class TorchThreeFactorRecurrentPopulationBackend:
             excitatory_steps.append(synaptic.excitatory_pA.reshape(batch_size, neuron_count))
             inhibitory_steps.append(synaptic.inhibitory_pA.reshape(batch_size, neuron_count))
             weight_steps.append(plasticity_state.weights)
-            delta_steps.append(update.delta_weights)
+            delta_steps.append(weight_delta)
             eligibility_steps.append(plasticity_state.eligibility)
 
         final_state = ThreeFactorPopulationRuntimeState(
@@ -359,6 +463,7 @@ class TorchThreeFactorRecurrentPopulationBackend:
             pending_inhibitory_nS=pending_inh,
             logical_step=logical_step + time_steps,
             config_fingerprint=config_fingerprint,
+            local_plasticity=local_state,
         )
         return ThreeFactorPopulationSimulationResult(
             voltage_mV=torch.stack(voltage_steps),
@@ -373,10 +478,16 @@ class TorchThreeFactorRecurrentPopulationBackend:
             final_synapse_state=synapse_state,
             final_plasticity_state=plasticity_state,
             final_runtime_state=final_state,
+            final_local_plasticity_state=local_state,
             metadata={
                 "backend": "torch-three-factor-recurrent-population-reference",
                 "model": "lif",
-                "plasticity": "three_factor_stdp",
+                "plasticity": (
+                    "three_factor_stdp+local_hebbian"
+                    if local_engine is not None
+                    else "three_factor_stdp"
+                ),
+                "local_plasticity_enabled": local_engine is not None,
                 "time_steps": time_steps,
                 "batch_size": batch_size,
                 "neuron_count": neuron_count,

@@ -51,3 +51,23 @@ Hebbian trace decay, checkpoint round-trip, bounds, and rejection of
 autograd-managed plasticity state. Further work must test integration into
 real recurrent neural populations and compare learning/data/compute efficiency
 against a matched gradient-based baseline.
+
+
+## Recurrent LIF integration
+
+The opt-in `local_plasticity_parameters` field on
+`ThreeFactorPopulationSimulationRequest` connects this engine to the existing
+conductance-based recurrent LIF loop. When enabled, each emitted population
+spike vector updates the edge-local Hebbian trace and the same recurrent edge
+weights used by the next transmission step. The existing three-factor rule
+continues to receive only the explicitly supplied signed modulator.
+
+The recurrent runtime checkpoint stores the Hebbian trace and engine
+fingerprint alongside the existing neuron, conductance, and three-factor
+state. Resuming requires the same local-plasticity configuration. Omitting
+`local_plasticity_parameters` preserves the prior three-factor-only execution
+path and checkpoint layout.
+
+This is an opt-in integration for the Torch reference backend. It does not
+yet connect every recurrent population backend, cortical expert, or sleep
+lifecycle, and the Hebbian term remains a simple co-activity baseline.
