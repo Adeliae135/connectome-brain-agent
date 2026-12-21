@@ -1,0 +1,95 @@
+name: Allen Cell Types Pilot Discovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/allen-cell-types-pilot-discovery.yml
+      - data/empirical/allen_cell_types/discover.py
+      - requirements-allen.txt
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Maximum number of mouse specimens to inspect"
+        required: true
+        default: "25"
+        type: number
+      min_sweeps:
+        description: "Minimum sweep count for candidate inclusion"
+        required: true
+        default: "5"
+        type: number
+      seed:
+        description: "Deterministic specimen-selection seed"
+        required: true
+        default: "20261221"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  discover-mouse-specimens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-allen.txt
+
+      - name: Install optional AllenSDK dependency
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-allen.txt
+
+      - name: Discover bounded mouse-only specimen candidates
+        env:
+          LIMIT: ${{ inputs.limit || '25' }}
+          MIN_SWEEPS: ${{ inputs.min_sweeps || '5' }}
+          SEED: ${{ inputs.seed || '20261221' }}
+        run: |
+          python -m data.empirical.allen_cell_types.discover \
+            --limit "$LIMIT" \
+            --min-sweeps "$MIN_SWEEPS" \
+            --seed "$SEED" \
+            --output allen_mouse_pilot_candidates.json
+
+      - name: Print candidate summary
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("allen_mouse_pilot_candidates.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "dataset_id": report["dataset_id"],
+              "species_filter": report["species_filter"],
+              "operation": report["operation"],
+              "selection_method": report["selection_method"],
+              "selection_seed": report["selection_seed"],
+              "candidate_count": report["candidate_count"],
+              "candidates": [
+                  {
+                      "specimen_id": item["specimen_id"],
+                      "sweep_count": item["sweep_count"],
+                      "protocol_counts": item["protocol_counts"],
+                      "structure": item["specimen_metadata"].get("structure_name"),
+                  }
+                  for item in report["candidates"]
+              ],
+              "selection_note": report["selection_note"],
+          }, indent=2))
+          PY
+
+      - name: Upload metadata-only discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-cell-types-mouse-pilot-candidates
+          path: allen_mouse_pilot_candidates.json
+          if-no-files-found: warn
+          retention-days: 14
