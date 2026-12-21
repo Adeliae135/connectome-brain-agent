@@ -26,6 +26,7 @@ class SensoryAgentStep:
     agent_result: tuple | None
     modality_mask: torch.Tensor
     prediction_requests: tuple[TopDownPredictionRequest, ...]
+    predictions_published: bool = False
 
 
 class SensoryAgentCoordinator(nn.Module):
@@ -242,11 +243,16 @@ class SensoryAgentCoordinator(nn.Module):
             top_down_prediction_requests=requests,
             **agent_step_kwargs,
         )
+        mode = result[5] if isinstance(result, tuple) and len(result) > 5 else None
+        predictions_published = bool(requests) and mode not in {
+            "IDLE_SKIP", "CEREBELLUM_FAST"
+        }
         return SensoryAgentStep(
             sensory_step=sensory_step,
             agent_result=result,
             modality_mask=modality_mask,
-            prediction_requests=requests,
+            prediction_requests=requests if predictions_published else (),
+            predictions_published=predictions_published,
         )
 
 
