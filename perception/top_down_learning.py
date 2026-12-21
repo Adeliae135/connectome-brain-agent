@@ -282,8 +282,16 @@ class TopDownSensoryLearningRuntime:
             plasticity_modulator=error.precision_weighted_error,
         )
 
+    def pending_count(self, modality: SensorModality | None = None) -> int:
+        if modality is None:
+            return len(self._pending)
+        if not isinstance(modality, SensorModality):
+            raise TypeError("modality must be a SensorModality or None")
+        return len(self._pending_by_modality.get(modality, ()))
+
     def state_dict(self) -> dict[str, Any]:
         """Serialize registered predictors and optimizer states for checkpoints."""
+
         bindings = {}
         for key, binding in self._bindings.items():
             name = "|".join((key[0].value, key[1], key[2]))
