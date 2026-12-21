@@ -47,10 +47,10 @@ jobs:
 
       - name: Run matched dense and sparse forward benchmark
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "false" ]; then
-            QUICK_FLAG=""
-          else
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.quick }}" = "true" ]; then
             QUICK_FLAG="--quick"
+          else
+            QUICK_FLAG=""
           fi
           python -m evaluation.sparse_sensory_projection_forward_benchmark --device cpu --warmup 1 --runs 3 $QUICK_FLAG --output artifacts/sparse_sensory_projection_forward.json
 
