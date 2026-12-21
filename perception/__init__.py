@@ -43,6 +43,11 @@ from .sensory_cortex import (
     default_sensory_domain,
 )
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
+from .top_down_prediction import (
+    SensoryPredictionError,
+    TopDownSensoryPrediction,
+    TopDownSensoryPredictionComparator,
+)
 from .temporal_prediction import (
     TemporalEmbeddingPredictor,
     TemporalWindowBatch,
@@ -81,6 +86,9 @@ __all__ = [
     "FramePreprocessor",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
+    "SensoryPredictionError",
+    "TopDownSensoryPrediction",
+    "TopDownSensoryPredictionComparator",
     "ProcessingDecision",
     "SensorAdapter",
     "SensorBatch",
