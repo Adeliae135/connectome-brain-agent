@@ -28,6 +28,16 @@ DEFAULT_QUERIES = (
     "Drosophila",
     "C. elegans",
     "human brain",
+    "Patch-seq",
+    "glia",
+    "astrocytes",
+    "optogenetics",
+    "sensory coding",
+    "motor planning",
+    "hippocampal replay",
+    "whole-brain imaging",
+    "macaque",
+    "microglia",
 )
 DEFAULT_DANDISET_IDS = (
     "000409",  # IBL Brain-wide Map
@@ -37,6 +47,32 @@ DEFAULT_DANDISET_IDS = (
     "000727",  # Drosophila locomotion
     "000055",  # AJILE12
     "001712",  # IBL Widefield
+    "000728",  # Allen Visual Coding optical physiology
+    "000026",  # Human brain cell census, Broca areas 44/45
+    "000115",  # Rat hippocampal replay
+    "000350",  # Zebrafish glia and behavioral-state switching
+    "000559",  # Spontaneous behavior and striatal dopamine
+    "000971",  # Dorsomedial striatal dopamine and compulsive behavior
+    "000129",  # Macaque motor cortex reaching
+    "000108",  # Human brain light-sheet tissue imaging
+    "000015",  # Mouse motor cortex anticipatory activity
+    "000013",  # Active touch, somatosensory layer 4
+    "000010",  # Motor cortex planning and movement
+    "000009",  # Frontal thalamocortical persistent activity
+    "000007",  # Cortico-cerebellar motor planning loop
+    "000006",  # Mouse ALM delay-response task
+    "001687",  # Mouse whisker brainstem distance coding
+    "001464",  # Human Patch-seq
+    "001465",  # Macaque Patch-seq
+    "001709",  # Allen OpenScope cross-species visual physiology
+    "001568",  # Allen OpenScope cross-species electrophysiology
+    "000337",  # Human neocortical Patch-seq
+    "000288",  # Human Patch-seq
+    "000228",  # Human Patch-seq
+    "000209",  # Human Patch-seq
+    "000142",  # Human neocortical Patch-seq
+    "000769",  # Human Patch-seq
+    "001625",  # Human Patch-seq
 )
 USER_AGENT = "connectome-brain-agent-public-dataset-discovery/1.0"
 
