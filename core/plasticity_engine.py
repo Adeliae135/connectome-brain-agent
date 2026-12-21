@@ -6,7 +6,9 @@ no autograd graph, loss.backward(), or optimizer is involved.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+import hashlib
+import json
 import math
 from typing import Any, Mapping
 
@@ -52,7 +54,7 @@ class LocalPlasticityState:
 
     def to_sections(self) -> dict[str, Any]:
         sections = self.three_factor.to_sections()
-        sections["local_plasticity"] = {"hebbian_trace": self.hebbian_trace}
+        sections["local_plasticity"] = {\n            "hebbian_trace": self.hebbian_trace,\n            "engine_fingerprint": self.engine_fingerprint,\n        }
         return sections
 
     @classmethod
@@ -82,7 +84,7 @@ class LocalPlasticityState:
             raise ValueError("Hebbian trace must contain only finite values")
         if not trace.is_floating_point():
             raise TypeError("Hebbian trace must use a floating-point dtype")
-        return cls(three_factor=base, hebbian_trace=trace)
+        return cls(\n            three_factor=base,\n            hebbian_trace=trace,\n            engine_fingerprint=expected_engine_fingerprint,\n        )
 
 
 @dataclass(frozen=True)
@@ -150,7 +152,7 @@ class LocalPlasticityEngine:
         if not isinstance(state, LocalPlasticityState):
             raise TypeError("state must be a LocalPlasticityState")
         base = state.three_factor
-        if state.hebbian_trace.shape != base.weights.shape:
+        if state.engine_fingerprint != self.config_fingerprint:\n            raise ValueError("local plasticity state configuration does not match this engine")\n        if state.hebbian_trace.shape != base.weights.shape:
             raise ValueError("Hebbian trace shape must match synaptic weights")
         if (
             state.hebbian_trace.device != base.weights.device
