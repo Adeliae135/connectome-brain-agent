@@ -16,7 +16,7 @@ from urllib.parse import urlencode, urljoin, urlparse
 
 from .discover import DandiArchiveClient, DandiAPIError
 
-VERSION_RE = re.compile(r"^(draft|0\\.\\d{6}\\.\\d{4})$")
+VERSION_RE = re.compile(r"^(draft|0\.\d{6}\.\d{4})$")
 PREFERRED_SUFFIXES = (".nwb", ".json", ".yaml", ".yml", ".csv", ".tsv", ".h5", ".hdf5")
 
 
@@ -59,9 +59,11 @@ def list_dandiset_assets(
     *,
     max_pages: int = 10,
     page_size: int = 100,
+    include_zarr: bool = False,
 ) -> dict[str, Any]:
     """Read a bounded number of asset-metadata pages; never fetch payloads."""
-    if not re.fullmatch(r"\\d{6}", dandiset_id):
+
+    if not re.fullmatch(r"\d{6}", dandiset_id):
         raise ValueError("dandiset_id must be exactly six digits")
     if not VERSION_RE.fullmatch(version):
         raise ValueError("version must be 'draft' or a published DANDI version")
@@ -71,41 +73,55 @@ def list_dandiset_assets(
     base = (
         f"{client.base_url}dandisets/{dandiset_id}/versions/{version}/assets/"
     )
-    next_url: str | None = base + "?" + urlencode(
-        {"page": 1, "page_size": page_size, "metadata": "true"}
-    )
     assets: dict[str, dict[str, Any]] = {}
     pages = 0
     has_more = False
-    while next_url and pages < max_pages:
-        parsed = urlparse(next_url)
-        if parsed.scheme != "https" or parsed.hostname != "api.dandiarchive.org":
-            raise DandiAPIError("DANDI asset pagination returned an untrusted URL")
-        payload = client._get_json(next_url)
-        if isinstance(payload, list):
-            rows = payload
-            next_value = None
-        elif isinstance(payload, dict):
-            rows = payload.get("results", [])
-            next_value = payload.get("next")
-        else:
-            raise DandiAPIError("DANDI asset listing returned an invalid response")
-        if not isinstance(rows, list):
-            raise DandiAPIError("DANDI asset listing has no results array")
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            identifier = _asset_id(row)
-            if identifier:
-                assets[identifier] = row
-        pages += 1
-        next_url = urljoin(next_url, str(next_value)) if next_value else None
-    has_more = bool(next_url)
+    zarr_modes = (False, True) if include_zarr else (False,)
+    for zarr_mode in zarr_modes:
+        next_url: str | None = base + "?" + urlencode(
+            {"page": 1, "page_size": page_size, "metadata": "true", "zarr": str(zarr_mode).lower()}
+        )
+        mode_pages = 0
+        while next_url and mode_pages < max_pages:
+            parsed = urlparse(next_url)
+            if (
+                parsed.scheme != "https"
+                or parsed.hostname != "api.dandiarchive.org"
+                or parsed.port not in (None, 443)
+                or parsed.username is not None
+                or parsed.password is not None
+            ):
+                raise DandiAPIError("DANDI asset pagination returned an untrusted URL")
+            payload = client._get_json(next_url)
+            if isinstance(payload, list):
+                rows = payload
+                next_value = None
+            elif isinstance(payload, dict):
+                rows = payload.get("results", [])
+                next_value = payload.get("next")
+            else:
+                raise DandiAPIError("DANDI asset listing returned an invalid response")
+            if not isinstance(rows, list):
+                raise DandiAPIError("DANDI asset listing has no results array")
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                identifier = _asset_id(row)
+                if identifier:
+                    item = dict(row)
+                    if zarr_mode:
+                        item["zarr"] = True
+                    assets[identifier] = item
+            mode_pages += 1
+            pages += 1
+            next_url = urljoin(next_url, str(next_value)) if next_value else None
+        has_more = has_more or bool(next_url)
     return {
         "dandiset_id": dandiset_id,
         "version": version,
         "pages_read": pages,
         "page_size": page_size,
+        "include_zarr": include_zarr,
         "asset_count_seen": len(assets),
         "truncated": has_more,
         "assets": list(assets.values()),
@@ -124,10 +140,10 @@ def build_download_plan(
     """Select deterministic assets under explicit byte and type constraints."""
     if max_total_bytes < 0 or max_asset_bytes < 0:
         raise ValueError("byte budgets cannot be negative")
-    normalized_exts = tuple(
-        ext.lower() if ext.startswith(".") else "." + ext.lower()
-        for ext in allowed_extensions
-    )
+    normalized_exts = tuple(dict.fromkeys(
+        [ext.lower() if ext.startswith(".") else "." + ext.lower() for ext in allowed_extensions]
+        + ([".zarr"] if include_zarr else [])
+    ))
     candidates: list[tuple[dict[str, Any], int, str]] = []
     skipped: list[dict[str, Any]] = []
     unknown_size_count = 0
@@ -214,7 +230,8 @@ def create_asset_report(
     include_zarr: bool = False,
 ) -> dict[str, Any]:
     inventory = list_dandiset_assets(
-        client, dandiset_id, version, max_pages=max_pages, page_size=page_size
+        client, dandiset_id, version, max_pages=max_pages, page_size=page_size,
+        include_zarr=include_zarr,
     )
     assets = []
     for row in inventory.pop("assets"):
