@@ -34,6 +34,7 @@ def test_predictor_emits_versioned_top_down_message():
     assert message.generated_timestamp_ns == 100
     assert message.encoder_id == "vision-latent"
     assert message.encoder_version == "v3"
+    assert message.prediction_id == "pred-200"
     assert message.expected_representation.shape == (4,)
     assert 0.0 < message.confidence < 1.0
 
