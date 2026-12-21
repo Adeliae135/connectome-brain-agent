@@ -391,6 +391,19 @@ class ContinuousBrainLifecycleRuntime:
         """
         if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
             raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
+        supplied_learning_runtime = agent_kwargs.get("top_down_learning_runtime")
+        if supplied_learning_runtime is not None:
+            if (
+                self.top_down_learning_runtime is not None
+                and supplied_learning_runtime is not self.top_down_learning_runtime
+            ):
+                raise ValueError(
+                    "agent step top-down runtime must match the lifecycle-managed runtime"
+                )
+            self.top_down_learning_runtime = supplied_learning_runtime
+        if self.top_down_learning_runtime is not None:
+            agent_kwargs["top_down_learning_runtime"] = self.top_down_learning_runtime
+
         result = self.agent.step(
             *agent_args,
             cortex_state=self.session.cortex_state,
