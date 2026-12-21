@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import torch
 
@@ -202,7 +204,7 @@ def test_cortical_context_batch_rejects_duplicate_rows_before_publication():
 
     with pytest.raises(ValueError, match="duplicate prediction target"):
         runtime.publish_from_cortical_contexts(
-            torch.zeros(1, 6), (request, request)
+            torch.zeros(1, 6), (request, replace(request, prediction_id='screen-20-duplicate'))
         )
     assert runtime.pending_count() == 0
 
