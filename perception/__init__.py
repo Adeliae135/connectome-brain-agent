@@ -20,6 +20,17 @@ from .sensory_budget import (
     SensoryBudgetPolicy,
     SensoryProcessingDecision,
 )
+from .sensory_adaptive_dispatch import (
+    ProcessingDecision,
+    ScheduledSensoryCortexBatch,
+    SensoryProcessingController,
+    process_adaptive,
+)
+from .sensory_encoder_adapters import (
+    AudioSensoryEncoderAdapter,
+    VisionSensoryEncoderAdapter,
+    register_existing_sensory_encoders,
+)
 from .sensory_cortex import (
     EncodedSensorySignal,
     EncoderDescriptor,
@@ -51,11 +62,14 @@ from .vision import (
 
 __all__ = [
     "AdaptiveSensoryProcessingController",
+    "AudioSensoryEncoderAdapter",
     "BoundedSensoryQueue",
     "OverflowPolicy",
     "QueuePushResult",
     "SensoryBudgetPolicy",
     "SensoryProcessingDecision",
+    "SensoryProcessingController",
+    "ScheduledSensoryCortexBatch",
     "AlignedSensorPacket",
     "AudioEmbeddingBatch",
     "AudioPreprocessor",
@@ -67,6 +81,7 @@ __all__ = [
     "FramePreprocessor",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
+    "ProcessingDecision",
     "SensorAdapter",
     "SensorBatch",
     "SensorBatchEncoder",
@@ -93,6 +108,9 @@ __all__ = [
     "temporal_prediction_loss",
     "UnavailableSensorAdapter",
     "VisionEmbeddingBatch",
+    "VisionSensoryEncoderAdapter",
+    "process_adaptive",
+    "register_existing_sensory_encoders",
     "VisionSensorEncoder",
     "WindowsWasapiLoopbackCapture",
     "reconstruction_loss",
