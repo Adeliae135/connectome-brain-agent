@@ -49,6 +49,7 @@ class ThreeFactorPopulationRuntimeState:
 
     def to_sections(self) -> dict[str, Any]:
         values = {
+            "three_factor_recurrent_population": {
                 "logical_step": self.logical_step,
                 "config_fingerprint": self.config_fingerprint,
                 "neuron_voltage_mV": self.neuron.voltage_mV,
@@ -59,6 +60,7 @@ class ThreeFactorPopulationRuntimeState:
                 "pending_excitatory_nS": self.pending_excitatory_nS,
                 "pending_inhibitory_nS": self.pending_inhibitory_nS,
             }
+        }
         if self.local_plasticity is not None:
             values["three_factor_recurrent_population"]["local_plasticity"] = {
                 "hebbian_trace": self.local_plasticity.hebbian_trace,
