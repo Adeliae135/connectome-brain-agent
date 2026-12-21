@@ -196,6 +196,9 @@ class LocalPlasticityEngine:
         ):
             raise ValueError("local plasticity state must not require gradients")
 
+        if torch.is_tensor(modulator) and modulator.requires_grad:
+            raise ValueError("local plasticity modulator must not require gradients")
+
         result = self.rule.step(
             pre_spikes,
             post_spikes,
