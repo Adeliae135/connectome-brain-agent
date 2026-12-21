@@ -109,3 +109,27 @@ def test_engine_rejects_invalid_hebbian_configuration():
         LocalPlasticityParameters(hebbian_learning_rate=-0.1)
     with pytest.raises(ValueError):
         LocalPlasticityParameters(hebbian_tau_ms=0.0)
+
+
+def test_engine_rejects_autograd_managed_modulator():
+    engine = make_engine()
+    state = engine.initial_state(1, 2, 2)
+    spikes = torch.zeros((1, 2), dtype=torch.bool)
+    modulator = torch.tensor(1.0, requires_grad=True)
+
+    with pytest.raises(ValueError, match="modulator must not require gradients"):
+        engine.step(spikes, spikes, state, dt_ms=1.0, modulator=modulator)
+
+
+def test_checkpoint_rejects_different_engine_configuration():
+    source = make_engine(hebbian_learning_rate=0.1)
+    state = source.initial_state(1, 2, 2)
+    sections = state.to_sections()
+    different = make_engine(hebbian_learning_rate=0.2)
+
+    with pytest.raises(ValueError, match="configuration does not match"):
+        LocalPlasticityState.from_sections(
+            sections,
+            expected_config_fingerprint=different.rule.config_fingerprint,
+            expected_engine_fingerprint=different.config_fingerprint,
+        )
