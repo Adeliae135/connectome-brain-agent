@@ -22,6 +22,8 @@ from perception.projection_plasticity import SensoryProjectionPlasticityRuntime
 def _sync(device: torch.device) -> None:
     if device.type == "cuda":
         torch.cuda.synchronize(device)
+    elif device.type == "mps":
+        torch.mps.synchronize()
 
 
 def _tensor_bytes(value: Any, seen: set[int] | None = None) -> int:
@@ -80,8 +82,7 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
     plastic_projection.load_state_dict(baseline.state_dict())
     runtime = _make_runtime(plastic_projection)
     pre = _activity(in_features, density, device=device)
-    post = _activity(out_features, density, device=device)
-    x = torch.randn((1, in_features), device=device)
+    x = pre
 
     with torch.no_grad():
         reference_output = baseline(x)
@@ -119,7 +120,7 @@ def _measure_case(*, in_features: int, out_features: int, density: float,
         "out_features": out_features,
         "synapses": in_features * out_features,
         "input_activity": density,
-        "output_activity": density,
+        "output_activity": float((initial_output.abs() >= float(runtime.encoder.threshold)).float().mean().item()),
         "streams_configured": stream_count,
         "streams_initialized": len(states),
         "baseline_forward_ms": {
