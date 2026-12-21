@@ -188,34 +188,33 @@ class TopDownPredictionBuffer:
         queue = self._pending.get(actual.modality)
         if not queue:
             return None
-        matched_index = None
-        for index, candidate in enumerate(tuple(queue)):
+        prediction = None
+        retained = deque()
+        for candidate in tuple(queue):
             if candidate.target_source is None:
                 if candidate.target_timestamp_ns < actual.timestamp_ns:
-                    del queue[index]
                     self.discarded_stale += 1
                     continue
-                if candidate.target_timestamp_ns == actual.timestamp_ns:
-                    matched_index = index
-                    break
-                continue
-            if candidate.target_source != actual.source:
-                continue
-            if candidate.target_sequence < actual.sequence:
-                del queue[index]
-                self.discarded_stale += 1
-                continue
-            if candidate.target_sequence == actual.sequence:
-                matched_index = index
-                break
-        if matched_index is None:
-            if not queue:
-                self._pending.pop(actual.modality, None)
-            return None
-        prediction = queue[matched_index]
-        del queue[matched_index]
+                if candidate.target_timestamp_ns == actual.timestamp_ns and prediction is None:
+                    prediction = candidate
+                    continue
+            else:
+                if (candidate.target_source == actual.source
+                        and candidate.target_sequence < actual.sequence):
+                    self.discarded_stale += 1
+                    continue
+                if (candidate.target_source == actual.source
+                        and candidate.target_sequence == actual.sequence
+                        and prediction is None):
+                    prediction = candidate
+                    continue
+            retained.append(candidate)
+        queue.clear()
+        queue.extend(retained)
         if not queue:
             self._pending.pop(actual.modality, None)
+        if prediction is None:
+            return None
         if (prediction.encoder_id, prediction.encoder_version) != (
             actual.encoder_id, actual.encoder_version
         ):
