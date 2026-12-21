@@ -12,6 +12,7 @@ from evolution.parameter_evolution import ParameterSpec
 from evolution.module_evolution import ModuleParameterEvolutionSession, ModuleParameterTarget
 from evolution.structural_controller import CortexStructuralEvolutionController
 from runtime.persistence import RuntimeCheckpointStore
+from memory.long_term_memory import LongTermMemory
 
 
 class LifecycleAgent(nn.Module):
@@ -58,7 +59,7 @@ class FakeParameterEvolution:
         return {"generation": self.calls}
 
 
-def make_runtime(*, evolve=True):
+def make_runtime(*, evolve=True, long_term_memory=None):
     agent = LifecycleAgent()
     pressure = SleepPressureConfig(
         experience_weight=0.0, memory_weight=0.0,
@@ -78,6 +79,7 @@ def make_runtime(*, evolve=True):
         sleep_controller=SleepPressureController(pressure),
         structural_evolution=structural,
         parameter_evolution=evolution,
+        long_term_memory=long_term_memory,
     )
     return runtime, structural, evolution
 
@@ -298,3 +300,39 @@ def test_lifecycle_skips_cortical_transfer_when_no_trace_was_replayed():
     )
     assert result.sleep_decision.should_sleep
     assert result.cortical_transfer_report is None
+
+
+
+def test_lifecycle_persists_all_experiences_beyond_bounded_replay_buffer(tmp_path):
+    memory = LongTermMemory(tmp_path / "long-term-memory")
+    runtime, _, _ = make_runtime(long_term_memory=memory)
+
+    first_result = runtime.step(
+        torch.full((1, 4), 0.0),
+        surprise=0.1,
+        provenance="persistent-experience:0",
+    )
+    first_embedding = first_result.agent_result[1].detach().cpu()
+    for index in range(1, 12):
+        runtime.step(
+            torch.full((1, 4), float(index)),
+            surprise=0.1,
+            provenance=f"persistent-experience:{index}",
+        )
+
+    # The hippocampal replay buffer remains bounded, while the archive grows.
+    assert len(runtime.replay_buffer) == runtime.replay_buffer.capacity == 8
+    records = tuple(memory.iter_records(memory_type="episodic"))
+    assert len(records) == 12
+    assert {record.provenance for record in records} == {
+        f"persistent-experience:{index}" for index in range(12)
+    }
+    archived = [
+        record for record in records
+        if record.metadata["trace_id"] == "experience:1"
+    ]
+    assert len(archived) == 1
+    assert torch.equal(
+        memory.load_tensor(archived[0].memory_id),
+        first_embedding,
+    )

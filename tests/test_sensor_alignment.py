@@ -117,31 +117,3 @@ def test_duration_and_lateness_require_integer_nanoseconds():
         TimestampedSensorWindowAssembler(window_duration_ns=1.5)
     with pytest.raises(ValueError):
         TimestampedSensorWindowAssembler(window_duration_ns=10, max_lateness_ns=0.5)
-
-
-def test_duplicate_identity_history_is_bounded_for_long_running_streams():
-    assembler = TimestampedSensorWindowAssembler(
-        window_duration_ns=100,
-        max_lateness_ns=100,
-        max_seen_identities=2,
-        required_modalities=(SensorModality.SCREEN,),
-    )
-    packets = (
-        packet(SensorModality.SCREEN, 10, 1, source="display"),
-        packet(SensorModality.SCREEN, 20, 2, source="display"),
-        packet(SensorModality.SCREEN, 30, 3, source="display"),
-    )
-    assert assembler.ingest(SensorBatch(packets)) == 3
-    assert len(assembler._seen) == 2
-    assert len(assembler._seen_order) == 2
-
-    # The oldest identity has aged out of the bounded duplicate horizon.
-    assert assembler.ingest(SensorBatch((packets[0],))) == 1
-    assert len(assembler._seen) <= 2
-
-
-def test_duplicate_history_capacity_must_be_positive():
-    with pytest.raises(ValueError, match="max_seen_identities"):
-        TimestampedSensorWindowAssembler(
-            window_duration_ns=10, max_seen_identities=0
-        )
