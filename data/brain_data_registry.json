@@ -216,7 +216,8 @@
         "diffusion MRI",
         "functional MRI",
         "MEG",
-        "structural MRI"
+        "structural MRI",
+        "task and resting-state fMRI"
       ],
       "data_types": [
         "macrostructural connectivity estimates",
@@ -238,7 +239,10 @@
       "simulator_roles": [
         "large-scale brain network constraints",
         "region-level architecture",
-        "macro-to-micro research hypotheses"
+        "macro-to-micro research hypotheses",
+        "large-scale human network constraints",
+        "functional network dynamics",
+        "cognition and behavior correlations"
       ],
       "integration_status": "metadata_registered",
       "priority": "medium",
@@ -247,7 +251,8 @@
         "fMRI connectivity is not synaptic connectivity or proof of causation.",
         "Do not convert macro edges into individual synapses.",
         "Atlas mapping must be explicit and versioned."
-      ]
+      ],
+      "discovery_notes": "Keep collection-specific access and data-use terms; this record extends the existing HCP entry rather than creating a duplicate."
     },
     {
       "dataset_id": "dandi-archive-catalog",
@@ -1206,52 +1211,6 @@
         "Do not equate tractography with axonal ground truth.",
         "Tracer datasets and MRI datasets are distinct modalities and cohorts.",
         "Confirm access terms and exact sample metadata per dataset."
-      ]
-    },
-    {
-      "dataset_id": "hcp-young-adult-datasets-expanded",
-      "display_name": "Human Connectome Project — Young Adult and related collections",
-      "source_kind": "dataset_portal",
-      "species": [
-        "human"
-      ],
-      "brain_regions": [
-        "whole brain"
-      ],
-      "spatial_scale": "macro",
-      "modalities": [
-        "structural MRI",
-        "diffusion MRI",
-        "resting/task fMRI",
-        "MEG"
-      ],
-      "data_types": [
-        "anatomical images",
-        "structural and functional connectivity estimates",
-        "behavioral/cognitive phenotypes"
-      ],
-      "temporal_resolution": {
-        "available": true,
-        "description": "fMRI and MEG are time-resolved; structural MRI and dMRI are static."
-      },
-      "source_url": "https://www.humanconnectome.org/",
-      "access_mode": "registration_or_data_use_agreement_may_be_required",
-      "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
-      },
-      "simulator_roles": [
-        "large-scale human network constraints",
-        "functional network dynamics",
-        "cognition and behavior correlations"
-      ],
-      "integration_status": "discovered_not_ingested",
-      "priority": "high",
-      "limitations": [
-        "Tractography is indirect and does not provide axon-level wiring.",
-        "Functional connectivity is not causality or synaptic connectivity.",
-        "Use collection-specific access and data-use terms."
       ]
     }
   ],
