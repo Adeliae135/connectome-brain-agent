@@ -62,8 +62,8 @@ def _encode(value: Any) -> Any:
     if isinstance(value, tuple):
         return {"__tuple__": [_encode(item) for item in value]}
     if isinstance(value, dict):
-        if not all(isinstance(key, str) for key in value):
-            raise TypeError("session state dictionaries must use string keys")
+        if not all(isinstance(key, (str, int)) and not isinstance(key, bool) for key in value):
+            raise TypeError("checkpoint mappings must use string or integer keys")
         return {key: _encode(item) for key, item in value.items()}
     raise TypeError(f"unsupported checkpoint value: {type(value).__name__}")
 
@@ -89,7 +89,8 @@ def _digest(value: Any, hasher: "hashlib._Hash") -> None:
         hasher.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
     elif isinstance(value, dict):
         hasher.update(b"D")
-        for key in sorted(value):
+        for key in sorted(value, key=lambda item: (type(item).__name__, str(item))):
+            hasher.update(type(key).__name__.encode())
             hasher.update(str(key).encode())
             _digest(value[key], hasher)
     elif isinstance(value, (list, tuple)):
@@ -204,6 +205,7 @@ class RuntimeCheckpointStore:
         session: BrainSessionState | None = None,
         optimizer: torch.optim.Optimizer | None = None,
         metadata: Mapping[str, Any] | None = None,
+        runtime_state: Mapping[str, Any] | None = None,
     ) -> Path:
         try:
             safe_metadata = json.loads(
@@ -223,6 +225,10 @@ class RuntimeCheckpointStore:
             "torch_rng_state": torch.get_rng_state().cpu(),
             "python_rng_state": _encode(random.getstate()),
         }
+        if runtime_state is not None:
+            if not isinstance(runtime_state, Mapping):
+                raise TypeError("runtime_state must be a mapping")
+            payload["runtime_state"] = _encode(dict(runtime_state))
         if torch.cuda.is_available():
             payload["cuda_rng_states"] = [state.cpu() for state in torch.cuda.get_rng_state_all()]
         if optimizer is not None:
@@ -353,6 +359,7 @@ class RuntimeCheckpointStore:
             "topology_fingerprint": fingerprint,
             "topology_restored": topology is not None,
             "metadata": payload.get("metadata", {}),
+            "runtime_state": _decode(payload.get("runtime_state"), target),
             "saved_at": payload.get("saved_at"),
             "session": restored_session,
             "optimizer_parameters_restored": optimizer_restored,
