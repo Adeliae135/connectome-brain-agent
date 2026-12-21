@@ -31,16 +31,14 @@ def test_client_rejects_non_official_api_host():
 
 
 def test_client_rejects_pagination_outside_official_host():
-    client = DandiArchiveClient()
     responses = [
         {"results": [{"identifier": "000409"}], "next": "https://example.com/steal"}
     ]
-    with patch(
-        "data.empirical.public_datasets.discover.urlopen",
-        side_effect=lambda request, timeout: FakeResponse(responses.pop(0)),
-    ):
-        with pytest.raises(DandiAPIError):
-            client.search_dandisets("brain", max_pages=2)
+    client = DandiArchiveClient(
+        opener=lambda request, timeout: FakeResponse(responses.pop(0))
+    )
+    with pytest.raises(DandiAPIError):
+        client.search_dandisets("brain", max_pages=2)
 
 
 def test_search_is_bounded_and_sends_json_headers():
