@@ -24,15 +24,16 @@ class _Encoder:
 
 
 class _Agent(nn.Module):
-    def __init__(self, hidden_dim=4):
+    def __init__(self, hidden_dim=4, result=("agent-result",)):
         super().__init__()
         self.thalamus = SimpleNamespace(screen_proj=nn.Linear(hidden_dim, hidden_dim))
         self.anchor = nn.Parameter(torch.zeros(()))
         self.last_call = None
+        self.result = result
 
     def step(self, screen, camera, audio, **kwargs):
         self.last_call = (screen, camera, audio, kwargs)
-        return ("agent-result",)
+        return self.result
 
 
 class _Stream:
@@ -82,6 +83,7 @@ def test_coordinator_projects_available_channels_and_publishes_next_sequences():
     result = coordinator.step()
 
     assert result.agent_result == ("agent-result",)
+    assert result.predictions_published is True
     assert result.modality_mask.tolist() == [[True, False, True]]
     screen, camera, audio, kwargs = agent.last_call
     assert screen.shape == camera.shape == audio.shape == (1, 4)
@@ -135,3 +137,18 @@ def test_coordinator_requires_vector_encoders():
 
     with pytest.raises(ValueError, match="must declare vector output"):
         SensoryAgentCoordinator(_Agent(), _Stream((), cortex))
+
+
+def test_coordinator_does_not_report_predictions_for_agent_fast_skip_paths():
+    cortex = _cortex((SensorModality.SCREEN, 3))
+    runtime = TopDownSensoryLearningRuntime(device="cpu")
+    signal = _signal(SensorModality.SCREEN, "display-0", 1, 3)
+    agent = _Agent(result=(None, None, None, None, 0.0, "IDLE_SKIP"))
+    coordinator = SensoryAgentCoordinator(
+        agent, _Stream((signal,), cortex, runtime)
+    )
+
+    result = coordinator.step()
+
+    assert result.predictions_published is False
+    assert result.prediction_requests == ()
