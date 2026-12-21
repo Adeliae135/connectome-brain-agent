@@ -149,6 +149,7 @@ class ContinuousBrainLifecycleRuntime:
         long_term_memory: Optional[LongTermMemory] = None,
         checkpoint_store: Optional[RuntimeCheckpointStore] = None,
         top_down_learning_runtime=None,
+        sensory_agent_coordinator=None,
     ) -> None:
         if not isinstance(agent, torch.nn.Module):
             raise TypeError("agent must be a torch.nn.Module")
@@ -202,6 +203,20 @@ class ContinuousBrainLifecycleRuntime:
         ):
             raise TypeError("top_down_learning_runtime must expose state_dict and load_state_dict")
         self.top_down_learning_runtime = top_down_learning_runtime
+        if sensory_agent_coordinator is not None:
+            if getattr(sensory_agent_coordinator, "agent", None) is not self.agent:
+                raise ValueError("sensory coordinator must wrap the lifecycle agent")
+            if not callable(getattr(sensory_agent_coordinator, "state_dict", None)) or not callable(
+                getattr(sensory_agent_coordinator, "load_state_dict", None)
+            ):
+                raise TypeError("sensory coordinator must expose state_dict and load_state_dict")
+            plasticity_runtime = getattr(sensory_agent_coordinator, "plasticity_runtime", None)
+            if plasticity_runtime is not None and not (
+                callable(getattr(plasticity_runtime, "to_sections", None))
+                and callable(getattr(plasticity_runtime, "load_sections", None))
+            ):
+                raise TypeError("sensory plasticity runtime must support checkpoint sections")
+        self.sensory_agent_coordinator = sensory_agent_coordinator
         self.sleep_pressure_state = SleepPressureState()
         self.step_index = 0
         self.awake_steps = 0
@@ -558,11 +573,19 @@ class ContinuousBrainLifecycleRuntime:
             text_context=self.session.text_context,
             cortex_state=_cortex_state_to_mapping(self.session.cortex_state),
         )
-        runtime_state = None
+        runtime_state = {}
         if self.top_down_learning_runtime is not None:
-            runtime_state = {
-                "top_down_learning": self.top_down_learning_runtime.state_dict()
+            runtime_state["top_down_learning"] = self.top_down_learning_runtime.state_dict()
+        if self.sensory_agent_coordinator is not None:
+            plasticity_runtime = self.sensory_agent_coordinator.plasticity_runtime
+            runtime_state["sensory_agent_coordinator"] = {
+                "projection_state": self.sensory_agent_coordinator.state_dict(),
+                "plasticity_state": (
+                    None if plasticity_runtime is None else plasticity_runtime.to_sections()
+                ),
             }
+        if not runtime_state:
+            runtime_state = None
         path = self.checkpoint_store.save(
             self.agent, session=checkpoint_session, optimizer=optimizer,
             metadata={"brain_lifecycle": self.state_dict()},
@@ -600,6 +623,29 @@ class ContinuousBrainLifecycleRuntime:
             if saved_top_down is None:
                 raise ValueError("checkpoint is missing configured top-down learning state")
             self.top_down_learning_runtime.load_state_dict(saved_top_down)
+
+        saved_sensory = runtime_state.get("sensory_agent_coordinator")
+        if self.sensory_agent_coordinator is None and saved_sensory is not None:
+            raise ValueError(
+                "checkpoint contains sensory coordinator state but no coordinator was configured"
+            )
+        if self.sensory_agent_coordinator is not None:
+            if not isinstance(saved_sensory, dict):
+                raise ValueError("checkpoint is missing configured sensory coordinator state")
+            projection_state = saved_sensory.get("projection_state")
+            if not isinstance(projection_state, dict):
+                raise ValueError("checkpoint sensory projection state is malformed")
+            self.sensory_agent_coordinator.load_state_dict(projection_state, strict=True)
+            plasticity_state = saved_sensory.get("plasticity_state")
+            plasticity_runtime = self.sensory_agent_coordinator.plasticity_runtime
+            if plasticity_runtime is None and plasticity_state is not None:
+                raise ValueError(
+                    "checkpoint contains sensory plasticity state but no runtime was configured"
+                )
+            if plasticity_runtime is not None:
+                if plasticity_state is None:
+                    raise ValueError("checkpoint is missing configured sensory plasticity state")
+                plasticity_runtime.load_sections(plasticity_state)
         return restored
 
 
