@@ -27,3 +27,19 @@ multiplied by prediction confidence.
   scheduling integration are separate components.
 - Cosine error measures representation mismatch, not semantic surprise or
   causal novelty.
+
+
+## Bounded prediction mailbox
+
+`TopDownPredictionBuffer` accepts predictions before the corresponding
+sensory observation arrives. Predictions are queued independently per modality,
+must be published in nondecreasing target-timestamp order, and are consumed at
+most once when the exact target timestamp is observed. Late predictions are
+discarded; future predictions remain pending. The queue has a configurable
+per-modality capacity and drops the oldest prediction on overflow, with an
+observable counter. Encoder ID/version mismatches are discarded rather than
+compared in an incompatible representation space.
+
+The buffer is a transport/matching primitive. A higher cortical module must
+still generate and publish the expected representation. The online sensory
+stream runtime must explicitly call the buffer after encoding to close the loop.

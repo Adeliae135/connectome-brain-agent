@@ -109,8 +109,92 @@ class TopDownSensoryPredictionComparator:
         )
 
 
+from collections import defaultdict, deque
+
+
+class TopDownPredictionBuffer:
+    """Bounded per-modality mailbox for predictions awaiting sensory observations.
+
+    Higher cortical code publishes predictions before the target observation.
+    Each matching observation consumes its prediction exactly once. Late,
+    expired, or incompatible predictions are discarded explicitly.
+    """
+
+    def __init__(self, *, max_pending_per_modality: int = 16) -> None:
+        if (isinstance(max_pending_per_modality, bool)
+                or not isinstance(max_pending_per_modality, int)
+                or max_pending_per_modality < 1):
+            raise ValueError("max_pending_per_modality must be a positive integer")
+        self.max_pending_per_modality = max_pending_per_modality
+        self._pending = defaultdict(deque)
+        self.discarded_stale = 0
+        self.discarded_overflow = 0
+        self.discarded_incompatible = 0
+        self.compared_count = 0
+
+    def publish(self, prediction: TopDownSensoryPrediction) -> None:
+        if not isinstance(prediction, TopDownSensoryPrediction):
+            raise TypeError("prediction must be TopDownSensoryPrediction")
+        queue = self._pending[prediction.modality]
+        if any(item.target_timestamp_ns == prediction.target_timestamp_ns for item in queue):
+            raise ValueError("only one pending prediction per modality and target timestamp is allowed")
+        if queue and prediction.target_timestamp_ns < queue[-1].target_timestamp_ns:
+            raise ValueError("predictions must be published in nondecreasing target timestamp order")
+        if len(queue) >= self.max_pending_per_modality:
+            queue.popleft()
+            self.discarded_overflow += 1
+        queue.append(prediction)
+
+    def compare(self, actual: EncodedSensorySignal) -> SensoryPredictionError | None:
+        if not isinstance(actual, EncodedSensorySignal):
+            raise TypeError("actual must be an EncodedSensorySignal")
+        queue = self._pending.get(actual.modality)
+        if not queue:
+            return None
+        while queue and queue[0].target_timestamp_ns < actual.timestamp_ns:
+            queue.popleft()
+            self.discarded_stale += 1
+        if not queue:
+            self._pending.pop(actual.modality, None)
+            return None
+        prediction = queue[0]
+        if prediction.target_timestamp_ns > actual.timestamp_ns:
+            return None
+        queue.popleft()
+        if not queue:
+            self._pending.pop(actual.modality, None)
+        if (prediction.encoder_id, prediction.encoder_version) != (
+            actual.encoder_id, actual.encoder_version
+        ):
+            self.discarded_incompatible += 1
+            return None
+        try:
+            result = TopDownSensoryPredictionComparator.compare(prediction, actual)
+        except ValueError:
+            self.discarded_incompatible += 1
+            return None
+        self.compared_count += 1
+        return result
+
+    def pending_count(self, modality: SensorModality | None = None) -> int:
+        if modality is None:
+            return sum(len(queue) for queue in self._pending.values())
+        if not isinstance(modality, SensorModality):
+            raise TypeError("modality must be a SensorModality or None")
+        return len(self._pending.get(modality, ()))
+
+    def clear(self, modality: SensorModality | None = None) -> None:
+        if modality is None:
+            self._pending.clear()
+        elif isinstance(modality, SensorModality):
+            self._pending.pop(modality, None)
+        else:
+            raise TypeError("modality must be a SensorModality or None")
+
+
 __all__ = [
     "SensoryPredictionError",
     "TopDownSensoryPrediction",
     "TopDownSensoryPredictionComparator",
+    "TopDownPredictionBuffer",
 ]
