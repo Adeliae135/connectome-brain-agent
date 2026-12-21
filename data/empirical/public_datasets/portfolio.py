@@ -165,13 +165,37 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--spatial-scale", choices=("micro", "meso", "macro", "mixed"))
     parser.add_argument("--max-datasets", type=int, default=5)
     parser.add_argument("--max-total-gb", type=float)
+    parser.add_argument(
+        "--size-overrides", type=Path,
+        help="JSON object mapping registry dataset_id to verified size_bytes",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.max_total_gb is not None and args.max_total_gb < 0:
         parser.error("--max-total-gb cannot be negative")
     registry = load_registry(args.registry) if args.registry else load_registry()
+    records = registry["datasets"]
+    if args.size_overrides:
+        try:
+            overrides = json.loads(args.size_overrides.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            parser.error(f"cannot read --size-overrides JSON: {exc}")
+        if not isinstance(overrides, dict):
+            parser.error("--size-overrides must be a JSON object of dataset_id to size_bytes")
+        known_ids = {record.get("dataset_id") for record in records}
+        unknown_ids = set(overrides) - known_ids
+        if unknown_ids:
+            parser.error(f"unknown dataset IDs in --size-overrides: {sorted(unknown_ids)}")
+        for dataset_id, size in overrides.items():
+            if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+                parser.error(f"size override for {dataset_id} must be a non-negative integer byte count")
+        records = [
+            {**record, "size_bytes": overrides[record["dataset_id"]]}
+            if record.get("dataset_id") in overrides else record
+            for record in records
+        ]
     report = select_complementary_portfolio(
-        registry["datasets"],
+        records,
         target=args.target,
         species=args.species,
         max_datasets=args.max_datasets,
