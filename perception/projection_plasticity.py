@@ -105,11 +105,16 @@ class _ProjectionPlasticityAdapter:
         if not torch.isfinite(pre_activity).all() or not torch.isfinite(post_activity).all():
             raise ValueError("activities must be finite")
 
-        events = self.encoder.encode(pre_activity, post_activity)
+        # Pre- and postsynaptic populations may have different widths for
+        # modality projections; encode each population independently rather
+        # than using the equal-shape cortical activity-pair contract.
+        threshold = float(self.encoder.threshold)
+        pre_spikes = pre_activity.detach().abs() >= threshold
+        post_spikes = post_activity.detach().abs() >= threshold
         synchronized = self.synchronize_weights(state)
         result = self.engine.step(
-            events.pre_spikes,
-            events.post_spikes,
+            pre_spikes,
+            post_spikes,
             synchronized,
             dt_ms=dt_ms,
             modulator=modulator,
