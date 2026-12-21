@@ -45,6 +45,7 @@ from .sensory_cortex import (
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
 from .top_down_prediction import (
     SensoryPredictionError,
+    TopDownPredictionBuffer,
     TopDownSensoryPrediction,
     TopDownSensoryPredictionComparator,
 )
@@ -88,6 +89,7 @@ __all__ = [
     "PlatformSensorAdapter",
     "SensoryPredictionError",
     "TopDownSensoryPrediction",
+    "TopDownPredictionBuffer",
     "TopDownSensoryPredictionComparator",
     "ProcessingDecision",
     "SensorAdapter",
