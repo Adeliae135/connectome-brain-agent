@@ -70,6 +70,10 @@ class CorticalPlasticityRuntime:
             )
             self._banks[key] = CorticalExpertPlasticityBank(adapter)
 
+    def validate_cortex(self, cortex) -> None:
+        if cortex is not self.cortex:
+            raise ValueError("plasticity runtime is bound to a different cortex instance")
+
     def validate_execution(self) -> None:
         """Reject autograd/optimizer overlap before any local update is applied."""
         if torch.is_grad_enabled():
@@ -166,6 +170,7 @@ class CorticalPlasticityRuntime:
         return {
             "cortical_plasticity_runtime": {
                 "format_version": self.FORMAT_VERSION,
+                "encoder_threshold": float(self.encoder.threshold),
                 "experts": {
                     key: bank.to_sections()
                     for key, bank in self._banks.items()
@@ -178,11 +183,14 @@ class CorticalPlasticityRuntime:
         try:
             payload = sections["cortical_plasticity_runtime"]
             version = payload["format_version"]
+            encoder_threshold = payload["encoder_threshold"]
             experts = payload["experts"]
         except (KeyError, TypeError) as exc:
             raise ValueError("checkpoint is missing cortical plasticity runtime state") from exc
         if version != self.FORMAT_VERSION:
             raise ValueError("unsupported cortical plasticity runtime format version")
+        if float(encoder_threshold) != float(self.encoder.threshold):
+            raise ValueError("checkpoint activity encoder configuration does not match")
         if not isinstance(experts, Mapping):
             raise ValueError("checkpoint expert states must be a mapping")
         if set(experts) != set(self._banks):
