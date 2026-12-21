@@ -24,7 +24,8 @@ class LifecycleAgent(nn.Module):
         )
         self.projection = nn.Linear(4, 4)
 
-    def step(self, x, *, cortex_state=None, return_cortex_state=False):
+    def step(self, x, *, cortex_state=None, return_cortex_state=False,
+             cortical_associative_memory_state=None):
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
                 x.shape[0], device=x.device, dtype=x.dtype
@@ -34,6 +35,7 @@ class LifecycleAgent(nn.Module):
             focus_gain=torch.ones(x.shape[0], 1, device=x.device),
             explore_gain=torch.zeros(x.shape[0], 1, device=x.device),
             state=cortex_state, update_state=True, return_state=True,
+            associative_memory_state=cortical_associative_memory_state,
         )
         result = (output, output, self.projection(output), None, 0.5, "TEST", next_state)
         return result if return_cortex_state else result[:-1]
