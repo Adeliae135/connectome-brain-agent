@@ -82,6 +82,7 @@ def _build(replay, *, aggregator_version="1", window_ns=100):
         ).mean(dim=0, keepdim=True),
         aggregator_id="mean-window",
         aggregator_version=aggregator_version,
+        hidden_dim=2,
         created_step=7,
     )
 
@@ -292,12 +293,12 @@ def test_candidate_building_enforces_event_and_window_bounds_before_encoding(tmp
         bridge.build_candidates(
             replay, window_ns=10, trace_encoder=encode,
             aggregator_id="bounded", aggregator_version="1",
-            created_step=1, max_events=1,
+            hidden_dim=2, created_step=1, max_events=1,
         )
     with pytest.raises(ValueError, match="candidate bound"):
         bridge.build_candidates(
             replay, window_ns=10, trace_encoder=encode,
             aggregator_id="bounded", aggregator_version="1",
-            created_step=1, max_candidates=1,
+            hidden_dim=2, created_step=1, max_candidates=1,
         )
     assert calls["count"] == 0
