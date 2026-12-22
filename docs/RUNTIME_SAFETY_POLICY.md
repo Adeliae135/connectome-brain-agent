@@ -112,9 +112,11 @@ only because a verified recovery copy is retained.
 Deletion removes the record from the active index but does not immediately
 destroy its payload. The recovery copy and tombstone metadata are retained in
 the deleted-memory store. restore_deleted() can reinstate the original record
-after rechecking the payload digest. Permanent purge is intentionally not
-implemented in this boundary; a later retention/purge path must independently
-classify the target and preserve protected-state recovery.
+after rechecking the payload digest. purge_deleted() permits permanent
+autonomous purge when the trusted classifier identifies the record as
+non-core. Unknown impact fails closed. Protected-state records cannot be
+permanently purged through this path because it has no independent external
+recovery point; a future checkpoint-aware purge adapter may supply one.
 
 reconcile_orphan_payloads() no longer unlinks unreferenced or unfinished
 payload files. It moves them into a separate orphan quarantine directory,
