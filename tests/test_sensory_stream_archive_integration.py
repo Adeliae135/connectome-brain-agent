@@ -1,11 +1,35 @@
 import pytest
 
 from memory.multimodal_sensory_archive import MultimodalSensoryArchive
+from dataclasses import dataclass
+
 from perception.contracts import SensorBatch, SensorModality, SensorPacket, SensorStatus
 from perception.sensory_cortex import SensoryCortex
 from perception.sensory_stream import SensoryStreamRuntime
 
-from test_sensory_stream import Controller, packet
+@dataclass(frozen=True)
+class Decision:
+    modality: SensorModality
+    timestamp_ns: int
+    should_process: bool = True
+
+
+class Controller:
+    def evaluate(self, modality, timestamp_ns, *, prediction_error, novelty, quality):
+        return Decision(modality, timestamp_ns)
+
+
+def packet(sequence, *, status=SensorStatus.VALID):
+    values = dict(
+        modality=SensorModality.SCREEN,
+        timestamp_ns=sequence + 1,
+        sequence=sequence,
+        source="test-screen",
+        status=status,
+    )
+    if status is SensorStatus.VALID:
+        values["payload"] = b"frame"
+    return SensorPacket(**values)
 
 
 class SingleBatchAdapter:
