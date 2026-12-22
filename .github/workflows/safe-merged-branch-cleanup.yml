@@ -42,8 +42,8 @@ jobs:
                 .[]
                 | select(.merged_at != null)
                 | select(.head.repo != null and .head.repo.full_name == $repo)
-                | .head.ref
-              ' | sort -u > /tmp/merged-branches.txt
+                | [.head.ref, .head.sha] | @tsv
+              ' | sort -u > /tmp/merged-branch-heads.tsv
 
           gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
             | jq -r --arg repo "${REPOSITORY}" '
@@ -53,7 +53,7 @@ jobs:
               ' | sort -u > /tmp/open-pr-branches.txt
 
           gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
-            | jq -r '.[].name' | sort -u > /tmp/existing-branches.txt
+            | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           cat > /tmp/preserved-branches.txt <<'EOF'
           main
@@ -66,16 +66,17 @@ jobs:
           diagnose/workflow-dispatch-smoke-test
           EOF
 
-          : > /tmp/candidates.txt
-          while IFS= read -r branch; do
+          : > /tmp/candidates.tsv
+          while IFS=$'\\t' read -r branch head_sha; do
             [[ -z "${branch}" ]] && continue
             grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
             grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
+            grep -Fqx -- "${branch}"$'\\t'"${head_sha}" /tmp/merged-branch-heads.tsv || continue
             case "${branch}" in
               release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
             esac
-            printf '%s\\n' "${branch}" >> /tmp/candidates.txt
-          done < <(comm -12 /tmp/merged-branches.txt /tmp/existing-branches.txt)
+            printf '%s\\t%s\\n' "${branch}" "${head_sha}" >> /tmp/candidates.tsv
+          done < /tmp/existing-branch-heads.tsv
 
           candidates="$(jq -Rsc 'split("\n") | map(select(length > 0))' /tmp/candidates.txt)"
           count="$(jq 'length' <<< "${candidates}")"
@@ -92,7 +93,7 @@ jobs:
             echo 'Candidates (no branches deleted during audit):' >> "${GITHUB_STEP_SUMMARY}"
             while IFS= read -r branch; do
               [[ -z "${branch}" ]] || echo "- `${branch}`" >> "${GITHUB_STEP_SUMMARY}"
-            done < /tmp/candidates.txt
+            done < <(jq -r '.[] | "\(.name) (\(.sha[0:12]))"' <<< "${candidates}")
           fi
 
   delete:
@@ -120,11 +121,20 @@ jobs:
               ' | sort -u > /tmp/open-pr-branches.txt
 
           gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
-            | jq -r '.[].name' | sort -u > /tmp/existing-branches.txt
+            | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           deleted=0
           skipped=0
-          while IFS= read -r branch; do
+          failed=0
+          while IFS=
+
+          {
+            echo "### Branch cleanup result"
+            echo "- Deleted: **${deleted}**"
+            echo "- Skipped after recheck: **${skipped}**"
+            echo "- Failed: **${failed}**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+\\t' read -r branch expected_sha; do
             [[ -z "${branch}" ]] && continue
 
             if grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt; then
@@ -133,16 +143,27 @@ jobs:
               continue
             fi
 
-            if ! grep -Fxq -- "${branch}" /tmp/existing-branches.txt; then
-              echo "SKIP (branch no longer exists): ${branch}"
+            if ! grep -Fqx -- "${branch}"
+
+          {
+            echo "### Branch cleanup result"
+            echo "- Deleted: **${deleted}**"
+            echo "- Skipped after recheck: **${skipped}**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+\\t'"${expected_sha}" /tmp/existing-branch-heads.tsv; then
+              echo "SKIP (branch missing or HEAD changed after audit): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
 
-            gh api -X DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"
-            echo "DELETED: ${branch}"
-            deleted=$((deleted + 1))
-          done < <(jq -r '.[]' <<< "${CANDIDATES_JSON}")
+            if gh api -X DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"; then
+              echo "DELETED: ${branch}"
+              deleted=$((deleted + 1))
+            else
+              echo "FAILED (GitHub rejected deletion): ${branch}"
+              failed=$((failed + 1))
+            fi
+          done < <(jq -r '.[] | [.name, .sha] | @tsv' <<< "${CANDIDATES_JSON}")
 
           {
             echo "### Branch cleanup result"
