@@ -112,3 +112,10 @@ def test_capture_configuration_rejects_invalid_flags_and_readers():
         assert "callable" in str(exc)
     else:
         raise AssertionError("non-callable capture reader was accepted")
+
+
+def test_capture_adapter_is_exported_from_perception_package():
+    from perception import PlatformMultimodalCaptureAdapter as PublicAdapter
+    from perception.capture_adapters import PlatformMultimodalCaptureAdapter
+
+    assert PublicAdapter is PlatformMultimodalCaptureAdapter
