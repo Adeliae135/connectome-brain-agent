@@ -249,7 +249,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/audit_merged_branch_patches.py
 
-      - name: Delete branches with complete patch-match evidence
+      - name: Delete branches with patch or merged-ancestor evidence
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
