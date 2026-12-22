@@ -225,6 +225,52 @@ class SensoryAgentCoordinator(nn.Module):
                 channels.append(zero)
         return torch.stack(channels, dim=0).unsqueeze(0), mask, tuple(plasticity_reports)
 
+    def project_signals(
+        self,
+        signals,
+        *,
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, tuple[Any, ...]]:
+        """Project caller-supplied encoded signals without capturing a live stream.
+
+        This is the explicit replay/offline input boundary. Encoder identity,
+        version, modality, vector shape, and finite-value checks are identical
+        to the live coordinator path.
+        """
+        try:
+            supplied = tuple(signals)
+        except TypeError as exc:
+            raise TypeError("signals must be an iterable of EncodedSensorySignal values") from exc
+        parameter = next(self._agent.parameters(), None)
+        device = parameter.device if parameter is not None else torch.device("cpu")
+        dtype = (
+            parameter.dtype
+            if parameter is not None and parameter.is_floating_point()
+            else torch.float32
+        )
+        if self._plasticity_runtime is None and (
+            plasticity_dt_ms is not None or plasticity_modulator is not None
+        ):
+            raise ValueError("sensory plasticity arguments require an attached runtime")
+        return self._project_signals(
+            supplied,
+            device=device,
+            dtype=dtype,
+            plasticity_dt_ms=plasticity_dt_ms,
+            plasticity_modulator=plasticity_modulator,
+        )
+
+    def build_prediction_requests(
+        self, signals
+    ) -> tuple[TopDownPredictionRequest, ...]:
+        """Create sequence-addressed prediction requests for supplied signals."""
+        try:
+            supplied = tuple(signals)
+        except TypeError as exc:
+            raise TypeError("signals must be an iterable of EncodedSensorySignal values") from exc
+        return self._prediction_requests(supplied)
+
     @staticmethod
     def _prediction_requests(
         signals: tuple[EncodedSensorySignal, ...],
