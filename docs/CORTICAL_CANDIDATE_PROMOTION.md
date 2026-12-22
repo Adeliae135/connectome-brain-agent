@@ -40,3 +40,10 @@ consolidation. It does not establish biological equivalence to hippocampal-
 neocortical consolidation or guarantee semantic generalization. The disjoint
 holdout is an operational safeguard against replay-set overfitting, not a
 complete measure of cortical competence.
+
+A structural topology change invalidates the old candidate lineage and its
+parameter-only recovery point. The lifecycle discards that stale candidate,
+starts a new candidate from the new live architecture, and clears the
+incompatible recovery point. Promotion is attempted only after the sleep
+cycle's structural evolution has completed, so a new recovery point matches
+the serving cortex topology.
