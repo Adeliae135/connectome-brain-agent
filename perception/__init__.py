@@ -43,6 +43,7 @@ from .sensory_cortex import (
     default_sensory_domain,
 )
 from .system_audio import MacOSVirtualLoopbackCapture, WindowsWasapiLoopbackCapture
+from .hemispheric_prediction_bridge import HemisphericPredictionPublisher
 from .top_down_learning import (
     TopDownLearningObservation,
     TopDownPredictionRequest,
@@ -98,6 +99,7 @@ __all__ = [
     "EncodedSensorySignal",
     "EncoderDescriptor",
     "FramePreprocessor",
+    "HemisphericPredictionPublisher",
     "MacOSVirtualLoopbackCapture",
     "PlatformSensorAdapter",
     "SensoryPredictionError",
