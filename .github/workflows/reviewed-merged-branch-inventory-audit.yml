@@ -1,0 +1,139 @@
+name: Reviewed merged branch inventory audit
+
+on:
+  pull_request:
+    paths:
+      - "docs/branch-audit/reviewed-merged-branches.json"
+      - ".github/workflows/reviewed-merged-branch-inventory-audit.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - "docs/branch-audit/reviewed-merged-branches.json"
+      - ".github/workflows/reviewed-merged-branch-inventory-audit.yml"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify reviewed branch and PR snapshots
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MANIFEST="docs/branch-audit/reviewed-merged-branches.json"
+          test -s "$MANIFEST"
+          jq -e '.schema_version == 1 and .policy.deletion_enabled == false and (.branches | length == 46)' "$MANIFEST" >/dev/null
+
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+
+          gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
+            --jq '.[] | {name: .name, sha: .commit.sha}' \
+            | jq -s 'map({key: .name, value: .sha}) | from_entries' > /tmp/branch-map.json
+
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
+            --jq '.[] | select(.merged_at != null) | {number, merged_at, head_ref: .head.ref, head_sha: .head.sha, base_ref: .base.ref, merge_sha: .merge_commit_sha}' \
+            | jq -s 'map({key: (.number|tostring), value: .}) | from_entries' > /tmp/merged-pr-map.json
+
+          jq -n \
+            --slurpfile manifest "$MANIFEST" \
+            --slurpfile branches /tmp/branch-map.json \
+            --slurpfile prs /tmp/merged-pr-map.json \
+            --arg repository "$REPOSITORY" \
+            --arg main_sha "$(git rev-parse refs/remotes/origin/main)" '
+              ($manifest[0]) as $m
+              | ($branches[0]) as $b
+              | ($prs[0]) as $p
+              | {
+                  schema_version: 1,
+                  repository: $repository,
+                  generated_at: (now | todateiso8601),
+                  reviewed_main_sha: $m.reviewed_main_sha,
+                  current_main_sha: (env.CURRENT_MAIN_SHA // null),
+                  deletion_performed: false,
+                  results: [
+                    $m.branches[] as $item
+                    | ($b[$item.branch] // null) as $branch_sha
+                    | ($p[($item.pr_number|tostring)] // null) as $pr
+                    | {
+                        branch: $item.branch,
+                        pr_number: $item.pr_number,
+                        reviewed_head_sha: $item.reviewed_head_sha,
+                        current_head_sha: $branch_sha,
+                        merge_sha: ($pr.merge_sha // null),
+                        source_review: $item.source_review,
+                        status:
+                          if $branch_sha == null then "BRANCH_MISSING"
+                          elif $branch_sha != $item.reviewed_head_sha then "STALE_REVIEW_BRANCH_HEAD_CHANGED"
+                          elif $pr == null then "PR_NOT_FOUND_AS_MERGED"
+                          elif $pr.head_ref != $item.branch or $pr.head_sha != $item.reviewed_head_sha or $pr.base_ref != "main" then "PR_METADATA_MISMATCH"
+                          elif $pr.merge_sha == null then "MERGE_SHA_MISSING"
+                          else "PENDING_ANCESTRY_CHECK"
+                          end,
+                        note: $item.note
+                      }
+                  ]
+                }
+              | .current_main_sha = $main_sha
+            ' > branch-audit-report.json
+
+          # A merged PR record is not enough: its merge commit must still be
+          # reachable from current main. Do this only for rows whose snapshot
+          # and PR metadata still match exactly.
+          while IFS=$'\t' read -r index merge_sha; do
+            [[ -z "$index" ]] && continue
+            if git cat-file -e "${merge_sha}^{commit}" 2>/dev/null \
+              && git merge-base --is-ancestor "$merge_sha" refs/remotes/origin/main; then
+              jq --argjson i "$index" '.results[$i].status = "REVIEWED_CURRENT_MERGED"' \
+                branch-audit-report.json > /tmp/report.json
+            else
+              jq --argjson i "$index" '.results[$i].status = "MERGE_NOT_REACHABLE_FROM_MAIN"' \
+                branch-audit-report.json > /tmp/report.json
+            fi
+            mv /tmp/report.json branch-audit-report.json
+          done < <(jq -r '.results | to_entries[] | select(.value.status == "PENDING_ANCESTRY_CHECK") | [.key, .value.merge_sha] | @tsv' branch-audit-report.json)
+
+          pending="$(jq '[.results[] | select(.status == "PENDING_ANCESTRY_CHECK")] | length' branch-audit-report.json)"
+          if [[ "$pending" -ne 0 ]]; then
+            echo "ERROR: $pending ancestry checks were not finalized; refusing to publish a clean audit." >&2
+            exit 1
+          fi
+
+          reviewed="$(jq '[.results[] | select(.status == "REVIEWED_CURRENT_MERGED")] | length' branch-audit-report.json)"
+          stale="$(jq '[.results[] | select(.status == "STALE_REVIEW_BRANCH_HEAD_CHANGED")] | length' branch-audit-report.json)"
+          blocked="$(jq '[.results[] | select(.status != "REVIEWED_CURRENT_MERGED")] | length' branch-audit-report.json)"
+          {
+            echo "### Reviewed merged-branch inventory audit"
+            echo "- Source-reviewed entries still matching exact branch and merged-PR snapshots: **$reviewed / 46**"
+            echo "- Stale branch snapshots requiring renewed review: **$stale**"
+            echo "- Other missing or inconsistent evidence: **$blocked**"
+            echo "- Branch deletion performed: **No**"
+            echo
+            echo "A successful source review is not deletion authorization. Exact tree mismatch is not interpreted as proof of missing functionality."
+            echo
+            jq -r '.results[] | select(.status != "REVIEWED_CURRENT_MERGED") | "- **\(.status)** — \(.branch) (PR #\(.pr_number))"' branch-audit-report.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload machine-readable audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-merged-branch-audit
+          path: branch-audit-report.json
+          if-no-files-found: error
+          retention-days: 90
