@@ -245,6 +245,11 @@ class ContinuousBrainLifecycleRuntime:
         self.awake_steps = 0
         self.last_surprise = 0.0
 
+    @property
+    def cortical_promotion_metrics(self) -> dict[str, float | int]:
+        """Return checkpoint-backed longitudinal cortical promotion metrics."""
+        return self.cortical_candidate_promoter.longitudinal_metrics()
+
     def _record_experience(self, embedding: torch.Tensor, *, surprise: float,
                            importance: float, conflict: float, provenance: str):
         if not torch.is_tensor(embedding) or embedding.ndim != 2:
