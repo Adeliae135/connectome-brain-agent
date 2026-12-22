@@ -7,10 +7,11 @@ import math
 import torch
 from torch import nn
 
-from core.hippocampal_cortical_consolidation import (
-    CorticalAssociativeMemoryState,
-    HippocampalCorticalConsolidator,
+from core.cortical_memory_retrieval import (
+    CorticalMemoryRetrieval,
+    retrieve_cortical_memory,
 )
+from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
 
 
 @dataclass(frozen=True)
@@ -19,13 +20,15 @@ class CorticalAttentionOutput:
     recalled: torch.Tensor
     gate: torch.Tensor
     context_scale: torch.Tensor
+    retrieval: CorticalMemoryRetrieval
 
 
 class CorticalMemoryAttention(nn.Module):
     """Learned residual attention over expandable hippocampal-cortical memory.
 
-    The retrieved vector is norm-bounded relative to the current query before
-    it is injected. Empty memory is an exact identity operation.
+    Retrieval fails closed when no sufficiently similar association exists or
+    selected values disagree beyond the configured threshold. Accepted context
+    is norm-bounded before residual injection. Empty memory is exact identity.
     """
 
     def __init__(
@@ -34,8 +37,10 @@ class CorticalMemoryAttention(nn.Module):
         *,
         initial_gate: float = 0.05,
         max_context_ratio: float = 1.0,
-        top_k: int | None = None,
-        temperature: float = 1.0,
+        top_k: int | None = 4,
+        temperature: float = 0.15,
+        min_similarity: float = 0.20,
+        max_conflict: float = 0.60,
     ) -> None:
         super().__init__()
         if isinstance(hidden_dim, bool) or not isinstance(hidden_dim, int) or hidden_dim < 1:
@@ -50,12 +55,19 @@ class CorticalMemoryAttention(nn.Module):
             raise ValueError("top_k must be a positive integer or None")
         if not math.isfinite(float(temperature)) or temperature <= 0:
             raise ValueError("temperature must be finite and positive")
+        if not math.isfinite(float(min_similarity)) or not 0.0 <= min_similarity <= 1.0:
+            raise ValueError("min_similarity must be finite and in [0, 1]")
+        if not math.isfinite(float(max_conflict)) or not 0.0 <= max_conflict <= 1.0:
+            raise ValueError("max_conflict must be finite and in [0, 1]")
 
         bottleneck = max(1, hidden_dim // 4)
         self.hidden_dim = hidden_dim
         self.max_context_ratio = float(max_context_ratio)
         self.top_k = top_k
         self.temperature = float(temperature)
+        self.min_similarity = float(min_similarity)
+        self.max_conflict = float(max_conflict)
+        self.last_retrieval: CorticalMemoryRetrieval | None = None
         self.gate_network = nn.Sequential(
             nn.Linear(hidden_dim * 2, bottleneck),
             nn.GELU(),
@@ -85,15 +97,24 @@ class CorticalMemoryAttention(nn.Module):
         if memory_state.keys.device != query.device or memory_state.keys.dtype != query.dtype:
             raise ValueError("query and cortical memory must share device and dtype")
 
+        retrieval = retrieve_cortical_memory(
+            query,
+            memory_state,
+            top_k=self.top_k if self.top_k is not None else max(1, memory_state.slot_count),
+            min_similarity=self.min_similarity,
+            max_conflict=self.max_conflict,
+            temperature=self.temperature,
+        )
+        # Retain diagnostics only; never retain the autograd graph in module state.
+        self.last_retrieval = retrieval.detached()
+        recalled = retrieval.context
+
         if memory_state.slot_count == 0:
             zeros = torch.zeros_like(query)
             gate = torch.sigmoid(self.gate_network(torch.cat((query, zeros), dim=-1)))
             ones = query.new_ones((query.shape[0], 1))
-            return CorticalAttentionOutput(query, zeros, gate, ones)
+            return CorticalAttentionOutput(query, zeros, gate, ones, retrieval)
 
-        recalled = HippocampalCorticalConsolidator.recall(
-            query, memory_state, top_k=self.top_k, temperature=self.temperature
-        )
         query_norm = torch.linalg.vector_norm(query, dim=-1, keepdim=True)
         recalled_norm = torch.linalg.vector_norm(recalled, dim=-1, keepdim=True)
         allowed_norm = query_norm * self.max_context_ratio
@@ -106,7 +127,7 @@ class CorticalMemoryAttention(nn.Module):
             self.gate_network(torch.cat((query, bounded_recall), dim=-1))
         )
         fused = query + gate * bounded_recall
-        return CorticalAttentionOutput(fused, recalled, gate, context_scale)
+        return CorticalAttentionOutput(fused, recalled, gate, context_scale, retrieval)
 
 
 __all__ = ["CorticalAttentionOutput", "CorticalMemoryAttention"]
