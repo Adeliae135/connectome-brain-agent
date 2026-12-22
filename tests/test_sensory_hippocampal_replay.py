@@ -235,3 +235,15 @@ def test_reimport_after_sleep_replay_preserves_replay_count(tmp_path):
 
     assert report.already_present_trace_ids == (trace.trace_id,)
     assert buffer.traces()[0].replay_count == 3
+
+
+def test_incompatible_sensory_encoder_versions_cannot_mix_across_windows(tmp_path):
+    first_replay = _replay(tmp_path / "first", count=1, version="1")
+    second_replay = _replay(tmp_path / "second", count=1, version="2")
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    bridge = SensoryHippocampalReplayBridge()
+    bridge.commit(_build(first_replay), long_term_memory=memory, replay_buffer=buffer)
+
+    with pytest.raises(ValueError, match="incompatible sensory encoder versions"):
+        bridge.commit(_build(second_replay), long_term_memory=memory, replay_buffer=buffer)
