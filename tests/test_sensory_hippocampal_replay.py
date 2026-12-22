@@ -277,3 +277,27 @@ def test_durable_record_can_recover_buffer_after_process_restart(tmp_path):
 
     assert recovered.inserted_trace_ids == (candidates[0].trace.trace_id,)
     assert buffer.traces()[0].metadata == candidates[0].trace.metadata
+
+
+def test_candidate_building_enforces_event_and_window_bounds_before_encoding(tmp_path):
+    replay = _replay(tmp_path, count=2)
+    calls = {"count": 0}
+
+    def encode(signals):
+        calls["count"] += 1
+        return torch.zeros((1, 2))
+
+    bridge = SensoryHippocampalReplayBridge()
+    with pytest.raises(ValueError, match="event bound"):
+        bridge.build_candidates(
+            replay, window_ns=10, trace_encoder=encode,
+            aggregator_id="bounded", aggregator_version="1",
+            created_step=1, max_events=1,
+        )
+    with pytest.raises(ValueError, match="candidate bound"):
+        bridge.build_candidates(
+            replay, window_ns=10, trace_encoder=encode,
+            aggregator_id="bounded", aggregator_version="1",
+            created_step=1, max_candidates=1,
+        )
+    assert calls["count"] == 0
