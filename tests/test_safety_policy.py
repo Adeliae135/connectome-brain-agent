@@ -51,6 +51,7 @@ def test_memory_write_requires_validation_provenance_rollback_and_budget(policy)
 
 def test_candidate_update_requires_isolation_rollback_and_budget(policy):
     valid = SafetyContext(
+        provenance_present=True,
         candidate_isolated=True,
         rollback_available=True,
         resource_budgeted=True,
@@ -59,6 +60,7 @@ def test_candidate_update_requires_isolation_rollback_and_budget(policy):
     assert not policy.evaluate(
         SafetyAction.UPDATE_CANDIDATE,
         SafetyContext(
+            provenance_present=True,
             candidate_isolated=True,
             rollback_available=True,
             resource_budgeted=True,
@@ -70,6 +72,7 @@ def test_candidate_update_requires_isolation_rollback_and_budget(policy):
 
 def test_candidate_promotion_requires_evaluation_rollback_and_human_approval(policy):
     context = SafetyContext(
+        provenance_present=True,
         candidate_isolated=True,
         evaluation_passed=True,
         rollback_available=True,
@@ -82,6 +85,7 @@ def test_candidate_promotion_requires_evaluation_rollback_and_human_approval(pol
     approved = policy.evaluate(
         SafetyAction.PROMOTE_CANDIDATE,
         SafetyContext(
+            provenance_present=True,
             candidate_isolated=True,
             evaluation_passed=True,
             rollback_available=True,
