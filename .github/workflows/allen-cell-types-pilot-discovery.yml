@@ -48,9 +48,9 @@ jobs:
 
       - name: Discover bounded mouse-only specimen candidates
         env:
-          LIMIT: ${{ inputs.limit || '25' }}
-          MIN_SWEEPS: ${{ inputs.min_sweeps || '5' }}
-          SEED: ${{ inputs.seed || '20261221' }}
+          LIMIT: ${{ inputs.limit || '100' }}
+          MIN_SWEEPS: ${{ inputs.min_sweeps || '15' }}
+          SEED: ${{ inputs.seed || '20261222' }}
         run: |
           python -m data.empirical.allen_cell_types.discover \
             --limit "$LIMIT" \

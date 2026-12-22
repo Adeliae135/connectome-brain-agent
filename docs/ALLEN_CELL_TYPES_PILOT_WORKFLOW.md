@@ -14,6 +14,11 @@ reproducible list of **mouse-only** electrophysiology candidates.
 4. Review specimen IDs, anatomical metadata, sweep counts, and stimulus
    protocol coverage before selecting any recording for acquisition.
 
+When the workflow is triggered by a push to main, it now performs an expanded
+metadata scan with a limit of 100 specimens, a minimum of 15 sweeps, and seed
+`20261222`. Manual runs retain the smaller defaults of 25 specimens, at least
+5 sweeps, and seed `20261221`.
+
 The workflow retrieves specimen and sweep metadata only. It does not download
 NWB recordings, voltage/current traces, morphology files, or any bulk dataset.
 The report is a hash-ranked convenience sample, not a probability sample and
@@ -38,3 +43,11 @@ See also:
 - `data/empirical/allen_cell_types/DISCOVERY.md`
 - `data/empirical/allen_cell_types/ACQUISITION.md`
 - `docs/BRAIN_DATA_REGISTRY.md`
+
+
+The expanded discovery is intended to identify additional cells with enough
+Long Square current-clamp coverage for passive and spiking calibration. It is
+still a deterministic metadata sample, not a probability sample. Inspect
+protocol counts and current-step coverage before acquisition; a minimum total
+sweep count alone does not guarantee sufficient hyperpolarizing and
+depolarizing levels.
