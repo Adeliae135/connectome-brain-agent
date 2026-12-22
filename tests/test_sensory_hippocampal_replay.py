@@ -219,3 +219,19 @@ def test_encoded_signal_must_match_archived_packet_provenance(tmp_path):
     )
     with pytest.raises(ValueError, match="does not match its archived packet"):
         _build(mismatched)
+
+
+def test_reimport_after_sleep_replay_preserves_replay_count(tmp_path):
+    replay = _replay(tmp_path)
+    candidates = _build(replay)
+    trace = dataclasses.replace(candidates[0].trace, replay_count=3)
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    buffer.add(trace)
+    memory = LongTermMemory(tmp_path / "ltm")
+
+    report = SensoryHippocampalReplayBridge().commit(
+        candidates, long_term_memory=memory, replay_buffer=buffer
+    )
+
+    assert report.already_present_trace_ids == (trace.trace_id,)
+    assert buffer.traces()[0].replay_count == 3
