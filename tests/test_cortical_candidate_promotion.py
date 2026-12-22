@@ -147,3 +147,73 @@ def test_promoter_rejects_shared_stateless_module_instances():
             provenance="shared-module-promotion",
             training_provenance=("replay-training",),
         )
+
+
+
+def test_adaptive_threshold_increases_when_recent_holdout_results_are_noisy():
+    live, candidate, holdout = make_case()
+    promoter = CorticalCandidatePromoter(max_adaptive_margin=0.02)
+    for index, gain in enumerate((0.10, -0.10, 0.10, -0.10)):
+        promoter._record_observation(
+            baseline_loss=1.0,
+            candidate_loss=1.0 - gain,
+            relative_improvement=gain,
+            required_improvement=0.0,
+            example_count=8,
+            promoted=False,
+            provenance=f"prior-cycle:{index}",
+        )
+
+    with torch.no_grad():
+        candidate.weight.copy_(torch.eye(3) * 0.01)
+    report = promoter.evaluate_and_promote(
+        live, candidate, [holdout],
+        provenance="adaptive-threshold-cycle",
+        training_provenance=("replay-training",),
+    )
+
+    assert report.required_improvement == pytest.approx(0.02)
+    assert report.relative_improvement < report.required_improvement
+    assert not report.promoted
+    assert len(promoter.history) == 5
+    assert promoter.history[-1]["provenance"] == "adaptive-threshold-cycle"
+
+
+def test_promotion_history_round_trip_preserves_adaptive_threshold():
+    promoter = CorticalCandidatePromoter(history_limit=8)
+    for index, gain in enumerate((0.04, -0.03, 0.02, -0.01)):
+        promoter._record_observation(
+            baseline_loss=1.0,
+            candidate_loss=1.0 - gain,
+            relative_improvement=gain,
+            required_improvement=0.0,
+            example_count=4,
+            promoted=index % 2 == 0,
+            provenance=f"history:{index}",
+        )
+    restored = CorticalCandidatePromoter(history_limit=8)
+    restored.load_state_dict(promoter.state_dict())
+
+    assert restored.history == promoter.history
+    assert restored._adaptive_required_improvement() == pytest.approx(
+        promoter._adaptive_required_improvement()
+    )
+
+
+def test_promotion_history_rejects_non_finite_checkpoint_metrics():
+    promoter = CorticalCandidatePromoter()
+    payload = {
+        "schema_version": 1,
+        "history_limit": promoter.history_limit,
+        "history": [{
+            "baseline_loss": float("nan"),
+            "candidate_loss": 0.5,
+            "relative_improvement": 0.5,
+            "required_improvement": 0.0,
+            "example_count": 1,
+            "promoted": True,
+            "provenance": "corrupt-history",
+        }],
+    }
+    with pytest.raises(ValueError, match="non-finite"):
+        promoter.load_state_dict(payload)
