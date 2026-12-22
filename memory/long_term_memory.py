@@ -1,4 +1,4 @@
-"""Expandable, disk-backed long-term tensor memory."""
+"""Expandable, disk-backed long-term tensor memory with integrity-gated writes."""
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +17,10 @@ from typing import Any, Iterator, Mapping
 
 import torch
 
+from core.safety_policy import SafetyAction, SafetyContext, SafetyPolicy
+
 _MEMORY_TYPES = frozenset({"episodic", "semantic", "procedural"})
+_SAFETY_METADATA_KEY = "_runtime_safety"
 
 
 @dataclass(frozen=True)
@@ -40,14 +43,30 @@ class LongTermMemoryStats:
 
 
 class LongTermMemory:
-    """Persistent memory store whose capacity grows with its backing filesystem.
+    """Persistent append-only tensor memory with bounded, validated writes.
 
-    This storage layer persists tensor representations and provenance.
-    Semantic graphs, ANN indexes, tiered caches and sleep-driven abstraction
-    remain independent layers built on top of this API.
+    A new record is staged in a temporary file, verified, and atomically
+    published before its SQLite row is committed. Existing records are never
+    overwritten. This makes a new-record write recoverable without requiring
+    a human approval gate.
     """
 
-    def __init__(self, root: str | Path):
+    def __init__(
+        self,
+        root: str | Path,
+        *,
+        max_payload_bytes: int = 64 * 1024 * 1024,
+        max_tensor_elements: int = 16_777_216,
+    ):
+        for name, value in (
+            ("max_payload_bytes", max_payload_bytes),
+            ("max_tensor_elements", max_tensor_elements),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        self.max_payload_bytes = max_payload_bytes
+        self.max_tensor_elements = max_tensor_elements
+        self._safety_policy = SafetyPolicy()
         self.root = Path(root).expanduser().resolve()
         self.payload_dir = self.root / "payloads"
         self.payload_dir.mkdir(parents=True, exist_ok=True)
@@ -92,11 +111,17 @@ class LongTermMemory:
             )
 
     @staticmethod
-    def _validate_tensor(tensor: torch.Tensor) -> torch.Tensor:
+    def _validate_tensor(
+        tensor: torch.Tensor, *, max_tensor_elements: int
+    ) -> torch.Tensor:
         if not torch.is_tensor(tensor):
             raise TypeError("payload must be a torch.Tensor")
         if tensor.layout != torch.strided:
             raise ValueError("only strided tensors are supported")
+        if tensor.numel() > max_tensor_elements:
+            raise ValueError(
+                f"tensor exceeds configured element limit ({max_tensor_elements})"
+            )
         if tensor.is_floating_point() or tensor.is_complex():
             if not torch.isfinite(tensor.detach()).all().item():
                 raise ValueError("tensor payload must contain only finite values")
@@ -108,6 +133,8 @@ class LongTermMemory:
             metadata = {}
         if not isinstance(metadata, Mapping):
             raise TypeError("metadata must be a mapping")
+        if _SAFETY_METADATA_KEY in metadata:
+            raise ValueError(f"{_SAFETY_METADATA_KEY} is reserved for runtime audit metadata")
         try:
             return json.dumps(
                 dict(metadata), ensure_ascii=False, sort_keys=True,
@@ -129,37 +156,51 @@ class LongTermMemory:
             raise ValueError(f"memory_type must be one of {sorted(_MEMORY_TYPES)}")
         if not isinstance(provenance, str):
             raise TypeError("provenance must be a string")
-        payload = self._validate_tensor(tensor)
+        if not provenance.strip():
+            raise ValueError("provenance must be a non-empty source identifier")
+
+        payload = self._validate_tensor(
+            tensor, max_tensor_elements=self.max_tensor_elements
+        )
         metadata_json = self._metadata_json(metadata)
+        user_metadata = json.loads(metadata_json)
+
         with self._lock:
             if memory_id is None:
                 memory_id = uuid.uuid4().hex
             elif (
                 not isinstance(memory_id, str) or not memory_id
-                or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for character in memory_id)
+                or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                       for character in memory_id)
             ):
                 raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+
             existing = self.get_record(memory_id)
             if existing is not None:
+                existing_metadata = dict(existing.metadata)
+                existing_metadata.pop(_SAFETY_METADATA_KEY, None)
                 existing_payload = self.load_tensor(memory_id)
                 if (
                     existing.memory_type != memory_type
                     or existing.provenance != provenance
-                    or existing.metadata != json.loads(metadata_json)
+                    or existing_metadata != user_metadata
                     or existing_payload.shape != payload.shape
                     or existing_payload.dtype != payload.dtype
                     or not torch.equal(existing_payload, payload)
                 ):
-                    raise ValueError(f"memory_id already exists with different content: {memory_id}")
+                    raise ValueError(
+                        f"memory_id already exists with different content: {memory_id}"
+                    )
                 return existing
+
             payload_name = f"{memory_id}.pt"
             final_path = self.payload_dir / payload_name
-
             with tempfile.NamedTemporaryFile(
                 mode="wb", dir=self.payload_dir, prefix=f".{memory_id}.",
                 suffix=".tmp", delete=False,
             ) as temporary:
                 temporary_path = Path(temporary.name)
+
             try:
                 torch.save(payload, temporary_path)
                 with temporary_path.open("r+b") as stream:
@@ -167,6 +208,47 @@ class LongTermMemory:
                     stream.flush()
                     os.fsync(stream.fileno())
                 payload_bytes = temporary_path.stat().st_size
+
+                # Verify the staged artifact before it can become persistent
+                # memory. This checks the actual serialized bytes, not only the
+                # in-memory tensor that was passed by the caller.
+                try:
+                    staged_payload = torch.load(
+                        temporary_path, map_location="cpu", weights_only=True
+                    )
+                except (OSError, RuntimeError, ValueError) as exc:
+                    raise IOError("staged memory payload failed deserialization") from exc
+                independent_validation_passed = (
+                    torch.is_tensor(staged_payload)
+                    and staged_payload.shape == payload.shape
+                    and staged_payload.dtype == payload.dtype
+                    and torch.equal(staged_payload, payload)
+                    and hashlib.sha256(temporary_path.read_bytes()).hexdigest() == digest
+                )
+
+                decision = self._safety_policy.enforce(
+                    SafetyAction.WRITE_MEMORY,
+                    SafetyContext(
+                        provenance_present=bool(provenance.strip()),
+                        independent_validation_passed=independent_validation_passed,
+                        # New records are append-only. Existing rows and payloads
+                        # remain untouched; a failed insert removes the staged file.
+                        rollback_available=True,
+                        resource_budgeted=(
+                            payload.numel() <= self.max_tensor_elements
+                            and payload_bytes <= self.max_payload_bytes
+                        ),
+                    ),
+                )
+                audited_metadata = dict(user_metadata)
+                audited_metadata[_SAFETY_METADATA_KEY] = {
+                    "action": SafetyAction.WRITE_MEMORY.value,
+                    "policy_version": decision.policy_version,
+                    "payload_sha256": digest,
+                    "payload_bytes": payload_bytes,
+                }
+                audited_metadata_json = self._metadata_json_for_audit(audited_metadata)
+
                 os.replace(temporary_path, final_path)
                 created_at = datetime.now(timezone.utc).isoformat()
                 try:
@@ -180,7 +262,7 @@ class LongTermMemory:
                             """,
                             (
                                 memory_id, memory_type, created_at, provenance,
-                                metadata_json, payload_name, payload_bytes, digest,
+                                audited_metadata_json, payload_name, payload_bytes, digest,
                             ),
                         )
                 except Exception:
@@ -191,8 +273,18 @@ class LongTermMemory:
 
             return LongTermMemoryRecord(
                 memory_id, memory_type, created_at, provenance,
-                json.loads(metadata_json), payload_bytes, digest,
+                audited_metadata, payload_bytes, digest,
             )
+
+    @staticmethod
+    def _metadata_json_for_audit(metadata: Mapping[str, Any]) -> str:
+        try:
+            return json.dumps(
+                dict(metadata), ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"), allow_nan=False,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError("runtime audit metadata must be JSON-compatible") from exc
 
     def get_record(self, memory_id: str) -> LongTermMemoryRecord | None:
         with self._lock, self._connection() as connection:
