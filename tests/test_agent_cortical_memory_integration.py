@@ -1,11 +1,17 @@
 import torch
 
 from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
+from data.connectome_loader import ConnectomeGraphBuilder
 from main_agent import FullConnectomeAGIAgent
 
 
-def test_language_logits_use_consolidated_cortical_associations():
+def test_language_logits_use_consolidated_cortical_associations(monkeypatch):
     torch.manual_seed(2026)
+    monkeypatch.setattr(
+        ConnectomeGraphBuilder,
+        "build_h01_block_sparse_mask",
+        lambda self: torch.eye(32),
+    )
     agent = FullConnectomeAGIAgent(
         hidden_dim=32,
         action_dim=4,
