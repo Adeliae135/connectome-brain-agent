@@ -563,6 +563,10 @@ def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
     digest = CorticalCandidatePromoter.state_digest(recovery)
     runtime.cortical_live_recovery_state = recovery
     runtime.cortical_live_recovery_digest = digest
+    runtime.cortical_candidate_training_provenance = {
+        "replay-source:previous-cycle",
+        "replay-source:current-cycle",
+    }
 
     with torch.no_grad():
         for parameter in runtime.agent.cortex.parameters():
@@ -572,6 +576,10 @@ def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
     restored, _, _ = make_runtime()
     restored.load_state_dict(payload)
     assert restored.cortical_live_recovery_digest == digest
+    assert restored.cortical_candidate_training_provenance == {
+        "replay-source:previous-cycle",
+        "replay-source:current-cycle",
+    }
     restored.restore_cortical_live_recovery()
 
     assert CorticalCandidatePromoter.state_digest(
