@@ -119,6 +119,8 @@ class SafetyPolicy:
             return self._allow("Validated, traceable memory write is permitted.")
 
         if action is SafetyAction.UPDATE_CANDIDATE:
+            if not context.provenance_present:
+                return self._deny("Candidate updates require source and lineage provenance.")
             if not context.candidate_isolated:
                 return self._deny("Learning updates must target an isolated candidate.")
             if not context.rollback_available:
@@ -130,6 +132,8 @@ class SafetyPolicy:
             return self._allow("Isolated candidate update is permitted.")
 
         if action is SafetyAction.PROMOTE_CANDIDATE:
+            if not context.provenance_present:
+                return self._deny("Candidate promotion requires source and evaluation provenance.")
             if not context.candidate_isolated or not context.evaluation_passed:
                 return self._deny("Only an isolated candidate that passed evaluation may be promoted.")
             if not context.rollback_available:
