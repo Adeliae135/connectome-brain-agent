@@ -123,9 +123,11 @@ candidates. It does not call `SensoryAgentCoordinator.step()`, the live agent,
 or a lifecycle/sleep method.
 
 The caller supplies a pure, versioned trace encoder. It receives the encoded
-signals for one deterministic timestamp window and must return exactly one
-finite floating-point `[1, hidden]` tensor. The window is explicitly defined
-by `timestamp_ns // window_ns`; modality-aware projection and temporal
+signals for one deterministic timestamp window and must return a finite
+floating-point tensor with the explicitly configured `[batch_size, hidden_dim]`
+shape. `hidden_dim` must match the target `HippocampalFastMemory.hidden_dim`,
+and `batch_size` must match the replay state batch. The window is explicitly
+defined by `timestamp_ns // window_ns`; modality-aware projection and temporal
 aggregation are the encoder's responsibility. The bridge preserves a
 structured provenance record containing episode ID, every archive event ID,
 original modality/source/sequence/timestamp, sensory encoder ID/version, and
