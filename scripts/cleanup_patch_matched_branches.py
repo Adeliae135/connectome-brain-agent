@@ -168,11 +168,46 @@ def main():
             failed.append({"branch": branch, "reason": str(exc)})
             print(f"FAILED_PATCH_MATCH: {branch}: {exc}", flush=True)
 
+    # A branch whose exact tip commit is already an ancestor of main has no
+    # unique commits left. This catches branches merged indirectly or without a PR.
+    ancestor_deleted = []
+    for branch, item in branch_map().items():
+        branch_sha = item["commit"]["sha"]
+        if branch in KEEP or branch.startswith(EXCLUDED_PREFIXES):
+            continue
+        if item.get("protected", False):
+            continue
+        try:
+            if not main_is_descendant(branch_sha):
+                continue
+            if branch in open_pr_branches():
+                skipped.append({"branch": branch, "reason": "used by an open PR during ancestry sweep"})
+                continue
+            latest = branch_map().get(branch)
+            if not latest or latest["commit"]["sha"] != branch_sha or latest.get("protected", False):
+                skipped.append({"branch": branch, "reason": "branch changed or became protected during ancestry sweep"})
+                continue
+            if not main_is_descendant(branch_sha):
+                skipped.append({"branch": branch, "reason": "branch tip is no longer reachable from main"})
+                continue
+            result = request(f"/repos/{REPO}/git/refs/heads/{branch}", method="DELETE")
+            if result.get("not_found"):
+                skipped.append({"branch": branch, "reason": "branch was already deleted during ancestry sweep"})
+            else:
+                ancestor_deleted.append(branch)
+                print(f"DELETED_MAIN_ANCESTOR: {branch}", flush=True)
+        except Exception as exc:
+            failed.append({"branch": branch, "reason": "ancestry sweep: " + str(exc)})
+            print(f"FAILED_MAIN_ANCESTOR: {branch}: {exc}", flush=True)
+
     summary = {
         "repository": REPO,
         "patch_match_rows": sum(row["status"] == "PATCH_MATCH" for row in rows),
+        "ancestor_deleted": ancestor_deleted,
+        "ancestor_deleted_count": len(ancestor_deleted),
         "deleted": deleted,
         "deleted_count": len(deleted),
+        "ancestor_deleted_count": len(ancestor_deleted),
         "skipped": skipped,
         "skipped_count": len(skipped),
         "failed": failed,
@@ -186,7 +221,8 @@ def main():
     if step_summary:
         with open(step_summary, "a", encoding="utf-8") as stream:
             stream.write("### Patch-evidence branch cleanup\n\n")
-            stream.write(f"- Deleted: **{len(deleted)}**\n")
+            stream.write(f"- Patch-matched branches deleted: **{len(deleted)}**\n")
+            stream.write(f"- Main-ancestor branches deleted: **{len(ancestor_deleted)}**\n")
             stream.write(f"- Skipped after recheck: **{len(skipped)}**\n")
             stream.write(f"- Failed: **{len(failed)}**\n")
             if skipped:
@@ -200,6 +236,7 @@ def main():
     print(json.dumps({
         "patch_match_rows": summary["patch_match_rows"],
         "deleted_count": len(deleted),
+        "ancestor_deleted_count": len(ancestor_deleted),
         "skipped_count": len(skipped),
         "failed_count": len(failed),
     }, indent=2), flush=True)
