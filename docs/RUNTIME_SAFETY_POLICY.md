@@ -88,7 +88,7 @@ trust_status="quarantined", source provenance, and policy version. It does
 not execute code or mark the skill trusted. Static AST screening is not a
 sandbox.
 
-### Long-term memory append boundary
+### Long-term memory append, deletion, and recovery boundaries
 
 LongTermMemory.store_tensor() enforces WRITE_MEMORY immediately before a new
 payload becomes durable. It requires a non-empty source provenance, finite
@@ -124,12 +124,31 @@ preserving their bytes for inspection or recovery. This includes interrupted
 write artifacts: even an unreferenced .pt file may contain a valid memory
 payload from a crash window.
 
+### SleepConsolidator candidate-update boundary
+
+SleepConsolidationRunner only schedules the existing reward-filtered
+SleepConsolidator in NREM-like stages and requires explicit live-model identity
+and replay provenance. SleepConsolidator enforces UPDATE_CANDIDATE at the
+optimizer mutation boundary. It compares actual parameter storage between
+candidate and live models, rejects shared storage, and restricts optimizer
+parameter references to the candidate. It snapshots candidate weights,
+optimizer state, and importance estimates before updates; failures and
+non-finite state trigger rollback. Replay item count and candidate parameter
+count are bounded. The live model is never an optimizer target through this
+path.
+
+This does not protect unrelated optimizers or direct parameter mutations
+outside SleepConsolidator. The returned candidate is not automatically
+promoted. The existing SleepEvaluationPolicy can evaluate externally measured
+metrics, but a separate promotion adapter must still verify the candidate,
+retain a recovery point, and enforce PROMOTE_CANDIDATE before installation.
+
 ## Known unenforced paths
 
 The following boundaries still require direct integration and bypass tests:
-- long-term memory deletion and orphan reconciliation;
 - episodic-to-cortical promotion and other memory transformation paths;
-- sleep replay and SleepConsolidator state updates;
+- hippocampal fast-weight replay state persistence/installation;
+- structural and parameter evolution outside the gated candidate-learning paths;
 - structural and parameter evolution outside the gated adversarial proposer;
 - checkpoint import, peer checkpoint merge, and recovery workflows;
 - GUI, filesystem, network, and other external action adapters;

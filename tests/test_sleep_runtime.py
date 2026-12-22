@@ -88,8 +88,8 @@ def test_existing_sleep_consolidator_is_called_only_for_nrem():
     class FakeConsolidator:
         def __init__(self):
             self.calls = []
-        def consolidate(self, buffer, optimizer):
-            self.calls.append((buffer, optimizer))
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
+            self.calls.append((buffer, optimizer, live_model, provenance))
             return 2
 
     runner = SleepConsolidationRunner()
@@ -98,34 +98,39 @@ def test_existing_sleep_consolidator_is_called_only_for_nrem():
     result = runner.run(
         consolidator, buffer, optimizer, SleepStage.NREM_SPINDLE,
         baseline_snapshot_id="baseline-v1", candidate_snapshot_id="candidate-v1",
+        live_model=object(), provenance="sleep-replay:test",
     )
     assert result.updates == 2
     assert result.stage is SleepStage.NREM_SPINDLE
-    assert consolidator.calls == [(buffer, optimizer)]
+    assert len(consolidator.calls) == 1
+    assert consolidator.calls[0][:2] == (buffer, optimizer)
+    assert consolidator.calls[0][3] == "sleep-replay:test"
 
 
 @pytest.mark.parametrize("stage", [SleepStage.AWAKE, SleepStage.REM])
 def test_existing_consolidator_is_not_called_outside_nrem(stage):
     class FakeConsolidator:
-        def consolidate(self, buffer, optimizer):
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
             raise AssertionError("must not be called")
 
     with pytest.raises(ValueError, match="NREM"):
         SleepConsolidationRunner().run(
             FakeConsolidator(), [], object(), stage,
             baseline_snapshot_id="base", candidate_snapshot_id="candidate",
+            live_model=object(), provenance="sleep-replay:test",
         )
 
 
 def test_consolidation_requires_distinct_snapshot_ids():
     class FakeConsolidator:
-        def consolidate(self, buffer, optimizer):
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
             return 0
 
     with pytest.raises(ValueError, match="distinct"):
         SleepConsolidationRunner().run(
             FakeConsolidator(), [], object(), SleepStage.NREM_SLOW_WAVE,
             baseline_snapshot_id="same", candidate_snapshot_id="same",
+            live_model=object(), provenance="sleep-replay:test",
         )
 
 
@@ -178,11 +183,133 @@ def test_runner_integrates_with_repository_sleep_consolidator_on_candidate_model
         SleepStage.NREM_SLOW_WAVE,
         baseline_snapshot_id="immutable-baseline",
         candidate_snapshot_id="isolated-candidate",
+        live_model=TinyCandidateBrain(),
+        provenance="episodic-buffer:verified-test",
     )
 
     assert result.updates == 1
     assert not torch.equal(before, candidate_model.linear.weight.detach())
 
+
+
+def test_sleep_consolidator_rejects_live_parameter_storage_aliases():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    live.linear.weight = candidate.linear.weight
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    before = candidate.linear.weight.detach().clone()
+    with pytest.raises(PermissionError, match="share parameter storage"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:alias-test",
+        )
+    assert torch.equal(candidate.linear.weight, before)
+
+
+def test_sleep_consolidator_rejects_shared_live_buffer_storage():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self, shared_buffer):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+            self.register_buffer("running_context", shared_buffer)
+
+        def cerebellum(self, state):
+            return self.linear(state) + self.running_context.sum() * 0.0, None
+
+    shared = torch.zeros(2)
+    candidate = TinyBrain(shared)
+    live = TinyBrain(shared)
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    with pytest.raises(PermissionError, match="parameter or buffer storage"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:buffer-alias-test",
+        )
+
+
+def test_sleep_consolidator_rolls_back_partial_optimizer_failure():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1, momentum=0.9)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    before = candidate.linear.weight.detach().clone()
+
+    def mutate_then_fail(*args, **kwargs):
+        with torch.no_grad():
+            candidate.linear.weight.add_(10.0)
+        raise RuntimeError("simulated optimizer interruption")
+
+    optimizer.step = mutate_then_fail
+    with pytest.raises(RuntimeError, match="simulated optimizer interruption"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:rollback-test",
+        )
+    assert torch.equal(candidate.linear.weight, before)
+
+
+def test_sleep_consolidator_requires_provenance_and_live_model_reference():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate)
+    batch = [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)]
+    with pytest.raises(ValueError, match="source provenance"):
+        consolidator.consolidate(
+            batch, optimizer, live_model=live, provenance=" "
+        )
+    with pytest.raises(PermissionError, match="live model"):
+        consolidator.consolidate(
+            batch, optimizer, live_model=candidate, provenance="sleep:test"
+        )
 
 
 def test_hippocampal_replay_updates_only_cloned_fast_weight_state():

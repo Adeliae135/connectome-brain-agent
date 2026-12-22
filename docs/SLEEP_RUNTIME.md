@@ -18,10 +18,23 @@ important parameters, clips gradients, and constrains parameter norms.
 This PR does not duplicate that optimizer/update algorithm. Instead,
 `SleepConsolidationRunner` delegates NREM-like replay work to the existing
 `SleepConsolidator.consolidate()` method. It rejects AWAKE and REM-like stages
-for this existing replay path. The current class updates the model passed to
-its constructor; therefore the caller MUST instantiate it around a model
-restored into an isolated candidate workspace, not the serving/live model.
-Snapshot IDs are audit metadata and cannot prove isolation.
+for this existing replay path. The runner now requires an explicit live-model
+reference and replay provenance. At the concrete optimizer boundary,
+`SleepConsolidator` rejects the live model itself and any candidate parameter or buffer
+storage shared with the live model, including shared module instances. It also
+verifies that the optimizer only references candidate parameters.
+
+Before the first update it snapshots candidate weights, optimizer state, and
+the importance mask. Exceptions, non-finite losses/gradients/weights, and
+non-finite optimizer state trigger rollback of those mutable components.
+Replay count and total candidate parameter elements are bounded. The policy
+enforces UPDATE_CANDIDATE with provenance, actual storage-isolation checks,
+rollback availability, and resource bounds; no human approval is required.
+Snapshot IDs remain audit metadata, not proof of isolation.
+
+The update path is now protected when invoked through SleepConsolidator.
+Direct optimizer mutations elsewhere in the repository are not automatically
+covered by this boundary.
 
 The legacy consolidator is not a hippocampal-cortical memory system: it uses a
 reward-filtered episodic buffer and cerebellum supervised loss. Its importance
