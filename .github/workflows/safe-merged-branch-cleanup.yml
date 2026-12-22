@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "audit = list candidates only; delete = delete eligible merged PR branches"
+        description: "audit = list candidates only; delete = delete merged PR branches whose merge commit is reachable from main"
         required: true
         default: audit
         type: choice
@@ -37,6 +37,11 @@ jobs:
       candidates: ${{ steps.scan.outputs.candidates }}
       count: ${{ steps.scan.outputs.count }}
     steps:
+      - name: Check out full Git history for ancestry verification
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Collect merged, existing, unchanged, non-open PR branches
         id: scan
         env:
@@ -49,9 +54,9 @@ jobs:
           gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
             | jq -r --arg repo "${REPOSITORY}" '
                 .[]
-                | select(.merged_at != null)
+                | select(.merged_at != null and .merge_commit_sha != null)
                 | select(.head.repo != null and .head.repo.full_name == $repo)
-                | [.head.ref, .head.sha] | @tsv
+                | [.head.ref, .head.sha, .merge_commit_sha] | @tsv
               ' | sort -u > /tmp/merged-branch-heads.tsv
 
           gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
@@ -80,14 +85,39 @@ jobs:
             [[ -z "${branch}" ]] && continue
             grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
             grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
-            grep -Fqx -- "${branch}"$'\t'"${head_sha}" /tmp/merged-branch-heads.tsv || continue
             case "${branch}" in
               release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
             esac
-            printf '%s\t%s\n' "${branch}" "${head_sha}" >> /tmp/candidates.tsv
+            merge_sha="$(awk -F '\t' -v branch="${branch}" -v sha="${head_sha}" '$1 == branch && $2 == sha { print $3; exit }' /tmp/merged-branch-heads.tsv)"
+            [[ -z "${merge_sha}" ]] && continue
+            printf '%s\t%s\t%s\n' "${branch}" "${head_sha}" "${merge_sha}" >> /tmp/candidates.tsv
           done < /tmp/existing-branch-heads.tsv
 
-          candidates="$(jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {name: .[0], sha: .[1]})' /tmp/candidates.tsv)"
+          # The exact branch HEAD must still match the merged PR, and that PR's
+          # merge commit must be reachable from main. This supports merge, squash,
+          # and rebase strategies without requiring the original head SHA in main.
+          git fetch --no-tags origin main
+          : > /tmp/ancestry-approved.tsv
+          while IFS=$'\t' read -r branch head_sha merge_sha; do
+            [[ -z "${branch}" ]] && continue
+            if ! git fetch --no-tags origin "refs/heads/$branch:refs/audit-candidates/$branch"; then
+              echo "RETAIN (could not fetch branch for ancestry check): $branch"
+              continue
+            fi
+            fetched_sha="$(git rev-parse "refs/audit-candidates/$branch")"
+            if [[ "$fetched_sha" != "$head_sha" ]]; then
+              echo "RETAIN (branch HEAD changed during ancestry check): $branch"
+              continue
+            fi
+            if git merge-base --is-ancestor "$merge_sha" origin/main; then
+              printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv
+            else
+              echo "RETAIN (merged PR commit is not an ancestor of main): $branch"
+            fi
+          done < /tmp/candidates.tsv
+          mv /tmp/ancestry-approved.tsv /tmp/candidates.tsv
+
+          candidates="$(jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {name: .[0], sha: .[1], merge_sha: .[2]})' /tmp/candidates.tsv)"
           count="$(jq 'length' <<< "${candidates}")"
           {
             echo "candidates=${candidates}"
@@ -95,7 +125,7 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
           echo "### Safe branch cleanup audit" >> "${GITHUB_STEP_SUMMARY}"
-          echo "Eligible merged PR branches found: **${count}**" >> "${GITHUB_STEP_SUMMARY}"
+          echo "Eligible merged PR branches whose merge commit is reachable from main: **${count}**" >> "${GITHUB_STEP_SUMMARY}"
           if [[ "${count}" -eq 0 ]]; then
             echo "No eligible branches were found." >> "${GITHUB_STEP_SUMMARY}"
           else
