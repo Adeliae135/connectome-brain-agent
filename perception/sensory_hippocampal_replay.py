@@ -219,13 +219,41 @@ class SensoryHippocampalReplayBridge:
                 "incompatible aggregator versions cannot share one active replay buffer"
             )
 
+        expected_shape = active_traces[0].embedding.shape if active_traces else None
+        expected_dtype = active_traces[0].embedding.dtype if active_traces else None
         for item in batch:
             trace = item.trace
+            metadata = trace.metadata
+            if metadata.get("episode_id") != item.episode_id:
+                raise ValueError("candidate episode provenance does not match its trace")
+            event_metadata = metadata.get("archive_events")
+            if not isinstance(event_metadata, list) or tuple(
+                event.get("event_id") for event in event_metadata
+            ) != item.event_ids:
+                raise ValueError("candidate archive-event provenance is inconsistent")
+            canonical = json.dumps(
+                metadata, sort_keys=True, ensure_ascii=False,
+                separators=(",", ":"), allow_nan=False,
+            )
+            expected_id = "sensory-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            if trace.provenance != canonical or trace.trace_id != expected_id:
+                raise ValueError("candidate trace identity does not match its provenance")
+            if expected_shape is None:
+                expected_shape, expected_dtype = trace.embedding.shape, trace.embedding.dtype
+            if trace.embedding.shape != expected_shape or trace.embedding.dtype != expected_dtype:
+                raise ValueError("candidate embeddings are incompatible with the active replay buffer")
             current = existing.get(trace.trace_id)
             if current is not None and (
                 not torch.equal(current.embedding, trace.embedding)
                 or current.metadata != trace.metadata
                 or current.provenance != trace.provenance
+                or (
+                    current.importance, current.recency, current.uncertainty,
+                    current.conflict, current.created_step, current.replay_count,
+                ) != (
+                    trace.importance, trace.recency, trace.uncertainty,
+                    trace.conflict, trace.created_step, trace.replay_count,
+                )
             ):
                 raise ValueError(f"active replay trace ID collision: {trace.trace_id}")
 
