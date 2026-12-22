@@ -197,10 +197,17 @@ class SensoryHippocampalReplayBridge:
         if len(trace_ids) != len(set(trace_ids)):
             raise ValueError("candidate batch contains duplicate trace IDs")
 
-        existing = {item.trace_id: item for item in replay_buffer.traces()}
+        active_traces = replay_buffer.traces()
+        existing = {item.trace_id: item for item in active_traces}
+        if batch and active_traces and any(
+            item.metadata.get("projection") is None for item in active_traces
+        ):
+            raise ValueError(
+                "unversioned legacy traces cannot be mixed with imported sensory traces"
+            )
         projections = {
             json.dumps(item.metadata.get("projection"), sort_keys=True)
-            for item in replay_buffer.traces()
+            for item in active_traces
             if item.metadata.get("projection") is not None
         }
         candidate_projections = {
