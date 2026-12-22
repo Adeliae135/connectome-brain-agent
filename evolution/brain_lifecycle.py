@@ -629,8 +629,13 @@ class ContinuousBrainLifecycleRuntime:
             self._promote_cortical_candidate_after_sleep()
             transfer = cortical_transfer_report
             promotion = self.last_cortical_promotion_report
+            prior_sleep_history = self.sleep_cycle_history.history
+            next_cycle_index = (
+                prior_sleep_history[-1]["cycle_index"] + 1
+                if prior_sleep_history else 1
+            )
             self.sleep_cycle_history.record(
-                cycle_index=self.sleep_cycle_metrics["cycle_count"] + 1,
+                cycle_index=next_cycle_index,
                 step_index=self.step_index,
                 sleep_pressure=decision.smoothed_pressure,
                 replayed_traces=sum(len(report.replayed_trace_ids) for report in reports),
