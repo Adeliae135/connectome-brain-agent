@@ -1,0 +1,330 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-22",
+  "review_basis": "Manual source/test/document comparison against current main plus exact branch-head pinning. Cleanup is skipped if the branch SHA changes, the branch is protected, an open PR uses it, or any unreviewed branch-only/deleted path is found.",
+  "branches": [
+    {
+      "name": "docs/agi-research-roadmap",
+      "expected_head_sha": "9336370d90c95275a105dfc0ea0c0c8a656e31e5",
+      "reason": "Main README and AGI roadmap are later and substantially expanded; the branch's H01/HCP fixtures are synthetic and not authoritative empirical data.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "docs/refresh-traceability-after-pr99",
+      "expected_head_sha": "3cc53a4ecac79fb9d05831b0c2add100c55a2a27",
+      "reason": "Main implementation traceability document contains later PRs, current architecture, and updated validation status.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feat/cortical-transfer-integrity-boundary",
+      "expected_head_sha": "949f9f8ad2e4e37690da1f19e79c3a73327dca44",
+      "reason": "Current main lifecycle and hippocampal transfer code add stronger provenance, snapshot, rollback, and integrity checks than this earlier branch.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feat/long-term-memory-integrity-boundary",
+      "expected_head_sha": "4f0dd227de8746017cca32b381504e8f56515061",
+      "reason": "Current long_term_memory implementation includes integrity-gated writes, recoverable deletion, and audit metadata absent from this earlier branch.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/active-event-lif-updater",
+      "expected_head_sha": "b5d40b7b627f117798c870f6b45e26decd68e11e",
+      "reason": "Current event-driven LIF code has newer event-local state validation and updated regression coverage; the branch implementation is an earlier version.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/anatomical-circuit-compiler",
+      "expected_head_sha": "1dc15742c1c5de1096064cfa5d453ff924ff4ea8",
+      "reason": "The compiler and biological-circuit implementation files are byte-identical to main; main's tests add broader polarity and provenance checks.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/confidence-aware-cortical-retrieval",
+      "expected_head_sha": "3ff62792872976099c37a07c896aad28b888417d",
+      "reason": "Current retrieval is fail-closed and provenance-aware; the branch's old consolidation note and gate test are superseded by current cortical-memory documentation and thalamus-gate tests.",
+      "allowed_branch_only_paths": [
+        "docs/MULTIMODAL_CORTICAL_CONSOLIDATION.md",
+        "tests/test_thalamus_sensor_gate.py"
+      ],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/continuous-brain-lifecycle-runtime",
+      "expected_head_sha": "ef96a9177e3368eb1f68b24e6d10bffca00b903e",
+      "reason": "Main's lifecycle runtime has since expanded to include current sensory, sleep, memory, checkpoint, and integrity workflows; this is an earlier foundation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/continuous-brain-lifecycle-runtime-v2",
+      "expected_head_sha": "826c23db625e4d48999dce5b55d06ff22d9543bb",
+      "reason": "Main's lifecycle runtime is substantially more complete and has stronger persistence, memory, and sleep-consolidation integration than this older branch.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/cortical-memory-agent-integration",
+      "expected_head_sha": "e2508fba60b9154e608b398702c97fcc800fbf2c",
+      "reason": "Main routes associative memory through HemisphericDualCortex; the branch's separate attention module and matrix-style state are obsolete. Agent-level coverage is replaced by the current integration test.",
+      "allowed_branch_only_paths": [
+        "tests/test_cortical_memory_agent_integration.py"
+      ],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/cortical-memory-attention",
+      "expected_head_sha": "ebfef2ab255445933e05ccac1056b1fc88599ca0",
+      "reason": "Main uses the current associative retrieval state, bounded residual attention, and provenance-aware retrieval; this branch is an earlier implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/cross-modal-associative-learning",
+      "expected_head_sha": "1d9a8b8c5cf0556515dea1ebb05ff051cea54269",
+      "reason": "The cross-modal archive implementation is already identical to main; main's lifecycle has since gained the current associative-memory integration.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/dynamic-long-term-memory",
+      "expected_head_sha": "d451b51efd3ec39e2c5218f0b5e3d47220dbf610",
+      "reason": "Main's long-term memory has stronger provenance, safety boundaries, integrity-gated writes, and recoverable deletion than this earlier implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/event-lif-remove-dense-state-work",
+      "expected_head_sha": "dc6df1ba96203aeca5aa16ab7b56fda8cc021720",
+      "reason": "Main's event runtime includes later sparse/event-local execution and stronger state validation; this branch is superseded.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/hemispheric-top-down-prediction-bridge",
+      "expected_head_sha": "b46994a84ced85c270afc5001902d85d8a589f5c",
+      "reason": "The useful hemisphere-to-top-down bridge was recovered and merged in PR #287 against current contracts; this source branch is the older pre-integration implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/hippocampal-cortical-consolidation",
+      "expected_head_sha": "1484849a0251892c6611d1700174a7a48fab866a",
+      "reason": "Main replaced the old fixed slow-weight matrix with expandable key/value associative memory, provenance, and conflict-aware retrieval.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/hippocampal-cortical-transfer",
+      "expected_head_sha": "a695eac771254e9b735fac89b6c4fd143fe1f11e",
+      "reason": "Main's transfer implementation adds stronger provenance, integrity checks, state snapshots, and rollback semantics than this earlier branch.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/lif-neuron-dynamics",
+      "expected_head_sha": "9d16efe6bdfef3026d28a6aa13d0d2ffa318216d",
+      "reason": "The neuron-dynamics implementation is already identical to main; main's data registry and documentation are newer and contain a broader dataset inventory.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/lifecycle-persistent-episodic-memory",
+      "expected_head_sha": "c20cda4cca763bbdd5d522f0c43e4afc51170220",
+      "reason": "Main's lifecycle and long-term-memory implementation already provide the persistent episodic-memory path with stronger checkpoint and integrity handling.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/multimodal-cortical-consolidation",
+      "expected_head_sha": "307434c818c7b30e06cf26afe85d029d2e4fdae1",
+      "reason": "The branch's Oja-style fixed-matrix consolidation model is superseded by the current associative-memory store and SleepConsolidator; its standalone note and gate test are outdated.",
+      "allowed_branch_only_paths": [
+        "docs/MULTIMODAL_CORTICAL_CONSOLIDATION.md",
+        "tests/test_text_multimodal_gate.py"
+      ],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/multimodal-cortical-consolidation-v2",
+      "expected_head_sha": "fe0c4a98d1771ee4d5154b5594ed681a66a8387a",
+      "reason": "The branch's old cortical-consolidation design is superseded by current associative memory; its thalamus-gate test duplicates stronger main coverage.",
+      "allowed_branch_only_paths": [
+        "docs/MULTIMODAL_CORTICAL_CONSOLIDATION.md",
+        "tests/test_thalamus_sensor_gate.py"
+      ],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/multimodal-memory-ingestion",
+      "expected_head_sha": "0257909529c8bb04424335a42be6ec5956ef7239",
+      "reason": "The multimodal sensory archive code is already identical to main; current lifecycle and sleep integration have moved beyond this branch.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/neural-runtime-conductance-synapses",
+      "expected_head_sha": "e3bf25be86861799dcc9135e8a30c94bcbaf74a7",
+      "reason": "This branch rejects an initial synapse state when no new events arrive, breaking valid state-only conductance decay; main preserves and tests that behavior.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/perception-sensor-contracts",
+      "expected_head_sha": "2648229f2830fc7531b816e276edb62dcb97ae70",
+      "reason": "The branch's boolean-valid SensorPacket contract is superseded by the richer status/metadata/monotonic-time contract in perception/contracts.py; its raw acquisition path was reimplemented on current contracts in PR #294.",
+      "allowed_branch_only_paths": [
+        "perception/sensor_packet.py",
+        "tests/test_sensor_packets.py",
+        "tests/test_thalamus_gate_validity.py"
+      ],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/platform-sensor-capture-adapters",
+      "expected_head_sha": "5e157bf2bb75469d53cd2ab0282ed679dd91a341",
+      "reason": "This closed draft was superseded by PR #294, which reimplements capture on current SensorPacket/SensorBatch contracts with explicit opt-in and failure statuses.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/recurrent-plastic-population-runtime",
+      "expected_head_sha": "a5dcbb092fa81e019312f8490b859d0194acf453",
+      "reason": "Main's recurrent population runtime now includes checkpointable state, configuration fingerprints, and validated restore; this branch is an earlier implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/recurrent-plastic-population-runtime-clean",
+      "expected_head_sha": "93f03f773b4964180e204b7bbca55e6465ea17d9",
+      "reason": "Main's runtime has the current checkpoint/restore and configuration-integrity path; this branch is an earlier, smaller implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/runtime-safety-policy",
+      "expected_head_sha": "b0723b64b8f0ed90308d1a3050587c0315c353d8",
+      "reason": "Main contains the newer autonomy-first safety policy and explicit model/memory integrity boundaries; this branch contains the older policy version.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sensory-cortex-adaptive-gating",
+      "expected_head_sha": "d181bf67357353b0c600c72050d07809f0cbf744",
+      "reason": "The adaptive dispatch and sensory-budget modules are already present and exported in main; this branch only carries an older package export surface.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sensory-cortex-encoder-bridge",
+      "expected_head_sha": "7063cfa6c2926d5cddb2722e8fa898d81e976b01",
+      "reason": "Main's sensory cortex and contracts include current encoder descriptors, versioning, packet status, and stricter validation; this branch is an earlier bridge.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sensory-cortex-encoder-bridge-v2",
+      "expected_head_sha": "654eafa9cb0e87705b5a353d98c4efd779cc7e24",
+      "reason": "Main's sensory cortex and contracts have since added stronger encoder identity/version and packet validation; this branch is superseded.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sensory-encoder-bridge-main",
+      "expected_head_sha": "2ae0ec3d03dedfe69aa42da58e0d224cdbd97235",
+      "reason": "The current package exports and encoder bridge are already in main; this branch is an older export/integration snapshot.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sensory-stream-runtime",
+      "expected_head_sha": "e87f968a4a37f9a6b29979704813add77e022ddb",
+      "reason": "Main's sensory stream runtime now includes bounded capture, archive integration, temporal feedback, and online top-down learning; its public exports were recovered in PR #290.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/sparse-event-projection",
+      "expected_head_sha": "549982a62419229e972a32fbfd9204483fdcdedd",
+      "reason": "The sparse projection implementation is byte-identical to main; main has broader edge-case and forward-path tests.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/temporal-multimodal-prediction",
+      "expected_head_sha": "3734dd18150b7094d2505e4eece64be4b31128ec",
+      "reason": "The temporal prediction and archive components are already present in main; main's lifecycle integration and validation are newer.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/top-down-prediction-stream-integration",
+      "expected_head_sha": "f384a41466ad7540160e579c376a13efa70b4b15",
+      "reason": "Main's top-down predictor now validates source/sequence matching and expiry, and the current stream runtime is more complete; package exports were recovered in PR #290.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/trainable-top-down-predictor-mainline",
+      "expected_head_sha": "d8e3ac6e0b047aa22acd06388dd87207054051de",
+      "reason": "Main includes the current top-down predictor plus the separate learning runtime and stream integration; this branch is an earlier implementation.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "feature/trainable-top-down-sensory-predictor",
+      "expected_head_sha": "1db2d6bffd1c443acc75981a19071241db38c79f",
+      "reason": "Main includes the current versioned predictor, temporal matching, and learning runtime; this branch is superseded.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "fix/microns-metadata-json-nonfinite-values",
+      "expected_head_sha": "15189246d7b9b34dc29044e9cf5c8eb189615cee",
+      "reason": "The non-finite scalar guard was recovered in PR #291; main also contains later recursive JSON sanitization and spatial metadata handling.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "research/expand-public-brain-data-inventory",
+      "expected_head_sha": "d17b817e7e8e9d5a0afc0bcc9ff75d7fa179dcd9",
+      "reason": "Main's registry contains a broader dataset inventory; this branch has fewer entries and no branch-exclusive dataset identifiers.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "research/microns-bounded-connectivity-pilot",
+      "expected_head_sha": "5fdd829f06c50cff2908ea62255234eac456d11d",
+      "reason": "Main's MICrONS importer now filters invalid root sentinels and avoids unverified size estimates; most changed files are identical and the remaining main versions are more robust.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "research/public-dataset-metadata-discovery",
+      "expected_head_sha": "e2ffd33230e21cff58558aa0e608e82011ae86a3",
+      "reason": "Main's discovery pipeline has more search terms, candidate sources, and bounded candidate handling than this earlier version.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "research/public-dataset-metadata-discovery-v2",
+      "expected_head_sha": "efa215eea08659dd596a08101a3bfc9472146a35",
+      "reason": "Main's discovery pipeline and workflow are later, broader, and more bounded than this branch version.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    },
+    {
+      "name": "research/public-dataset-metadata-discovery-v3",
+      "expected_head_sha": "3f4ee34aca499a3b1eb30b0355d69872672ce482",
+      "reason": "Main's discovery pipeline includes later query coverage and candidate limits; this branch is an older discovery snapshot.",
+      "allowed_branch_only_paths": [],
+      "allowed_main_only_paths": []
+    }
+  ]
+}
