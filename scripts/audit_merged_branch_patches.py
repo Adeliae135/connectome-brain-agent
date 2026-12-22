@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read-only follow-up audit for TREE_DIFFERENT merged branches.
 
-A PATCH_MATCH means every PR file patch is byte-for-byte identical to the
-corresponding merge-commit file patch. It is stronger evidence that the PR's
-change landed, but it is not an authorization to delete a branch.
+A PATCH_MATCH means every associated merged PR file patch is byte-for-byte
+identical to its merge-commit file patch. It is evidence for the separate
+safe-cleanup workflow, never standalone deletion authorization.
 """
 import csv
 import json
@@ -140,7 +140,7 @@ def main():
                     "status": status,
                     "detail": detail,
                 })
-            if any(x["status"] == "PATCH_MATCH" for x in statuses):
+            if statuses and all(x["status"] == "PATCH_MATCH" for x in statuses):
                 overall = "PATCH_MATCH"
             elif any(x["status"] == "INCOMPLETE_PATCH" for x in statuses):
                 overall = "INCOMPLETE_PATCH"
@@ -180,7 +180,7 @@ def main():
     report = {
         "repository": REPO, "generated_at": stamp,
         "candidate_count": len(rows), "counts": counts, "rows": rows,
-        "policy": "Read-only. PATCH_MATCH is evidence that the PR file patches are identical to the merge commit patches. It is not deletion authorization. All other statuses require review. No branches are deleted."
+        "policy": "Read-only. PATCH_MATCH requires every associated merged PR patch to match byte-for-byte. It is evidence only; safe cleanup must separately recheck branch HEAD, open PRs, protection, and merge ancestry. This audit never deletes branches."
     }
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
