@@ -148,3 +148,6 @@ A requirement must not be marked **Implemented** merely because a class, interfa
 - Fixed-point convergence of a software mapping is not evidence of biological neural stability, intelligence or consciousness.
 - Consciousness-related functional indicators may be studied, but subjective experience must not be claimed from behavior or architecture alone.
 - Preserve existing capabilities while refactoring; use regression tests before replacing implementations.
+
+
+| SAF-01 | Fail-closed runtime safety policy | `core/safety_policy.py`, `evolution/adversarial_curriculum.py` | Foundation / partially enforced | Generated-skill quarantine and adversarial proposer candidate-update gate are enforced. LTM writes, sleep consolidation, general structural/parameter evolution, checkpoint import, and external action adapters remain explicitly unenforced; this is not a system-wide sandbox. |
