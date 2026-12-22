@@ -567,6 +567,15 @@ def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
         "replay-source:previous-cycle",
         "replay-source:current-cycle",
     }
+    runtime.cortical_candidate_promoter._record_observation(
+        baseline_loss=1.0,
+        candidate_loss=0.8,
+        relative_improvement=0.2,
+        required_improvement=0.01,
+        example_count=5,
+        promoted=True,
+        provenance="checkpointed-promotion-history",
+    )
 
     with torch.no_grad():
         for parameter in runtime.agent.cortex.parameters():
@@ -580,6 +589,9 @@ def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
         "replay-source:previous-cycle",
         "replay-source:current-cycle",
     }
+    assert restored.cortical_candidate_promoter.history[-1]["provenance"] == (
+        "checkpointed-promotion-history"
+    )
     restored.restore_cortical_live_recovery()
 
     assert CorticalCandidatePromoter.state_digest(
