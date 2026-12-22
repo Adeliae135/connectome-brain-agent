@@ -73,7 +73,9 @@ class SensoryHippocampalReplayBridge:
         trace_encoder: TraceEncoder,
         aggregator_id: str,
         aggregator_version: str,
+        hidden_dim: int,
         created_step: int,
+        batch_size: int = 1,
         importance: float = 0.5,
         conflict: float = 0.0,
         max_events: int = 512,
@@ -100,6 +102,10 @@ class SensoryHippocampalReplayBridge:
             raise ValueError("aggregator_id must be non-empty")
         if not isinstance(aggregator_version, str) or not aggregator_version.strip():
             raise ValueError("aggregator_version must be non-empty")
+        if isinstance(hidden_dim, bool) or not isinstance(hidden_dim, int) or hidden_dim < 1:
+            raise ValueError("hidden_dim must be a positive integer")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
         if isinstance(created_step, bool) or not isinstance(created_step, int) or created_step < 0:
             raise ValueError("created_step must be a non-negative integer")
         for name, value in (("importance", importance), ("conflict", conflict)):
@@ -180,8 +186,11 @@ class SensoryHippocampalReplayBridge:
                 embedding = trace_encoder(signals)
             if not torch.is_tensor(embedding) or embedding.ndim != 2:
                 raise ValueError("trace_encoder must return a [batch, hidden] tensor")
-            if embedding.shape[0] != 1 or embedding.shape[1] < 1:
-                raise ValueError("trace_encoder must return exactly one [1, hidden] trace")
+            if tuple(embedding.shape) != (batch_size, hidden_dim):
+                raise ValueError(
+                    f"trace_encoder must return exactly [{batch_size}, {hidden_dim}] "
+                    "to match the configured hippocampal input shape"
+                )
             if not embedding.is_floating_point() or not torch.isfinite(embedding).all().item():
                 raise ValueError("trace_encoder output must be finite floating point")
             uncertainty = sum(signal.quality.uncertainty for signal in signals) / len(signals)
