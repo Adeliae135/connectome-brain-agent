@@ -16,7 +16,6 @@ from data.empirical.microns.functional_trace_acquisition import (
     DEFAULT_SUBJECT,
     DANDISET_ID,
     build_asset_path,
-    resolve_roi_positions,
 )
 
 
@@ -77,6 +76,31 @@ def _timebase_comparison(roi_times, image_times):
     }
 
 
+def _resolve_selected_roi_positions(plane: Any, roi_table_region: Any, mask_id: int) -> tuple[int, int]:
+    """Resolve a ScanUnit mask ID without converting every image mask to a DataFrame."""
+    import numpy as np
+
+    identifiers = np.asarray(plane.id[:], dtype=np.int64).reshape(-1)
+    matches = np.flatnonzero(identifiers == int(mask_id))
+    if len(matches) != 1:
+        raise ValueError(
+            f"mask_id {mask_id} must identify exactly one PlaneSegmentation row; "
+            f"found {len(matches)}"
+        )
+    row_position = int(matches[0])
+    region_data = getattr(roi_table_region, "data", None)
+    if region_data is None:
+        raise ValueError("RoiResponseSeries.rois has no DynamicTableRegion data")
+    region_indices = np.asarray(region_data[:], dtype=np.int64).reshape(-1)
+    columns = np.flatnonzero(region_indices == row_position)
+    if len(columns) != 1:
+        raise ValueError(
+            f"PlaneSegmentation row {row_position} for mask_id {mask_id} "
+            f"must occur exactly once in RoiResponseSeries.rois; found {len(columns)}"
+        )
+    return row_position, int(columns[0])
+
+
 def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, Any]:
     import numpy as np
 
@@ -92,7 +116,6 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
 
     plane = image_segmentation.plane_segmentations[plane_name]
     roi_series = fluorescence.roi_response_series[roi_name]
-    table = plane.to_dataframe()
     roi_times, roi_time_source = _timestamps(roi_series)
 
     acquisition_name = f"TwoPhotonSeries{field}"
@@ -134,12 +157,13 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
 
     results = []
     for mask_id in mask_ids:
-        row_position, column_position = resolve_roi_positions(plane, roi_series.rois, mask_id)
-        if row_position >= len(table):
-            raise ValueError(f"Resolved row {row_position} is outside {plane_name}")
-        row = table.iloc[row_position]
-        mask_type = _plain(row["mask_type"]) if "mask_type" in row else None
-        mask = plane["image_mask"][row_position] if "image_mask" in table.columns else None
+        row_position, column_position = _resolve_selected_roi_positions(
+            plane, roi_series.rois, mask_id
+        )
+        mask_type_column = plane["mask_type"] if "mask_type" in plane.colnames else None
+        mask_column = plane["image_mask"] if "image_mask" in plane.colnames else None
+        mask_type = _plain(mask_type_column[row_position]) if mask_type_column is not None else None
+        mask = mask_column[row_position] if mask_column is not None else None
         mask_array = np.asarray(mask) if mask is not None else None
         mask_summary = None
         if mask_array is not None:
@@ -155,8 +179,8 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
             "cave_ids", "pt_supervoxel_id", "pt_root_id",
             "pt_x_position", "pt_y_position", "pt_z_position",
         ):
-            if field_name in row.index:
-                row_fields[field_name] = _plain(row[field_name])
+            if field_name in plane.colnames:
+                row_fields[field_name] = _plain(plane[field_name][row_position])
         results.append({
             "mask_id": int(mask_id),
             "plane_row_position": int(row_position),
