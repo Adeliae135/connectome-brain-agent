@@ -35,7 +35,7 @@ def remote_branches():
 def tree_entry(ref, path):
     raw=git("ls-tree",ref,"--",path,check=False)
     if not raw: return None
-    meta,actual=raw.split("\\t",1)
+    meta,actual=raw.split("\t",1)
     mode,kind,sha=meta.split()
     return {"mode":mode,"type":kind,"sha":sha}
 
@@ -86,7 +86,7 @@ def main():
         ancestor=subprocess.run(["git","merge-base","--is-ancestor",ref,"origin/main"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
         changes=[]
         for line in git("diff","--name-status","-M",f"origin/main...{ref}").splitlines():
-            parts=line.split("\\t"); status=parts[0]; path=parts[-1]
+            parts=line.split("\t"); status=parts[0]; path=parts[-1]
             main_entry=tree_entry("origin/main",path)
             branch_entry=tree_entry(ref,path)
             # Renames/copies need a two-path proof; conservatively preserve them.
