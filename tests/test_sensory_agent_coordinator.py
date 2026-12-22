@@ -191,3 +191,28 @@ def test_project_signals_rejects_stale_encoder_provenance_without_capture():
     with pytest.raises(ValueError, match="does not match the active encoder"):
         coordinator.project_signals((stale,))
     assert stream.calls == 0
+
+
+
+@pytest.mark.parametrize(
+    ("modality", "width", "expected_mask"),
+    [
+        (SensorModality.SCREEN, 3, [True, False, False]),
+        (SensorModality.CAMERA, 4, [False, True, False]),
+        (SensorModality.MICROPHONE, 2, [False, False, True]),
+        (SensorModality.SYSTEM_AUDIO, 5, [False, False, True]),
+    ],
+)
+def test_project_signals_supports_each_individual_sensory_modality(
+    modality, width, expected_mask
+):
+    cortex = _cortex((modality, width))
+    signal = _signal(modality, "source-0", 9, width)
+    stream = _Stream((), cortex)
+    coordinator = SensoryAgentCoordinator(_Agent(), stream)
+
+    channels, mask, _ = coordinator.project_signals((signal,))
+
+    assert stream.calls == 0
+    assert channels.shape == (1, 3, 4)
+    assert mask.tolist() == [expected_mask]
