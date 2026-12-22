@@ -1,0 +1,70 @@
+name: MICrONS Functional ROI Metadata Inspection
+
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "MICrONS session number"
+        required: true
+        default: "4"
+        type: string
+      scan:
+        description: "MICrONS scan number"
+        required: true
+        default: "7"
+        type: string
+      field:
+        description: "NWB field number"
+        required: true
+        default: "4"
+        type: string
+      mask_ids:
+        description: "Comma-separated ScanUnit mask IDs"
+        required: true
+        default: "485,766,1136,1126,874,150"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-roi-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install bounded NWB streaming dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "dandi>=0.85,<1.0" "fsspec[http]>=2024.2" "h5py>=3.10" "pynwb>=3.1,<4" "numpy>=1.26" pandas
+
+      - name: Run metadata-only inspection
+        env:
+          SESSION: ${{ inputs.session }}
+          SCAN: ${{ inputs.scan }}
+          FIELD: ${{ inputs.field }}
+          MASK_IDS: ${{ inputs.mask_ids }}
+        run: |
+          set -euo pipefail
+          python -m data.empirical.microns.functional_roi_metadata \
+            --session "$SESSION" \
+            --scan "$SCAN" \
+            --field "$FIELD" \
+            --mask-ids "$MASK_IDS" \
+            --output microns-roi-metadata.json
+
+      - name: Upload metadata report
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-roi-metadata-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}
+          path: microns-roi-metadata.json
+          if-no-files-found: error
+          retention-days: 30

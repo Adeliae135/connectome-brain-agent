@@ -80,3 +80,31 @@ Official / primary references:
 - A structural-functional match is not evidence of causal influence.
 - Review release terms and data-use requirements before redistribution or
   model training.
+
+
+## Functional ROI image metadata inspection
+
+After acquiring the selected fluorescence traces, inspect the exact NWB ROI
+annotations and the imaging timebase without downloading image pixels:
+
+```bash
+python -m data.empirical.microns.functional_roi_metadata \
+  --session 4 --scan 7 --field 4 \
+  --mask-ids 485,766,1136,1126,874,150 \
+  --output microns-roi-metadata.json
+```
+
+The metadata-only reader reports the selected rows' `mask_type`, image-mask
+shape and nonzero-pixel count, and available CAVE/supervoxel/root/position
+annotations. It also inspects the matching `TwoPhotonSeries{field}` shape and
+compares ROI-response and imaging timestamps by nearest time. It does not read
+TwoPhotonSeries pixel data or infer frame-index equivalence from array order.
+Available `SegmentationImages{field}` average/correlation image shapes are
+reported when present. Neuropil-named ROI response series are listed only if
+they actually exist in the file; absence is not evidence of absence of
+neuropil contamination.
+
+A manual GitHub Actions workflow,
+`.github/workflows/microns-functional-roi-metadata.yml`, runs this bounded
+inspection and stores the JSON report as an artifact. Raw NWB data and image
+pixels remain outside Git history.
