@@ -145,6 +145,38 @@ def test_protected_memory_deletion_requires_and_uses_verified_recovery(tmp_path)
     assert store.restore_deleted(record.memory_id) is not None
 
 
+def test_non_core_memory_can_be_permanently_purged(tmp_path):
+    store = LongTermMemory(tmp_path, integrity_classifier=lambda record: False)
+    record = store.store_tensor(torch.ones(3), provenance="test:purge", memory_id="purge-1")
+    assert store.delete(record.memory_id)
+    assert len(tuple(store.deleted_payload_dir.iterdir())) == 1
+    assert store.purge_deleted(record.memory_id)
+    assert not store.purge_deleted(record.memory_id)
+    assert tuple(store.deleted_payload_dir.iterdir()) == ()
+    assert store.restore_deleted(record.memory_id) is None
+
+
+def test_protected_memory_cannot_be_purged_without_external_recovery(tmp_path):
+    store = LongTermMemory(tmp_path, integrity_classifier=lambda record: True)
+    record = store.store_tensor(torch.ones(3), provenance="test:protected-purge")
+    assert store.delete(record.memory_id)
+    with pytest.raises(PermissionError, match="verified recovery point"):
+        store.purge_deleted(record.memory_id)
+    assert len(tuple(store.deleted_payload_dir.iterdir())) == 1
+    assert store.restore_deleted(record.memory_id) is not None
+
+
+def test_purge_fails_closed_without_trusted_integrity_classifier(tmp_path):
+    classifier = lambda record: False
+    store = LongTermMemory(tmp_path, integrity_classifier=classifier)
+    record = store.store_tensor(torch.ones(2), provenance="test:purge-classifier")
+    assert store.delete(record.memory_id)
+    reopened = LongTermMemory(tmp_path)
+    with pytest.raises(PermissionError, match="impact must be classified"):
+        reopened.purge_deleted(record.memory_id)
+    assert len(tuple(reopened.deleted_payload_dir.iterdir())) == 1
+
+
 def test_delete_rejects_corrupted_payload_without_mutation(tmp_path):
     store = LongTermMemory(tmp_path, integrity_classifier=lambda record: False)
     record = store.store_tensor(torch.ones(2), provenance="test:corrupt-delete")
