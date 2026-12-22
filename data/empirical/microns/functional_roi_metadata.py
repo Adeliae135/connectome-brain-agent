@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,36 @@ def _plain(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return str(value)
+
+
+def _json_safe(value: Any, *, path: str = "$", non_finite_paths: list[str] | None = None) -> Any:
+    """Recursively convert NumPy values and non-finite floats to strict JSON values."""
+    if non_finite_paths is None:
+        non_finite_paths = []
+    if hasattr(value, "item"):
+        try:
+            value = value.item()
+        except (ValueError, TypeError):
+            pass
+    if hasattr(value, "tolist"):
+        try:
+            value = value.tolist()
+        except (ValueError, TypeError):
+            pass
+    if isinstance(value, dict):
+        return {
+            str(key): _json_safe(item, path=f"{path}.{key}", non_finite_paths=non_finite_paths)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [
+            _json_safe(item, path=f"{path}[{index}]", non_finite_paths=non_finite_paths)
+            for index, item in enumerate(value)
+        ]
+    if isinstance(value, float) and not math.isfinite(value):
+        non_finite_paths.append(path)
+        return None
+    return value
 
 
 def _timestamps(series: Any):
@@ -254,6 +285,11 @@ def stream_inspection(
         "nwb_session_id": session_id,
         "streaming": {"http_range_backed": True, "full_nwb_downloaded": False, "pixel_data_read": False},
     })
+    non_finite_paths: list[str] = []
+    report = _json_safe(report, non_finite_paths=non_finite_paths)
+    report["json_sanitization"] = {
+        "non_finite_values_replaced_with_null": non_finite_paths,
+    }
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return report
