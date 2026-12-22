@@ -75,7 +75,7 @@ def main():
         merge_base=git("merge-base","origin/main",ref,check=False) or None
         ahead=int(git("rev-list","--count",f"origin/main..{ref}"))
         behind=int(git("rev-list","--count",f"{ref}..origin/main"))
-        ancestor=git("merge-base","--is-ancestor",ref,"origin/main",check=False)==""
+        ancestor=subprocess.run(["git","merge-base","--is-ancestor",ref,"origin/main"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
         changes=[]
         for line in git("diff","--name-status","-M",f"origin/main...{ref}").splitlines():
             parts=line.split("\t"); status=parts[0]; path=parts[-1]
