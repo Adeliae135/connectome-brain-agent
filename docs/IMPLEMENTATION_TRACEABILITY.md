@@ -1,8 +1,8 @@
 # Implementation Traceability Matrix
 
-> Status snapshot: 2026-12-20  
+> Status snapshot: 2026-12-22  
 > Repository: `Adeliae135/connectome-brain-agent`  
-> Audited base: `main` at `700bec8b27f923b12b1505359e090a8502daf057`
+> Audited base: `main` at `8e54f65f97e4db616d1411bd74936291e350981c`
 
 This document connects previously agreed research requirements to repository evidence, implementation maturity, validation boundaries, and remaining work. A merged PR is evidence that code was merged; it is **not** evidence that a scientific or product-level objective is complete.
 
@@ -63,15 +63,18 @@ The repository now includes an active-event conductance/LIF path, event-local th
 | PORT-02 | Portable resumable checkpoints | PRs #26–#27 and #52–#57 | Implemented foundations | Test cross-platform restore, schema migrations, corrupted/incompatible states and long-running recovery. |
 | EVAL-01 | Reproducible benchmarks | PRs #17, #29–#30, #39, #78, #98, #101–#104 | Partial; benchmark coverage expanding | Projection-only, extraction-inclusive and matched conductance/LIF step benchmarks are available. PR #104 adds equivalence-checked matched Dense/Sparse execution. Add a main-branch artifact workflow, repeatability analysis, physical M1 Max/CUDA runs, memory and energy measurement, then task-level evaluation. |
 | EVAL-02 | Compare against existing AI at equal quality | No complete comprehensive comparison verified | Not verified | Compare matched tasks, quality thresholds, data, hardware and latency/energy budgets. Report cost-quality Pareto frontiers. |
-| SAFE-01 | Safe execution and provenance | PRs #1 and #23 | Implemented foundations | Re-audit every tool/action path; preserve provenance and require approval for consequential actions. |
+| SAFE-01 | Safe execution and provenance | PRs #1/#23; open PR #272 adds `core/safety_policy.py`, quarantine enforcement and candidate-update gating | Open PR / partially enforced | Generated-skill registration and adversarial proposer updates are gated. LTM writes, sleep consolidation, general structural/parameter evolution, checkpoint import and external action adapters remain unenforced; this is not a system-wide sandbox. |
 
 ## Open and superseded pull requests
 
-Status snapshot after merge of PR #104 (2026-12-20):
+Status snapshot after PR #268/#270 merges and during PR #272 (2026-12-22):
 
 | PR | Title | Audit treatment |
 |---|---|---|
 | #104 | Matched Dense/Sparse neural-step benchmark | Merged as `700bec8b27f923b12b1505359e090a8502daf057`; adds equivalence-checked matched update-path benchmark. |
+| #268 | Confidence-aware fail-closed cortical retrieval | Merged as `fd613b734d224562a78bc39d6cb9315937610d09`; relevance/conflict rejection and detached retrieval diagnostics. |
+| #270 | Lifecycle-managed multimodal and text input | Merged as `831695ef8cc21a1792d3c19805a81611627bf43b`; mixed encoded senses/text, text-only bypass and recurrent session temporal state. |
+| #272 | Fail-closed runtime safety policy and skill quarantine | Open PR; policy foundation and quarantine/candidate-update enforcement are on the PR branch, not yet on main. |
 | #103 | Calibrated adaptive Dense/Sparse execution controller | Merged; backend/device-specific measured profiles, interpolation and hysteresis. |
 | #102 | Exact-cardinality crossover sweep | Merged; 17-point activity sweep including 0%. |
 | #101 | Event-driven CPU benchmark workflow | Merged; main-branch CPU artifact workflow. |
@@ -149,5 +152,3 @@ A requirement must not be marked **Implemented** merely because a class, interfa
 - Consciousness-related functional indicators may be studied, but subjective experience must not be claimed from behavior or architecture alone.
 - Preserve existing capabilities while refactoring; use regression tests before replacing implementations.
 
-
-| SAF-01 | Fail-closed runtime safety policy | `core/safety_policy.py`, `evolution/adversarial_curriculum.py` | Foundation / partially enforced | Generated-skill quarantine and adversarial proposer candidate-update gate are enforced. LTM writes, sleep consolidation, general structural/parameter evolution, checkpoint import, and external action adapters remain explicitly unenforced; this is not a system-wide sandbox. |
