@@ -377,8 +377,12 @@ class LongTermMemory:
         The trusted integrity classifier must identify whether the target is
         part of protected AI state. Physical purge is deliberately separate.
         """
-        if not isinstance(memory_id, str) or not memory_id:
-            raise ValueError("memory_id must be a non-empty string")
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
         with self._lock:
             record = self.get_record(memory_id)
             if record is None:
@@ -445,8 +449,12 @@ class LongTermMemory:
 
     def restore_deleted(self, memory_id: str) -> LongTermMemoryRecord | None:
         """Restore a logically deleted record from its verified recovery copy."""
-        if not isinstance(memory_id, str) or not memory_id:
-            raise ValueError("memory_id must be a non-empty string")
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
         with self._lock:
             with self._connection() as connection:
                 row = connection.execute(
@@ -512,9 +520,17 @@ class LongTermMemory:
             path.stat().st_size for path in self.root.glob("memory.sqlite3*")
             if path.is_file()
         )
+        payload_bytes = sum(
+            path.stat().st_size
+            for directory in (
+                self.payload_dir, self.deleted_payload_dir, self.orphan_quarantine_dir
+            )
+            for path in directory.iterdir()
+            if path.is_file()
+        )
         available_bytes = shutil.disk_usage(self.root).free
         return LongTermMemoryStats(
-            int(row["count"]), int(row["size"]), database_bytes, available_bytes
+            int(row["count"]), payload_bytes, database_bytes, available_bytes
         )
 
     def reconcile_orphan_payloads(self) -> tuple[str, ...]:
