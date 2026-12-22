@@ -28,7 +28,7 @@ The three traces were analyzed with the repository's `data/empirical/microns/fun
 - Baseline: local percentile filter, 30-second window, 20th percentile, reflect padding.
 - Noise: Gaussian-consistent robust MAD scale, `1.4826 × median(|residual − median(residual)|)`.
 - Fluorescence events: positive local maxima at or above 3× robust MAD, 0.5-second refractory interval.
-- Temporal autocorrelation: linear interpolation to the median sampling interval, then FFT-based linear autocorrelation.
+- Temporal autocorrelation: linear interpolation to the median sampling interval, then FFT-based linear autocorrelation. The reported ~1 s and ~5 s values are the samples at the nearest returned lags (0.953 s and 4.923 s for this recording).
 - dF/F: omitted because the estimated baseline is not strictly positive across the complete trace for any of these ROIs.
 
 No filtering, detrending, deconvolution, spike inference, or model fitting was added. Values below are descriptive outputs of this fixed analysis configuration.
@@ -51,8 +51,8 @@ All three traces contain 40,000 samples over 6,350.637 seconds (105.844 minutes)
 | Robust MAD noise scale | 99.69 | 113.30 | 108.00 |
 | 3×MAD threshold | 299.08 | 339.90 | 323.99 |
 | Fluorescence event count | 1,624 | 1,605 | 1,682 |
-| Autocorrelation near 1 s | 0.8041 | 0.8050 | 0.8550 |
-| Autocorrelation near 5 s | 0.3347 | 0.2996 | 0.4098 |
+| Autocorrelation near 1 s (0.953 s lag) | 0.8160 | 0.8164 | 0.8645 |
+| Autocorrelation near 5 s (4.923 s lag) | 0.3397 | 0.3042 | 0.4145 |
 | dF/F | omitted | omitted | omitted |
 
 The positive baseline fraction is low for all three ROIs (28–40%). Therefore, dF/F is not reported. The residual mean is also large relative to the robust noise scale, indicating that this local percentile baseline does not center the full residual distribution around zero for these traces. The high raw maxima and standard deviations suggest strong positive excursions or nonstationary fluorescence components; they should be investigated before treating event counts as stable activity measures.
