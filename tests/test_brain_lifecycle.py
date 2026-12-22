@@ -550,3 +550,49 @@ def test_lifecycle_rejects_sensory_coordinator_for_different_agent():
         ContinuousBrainLifecycleRuntime(
             agent, sensory_agent_coordinator=coordinator,
         )
+
+
+def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
+    from evolution.cortical_candidate_promotion import CorticalCandidatePromoter
+
+    runtime, _, _ = make_runtime()
+    recovery = {
+        key: value.detach().cpu().clone()
+        for key, value in runtime.agent.cortex.state_dict().items()
+    }
+    digest = CorticalCandidatePromoter.state_digest(recovery)
+    runtime.cortical_live_recovery_state = recovery
+    runtime.cortical_live_recovery_digest = digest
+
+    with torch.no_grad():
+        for parameter in runtime.agent.cortex.parameters():
+            parameter.add_(1.0)
+
+    payload = runtime.state_dict()
+    restored, _, _ = make_runtime()
+    restored.load_state_dict(payload)
+    assert restored.cortical_live_recovery_digest == digest
+    restored.restore_cortical_live_recovery()
+
+    assert CorticalCandidatePromoter.state_digest(
+        restored.agent.cortex.state_dict()
+    ) == digest
+
+
+def test_lifecycle_rejects_corrupted_cortical_recovery_checkpoint():
+    from evolution.cortical_candidate_promotion import CorticalCandidatePromoter
+
+    runtime, _, _ = make_runtime()
+    state = {
+        key: value.detach().cpu().clone()
+        for key, value in runtime.agent.cortex.state_dict().items()
+    }
+    runtime.cortical_live_recovery_state = state
+    runtime.cortical_live_recovery_digest = CorticalCandidatePromoter.state_digest(state)
+    payload = runtime.state_dict()
+    payload["cortical_live_recovery"]["state"][next(iter(state))] = torch.zeros_like(
+        state[next(iter(state))]
+    ).tolist()
+    restored, _, _ = make_runtime()
+    with pytest.raises(ValueError, match="digest mismatch"):
+        restored.load_state_dict(payload)
