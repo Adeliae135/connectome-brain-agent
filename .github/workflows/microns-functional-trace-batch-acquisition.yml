@@ -89,8 +89,8 @@ jobs:
             echo "failed=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if (( STOP_SAMPLE <= START_SAMPLE || STOP_SAMPLE - START_SAMPLE > 40000 )); then
-            echo "Invalid sample range; require 0 < range <= 40000." | tee -a "$summary"
+          if (( STOP_SAMPLE <= START_SAMPLE || START_SAMPLE < 0 || STOP_SAMPLE > 40000 || STOP_SAMPLE - START_SAMPLE > 40000 )); then
+            echo "Invalid sample range; require 0 <= start < stop <= 40000." | tee -a "$summary"
             echo "failed=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -201,7 +201,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: microns-functional-trace-s4-scan-7-f4-roi-1126
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-1126
           path: |
             artifacts/roi-1126.npz
             artifacts/roi-1126.manifest.json
@@ -212,7 +212,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: microns-functional-trace-s4-scan-7-f4-roi-874
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-874
           path: |
             artifacts/roi-874.npz
             artifacts/roi-874.manifest.json
@@ -223,7 +223,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: microns-functional-trace-s4-scan-7-f4-roi-150
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-150
           path: |
             artifacts/roi-150.npz
             artifacts/roi-150.manifest.json
