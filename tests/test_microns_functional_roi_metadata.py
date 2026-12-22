@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 
 from data.empirical.microns.functional_roi_metadata import (
+    _json_safe,
     _timebase_comparison,
     _timestamps,
 )
@@ -56,3 +57,26 @@ def test_timestamp_reader_reports_unavailable_without_valid_timebase():
     values, source = _timestamps(_Series(starting_time=2.0, rate=0.0))
     assert values is None
     assert source == "unavailable"
+
+
+
+def test_json_safe_replaces_non_finite_values_and_reports_paths():
+    paths = []
+    result = _json_safe(
+        {
+            "finite": np.float64(1.25),
+            "nested": [float("nan"), {"positive_infinity": float("inf")}],
+            "negative_infinity": np.float64("-inf"),
+        },
+        non_finite_paths=paths,
+    )
+    assert result == {
+        "finite": 1.25,
+        "nested": [None, {"positive_infinity": None}],
+        "negative_infinity": None,
+    }
+    assert paths == [
+        "$.nested[0]",
+        "$.nested[1].positive_infinity",
+        "$.negative_infinity",
+    ]
