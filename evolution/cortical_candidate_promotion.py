@@ -95,8 +95,10 @@ class CorticalCandidatePromoter:
 
     @staticmethod
     def _loss(model: nn.Module, embeddings: torch.Tensor, targets: torch.Tensor) -> float:
+        encoder = CorticalRepresentationEncoder(model)
+        encoder.eval()
         with torch.inference_mode():
-            prediction = CorticalRepresentationEncoder(model)(embeddings)
+            prediction = encoder(embeddings)
             if prediction.shape != targets.shape:
                 raise ValueError("cortical output shape does not match holdout targets")
             if not torch.isfinite(prediction).all().item():
@@ -168,6 +170,9 @@ class CorticalCandidatePromoter:
             # mutate candidate parameters or buffers during validation.
             if self._validate_state(candidate_model, live_model) != candidate_digest:
                 raise PermissionError("candidate state changed during independent evaluation")
+            if self.state_digest(live_model.state_dict()) != recovery_digest:
+                live_model.load_state_dict(live_state, strict=True)
+                raise PermissionError("live cortex changed during independent evaluation")
         finally:
             for module, training in (*baseline_modes, *candidate_modes):
                 module.training = training
