@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   audit:
@@ -103,6 +104,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - name: Recheck open PRs and branch HEADs, then delete approved candidates
         env:
