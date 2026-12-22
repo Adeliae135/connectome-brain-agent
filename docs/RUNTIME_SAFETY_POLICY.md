@@ -156,3 +156,18 @@ filesystem, or model isolation.
 
 A policy decision is necessary at a side-effect boundary, but it is not by
 itself a system-wide security guarantee or evidence of biological fidelity.
+
+
+## Hippocampal-to-cortical candidate transfer
+
+The replay-based cortical transfer path enforces the candidate-update boundary
+at the optimizer mutation point. It verifies that the candidate shares no
+module instances or parameter/buffer storage with the live cortex, restricts
+the optimizer to candidate parameters, requires operation provenance, and
+bounds replay payloads, candidate parameter count, and epochs. Candidate
+parameters, buffers, gradients, and optimizer state are recoverable on failure.
+
+The lifecycle retains the isolated candidate in its checkpoint state. This
+path does not promote or replace the serving cortex. Candidate promotion still
+requires a separate implementation with independent evaluation, independent
+integrity validation, a verified recovery point, and resource bounds.
