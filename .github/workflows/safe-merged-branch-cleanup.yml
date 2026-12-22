@@ -96,7 +96,7 @@ jobs:
           # The exact branch HEAD must still match the merged PR, and that PR's
           # merge commit must be reachable from main. This supports merge, squash,
           # and rebase strategies without requiring the original head SHA in main.
-          git fetch --no-tags origin main
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           : > /tmp/ancestry-approved.tsv
           while IFS=$'\t' read -r branch head_sha merge_sha; do
             [[ -z "${branch}" ]] && continue
@@ -158,7 +158,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          git fetch --no-tags origin main
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
 
           gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
             | jq -r --arg repo "${REPOSITORY}" '
