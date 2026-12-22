@@ -297,6 +297,12 @@ class SensoryHippocampalReplayBridge:
                         "episode_id": item.episode_id,
                         "source_event_ids": list(item.event_ids),
                         "source_provenance": trace.metadata,
+                        "importance": trace.importance,
+                        "recency": trace.recency,
+                        "uncertainty": trace.uncertainty,
+                        "conflict": trace.conflict,
+                        "created_step": trace.created_step,
+                        "replay_count": trace.replay_count,
                         "ingestion_status": "durable",
                     },
                     memory_id=trace.trace_id,
@@ -323,6 +329,63 @@ class SensoryHippocampalReplayBridge:
             inserted_trace_ids=inserted,
             already_present_trace_ids=already_present,
             evicted_trace_ids=tuple(evicted),
+        )
+
+    def recover_persisted(
+        self,
+        trace_ids: Sequence[str],
+        *,
+        long_term_memory: LongTermMemory,
+        replay_buffer: HippocampalEpisodicReplayBuffer,
+    ) -> SensoryTraceIngestionReport:
+        """Rebuild candidates from durable LTM records after an interrupted commit."""
+        if not isinstance(long_term_memory, LongTermMemory):
+            raise TypeError("long_term_memory must be a LongTermMemory")
+        candidates = []
+        for trace_id in tuple(trace_ids):
+            record = long_term_memory.get_record(trace_id)
+            if record is None:
+                raise KeyError(f"persisted sensory trace not found: {trace_id}")
+            metadata = record.metadata
+            if record.memory_type != "episodic" or metadata.get("ingestion_status") != "durable":
+                raise ValueError(f"memory record is not a durable sensory trace: {trace_id}")
+            provenance = metadata.get("source_provenance")
+            event_ids = metadata.get("source_event_ids")
+            episode_id = metadata.get("episode_id")
+            if (
+                not isinstance(provenance, dict)
+                or not isinstance(event_ids, list)
+                or not event_ids
+                or any(not isinstance(value, str) or not value for value in event_ids)
+                or not isinstance(episode_id, str)
+                or not episode_id
+            ):
+                raise ValueError(f"persisted sensory provenance is malformed: {trace_id}")
+            canonical = json.dumps(
+                provenance, sort_keys=True, ensure_ascii=False,
+                separators=(",", ":"), allow_nan=False,
+            )
+            if canonical != record.provenance:
+                raise ValueError(f"persisted sensory provenance mismatch: {trace_id}")
+            trace = EpisodicTensorTrace(
+                trace_id=trace_id,
+                embedding=long_term_memory.load_tensor(trace_id, verify=True),
+                importance=float(metadata["importance"]),
+                recency=float(metadata["recency"]),
+                uncertainty=float(metadata["uncertainty"]),
+                conflict=float(metadata["conflict"]),
+                created_step=int(metadata["created_step"]),
+                provenance=canonical,
+                replay_count=int(metadata["replay_count"]),
+                metadata=provenance,
+            )
+            candidates.append(SensoryTraceCandidate(
+                trace=trace, episode_id=episode_id, event_ids=tuple(event_ids)
+            ))
+        return self.commit(
+            candidates,
+            long_term_memory=long_term_memory,
+            replay_buffer=replay_buffer,
         )
 
 
