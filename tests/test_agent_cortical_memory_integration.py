@@ -9,7 +9,7 @@ def test_language_logits_use_consolidated_cortical_associations():
     agent = FullConnectomeAGIAgent(
         hidden_dim=8,
         action_dim=4,
-        data_mode="synthetic",
+        data_mode="synthetic_demo",
     ).eval()
     token_ids = torch.tensor([[ord("A")]], dtype=torch.long)
 
