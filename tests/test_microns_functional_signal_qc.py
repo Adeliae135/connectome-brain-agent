@@ -42,3 +42,26 @@ def test_qc_is_finite_for_constant_trace():
     result = analyze_signal_quality(x, t, block_seconds=2.0, baseline_window_seconds=1.0)
     assert result["residual_diagnostics"]["robust_mad_scale"] == 0.0
     assert result["derivative_diagnostics"]["fraction_of_steps_over_8mad"] == 0.0
+
+
+def test_positive_excursion_threshold_is_centered_on_residual_median():
+    from scipy.ndimage import percentile_filter
+
+    dt = 0.1
+    t = np.arange(1200, dtype=float) * dt
+    # A slowly rising signal leaves a positive residual median under a
+    # local lower-percentile baseline; the threshold must still be centered.
+    x = 50.0 + 0.08 * t + 3.0 * np.sin(2.0 * np.pi * t / 7.0)
+    x[300:310] += 35.0
+    result = analyze_signal_quality(x, t, block_seconds=10.0, baseline_window_seconds=3.0)
+
+    size = max(3, int(round(3.0 / dt)))
+    if size % 2 == 0:
+        size += 1
+    baseline = percentile_filter(x, percentile=20.0, size=size, mode="reflect")
+    residual = x - baseline
+    center = np.median(residual)
+    scale = robust_mad_scale(residual)
+    expected = np.mean((residual - center) > 5.0 * scale)
+
+    assert result["residual_diagnostics"]["fraction_above_positive_5mad"] == pytest.approx(expected)
