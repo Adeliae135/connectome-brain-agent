@@ -141,7 +141,7 @@ def analyze_signal_quality(
             "standard_deviation": float(np.std(residual)),
             "robust_mad_scale": float(residual_scale),
             "median_in_mad_units": float(np.median(residual) / residual_scale) if residual_scale else None,
-            "skewness": float(skew(residual, bias=False)),
+            "skewness": float(skew(residual, bias=False)) if np.std(residual) > np.finfo(float).eps else 0.0,
             "positive_fraction": float(np.mean(residual > 0)),
             "fraction_above_positive_5mad": float(np.mean(extreme)),
             "maximum_consecutive_samples_above_positive_5mad": _max_true_run(extreme),
