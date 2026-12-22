@@ -144,6 +144,11 @@ jobs:
       contents: write
       pull-requests: read
     steps:
+      - name: Check out full Git history for final ancestry recheck
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Recheck open PRs and branch HEADs, then delete approved candidates
         env:
           GH_TOKEN: ${{ github.token }}
@@ -152,6 +157,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
+          git fetch --no-tags origin main
 
           gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
             | jq -r --arg repo "${REPOSITORY}" '
@@ -166,7 +173,7 @@ jobs:
           deleted=0
           skipped=0
           failed=0
-          while IFS=$'\t' read -r branch expected_sha; do
+          while IFS=$'\t' read -r branch expected_sha merge_sha; do
             [[ -z "${branch}" ]] && continue
 
             if grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt; then
@@ -177,6 +184,12 @@ jobs:
 
             if ! grep -Fqx -- "${branch}"$'\t'"${expected_sha}" /tmp/existing-branch-heads.tsv; then
               echo "SKIP (branch missing or HEAD changed after audit): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            if ! git merge-base --is-ancestor "${merge_sha}" origin/main; then
+              echo "SKIP (merged PR commit is no longer reachable from main): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
