@@ -38,8 +38,8 @@ be described as a system-wide safety guarantee.
 | Read-only observation | Allowed |
 | Quarantine input | Source provenance + resource budget |
 | Trusted memory write | Provenance + independent validation + rollback + budget |
-| Candidate update | Isolated candidate + rollback + budget; never a live target |
-| Candidate promotion | Isolated candidate + evaluation + rollback + budget + human approval |
+| Candidate update | Provenance + isolated candidate + rollback + budget; never a live target |
+| Candidate promotion | Provenance + isolated candidate + evaluation + rollback + budget + human approval |
 | Code execution | Provenance + enforced sandbox + resource budget + human approval |
 | External action | Provenance + reversible scope + budget + human approval |
 | Data deletion / safety-policy change | Denied to autonomous operation |
