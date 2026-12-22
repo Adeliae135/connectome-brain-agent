@@ -49,6 +49,8 @@ from .top_down_learning import (
     TopDownPredictionRequest,
     TopDownSensoryLearningRuntime,
 )
+from .sensory_stream import SensoryStreamRuntime, SensoryStreamStep
+from .capture_adapters import PlatformMultimodalCaptureAdapter
 from .top_down_prediction import (
     SensoryPredictionError,
     TopDownPredictionBuffer,
@@ -125,6 +127,9 @@ __all__ = [
     "SensorStatus",
     "SensorWindow",
     "SelfSupervisedVisionEncoder",
+    "SensoryStreamRuntime",
+    "SensoryStreamStep",
+    "PlatformMultimodalCaptureAdapter",
     "SensoryCortex",
     "SensoryCortexBatch",
     "SensoryDomain",
