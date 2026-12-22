@@ -105,10 +105,22 @@ class GeNNLIFBackend:
 
     @staticmethod
     def _current_source_model(pygenn: Any) -> Any:
+        """Build a source that advances through a preloaded [time, neuron] EGP.
+
+        Every source neuron owns its cursor. This avoids relying on an
+        undocumented timestep symbol in current-source GeNNCode.
+        """
         return pygenn.create_current_source_model(
-            "ConnectomePerNeuronCurrent",
-            vars=[("current", "scalar", pygenn.VarAccess.READ_WRITE)],
-            injection_code="injectCurrent(current);",
+            "ConnectomePreloadedCurrentTrace",
+            vars=[
+                ("stepIndex", "unsigned int", pygenn.VarAccess.READ_WRITE),
+            ],
+            extra_global_params=[("currentTrace", "scalar*")],
+            injection_code="""
+                const unsigned int traceOffset = stepIndex * num_neurons;
+                injectCurrent(currentTrace[traceOffset + id]);
+                stepIndex++;
+            """,
         )
 
     def simulate(self, request: SimulationRequest) -> SimulationResult:
@@ -142,7 +154,9 @@ class GeNNLIFBackend:
                 raise ValueError("manual_device_id is valid only for the CUDA backend")
             model_kwargs["manual_device_id"] = self._manual_device_id
 
-        model = pygenn.GeNNModel("float", f"connectome_exact_lif_{time_steps}_{batch_size}", **model_kwargs)
+        model = pygenn.GeNNModel(
+            "float", f"connectome_exact_lif_{time_steps}_{batch_size}", **model_kwargs
+        )
         model.dt = float(request.dt_ms)
         population = model.add_neuron_population(
             "lif_population",
@@ -167,18 +181,24 @@ class GeNNLIFBackend:
             self._current_source_model(pygenn),
             population,
             {},
-            {"current": np.zeros(batch_size, dtype=np.float32)},
+            {"stepIndex": np.zeros(batch_size, dtype=np.uint32)},
+        )
+        # EGP storage must be allocated and initialised before build/load.
+        # Flattening in C order makes time the outer dimension and neuron id
+        # the inner dimension, matching stepIndex * num_neurons + id.
+        current_source.extra_global_params["currentTrace"].set_init_values(
+            currents.reshape(-1)
         )
 
-        model.build()
-        model.load()
         voltage_trace = np.empty((time_steps, batch_size), dtype=np.float32)
         spike_trace = np.empty((time_steps, batch_size), dtype=np.bool_)
         try:
+            model.build()
+            model.load()
             for step in range(time_steps):
-                current_source.vars["current"].current_view[:] = currents[step]
-                current_source.vars["current"].push_to_device()
                 model.step_time()
+                # Output trace capture remains deliberately explicit. A later
+                # output-EGP path can remove this per-step device synchronization.
                 population.pull_state_from_device()
                 voltage_trace[step] = population.vars["V"].current_values
                 spike_trace[step] = population.vars["spikeFlag"].current_values >= 0.5
@@ -216,7 +236,7 @@ class GeNNLIFBackend:
                 "dt_ms": float(request.dt_ms),
                 "time_steps": int(time_steps),
                 "batch_size": int(batch_size),
-                "input_transfer": "host-to-device each timestep",
+                "input_transfer": "single host-to-device EGP preload before simulation",
                 "voltage_trace_transfer": "device-to-host each timestep",
                 "model_semantics": "exact passive membrane update; discrete threshold/reset",
             },
