@@ -426,6 +426,7 @@ class HippocampalEpisodicReplayBuffer:
         different tensor or metadata is rejected before any eviction occurs.
         Returns the deterministically ordered evicted trace IDs.
         """
+        import torch
         batch = tuple(traces)
         if any(not isinstance(item, EpisodicTensorTrace) for item in batch):
             raise TypeError("all traces must be EpisodicTensorTrace instances")
