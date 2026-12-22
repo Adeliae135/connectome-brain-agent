@@ -1,7 +1,7 @@
 import pytest
 
 from memory.multimodal_sensory_archive import MultimodalSensoryArchive
-from perception.contracts import SensorBatch, SensorModality
+from perception.contracts import SensorModality
 from perception.sensory_cortex import (
     EncodedSensorySignal,
     EncoderDescriptor,
@@ -20,7 +20,6 @@ class _VectorEncoder:
         )
 
     def encode(self, packet):
-        values = packet.payload
         return EncodedSensorySignal(
             modality=packet.modality,
             source=packet.source,
@@ -28,7 +27,7 @@ class _VectorEncoder:
             timestamp_ns=packet.timestamp_ns,
             encoder_id=self.descriptor.encoder_id,
             encoder_version=self.descriptor.version,
-            representation=values,
+            representation=packet.payload,
         )
 
 
@@ -93,6 +92,25 @@ def test_replay_is_bounded_and_uses_archive_pagination(tmp_path):
 
     assert result.event_ids == (second.event_id,)
     assert result.event_ids != (first.event_id, third.event_id)
+
+
+def test_replay_filters_exact_original_modality_within_archive_modality_group(tmp_path):
+    archive = MultimodalSensoryArchive(tmp_path)
+    _store(
+        archive, sequence=1, timestamp=10, source="camera-0",
+        metadata={"sensor_modality": "camera"},
+    )
+    screen = _store(
+        archive, sequence=2, timestamp=20, source="display-0",
+        metadata={"sensor_modality": "screen"},
+    )
+
+    result = _adapter(archive).replay(
+        episode_id="episode-1", modality=SensorModality.SCREEN,
+    )
+
+    assert result.event_ids == (screen.event_id,)
+    assert all(item.packet.modality is SensorModality.SCREEN for item in result.events)
 
 
 def test_replay_rejects_missing_original_modality_provenance(tmp_path):
