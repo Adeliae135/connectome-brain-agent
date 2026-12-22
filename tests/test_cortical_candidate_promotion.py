@@ -231,16 +231,19 @@ def test_promotion_history_rejects_non_finite_checkpoint_metrics():
 def test_adaptive_threshold_ignores_incompatible_holdout_distribution_buckets():
     live, candidate, holdout = make_case()
     promoter = CorticalCandidatePromoter(max_adaptive_margin=0.02)
-    promoter._record_observation(
-        baseline_loss=1.0,
-        candidate_loss=0.5,
-        relative_improvement=0.5,
-        required_improvement=0.0,
-        example_count=8,
-        promoted=True,
-        provenance="different-distribution",
-        evaluation_signature="other-distribution",
-    )
+    # The unrelated bucket has enough noisy observations to produce a margin.
+    # None of those observations may tune the current holdout distribution.
+    for index, gain in enumerate((0.10, -0.10, 0.10)):
+        promoter._record_observation(
+            baseline_loss=1.0,
+            candidate_loss=1.0 - gain,
+            relative_improvement=gain,
+            required_improvement=0.0,
+            example_count=8,
+            promoted=True,
+            provenance=f"different-distribution:{index}",
+            evaluation_signature="other-distribution",
+        )
 
     signature = promoter._holdout_signature(
         holdout.embedding, holdout.target_representation
