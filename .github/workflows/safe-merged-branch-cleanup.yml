@@ -2,8 +2,10 @@ name: Safe merged branch cleanup
 
 on:
   pull_request:
-    paths:
-      - ".github/workflows/safe-merged-branch-cleanup.yml"
+    branches:
+      - main
+    types:
+      - closed
   push:
     branches:
       - main
@@ -12,18 +14,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "audit = list only merged branches whose exact tree matches the merged PR commit; delete = delete only those verified branches"
+        description: "audit = report eligible branches only; auto = delete only branches that pass every live safety recheck"
         required: true
-        default: audit
+        default: auto
         type: choice
         options:
           - audit
-          - delete
-      confirmation:
-        description: "For deletion only, enter exactly DELETE"
-        required: false
-        default: ""
-        type: string
+          - auto
 
 permissions:
   contents: read
@@ -67,7 +64,7 @@ jobs:
               ' | sort -u > /tmp/open-pr-branches.txt
 
           gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
-            | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
+            | jq -r '.[] | [.name, .commit.sha, (.protected|tostring)] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           cat > /tmp/preserved-branches.txt <<'EOF'
           main
@@ -81,8 +78,12 @@ jobs:
           EOF
 
           : > /tmp/candidates.tsv
-          while IFS=$'\t' read -r branch head_sha; do
+          while IFS=$'\t' read -r branch head_sha protected; do
             [[ -z "${branch}" ]] && continue
+            [[ "${protected}" == "true" ]] && continue
+            case "${branch}" in
+              main|master|develop|release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
+            esac
             grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
             grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
             case "${branch}" in
@@ -142,7 +143,7 @@ jobs:
 
   delete:
     needs: audit
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
+    if: ${{ needs.audit.outputs.count != '0' && (github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'auto')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -173,7 +174,7 @@ jobs:
               ' | sort -u > /tmp/open-pr-branches.txt
 
           gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
-            | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
+            | jq -r '.[] | [.name, .commit.sha, (.protected|tostring)] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           deleted=0
           skipped=0
@@ -187,8 +188,9 @@ jobs:
               continue
             fi
 
-            if ! grep -Fqx -- "${branch}"$'\t'"${expected_sha}" /tmp/existing-branch-heads.tsv; then
-              echo "SKIP (branch missing or HEAD changed after audit): ${branch}"
+            branch_record="$(awk -F '\t' -v branch="${branch}" '$1 == branch { print $2 "\t" $3; exit }' /tmp/existing-branch-heads.tsv)"
+            if [[ -z "${branch_record}" ]] || [[ "${branch_record}" != "${expected_sha}"$'\t'"false" ]]; then
+              echo "SKIP (branch missing, protected, or HEAD changed after audit): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
