@@ -6,7 +6,7 @@ window of already-encoded sensory signals into one [1, hidden] hippocampal input
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import json
 from typing import Callable, Sequence
@@ -230,6 +230,55 @@ class SensoryHippocampalReplayBridge:
         trace_ids = [item.trace.trace_id for item in batch]
         if len(trace_ids) != len(set(trace_ids)):
             raise ValueError("candidate batch contains duplicate trace IDs")
+
+        # A stable archive-derived trace ID may be re-imported at a later
+        # lifecycle step. Reuse durable scoring metadata from its first commit.
+        normalized_batch = []
+        for item in batch:
+            trace = item.trace
+            record = long_term_memory.get_record(trace.trace_id)
+            if record is not None:
+                metadata = record.metadata
+                if (
+                    record.memory_type != "episodic"
+                    or record.provenance != trace.provenance
+                    or metadata.get("trace_id") != trace.trace_id
+                    or metadata.get("episode_id") != item.episode_id
+                    or metadata.get("source_event_ids") != list(item.event_ids)
+                    or metadata.get("source_provenance") != trace.metadata
+                    or metadata.get("ingestion_status") != "durable"
+                ):
+                    raise ValueError(
+                        f"durable sensory trace provenance collision: {trace.trace_id}"
+                    )
+                stored_embedding = long_term_memory.load_tensor(
+                    trace.trace_id, verify=True
+                )
+                if (
+                    stored_embedding.shape != trace.embedding.shape
+                    or stored_embedding.dtype != trace.embedding.dtype
+                    or not torch.equal(stored_embedding, trace.embedding)
+                ):
+                    raise ValueError(
+                        f"durable sensory trace tensor collision: {trace.trace_id}"
+                    )
+                try:
+                    trace = replace(
+                        trace,
+                        importance=float(metadata["importance"]),
+                        recency=float(metadata["recency"]),
+                        uncertainty=float(metadata["uncertainty"]),
+                        conflict=float(metadata["conflict"]),
+                        created_step=int(metadata["created_step"]),
+                        replay_count=int(metadata["replay_count"]),
+                    )
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError(
+                        f"durable sensory trace scoring metadata is malformed: {trace.trace_id}"
+                    ) from exc
+                item = replace(item, trace=trace)
+            normalized_batch.append(item)
+        batch = tuple(normalized_batch)
 
         for item in batch:
             metadata = item.trace.metadata
