@@ -2,6 +2,14 @@ name: Merged Branch Tree Audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/merged-branch-tree-audit.yml"
+      - "scripts/audit_merged_branch_trees.py"
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read
