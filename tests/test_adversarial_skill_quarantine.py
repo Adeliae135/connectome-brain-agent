@@ -1,3 +1,5 @@
+import torch
+
 from core.safety_policy import SafetyContext, SafetyPolicyError
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 
@@ -38,8 +40,8 @@ def test_static_ast_screening_is_not_execution_or_trust_promotion():
 
 def test_proposer_training_requires_an_isolated_candidate_context():
     engine = AdversarialSelfPlayEngine(hidden_dim=8)
-    optimizer = __import__("torch").optim.AdamW(engine.proposer.parameters(), lr=1e-3)
-    seed = __import__("torch").ones(2, 8)
+    optimizer = torch.optim.AdamW(engine.proposer.parameters(), lr=1e-3)
+    seed = torch.ones(2, 8)
 
     try:
         engine.train_proposer_step(seed, 0.5, optimizer)
