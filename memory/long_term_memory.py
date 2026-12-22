@@ -151,7 +151,7 @@ class LongTermMemory:
                 return existing
             payload_name = f"{memory_id}.pt"
             final_path = self.payload_dir / payload_name
-    
+
             with tempfile.NamedTemporaryFile(
                 mode="wb", dir=self.payload_dir, prefix=f".{memory_id}.",
                 suffix=".tmp", delete=False,
@@ -185,7 +185,7 @@ class LongTermMemory:
                     raise
             finally:
                 temporary_path.unlink(missing_ok=True)
-    
+
             return LongTermMemoryRecord(
                 memory_id, memory_type, created_at, provenance,
                 json.loads(metadata_json), payload_bytes, digest,
