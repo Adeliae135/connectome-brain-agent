@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 import platform
+import threading
 import time
 from typing import Any
 
@@ -76,6 +77,7 @@ class PlatformMultimodalCaptureAdapter:
         self.sample_rate_hz = sample_rate_hz
         self.audio_samples = audio_samples
         self._sequences = {modality: 0 for modality in _CAPTURE_MODALITIES}
+        self._sequence_lock = threading.Lock()
 
     def _screen(self):
         import mss
@@ -148,8 +150,9 @@ class PlatformMultimodalCaptureAdapter:
         )
 
     def _packet(self, modality: SensorModality) -> SensorPacket:
-        sequence = self._sequences[modality]
-        self._sequences[modality] = sequence + 1
+        with self._sequence_lock:
+            sequence = self._sequences[modality]
+            self._sequences[modality] = sequence + 1
         source = "disabled:" + modality.value
         metadata = {}
         error = None
@@ -192,7 +195,9 @@ class PlatformMultimodalCaptureAdapter:
         )
 
     @staticmethod
-    def _source_for(modality: SensorModality) -> str:
+    def _source_for(self, modality: SensorModality) -> str:
+        if modality in self._readers:
+            return "injected:" + modality.value
         return {
             SensorModality.SCREEN: "mss:primary-display",
             SensorModality.CAMERA: "opencv:camera",
