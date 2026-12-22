@@ -618,3 +618,31 @@ def test_lifecycle_rejects_corrupted_cortical_recovery_checkpoint():
     restored, _, _ = make_runtime()
     with pytest.raises(ValueError, match="digest mismatch"):
         restored.load_state_dict(payload)
+
+
+def test_lifecycle_records_and_restores_longitudinal_sleep_cycle_metrics():
+    torch.manual_seed(31)
+    runtime, _, _ = make_runtime(evolve=False)
+    result = runtime.step(
+        torch.randn(1, 4), surprise=0.9, importance=0.8,
+        conflict=0.2, provenance="sleep-metrics:experience",
+    )
+
+    metrics = runtime.sleep_cycle_metrics
+    assert metrics["cycle_count"] == 1
+    assert metrics["total_replayed_traces"] == sum(
+        len(report.replayed_trace_ids) for report in result.replay_reports
+    )
+    assert metrics["total_skipped_traces"] == sum(
+        len(report.skipped_trace_ids) for report in result.replay_reports
+    )
+    assert metrics["cortical_transfer_examples"] == (
+        0 if result.cortical_transfer_report is None
+        else result.cortical_transfer_report.example_count
+    )
+    assert metrics["total_cycle_wall_seconds"] >= 0.0
+
+    payload = runtime.state_dict()
+    restored, _, _ = make_runtime(evolve=False)
+    restored.load_state_dict(payload)
+    assert restored.sleep_cycle_metrics == metrics
