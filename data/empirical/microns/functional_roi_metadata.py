@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from data.empirical.microns.functional_trace_acquisition import (
+from data.empirical.microns.functional_roi_spatial import mask_geometry, pairwise_mask_relationships\n\nfrom data.empirical.microns.functional_trace_acquisition import (
     DEFAULT_DANDISET_VERSION,
     DEFAULT_SUBJECT,
     DANDISET_ID,
