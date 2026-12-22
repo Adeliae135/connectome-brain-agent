@@ -55,7 +55,7 @@ def test_promoter_autonomously_promotes_candidate_with_disjoint_holdout():
 def test_promoter_rejects_candidate_that_regresses_on_holdout():
     live, candidate, holdout = make_case()
     with torch.no_grad():
-        candidate.weight.zero_()
+        candidate.weight.fill_(100.0)
         live.weight.copy_(torch.eye(3))
     before = {key: value.detach().clone() for key, value in live.state_dict().items()}
 
