@@ -165,6 +165,7 @@ class CorticalCandidatePromoter:
         if not torch.isfinite(embeddings).all().item() or not torch.isfinite(targets).all().item():
             raise FloatingPointError("holdout tensors must be finite")
 
+        self._validate_state(live_model, live_model)
         candidate_digest = self._validate_state(candidate_model, live_model)
         candidate_state = {
             name: value.detach().clone()
