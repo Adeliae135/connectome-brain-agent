@@ -206,6 +206,7 @@ class ContinuousBrainLifecycleRuntime:
         )
         self.cortical_transfer_epochs = cortical_transfer_epochs
         self.cortical_transfer_candidate: Optional[torch.nn.Module] = None
+        self.cortical_candidate_training_provenance: set[str] = set()
         self.cortical_candidate_promoter = CorticalCandidatePromoter()
         self.cortical_live_recovery_state: Optional[dict[str, torch.Tensor]] = None
         self.cortical_live_recovery_digest: Optional[str] = None
@@ -364,7 +365,9 @@ class ContinuousBrainLifecycleRuntime:
 
         # Traces not used for this replay update form a disjoint holdout. If
         # there is no independent holdout, the candidate remains isolated.
-        training_provenance = {item.provenance for item in examples}
+        current_training_provenance = {item.provenance for item in examples}
+        self.cortical_candidate_training_provenance.update(current_training_provenance)
+        training_provenance = set(self.cortical_candidate_training_provenance)
         holdout_examples = []
         for trace in traces_by_id.values():
             if trace.trace_id in replayed_ids or trace.provenance in training_provenance:
@@ -773,6 +776,9 @@ class ContinuousBrainLifecycleRuntime:
                     for key, value in self.cortical_transfer_candidate.state_dict().items()
                 }
             ),
+            "cortical_candidate_training_provenance": sorted(
+                self.cortical_candidate_training_provenance
+            ),
             "cortical_live_recovery": (
                 None if self.cortical_live_recovery_state is None
                 else {
@@ -836,6 +842,13 @@ class ContinuousBrainLifecycleRuntime:
                 raise ValueError("checkpoint cortical associative memory dimension mismatch")
         candidate_payload = payload.get("cortical_transfer_candidate")
         self.cortical_transfer_candidate = None
+        provenance_payload = payload.get("cortical_candidate_training_provenance", [])
+        if not isinstance(provenance_payload, list) or any(
+            not isinstance(item, str) or not item.strip() for item in provenance_payload
+        ):
+            raise ValueError("invalid cortical candidate training provenance checkpoint")
+        self.cortical_candidate_training_provenance = set(provenance_payload)
+        self.last_cortical_promotion_report = None
         if candidate_payload is not None:
             if not isinstance(candidate_payload, dict):
                 raise ValueError("invalid cortical transfer candidate checkpoint")
