@@ -41,8 +41,10 @@ class _Stream:
         self._signals = signals
         self.cortex = cortex
         self.top_down_learning_runtime = learning_runtime
+        self.calls = 0
 
     def step(self):
+        self.calls += 1
         return SimpleNamespace(encoded_signals=self._signals)
 
 
@@ -152,3 +154,65 @@ def test_coordinator_does_not_report_predictions_for_agent_fast_skip_paths():
 
     assert result.predictions_published is False
     assert result.prediction_requests == ()
+
+
+
+def test_project_signals_uses_same_validation_without_live_capture():
+    cortex = _cortex((SensorModality.SCREEN, 3), (SensorModality.CAMERA, 3))
+    signals = (
+        _signal(SensorModality.SCREEN, "display-0", 2, 3),
+        _signal(SensorModality.CAMERA, "camera-0", 4, 3),
+    )
+    stream = _Stream((), cortex)
+    coordinator = SensoryAgentCoordinator(_Agent(), stream)
+
+    channels, mask, reports = coordinator.project_signals(signals)
+
+    assert stream.calls == 0
+    assert channels.shape == (1, 3, 4)
+    assert mask.tolist() == [[True, True, False]]
+    assert reports == ()
+
+
+def test_project_signals_rejects_stale_encoder_provenance_without_capture():
+    cortex = _cortex((SensorModality.SCREEN, 3))
+    stale = EncodedSensorySignal(
+        modality=SensorModality.SCREEN,
+        source="display-0",
+        sequence=3,
+        timestamp_ns=103,
+        encoder_id="test:screen",
+        encoder_version="old",
+        representation=torch.ones(3),
+    )
+    stream = _Stream((), cortex)
+    coordinator = SensoryAgentCoordinator(_Agent(), stream)
+
+    with pytest.raises(ValueError, match="does not match the active encoder"):
+        coordinator.project_signals((stale,))
+    assert stream.calls == 0
+
+
+
+@pytest.mark.parametrize(
+    ("modality", "width", "expected_mask"),
+    [
+        (SensorModality.SCREEN, 3, [True, False, False]),
+        (SensorModality.CAMERA, 4, [False, True, False]),
+        (SensorModality.MICROPHONE, 2, [False, False, True]),
+        (SensorModality.SYSTEM_AUDIO, 5, [False, False, True]),
+    ],
+)
+def test_project_signals_supports_each_individual_sensory_modality(
+    modality, width, expected_mask
+):
+    cortex = _cortex((modality, width))
+    signal = _signal(modality, "source-0", 9, width)
+    stream = _Stream((), cortex)
+    coordinator = SensoryAgentCoordinator(_Agent(), stream)
+
+    channels, mask, _ = coordinator.project_signals((signal,))
+
+    assert stream.calls == 0
+    assert channels.shape == (1, 3, 4)
+    assert mask.tolist() == [expected_mask]

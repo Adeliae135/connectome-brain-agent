@@ -23,11 +23,21 @@ class LifecycleAgent(nn.Module):
             h01_mask=torch.ones(4, 4), top_k=2,
         )
         self.projection = nn.Linear(4, 4)
+        self.received_temporal = []
 
     def step(self, x, *, cortex_state=None, return_cortex_state=False,
              cortical_associative_memory_state=None,
-             top_down_learning_runtime=None, top_down_prediction_requests=()):
+             top_down_learning_runtime=None, top_down_prediction_requests=(),
+             prev_s=None, prev_p=None, ssm_s=None,
+             text_token_ids=None, modality_mask=None):
         self.received_top_down_learning_runtime = top_down_learning_runtime
+        self.received_temporal.append({
+            "prev_s": None if prev_s is None else prev_s.detach().clone(),
+            "prev_p": None if prev_p is None else prev_p.detach().clone(),
+            "ssm_s": None if ssm_s is None else ssm_s.detach().clone(),
+            "text_token_ids": text_token_ids,
+            "modality_mask": modality_mask,
+        })
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
                 x.shape[0], device=x.device, dtype=x.dtype
@@ -39,7 +49,7 @@ class LifecycleAgent(nn.Module):
             state=cortex_state, update_state=True, return_state=True,
             associative_memory_state=cortical_associative_memory_state,
         )
-        result = (output, output, self.projection(output), None, 0.5, "TEST", next_state)
+        result = (output, output, self.projection(output), output.detach().clone(), 0.5, "TEST", next_state)
         return result if return_cortex_state else result[:-1]
 
 
@@ -103,6 +113,29 @@ def test_lifecycle_records_experience_runs_sleep_replay_and_evolution():
     assert evolution.calls == 1
     assert result.evolution_result == {"generation": 1}
     assert len(runtime.replay_buffer) == 1
+
+
+def test_lifecycle_feeds_previous_sensory_prediction_and_ssm_state_into_next_step():
+    runtime, _, _ = make_runtime(evolve=False)
+    runtime.step(torch.randn(1, 4), surprise=0.1, provenance="temporal:first")
+    expected_previous_sensory = runtime.session.previous_sensory_state.clone()
+    expected_previous_prediction = runtime.session.previous_prediction.clone()
+    expected_ssm_state = runtime.session.ssm_state.clone()
+
+    runtime.step(torch.randn(1, 4), surprise=0.1, provenance="temporal:second")
+
+    received = runtime.agent.received_temporal[-1]
+    assert torch.equal(received["prev_s"], expected_previous_sensory)
+    assert torch.equal(received["prev_p"], expected_previous_prediction)
+    assert torch.equal(received["ssm_s"], expected_ssm_state)
+
+
+def test_lifecycle_rejects_external_temporal_state_overrides():
+    runtime, _, _ = make_runtime(evolve=False)
+    with pytest.raises(ValueError, match="lifecycle-managed"):
+        runtime.step(
+            torch.randn(1, 4), surprise=0.1, prev_s=torch.zeros(1, 4)
+        )
 
 
 def test_lifecycle_defers_sleep_for_urgent_work_and_keeps_recording():
@@ -268,6 +301,15 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
+    assert torch.equal(
+        restored.session.previous_sensory_state,
+        runtime.session.previous_sensory_state,
+    )
+    assert torch.equal(
+        restored.session.previous_prediction,
+        runtime.session.previous_prediction,
+    )
+    assert torch.equal(restored.session.ssm_state, runtime.session.ssm_state)
 
 
 def test_lifecycle_transfers_replayed_hippocampal_targets_into_cortex():
