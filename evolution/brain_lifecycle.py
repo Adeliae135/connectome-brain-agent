@@ -315,6 +315,7 @@ class ContinuousBrainLifecycleRuntime:
 
     def _consolidate_cortex_after_sleep(self, replay_reports):
         """Transfer replayed hippocampal representations into cortical parameters."""
+        self.last_cortical_promotion_report = None
         replayed_ids = tuple(dict.fromkeys(
             trace_id
             for report in replay_reports
