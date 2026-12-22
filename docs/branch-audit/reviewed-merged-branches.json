@@ -74,7 +74,7 @@
       "pr_number": 121,
       "reviewed_head_sha": "c5ffce1c916a8ed2922ceab9e37f88acc9d7d77d",
       "source_review": "reviewed_no_recovery",
-      "note": "구조 컨트롤러 구현과 테스트가 main과 동일"
+      "note": "PR #121의 evolution/structural_controller.py와 테스트 파일 blob SHA가 현재 main과 각각 완전히 동일함을 재검증"
     },
     {
       "branch": "feature/cortical-local-plasticity",
@@ -130,7 +130,7 @@
       "pr_number": 133,
       "reviewed_head_sha": "47bc0e31d2f32c0ebecd86b376b8e9c4838ccd7c",
       "source_review": "main_supersedes_branch",
-      "note": "lifecycle 구현이 main에서 확장; PR #134 장기기억 기능과 중첩"
+      "note": "전이 엔진 파일 blob SHA는 main과 동일; lifecycle은 main에서 추가적인 hippocampal-cortical consolidator와 더 넓은 수명주기 통합으로 확장됨"
     },
     {
       "branch": "feature/laminar-projection-rules",
@@ -158,7 +158,7 @@
       "pr_number": 120,
       "reviewed_head_sha": "5e9b85d9f48c6dec07ec5ba7730f9ee7a56b2f90",
       "source_review": "reviewed_no_recovery",
-      "note": "모듈 진화 어댑터 구현·테스트가 main과 동일"
+      "note": "PR #120의 evolution/module_evolution.py와 테스트 파일 blob SHA가 현재 main과 각각 완전히 동일함을 재검증"
     },
     {
       "branch": "feature/multicompartment-benchmark-main",
@@ -270,7 +270,7 @@
       "pr_number": 122,
       "reviewed_head_sha": "1df8308657bfb4cc983e0ba54ed180e16f082784",
       "source_review": "reviewed_no_recovery",
-      "note": "무제한 파라미터 유전체 구현·테스트가 main과 동일"
+      "note": "PR #122의 evolution/parameter_evolution.py와 테스트 파일 blob SHA가 현재 main과 각각 완전히 동일함을 재검증"
     },
     {
       "branch": "fix/h01-null-neuron-annotations",
@@ -291,7 +291,7 @@
       "pr_number": 24,
       "reviewed_head_sha": "18f631a24f926d541bccb8c198fc162cf9a5bb1e",
       "source_review": "main_supersedes_branch",
-      "note": "daemon에 SensorBatch encoder injection·checkpoint·validation 통합"
+      "note": "비동기 직렬화·세션·종료 저장 구조는 main에서 확장됨; 이전 raw MultimodalStreamCapture 기본 연결은 제거되고 SensorBatch+명시적 encoder 계약으로 전환됨. 현재 CLI는 학습된 encoder 부재로 text-only를 명시"
     },
     {
       "branch": "research/allen-adex-depolarizing-replay",
