@@ -55,6 +55,7 @@ def test_proposer_training_requires_an_isolated_candidate_context():
         0.5,
         optimizer,
         safety_context=SafetyContext(
+            provenance_present=True,
             candidate_isolated=True,
             rollback_available=True,
             resource_budgeted=True,
