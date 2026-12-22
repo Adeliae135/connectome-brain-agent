@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/microns-functional-roi-metadata.yml"
+      - "data/empirical/microns/functional_roi_metadata.py"
+      - "data/empirical/microns/functional_roi_spatial.py"
   workflow_dispatch:
     inputs:
       session:
@@ -72,3 +74,5 @@ jobs:
           path: microns-roi-metadata.json
           if-no-files-found: error
           retention-days: 30
+
+# Trigger refresh: spatial ROI metrics are now included in the generated report.
