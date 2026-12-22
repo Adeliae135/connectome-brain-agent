@@ -251,3 +251,29 @@ def test_incompatible_sensory_encoder_versions_cannot_mix_across_windows(tmp_pat
 
     with pytest.raises(ValueError, match="incompatible sensory encoder versions"):
         bridge.commit(_build(second_replay), long_term_memory=memory, replay_buffer=buffer)
+
+
+def test_durable_record_can_recover_buffer_after_process_restart(tmp_path):
+    replay = _replay(tmp_path)
+    candidates = _build(replay)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    bridge = SensoryHippocampalReplayBridge()
+    original = buffer.add_many
+
+    def fail_once(items):
+        buffer.add_many = original
+        raise RuntimeError("simulated interruption after persistence")
+
+    buffer.add_many = fail_once
+    with pytest.raises(RuntimeError, match="simulated interruption"):
+        bridge.commit(candidates, long_term_memory=memory, replay_buffer=buffer)
+
+    recovered = bridge.recover_persisted(
+        (candidates[0].trace.trace_id,),
+        long_term_memory=memory,
+        replay_buffer=buffer,
+    )
+
+    assert recovered.inserted_trace_ids == (candidates[0].trace.trace_id,)
+    assert buffer.traces()[0].metadata == candidates[0].trace.metadata
