@@ -23,7 +23,13 @@ class AdversarialSelfPlayEngine(nn.Module):
         seed_state: torch.Tensor,
         solver_success_rate: float,
         optimizer: torch.optim.Optimizer,
+        *,
+        safety_context: SafetyContext | None = None,
     ):
+        self.safety_policy.enforce(
+            SafetyAction.UPDATE_CANDIDATE,
+            safety_context if safety_context is not None else SafetyContext(),
+        )
         optimizer.zero_grad()
         task_vec = self.proposer(seed_state)
         frontier_reward = 1.0 - abs(float(solver_success_rate) - 0.5) * 2.0
