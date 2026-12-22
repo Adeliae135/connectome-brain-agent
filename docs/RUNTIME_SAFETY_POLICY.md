@@ -45,9 +45,20 @@ be described as a system-wide safety guarantee.
 | Data deletion / safety-policy change | Denied to autonomous operation |
 
 The context fields are evidence supplied by the trusted caller. They must not be
-populated from untrusted model output or accepted as self-attestation.
+populated from untrusted model output or accepted as self-attestation. Boolean
+flags are declarations, not cryptographic proof of isolation, evaluation, or
+approval.
 
 ## Enforced call sites
+
+### Adversarial proposer training
+
+`AdversarialSelfPlayEngine.train_proposer_step()` requires an explicit
+`SafetyContext` that passes `UPDATE_CANDIDATE`. Calls without candidate
+isolation, rollback availability, and resource limits fail closed before
+optimizer mutation. The caller remains responsible for proving that the
+proposer is actually an isolated candidate and that the rollback baseline
+exists; the method cannot infer those facts from the flags.
 
 ### Generated-skill registration
 
@@ -70,7 +81,8 @@ The following paths are not yet comprehensively routed through this policy:
 - long-term memory writes and promotion of episodic traces into cortical
   associative memory;
 - sleep replay and consolidation;
-- structural and parameter evolution candidate creation/update/promotion;
+- structural and parameter evolution candidate creation/update/promotion
+  outside the gated adversarial proposer method;
 - checkpoint import, peer checkpoint merge, and recovery workflows;
 - GUI, filesystem, network, and other external action adapters;
 - any future skill execution runtime.
