@@ -36,6 +36,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Validate audit scripts
+        run: python -m py_compile scripts/audit_all_branches.py scripts/cleanup_content_identical_branches.py
       - name: Audit every remote branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -78,9 +80,10 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/cleanup_content_identical_branches.py
       - name: Upload cleanup evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: content-identical-branch-cleanup
           path: branch-audit-results/content-identical-cleanup.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
