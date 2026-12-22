@@ -37,10 +37,10 @@ class SleepConsolidator:
         self.importance_mask = {}
 
     @staticmethod
-    def _module_state_storage_ids(model: nn.Module) -> set[int]:
+    def _module_state_storage_ids(model: nn.Module) -> set[tuple[str, int]]:
         tensors = tuple(model.parameters()) + tuple(model.buffers())
         return {
-            tensor.untyped_storage().data_ptr()
+            (str(tensor.device), tensor.untyped_storage().data_ptr())
             for tensor in tensors
             if tensor.numel() > 0
         }
