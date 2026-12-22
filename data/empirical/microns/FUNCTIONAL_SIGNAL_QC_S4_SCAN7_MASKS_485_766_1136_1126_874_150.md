@@ -66,18 +66,18 @@ The three new ROIs have larger five-minute baseline ranges than the previous thr
 
 ## 4. Large excursions and abrupt changes
 
-The excursion fraction is the proportion of residual samples greater than +5 robust MAD scales. The derivative fraction is the proportion of first differences more than 8 robust MAD scales from the median first difference. These thresholds are descriptive flags, not validated artifact classifiers.
+The excursion fraction is the proportion of residual samples greater than the residual median plus 5 robust MAD scales. This centers the threshold consistently with the MAD definition. The derivative fraction is the proportion of first differences more than 8 robust MAD scales from the median first difference. These thresholds are descriptive flags, not validated artifact classifiers.
 
 | Mask | Residual samples > +5 MAD | Longest consecutive run > +5 MAD | Derivative steps > 8 MAD |
 |---:|---:|---:|---:|
-| 485 | 3.90% | 6.35 s | 0.058% |
-| 766 | 5.17% | 8.73 s | 0.045% |
-| 1136 | 2.36% | 11.59 s | 0.025% |
-| 1126 | 13.05% | 16.51 s | 0.293% |
-| 874 | 11.66% | 15.40 s | 0.320% |
-| 150 | 14.21% | 19.21 s | 0.383% |
+| 485 | 3.11% | 6.03 s | 0.058% |
+| 766 | 4.19% | 7.78 s | 0.045% |
+| 1136 | 1.74% | 6.03 s | 0.025% |
+| 1126 | 11.51% | 16.51 s | 0.293% |
+| 874 | 10.11% | 13.97 s | 0.320% |
+| 150 | 12.74% | 18.74 s | 0.383% |
 
-The new ROIs show more frequent large positive residual excursions and more large first-difference steps under these fixed definitions. This strengthens the case for inspecting raw traces and acquisition context, but does not establish whether the cause is motion, neuropil, ROI segmentation, biological transients, or another source.
+The new ROIs still show more frequent large positive residual excursions and more large first-difference steps under these fixed, median-centered definitions. The previous draft compared residuals to zero rather than to their median; the values in this revision correct that centering error. This strengthens the case for inspecting raw traces and acquisition context, but does not establish whether the cause is motion, neuropil, ROI segmentation, biological transients, or another source.
 
 ## 5. Alternative baseline comparison
 
