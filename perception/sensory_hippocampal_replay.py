@@ -92,6 +92,10 @@ class SensoryHippocampalReplayBridge:
             raise ValueError("replay page exceeds the configured event bound")
         if not callable(trace_encoder):
             raise TypeError("trace_encoder must be callable")
+        if isinstance(trace_encoder, torch.nn.Module) and any(
+            module.training for module in trace_encoder.modules()
+        ):
+            raise ValueError("module trace_encoders must be in eval mode to avoid stateful training behavior")
         if not isinstance(aggregator_id, str) or not aggregator_id.strip():
             raise ValueError("aggregator_id must be non-empty")
         if not isinstance(aggregator_version, str) or not aggregator_version.strip():
@@ -172,7 +176,8 @@ class SensoryHippocampalReplayBridge:
                 separators=(",", ":"), allow_nan=False,
             )
             trace_id = "sensory-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-            embedding = trace_encoder(signals)
+            with torch.inference_mode():
+                embedding = trace_encoder(signals)
             if not torch.is_tensor(embedding) or embedding.ndim != 2:
                 raise ValueError("trace_encoder must return a [batch, hidden] tensor")
             if embedding.shape[0] != 1 or embedding.shape[1] < 1:
