@@ -126,6 +126,8 @@ class SensoryHippocampalReplayBridge:
             grouped.setdefault(packet.timestamp_ns // window_ns, []).append(
                 (event.event_id, signal)
             )
+        if len(grouped) > max_candidates:
+            raise ValueError("temporal grouping exceeds the configured candidate bound")
 
         candidates = []
         for bucket, pairs in sorted(grouped.items()):
@@ -194,8 +196,6 @@ class SensoryHippocampalReplayBridge:
                 episode_id=replay.episode_id,
                 event_ids=tuple(item[0] for item in pairs),
             ))
-            if len(candidates) > max_candidates:
-                raise ValueError("temporal grouping exceeds the configured candidate bound")
         return tuple(candidates)
 
     def commit(
