@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator, Mapping
+from typing import Any, Callable, Iterator, Mapping
 
 import torch
 
@@ -57,6 +57,7 @@ class LongTermMemory:
         *,
         max_payload_bytes: int = 64 * 1024 * 1024,
         max_tensor_elements: int = 16_777_216,
+        integrity_classifier: Callable[[LongTermMemoryRecord], bool | None] | None = None,
     ):
         for name, value in (
             ("max_payload_bytes", max_payload_bytes),
@@ -67,9 +68,16 @@ class LongTermMemory:
         self.max_payload_bytes = max_payload_bytes
         self.max_tensor_elements = max_tensor_elements
         self._safety_policy = SafetyPolicy()
+        if integrity_classifier is not None and not callable(integrity_classifier):
+            raise TypeError("integrity_classifier must be callable or None")
+        self._integrity_classifier = integrity_classifier
         self.root = Path(root).expanduser().resolve()
         self.payload_dir = self.root / "payloads"
         self.payload_dir.mkdir(parents=True, exist_ok=True)
+        self.deleted_payload_dir = self.root / "deleted_payloads"
+        self.deleted_payload_dir.mkdir(parents=True, exist_ok=True)
+        self.orphan_quarantine_dir = self.root / "orphan_quarantine"
+        self.orphan_quarantine_dir.mkdir(parents=True, exist_ok=True)
         self.database_path = self.root / "memory.sqlite3"
         self._lock = threading.RLock()
         self._initialize()
@@ -109,6 +117,20 @@ class LongTermMemory:
                 "CREATE INDEX IF NOT EXISTS idx_memories_type_time "
                 "ON memories(memory_type, created_at)"
             )
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS deleted_memories (
+                    memory_id TEXT PRIMARY KEY,
+                    memory_type TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    provenance TEXT NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    payload_name TEXT NOT NULL,
+                    payload_bytes INTEGER NOT NULL CHECK(payload_bytes >= 0),
+                    payload_sha256 TEXT NOT NULL,
+                    deleted_at TEXT NOT NULL,
+                    trash_name TEXT NOT NULL UNIQUE
+                )
+            """)
 
     @staticmethod
     def _validate_tensor(
@@ -350,16 +372,204 @@ class LongTermMemory:
             )
 
     def delete(self, memory_id: str) -> bool:
-        """Explicitly delete a record and payload; the store never evicts silently."""
-        with self._lock, self._connection() as connection:
-            row = connection.execute(
-                "SELECT payload_name FROM memories WHERE memory_id = ?", (memory_id,)
-            ).fetchone()
+        """Logically delete a record while retaining a verified recovery copy.
+
+        The trusted integrity classifier must identify whether the target is
+        part of protected AI state. Physical purge is deliberately separate.
+        """
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+        with self._lock:
+            record = self.get_record(memory_id)
+            if record is None:
+                return False
+            if self._integrity_classifier is None:
+                core_integrity_at_risk = None
+            else:
+                core_integrity_at_risk = self._integrity_classifier(record)
+                if core_integrity_at_risk is not None and type(core_integrity_at_risk) is not bool:
+                    raise TypeError("integrity classifier must return bool or None")
+
+            source_path = self.payload_dir / f"{memory_id}.pt"
+            if not source_path.is_file():
+                raise FileNotFoundError(f"memory payload is missing: {memory_id}")
+            digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
+            if digest != record.payload_sha256:
+                raise IOError(f"memory payload integrity check failed: {memory_id}")
+
+            trash_name = f"{memory_id}.{uuid.uuid4().hex}.pt"
+            trash_path = self.deleted_payload_dir / trash_name
+            shutil.copy2(source_path, trash_path)
+            try:
+                copied_digest = hashlib.sha256(trash_path.read_bytes()).hexdigest()
+                if copied_digest != record.payload_sha256:
+                    raise IOError("recovery copy failed payload integrity verification")
+                self._safety_policy.enforce(
+                    SafetyAction.DELETE_DATA,
+                    SafetyContext(
+                        provenance_present=bool(record.provenance.strip()),
+                        independent_validation_passed=(copied_digest == record.payload_sha256),
+                        rollback_available=trash_path.is_file(),
+                        resource_budgeted=(trash_path.stat().st_size <= self.max_payload_bytes),
+                        core_integrity_at_risk=core_integrity_at_risk,
+                        reversible=True,
+                    ),
+                )
+                deleted_at = datetime.now(timezone.utc).isoformat()
+                with self._connection() as connection:
+                    connection.execute(
+                        """
+                        INSERT INTO deleted_memories (
+                            memory_id, memory_type, created_at, provenance,
+                            metadata_json, payload_name, payload_bytes,
+                            payload_sha256, deleted_at, trash_name
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            record.memory_id, record.memory_type, record.created_at,
+                            record.provenance,
+                            json.dumps(dict(record.metadata), ensure_ascii=False,
+                                       sort_keys=True, separators=(",", ":"), allow_nan=False),
+                            f"{memory_id}.pt", record.payload_bytes,
+                            record.payload_sha256, deleted_at, trash_name,
+                        ),
+                    )
+                    connection.execute(
+                        "DELETE FROM memories WHERE memory_id = ?", (memory_id,)
+                    )
+            except Exception:
+                trash_path.unlink(missing_ok=True)
+                raise
+            source_path.unlink(missing_ok=True)
+            return True
+
+    def restore_deleted(self, memory_id: str) -> LongTermMemoryRecord | None:
+        """Restore a logically deleted record from its verified recovery copy."""
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+        with self._lock:
+            with self._connection() as connection:
+                row = connection.execute(
+                    "SELECT * FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                ).fetchone()
+            if row is None:
+                return None
+            if self.get_record(memory_id) is not None:
+                raise ValueError(f"active memory already exists: {memory_id}")
+            trash_path = self.deleted_payload_dir / row["trash_name"]
+            if not trash_path.is_file():
+                raise FileNotFoundError(f"recovery payload is missing: {memory_id}")
+            digest = hashlib.sha256(trash_path.read_bytes()).hexdigest()
+            if digest != row["payload_sha256"]:
+                raise IOError(f"recovery payload integrity check failed: {memory_id}")
+            active_path = self.payload_dir / row["payload_name"]
+            created_active_copy = not active_path.exists()
+            if created_active_copy:
+                shutil.copy2(trash_path, active_path)
+            else:
+                # Recover safely if a prior restore copied the payload but the
+                # process stopped before its SQLite transaction committed.
+                existing_digest = hashlib.sha256(active_path.read_bytes()).hexdigest()
+                if existing_digest != row["payload_sha256"]:
+                    raise FileExistsError(
+                        f"active payload path contains conflicting data: {memory_id}"
+                    )
+            try:
+                restored_digest = hashlib.sha256(active_path.read_bytes()).hexdigest()
+                if restored_digest != row["payload_sha256"]:
+                    raise IOError("restored payload failed integrity verification")
+                with self._connection() as connection:
+                    connection.execute(
+                        """
+                        INSERT INTO memories (
+                            memory_id, memory_type, created_at, provenance,
+                            metadata_json, payload_name, payload_bytes, payload_sha256
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            row["memory_id"], row["memory_type"], row["created_at"],
+                            row["provenance"], row["metadata_json"], row["payload_name"],
+                            row["payload_bytes"], row["payload_sha256"],
+                        ),
+                    )
+                    connection.execute(
+                        "DELETE FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                    )
+            except Exception:
+                if created_active_copy:
+                    active_path.unlink(missing_ok=True)
+                raise
+            trash_path.unlink(missing_ok=True)
+            return self.get_record(memory_id)
+
+    def purge_deleted(self, memory_id: str) -> bool:
+        """Permanently purge a deleted non-core record.
+
+        Protected-state records cannot be purged until a trusted runtime
+        adapter can provide a separate verified recovery point.
+        """
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+        with self._lock:
+            with self._connection() as connection:
+                row = connection.execute(
+                    "SELECT * FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                ).fetchone()
             if row is None:
                 return False
-            connection.execute("DELETE FROM memories WHERE memory_id = ?", (memory_id,))
-        (self.payload_dir / row["payload_name"]).unlink(missing_ok=True)
-        return True
+            if self._integrity_classifier is None:
+                core_integrity_at_risk = None
+            else:
+                record = LongTermMemoryRecord(
+                    row["memory_id"], row["memory_type"], row["created_at"],
+                    row["provenance"], json.loads(row["metadata_json"]),
+                    row["payload_bytes"], row["payload_sha256"],
+                )
+                core_integrity_at_risk = self._integrity_classifier(record)
+                if core_integrity_at_risk is not None and type(core_integrity_at_risk) is not bool:
+                    raise TypeError("integrity classifier must return bool or None")
+
+            trash_path = self.deleted_payload_dir / row["trash_name"]
+            payload_exists = trash_path.is_file()
+            if payload_exists:
+                digest = hashlib.sha256(trash_path.read_bytes()).hexdigest()
+                if digest != row["payload_sha256"]:
+                    raise IOError(f"recovery payload integrity check failed: {memory_id}")
+                resource_budgeted = trash_path.stat().st_size <= self.max_payload_bytes
+            else:
+                # Idempotent completion after a crash between payload unlink
+                # and tombstone-row deletion.
+                resource_budgeted = True
+
+            self._safety_policy.enforce(
+                SafetyAction.DELETE_DATA,
+                SafetyContext(
+                    provenance_present=bool(row["provenance"].strip()),
+                    independent_validation_passed=payload_exists,
+                    rollback_available=False,
+                    resource_budgeted=resource_budgeted,
+                    core_integrity_at_risk=core_integrity_at_risk,
+                    reversible=False,
+                ),
+            )
+            trash_path.unlink(missing_ok=True)
+            with self._connection() as connection:
+                connection.execute(
+                    "DELETE FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                )
+            return True
 
     def stats(self) -> LongTermMemoryStats:
         with self._lock, self._connection() as connection:
@@ -371,25 +581,44 @@ class LongTermMemory:
             path.stat().st_size for path in self.root.glob("memory.sqlite3*")
             if path.is_file()
         )
+        payload_bytes = sum(
+            path.stat().st_size
+            for directory in (
+                self.payload_dir, self.deleted_payload_dir, self.orphan_quarantine_dir
+            )
+            for path in directory.iterdir()
+            if path.is_file()
+        )
         available_bytes = shutil.disk_usage(self.root).free
         return LongTermMemoryStats(
-            int(row["count"]), int(row["size"]), database_bytes, available_bytes
+            int(row["count"]), payload_bytes, database_bytes, available_bytes
         )
 
     def reconcile_orphan_payloads(self) -> tuple[str, ...]:
-        """Remove temporary/unreferenced files left by interrupted writes."""
+        """Quarantine unreferenced payloads instead of irreversibly deleting them."""
         with self._lock, self._connection() as connection:
             rows = connection.execute("SELECT payload_name FROM memories").fetchall()
         referenced = {row["payload_name"] for row in rows}
-        removed = []
+        quarantined = []
         for path in self.payload_dir.iterdir():
-            if path.is_file() and (
-                path.name.endswith(".tmp")
-                or (path.suffix == ".pt" and path.name not in referenced)
+            if not path.is_file():
+                continue
+            if path.name.endswith(".tmp") or (
+                path.suffix == ".pt" and path.name not in referenced
             ):
-                path.unlink(missing_ok=True)
-                removed.append(path.name)
-        return tuple(sorted(removed))
+                self._safety_policy.enforce(
+                    SafetyAction.QUARANTINE_INPUT,
+                    SafetyContext(
+                        provenance_present=True,
+                        resource_budgeted=path.stat().st_size <= self.max_payload_bytes,
+                    ),
+                )
+                target = self.orphan_quarantine_dir / (
+                    f"{uuid.uuid4().hex}__{path.name}"
+                )
+                shutil.move(str(path), str(target))
+                quarantined.append(path.name)
+        return tuple(sorted(quarantined))
 
 
 __all__ = ["LongTermMemory", "LongTermMemoryRecord", "LongTermMemoryStats"]
