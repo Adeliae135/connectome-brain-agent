@@ -98,9 +98,29 @@ tensor-element and serialized-byte limits. The resulting record carries
 runtime policy version, action, digest, and payload size in reserved audit
 metadata. Existing identical IDs are idempotent and are not rewritten.
 
-The storage API currently enforces the write boundary only. Explicit record
-deletion and orphan reconciliation remain separate cleanup paths and are not
-claimed to be protected by this integration.
+### Long-term memory deletion and orphan recovery
+
+LongTermMemory.delete() now requires a trusted integrity-classification
+callback supplied by the runtime adapter. An absent or unknown classification
+fails closed; record metadata and model-provided labels are not trusted to
+classify their own importance. Before logical deletion, the implementation
+verifies the active payload digest, creates and verifies a recovery copy, and
+enforces DELETE_DATA with provenance, bounded resource use, and the trusted
+impact classification. Protected-state deletion is permitted autonomously
+only because a verified recovery copy is retained.
+
+Deletion removes the record from the active index but does not immediately
+destroy its payload. The recovery copy and tombstone metadata are retained in
+the deleted-memory store. restore_deleted() can reinstate the original record
+after rechecking the payload digest. Permanent purge is intentionally not
+implemented in this boundary; a later retention/purge path must independently
+classify the target and preserve protected-state recovery.
+
+reconcile_orphan_payloads() no longer unlinks unreferenced or unfinished
+payload files. It moves them into a separate orphan quarantine directory,
+preserving their bytes for inspection or recovery. This includes interrupted
+write artifacts: even an unreferenced .pt file may contain a valid memory
+payload from a crash window.
 
 ## Known unenforced paths
 
