@@ -36,6 +36,19 @@ python -m data.empirical.microns.functional_signal_qc \
 
 The script records each NPZ SHA-256 in its JSON output. It validates finite one-dimensional traces and strictly increasing timestamps through the existing analyzer. The source NPZ files are read-only.
 
+
+
+### Input NPZ SHA-256
+
+| Mask | Artifact ID | NPZ SHA-256 |
+|---:|---:|---|
+| 485 | 17471485455 | `afadbbf460876ad043df041a68b711bb9f05ae196bce468ab21d3139eae58df8` |
+| 766 | 17474402186 | `18f43c5e9b5bfa2adb8d1d30f42eb85cff70dc5c931a640676d76ba1e26885a4` |
+| 1136 | 17478055258 | `7669fbc73cdfa535f01a5346b9c3a39e5b080eed04d21fb0f36d4ae9dd04bd5e` |
+| 1126 | 17497518195 | `3fcf1b4055810a36cc4c0f924765a8546a9a662cdc8754227911a7f517fd3c82` |
+| 874 | 17497114321 | `d7745481ac761a4b430114db0b92b8857c751a993df20863062d29dd31371152` |
+| 150 | 17497057790 | `9abf0d33f74359f3afd205ecac5f0234ad5f851e3ed1ce1ded64bccd762a8a60` |
+
 ## 3. Baseline and residual diagnostics
 
 The primary baseline is the existing 30-second local 20th-percentile filter. Five-minute block medians summarize temporal variability; the Theil-Sen slope is a robust linear trend of those block medians. These are descriptive summaries, not proof that the baseline change is instrumental drift.
