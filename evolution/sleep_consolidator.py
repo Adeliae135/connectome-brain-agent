@@ -157,6 +157,12 @@ class SleepConsolidator:
                     )
 
                 torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+                if any(
+                    parameter.grad is not None
+                    and not torch.isfinite(parameter.grad).all().item()
+                    for parameter in self.model.parameters()
+                ):
+                    raise FloatingPointError("gradient clipping produced non-finite gradients")
                 optimizer.step()
                 if any(
                     not torch.isfinite(parameter).all().item()
