@@ -1,0 +1,35 @@
+name: Merged Branch Tree Audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: merged-branch-tree-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Compare branch and merge trees
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run read-only tree audit
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+        run: python scripts/audit_merged_branch_trees.py
+
+      - name: Upload audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: merged-branch-tree-audit
+          path: audit-results/
+          if-no-files-found: error
+          retention-days: 30
