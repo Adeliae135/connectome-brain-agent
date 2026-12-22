@@ -98,6 +98,8 @@ class SensoryHippocampalReplayBridge:
         grouped: dict[int, list[tuple[str, EncodedSensorySignal]]] = {}
         seen_event_ids: set[str] = set()
         for event in replay.events:
+            if not isinstance(event.event_id, str) or not event.event_id.strip():
+                raise ValueError("replay event IDs must be non-empty strings")
             if event.event_id in seen_event_ids:
                 raise ValueError("replay page contains duplicate archive event IDs")
             seen_event_ids.add(event.event_id)
@@ -105,8 +107,17 @@ class SensoryHippocampalReplayBridge:
                 continue
             if not isinstance(event.signal, EncodedSensorySignal):
                 raise TypeError("replay event signal has an invalid type")
-            grouped.setdefault(event.packet.timestamp_ns // window_ns, []).append(
-                (event.event_id, event.signal)
+            packet = event.packet
+            signal = event.signal
+            if (
+                signal.modality is not packet.modality
+                or signal.source != packet.source
+                or signal.sequence != packet.sequence
+                or signal.timestamp_ns != packet.timestamp_ns
+            ):
+                raise ValueError("encoded signal provenance does not match its archived packet")
+            grouped.setdefault(packet.timestamp_ns // window_ns, []).append(
+                (event.event_id, signal)
             )
 
         candidates = []
