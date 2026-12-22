@@ -777,7 +777,7 @@ class ContinuousBrainLifecycleRuntime:
                 None if self.cortical_live_recovery_state is None
                 else {
                     "state": {
-                        key: value.detach().cpu().tolist()
+                        key: value.detach().cpu().clone()
                         for key, value in self.cortical_live_recovery_state.items()
                     },
                     "digest": self.cortical_live_recovery_digest,
