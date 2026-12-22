@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from core.safety_policy import SafetyPolicyError
 from memory.long_term_memory import LongTermMemory
 
 
@@ -17,12 +18,15 @@ def test_store_and_reload_tensor_with_provenance(tmp_path):
     loaded_record = store.get_record(record.memory_id)
     assert loaded_record.provenance == "screen:frame:12"
     assert loaded_record.metadata["task"] == "coding"
+    assert loaded_record.metadata["_runtime_safety"]["action"] == "write_memory"
+    assert loaded_record.metadata["_runtime_safety"]["policy_version"] == "2.0"
+    assert loaded_record.metadata["_runtime_safety"]["payload_sha256"] == record.payload_sha256
 
 
 def test_store_grows_without_a_fixed_record_capacity(tmp_path):
     store = LongTermMemory(tmp_path)
     records = [
-        store.store_tensor(torch.full((2, 2), float(index)), provenance=str(index))
+        store.store_tensor(torch.full((2, 2), float(index)), provenance=f"test:{index}")
         for index in range(20)
     ]
     assert store.stats().record_count == 20
@@ -32,38 +36,82 @@ def test_store_grows_without_a_fixed_record_capacity(tmp_path):
 
 def test_filter_records_by_memory_type_and_limit(tmp_path):
     store = LongTermMemory(tmp_path)
-    store.store_tensor(torch.ones(2), memory_type="episodic")
-    store.store_tensor(torch.ones(2), memory_type="semantic")
-    store.store_tensor(torch.ones(2), memory_type="episodic")
+    store.store_tensor(torch.ones(2), memory_type="episodic", provenance="test:episodic-1")
+    store.store_tensor(torch.ones(2), memory_type="semantic", provenance="test:semantic")
+    store.store_tensor(torch.ones(2), memory_type="episodic", provenance="test:episodic-2")
     assert len(tuple(store.iter_records(memory_type="episodic"))) == 2
     assert len(tuple(store.iter_records(memory_type="semantic", limit=1))) == 1
 
 
 def test_payload_integrity_is_verified(tmp_path):
     store = LongTermMemory(tmp_path)
-    record = store.store_tensor(torch.ones(3))
+    record = store.store_tensor(torch.ones(3), provenance="test:integrity")
     (store.payload_dir / f"{record.memory_id}.pt").write_bytes(b"corrupted")
     with pytest.raises(IOError, match="integrity"):
         store.load_tensor(record.memory_id)
 
 
-def test_nonfinite_tensor_is_rejected(tmp_path):
+def test_nonfinite_tensor_is_rejected_before_persistence(tmp_path):
     store = LongTermMemory(tmp_path)
     with pytest.raises(ValueError, match="finite"):
-        store.store_tensor(torch.tensor([float("nan")]))
+        store.store_tensor(torch.tensor([float("nan")]), provenance="test:nonfinite")
+    assert store.stats().record_count == 0
 
 
 def test_invalid_metadata_and_memory_type_are_rejected(tmp_path):
     store = LongTermMemory(tmp_path)
     with pytest.raises(ValueError, match="memory_type"):
-        store.store_tensor(torch.ones(1), memory_type="working")
+        store.store_tensor(torch.ones(1), memory_type="working", provenance="test:invalid")
     with pytest.raises(ValueError, match="JSON-compatible"):
-        store.store_tensor(torch.ones(1), metadata={"invalid": object()})
+        store.store_tensor(torch.ones(1), provenance="test:invalid", metadata={"invalid": object()})
+
+
+def test_memory_write_requires_provenance_and_does_not_create_a_record(tmp_path):
+    store = LongTermMemory(tmp_path)
+    with pytest.raises(ValueError, match="provenance"):
+        store.store_tensor(torch.ones(2))
+    with pytest.raises(ValueError, match="provenance"):
+        store.store_tensor(torch.ones(2), provenance="   ")
+    assert store.stats().record_count == 0
+
+
+def test_payload_byte_budget_is_enforced_before_persistent_commit(tmp_path):
+    store = LongTermMemory(tmp_path, max_payload_bytes=32)
+    with pytest.raises(PermissionError, match="write_memory denied"):
+        store.store_tensor(torch.ones(128), provenance="test:oversized")
+    assert store.stats().record_count == 0
+    assert tuple(store.payload_dir.iterdir()) == ()
+
+
+def test_tensor_element_budget_is_enforced_before_staging(tmp_path):
+    store = LongTermMemory(tmp_path, max_tensor_elements=4)
+    with pytest.raises(ValueError, match="element limit"):
+        store.store_tensor(torch.ones(5), provenance="test:too-many-elements")
+    assert store.stats().record_count == 0
+    assert tuple(store.payload_dir.iterdir()) == ()
+
+
+def test_reserved_runtime_audit_metadata_cannot_be_spoofed(tmp_path):
+    store = LongTermMemory(tmp_path)
+    with pytest.raises(ValueError, match="reserved"):
+        store.store_tensor(
+            torch.ones(2), provenance="test:spoof",
+            metadata={"_runtime_safety": {"policy_version": "fake"}},
+        )
+
+
+def test_idempotent_write_accepts_record_with_runtime_audit_metadata(tmp_path):
+    store = LongTermMemory(tmp_path)
+    payload = torch.tensor([1.0, 2.0])
+    first = store.store_tensor(payload, provenance="archive:event-1", memory_id="trace-1")
+    second = store.store_tensor(payload, provenance="archive:event-1", memory_id="trace-1")
+    assert second == first
+    assert store.stats().record_count == 1
 
 
 def test_delete_is_explicit_and_idempotent(tmp_path):
     store = LongTermMemory(tmp_path)
-    record = store.store_tensor(torch.ones(2))
+    record = store.store_tensor(torch.ones(2), provenance="test:delete")
     assert store.delete(record.memory_id)
     assert not store.delete(record.memory_id)
     assert store.get_record(record.memory_id) is None
@@ -84,7 +132,7 @@ def test_orphan_reconciliation_removes_unreferenced_files(tmp_path):
 
 def test_storage_stats_report_filesystem_capacity(tmp_path):
     store = LongTermMemory(tmp_path)
-    store.store_tensor(torch.ones(128))
+    store.store_tensor(torch.ones(128), provenance="test:stats")
     stats = store.stats()
     assert stats.record_count == 1
     assert stats.payload_bytes > 0
