@@ -249,6 +249,7 @@ class SensoryStreamRuntime:
             metadata = dict(packet.metadata)
             metadata.update({
                 "source": packet.source,
+                "sensor_modality": packet.modality.value,
                 "sequence": packet.sequence,
                 "status": packet.status.value,
             })
