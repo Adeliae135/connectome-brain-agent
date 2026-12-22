@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+from itertools import islice
 from typing import Iterable
 
 import torch
@@ -127,7 +128,10 @@ class CorticalCandidatePromoter:
             raise ValueError("promotion provenance must be a non-empty string")
 
         training_sources = set(training_provenance)
-        examples = tuple(iter(holdout_examples))
+        try:
+            examples = tuple(islice(iter(holdout_examples), self.max_examples + 1))
+        except TypeError as exc:
+            raise TypeError("holdout_examples must be an iterable") from exc
         if not examples:
             raise ValueError("independent holdout examples are required for promotion")
         if len(examples) > self.max_examples:
@@ -156,6 +160,10 @@ class CorticalCandidatePromoter:
             raise FloatingPointError("holdout tensors must be finite")
 
         candidate_digest = self._validate_state(candidate_model, live_model)
+        candidate_state = {
+            name: value.detach().clone()
+            for name, value in candidate_model.state_dict().items()
+        }
         live_state = {
             name: value.detach().clone()
             for name, value in live_model.state_dict().items()
@@ -171,8 +179,17 @@ class CorticalCandidatePromoter:
             if self._validate_state(candidate_model, live_model) != candidate_digest:
                 raise PermissionError("candidate state changed during independent evaluation")
             if self.state_digest(live_model.state_dict()) != recovery_digest:
-                live_model.load_state_dict(live_state, strict=True)
                 raise PermissionError("live cortex changed during independent evaluation")
+        except Exception:
+            if self.state_digest(live_model.state_dict()) != recovery_digest:
+                live_model.load_state_dict(live_state, strict=True)
+                if self.state_digest(live_model.state_dict()) != recovery_digest:
+                    raise RuntimeError("live cortex evaluation rollback failed")
+            if self.state_digest(candidate_model.state_dict()) != candidate_digest:
+                candidate_model.load_state_dict(candidate_state, strict=True)
+                if self.state_digest(candidate_model.state_dict()) != candidate_digest:
+                    raise RuntimeError("candidate evaluation rollback failed")
+            raise
         finally:
             for module, training in (*baseline_modes, *candidate_modes):
                 module.training = training
