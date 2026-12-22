@@ -46,7 +46,7 @@ def make_agent(tmp_path):
     config = tmp_path / "tiny-brain.yaml"
     config.write_text(
         "model:\n"
-        "  hidden_dim: 32\n"
+        "  hidden_dim: 256\n"
         "  num_experts: 4\n"
         "  top_k_experts: 1\n"
         "  block_size: 32\n",
