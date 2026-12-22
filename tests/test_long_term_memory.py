@@ -109,17 +109,53 @@ def test_idempotent_write_accepts_record_with_runtime_audit_metadata(tmp_path):
     assert store.stats().record_count == 1
 
 
-def test_delete_is_explicit_and_idempotent(tmp_path):
+def test_delete_fails_closed_without_trusted_integrity_classifier(tmp_path):
     store = LongTermMemory(tmp_path)
-    record = store.store_tensor(torch.ones(2), provenance="test:delete")
+    record = store.store_tensor(torch.ones(2), provenance="test:delete-unknown")
+    with pytest.raises(PermissionError, match="impact must be classified"):
+        store.delete(record.memory_id)
+    assert store.get_record(record.memory_id) is not None
+    assert (store.payload_dir / f"{record.memory_id}.pt").exists()
+    assert tuple(store.deleted_payload_dir.iterdir()) == ()
+
+
+def test_delete_is_recoverable_and_idempotent(tmp_path):
+    store = LongTermMemory(tmp_path, integrity_classifier=lambda record: False)
+    payload = torch.tensor([3.0, 4.0])
+    record = store.store_tensor(payload, provenance="test:delete", memory_id="delete-1")
     assert store.delete(record.memory_id)
     assert not store.delete(record.memory_id)
     assert store.get_record(record.memory_id) is None
-    with pytest.raises(KeyError):
-        store.load_tensor(record.memory_id)
+    assert not (store.payload_dir / f"{record.memory_id}.pt").exists()
+    assert len(tuple(store.deleted_payload_dir.iterdir())) == 1
+    restored = store.restore_deleted(record.memory_id)
+    assert restored is not None
+    assert restored.payload_sha256 == record.payload_sha256
+    assert torch.equal(store.load_tensor(record.memory_id), payload)
+    assert store.restore_deleted(record.memory_id) is None
+    assert tuple(store.deleted_payload_dir.iterdir()) == ()
 
 
-def test_orphan_reconciliation_removes_unreferenced_files(tmp_path):
+def test_protected_memory_deletion_requires_and_uses_verified_recovery(tmp_path):
+    store = LongTermMemory(tmp_path, integrity_classifier=lambda record: True)
+    record = store.store_tensor(torch.arange(4), provenance="test:protected-delete")
+    assert store.delete(record.memory_id)
+    assert store.get_record(record.memory_id) is None
+    assert len(tuple(store.deleted_payload_dir.iterdir())) == 1
+    assert store.restore_deleted(record.memory_id) is not None
+
+
+def test_delete_rejects_corrupted_payload_without_mutation(tmp_path):
+    store = LongTermMemory(tmp_path, integrity_classifier=lambda record: False)
+    record = store.store_tensor(torch.ones(2), provenance="test:corrupt-delete")
+    (store.payload_dir / f"{record.memory_id}.pt").write_bytes(b"corrupt")
+    with pytest.raises(IOError, match="integrity"):
+        store.delete(record.memory_id)
+    assert store.get_record(record.memory_id) is not None
+    assert tuple(store.deleted_payload_dir.iterdir()) == ()
+
+
+def test_orphan_reconciliation_quarantines_without_data_loss(tmp_path):
     store = LongTermMemory(tmp_path)
     orphan = store.payload_dir / "orphan.pt"
     orphan.write_bytes(b"orphan")
@@ -128,6 +164,9 @@ def test_orphan_reconciliation_removes_unreferenced_files(tmp_path):
     assert store.reconcile_orphan_payloads() == ("orphan.pt", "unfinished.tmp")
     assert not orphan.exists()
     assert not temporary.exists()
+    quarantined = tuple(store.orphan_quarantine_dir.iterdir())
+    assert len(quarantined) == 2
+    assert {path.read_bytes() for path in quarantined} == {b"orphan", b"partial"}
 
 
 def test_storage_stats_report_filesystem_capacity(tmp_path):
