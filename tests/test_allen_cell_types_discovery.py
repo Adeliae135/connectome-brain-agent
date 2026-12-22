@@ -1,4 +1,5 @@
 import hashlib
+import urllib.error
 
 import pytest
 
@@ -103,3 +104,60 @@ def test_duplicate_sweep_numbers_are_rejected():
 
 def test_default_selection_seed_is_explicit_and_stable():
     assert DEFAULT_SELECTION_SEED == 20261219
+
+
+def test_discovery_retries_transient_http_errors(monkeypatch):
+    class FlakyCache:
+        def __init__(self):
+            self.calls = 0
+
+        def get_ephys_sweeps(self, specimen_id):
+            self.calls += 1
+            if self.calls < 3:
+                raise urllib.error.HTTPError(
+                    "https://api.brain-map.org", 503, "temporarily unavailable", {}, None
+                )
+            return [{"sweep_number": 1, "stimulus_name": "Long Square"}]
+
+    monkeypatch.setattr("data.empirical.allen_cell_types.discover.time.sleep", lambda _: None)
+    cache = FlakyCache()
+    failures = []
+    result = discover_pilot_candidates(
+        cache, [{"id": 10, "species": "mouse"}], limit=1, min_sweeps=1,
+        failures=failures, retry_attempts=3, retry_backoff_seconds=0,
+    )
+    assert cache.calls == 3
+    assert [item["specimen_id"] for item in result] == [10]
+    assert failures == []
+
+
+def test_discovery_records_exhausted_http_errors_and_continues(monkeypatch):
+    class PartiallyUnavailableCache:
+        def __init__(self, failing_id):
+            self.failing_id = failing_id
+            self.calls = {}
+
+        def get_ephys_sweeps(self, specimen_id):
+            self.calls[specimen_id] = self.calls.get(specimen_id, 0) + 1
+            if specimen_id == self.failing_id:
+                raise urllib.error.HTTPError(
+                    "https://api.brain-map.org", 503, "temporarily unavailable", {}, None
+                )
+            return [{"sweep_number": 1, "stimulus_name": "Long Square"}]
+
+    monkeypatch.setattr("data.empirical.allen_cell_types.discover.time.sleep", lambda _: None)
+    cells = [{"id": 10, "species": "mouse"}, {"id": 11, "species": "mouse"}]
+    selected = select_specimen_metadata(cells, limit=2, seed=7)
+    failing_id = selected[0]["id"]
+    cache = PartiallyUnavailableCache(failing_id)
+    failures = []
+    result = discover_pilot_candidates(
+        cache, selected, limit=2, min_sweeps=1, seed=7,
+        failures=failures, retry_attempts=2, retry_backoff_seconds=0,
+    )
+    assert cache.calls[failing_id] == 2
+    assert len(failures) == 1
+    assert failures[0]["specimen_id"] == failing_id
+    assert failures[0]["status_code"] == 503
+    assert len(result) == 1
+    assert result[0]["specimen_id"] != failing_id
