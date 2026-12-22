@@ -179,6 +179,19 @@ def test_transfer_enforces_example_and_epoch_budgets():
         )
 
 
+def test_transfer_stops_consuming_iterable_at_configured_example_limit():
+    live, encoder, optimizer, example = make_models()
+    runner = HippocampalCorticalTransferRunner(max_examples=2)
+    def endless_examples():
+        while True:
+            yield example
+    with pytest.raises(ValueError, match="example count exceeds"):
+        runner.consolidate(
+            encoder, optimizer, endless_examples(), live_model=live,
+            provenance="bounded-iterator",
+        )
+
+
 def test_transfer_requires_operation_provenance():
     live, encoder, optimizer, example = make_models()
     with pytest.raises(ValueError, match="provenance must be a non-empty"):
