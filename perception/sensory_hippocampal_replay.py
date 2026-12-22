@@ -230,6 +230,22 @@ class SensoryHippocampalReplayBridge:
                 "incompatible aggregator versions cannot share one active replay buffer"
             )
 
+        encoder_versions: dict[str, set[tuple[str, str]]] = {}
+        for trace in active_traces:
+            for source in trace.metadata.get("archive_events", []):
+                encoder_versions.setdefault(source["modality"], set()).add(
+                    (source["encoder_id"], source["encoder_version"])
+                )
+        for item in batch:
+            for source in item.trace.metadata.get("archive_events", []):
+                encoder_versions.setdefault(source["modality"], set()).add(
+                    (source["encoder_id"], source["encoder_version"])
+                )
+        if any(len(versions) > 1 for versions in encoder_versions.values()):
+            raise ValueError(
+                "incompatible sensory encoder versions cannot share one active replay buffer"
+            )
+
         expected_shape = active_traces[0].embedding.shape if active_traces else None
         expected_dtype = active_traces[0].embedding.dtype if active_traces else None
         for item in batch:
