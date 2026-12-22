@@ -8,11 +8,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import tempfile
 import time
 import urllib.error
 from collections import Counter
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 
 DEFAULT_SELECTION_SEED = 20261219
@@ -123,6 +124,7 @@ def discover_pilot_candidates(
     failures: list[dict[str, Any]] | None = None,
     retry_attempts: int = 4,
     retry_backoff_seconds: float = 1.0,
+    on_specimen: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Inspect bounded mouse sweep metadata, retry transient API errors, and continue."""
     if limit < 1:
@@ -157,20 +159,26 @@ def discover_pilot_candidates(
             if isinstance(exc, urllib.error.HTTPError):
                 failure["status_code"] = exc.code
             failures.append(failure)
-            continue
-
-        if rows is None:
-            failures.append({
-                "specimen_id": specimen_id,
-                "attempts": 1,
-                "error_type": "MissingSweepMetadata",
-                "message": "AllenSDK returned no sweep metadata for this specimen",
-            })
-            continue
-
-        summary = summarize_specimen(cell, rows)
-        if summary["sweep_count"] >= min_sweeps:
-            candidates.append(summary)
+            outcome = {"status": "failed", "error": failure}
+        else:
+            if rows is None:
+                failure = {
+                    "specimen_id": specimen_id,
+                    "attempts": 1,
+                    "error_type": "MissingSweepMetadata",
+                    "message": "AllenSDK returned no sweep metadata for this specimen",
+                }
+                failures.append(failure)
+                outcome = {"status": "failed", "error": failure}
+            else:
+                summary = summarize_specimen(cell, rows)
+                if summary["sweep_count"] >= min_sweeps:
+                    candidates.append(summary)
+                    outcome = {"status": "candidate", "summary": summary}
+                else:
+                    outcome = {"status": "below_minimum", "sweep_count": summary["sweep_count"]}
+        if on_specimen is not None:
+            on_specimen({"record": "specimen", "specimen_id": specimen_id, **outcome})
 
     return sorted(
         candidates,
@@ -190,10 +198,32 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-sweeps", type=int, default=5)
     parser.add_argument("--seed", type=int, default=DEFAULT_SELECTION_SEED)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--progress-jsonl", type=Path,
+        help="Retain partial discovery evidence if interrupted; requires a distinct --output.",
+    )
     args = parser.parse_args(argv)
 
     if args.limit < 1 or args.min_sweeps < 1:
         parser.error("--limit and --min-sweeps must be positive")
+
+    journal = args.progress_jsonl
+    if journal is not None and (args.output is None or journal.resolve() == args.output.resolve()):
+        parser.error("--progress-jsonl requires a distinct --output path")
+
+    def append_record(record: dict[str, Any]) -> None:
+        # Close after each line so completed specimens survive process cancellation.
+        with journal.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    if journal is not None:
+        journal.parent.mkdir(parents=True, exist_ok=True)
+        journal.write_text("", encoding="utf-8")
+        append_record({
+            "record": "start", "report_status": "partial", "species_filter": "mouse",
+            "operation": "metadata_only_no_nwb_download", "selection_seed": args.seed,
+            "requested_cell_limit": args.limit, "minimum_sweeps": args.min_sweeps,
+        })
 
     try:
         from .acquire import create_allen_cache
@@ -205,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
         selected = select_specimen_metadata(
             mouse_cells, limit=args.limit, seed=args.seed
         )
+        if journal is not None:
+            append_record({"record": "selection", "sampled_specimen_ids": [int(c["id"]) for c in selected]})
         failures: list[dict[str, Any]] = []
         candidates = discover_pilot_candidates(
             cache,
@@ -213,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
             min_sweeps=args.min_sweeps,
             seed=args.seed,
             failures=failures,
+            on_specimen=append_record if journal is not None else None,
         )
     except (RuntimeError, urllib.error.URLError, TimeoutError, ConnectionError) as exc:
         parser.error(str(exc))
@@ -239,7 +272,13 @@ def main(argv: list[str] | None = None) -> int:
     rendered = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered, encoding="utf-8")
+        # Publish only a fully rendered report; never upload a truncated final JSON.
+        with tempfile.TemporaryDirectory(dir=args.output.parent) as staging:
+            tmp = Path(staging) / "report.json"
+            tmp.write_text(rendered, encoding="utf-8")
+            tmp.replace(args.output)
+        if journal is not None:
+            journal.unlink()
     else:
         print(rendered)
     return 0

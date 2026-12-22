@@ -24,6 +24,28 @@ NWB recordings, voltage/current traces, morphology files, or any bulk dataset.
 The report is a hash-ranked convenience sample, not a probability sample and
 not a biologically representative cohort.
 
+## Interrupted scans
+
+The discovery step has a 25-minute ceiling inside the 30-minute job, leaving
+headroom for the existing artifact upload. A complete scan writes
+`allen_mouse_pilot_candidates.json` as before; check its `failed_specimens`
+even when the scan finishes. If interrupted, the artifact may instead contain
+`allen_mouse_pilot_candidates.partial.jsonl`. This is a **partial journal**,
+not a completed cohort or a resume file. The first record describes the run,
+the selection record (when present) lists the deterministic sample, and each
+subsequent complete line describes one candidate, below-threshold specimen,
+or failed query. Missing specimen records mean **unprocessed or interrupted**,
+not zero sweeps. Ignore an unterminated last line after interruption. A job
+canceled before upload can still lose its artifact. The query limit, seed,
+retry policy, and data downloaded per specimen are unchanged.
+
+The workflow uses a fresh output directory. If you reuse paths at the CLI,
+`--output` is replaced only after a complete run, so an interrupted run can
+leave the **previous run's final JSON** beside the new partial journal. Do
+not count that JSON as a result of the interrupted run. Give each run fresh
+paths to keep its evidence separate: `--progress-jsonl` starts a new journal
+and does not resume or append to an earlier run.
+
 ## Next step: explicit acquisition
 
 After reviewing the exact specimen metadata and the current Allen Institute
