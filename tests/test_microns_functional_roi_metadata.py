@@ -80,3 +80,55 @@ def test_json_safe_replaces_non_finite_values_and_reports_paths():
         "$.nested[1].positive_infinity",
         "$.negative_infinity",
     ]
+
+
+from data.empirical.microns.functional_roi_spatial import (
+    mask_geometry,
+    pairwise_mask_relationships,
+)
+
+
+def test_mask_geometry_reports_bbox_centroid_and_degenerate_single_pixel():
+    mask = np.zeros((6, 7), dtype=np.float32)
+    mask[2:4, 3:6] = 1.0
+    result = mask_geometry(mask)
+    assert result["support_pixels"] == 6
+    assert result["bounding_box_row_col_exclusive"] == [2, 3, 4, 6]
+    np.testing.assert_allclose(result["centroid_row_col"], [2.5, 4.0])
+    assert result["eccentricity"] is not None
+
+    single = np.zeros((3, 3), dtype=np.float32)
+    single[1, 2] = 1.0
+    one = mask_geometry(single)
+    assert one["support_pixels"] == 1
+    assert one["centroid_row_col"] == [1.0, 2.0]
+    assert one["major_axis_orientation_degrees_from_column_axis"] is None
+
+
+def test_mask_geometry_excludes_non_finite_pixels_from_support():
+    mask = np.array([[1.0, np.nan], [0.0, np.inf]])
+    result = mask_geometry(mask)
+    assert result["support_pixels"] == 1
+    assert result["bounding_box_row_col_exclusive"] == [0, 0, 1, 1]
+
+
+def test_pairwise_mask_relationships_reports_exact_overlap_and_distance():
+    first = np.zeros((5, 5), dtype=np.uint8)
+    second = np.zeros((5, 5), dtype=np.uint8)
+    first[1:3, 1:3] = 1
+    second[2:4, 2:4] = 1
+    result = pairwise_mask_relationships({10: first, 20: second})
+    assert len(result) == 1
+    pair = result[0]
+    assert pair["intersection_pixels"] == 1
+    assert pair["union_pixels"] == 7
+    assert pair["intersection_over_union"] == 1 / 7
+    assert pair["centroid_distance_pixels"] == np.sqrt(2)
+
+
+def test_pairwise_mask_relationships_fails_on_mismatched_shapes():
+    with np.testing.assert_raises(ValueError):
+        pairwise_mask_relationships({
+            1: np.zeros((2, 2)),
+            2: np.zeros((3, 2)),
+        })
