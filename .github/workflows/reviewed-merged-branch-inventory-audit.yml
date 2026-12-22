@@ -1,6 +1,10 @@
 name: Reviewed merged branch inventory audit
 
 on:
+  pull_request:
+    paths:
+      - "docs/branch-audit/reviewed-merged-branches.json"
+      - ".github/workflows/reviewed-merged-branch-inventory-audit.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * 1"
