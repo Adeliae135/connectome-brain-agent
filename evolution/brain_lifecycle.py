@@ -10,6 +10,7 @@ from typing import Any, Optional, Protocol, Sequence, Tuple
 
 import copy
 import inspect
+import time
 
 import torch
 
@@ -43,6 +44,7 @@ from evolution.cortical_candidate_promotion import (
     CorticalCandidatePromoter,
     CorticalPromotionReport,
 )
+from evolution.sleep_cycle_metrics import SleepCycleMetrics
 from runtime.persistence import RuntimeCheckpointStore
 from runtime.session import BrainSessionState
 from perception.contracts import SensorModality
@@ -244,6 +246,12 @@ class ContinuousBrainLifecycleRuntime:
         self.step_index = 0
         self.awake_steps = 0
         self.last_surprise = 0.0
+        self.sleep_cycle_history = SleepCycleMetrics(history_limit=128)
+
+    @property
+    def sleep_cycle_metrics(self) -> dict[str, int | float]:
+        """Return bounded, checkpoint-backed metrics for completed sleep cycles."""
+        return self.sleep_cycle_history.longitudinal_metrics()
 
     @property
     def cortical_promotion_metrics(self) -> dict[str, float | int]:
@@ -608,6 +616,7 @@ class ContinuousBrainLifecycleRuntime:
         associative_consolidation_report = None
         self.last_cortical_promotion_report = None
         if decision.should_sleep:
+            cycle_started = time.perf_counter()
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
                 raise ValueError("replay_limit must be a non-negative integer")
@@ -618,6 +627,30 @@ class ContinuousBrainLifecycleRuntime:
                 surprise_value, pruning_stream_index
             )
             self._promote_cortical_candidate_after_sleep()
+            transfer = cortical_transfer_report
+            promotion = self.last_cortical_promotion_report
+            prior_sleep_history = self.sleep_cycle_history.history
+            next_cycle_index = (
+                prior_sleep_history[-1]["cycle_index"] + 1
+                if prior_sleep_history else 1
+            )
+            self.sleep_cycle_history.record(
+                cycle_index=next_cycle_index,
+                step_index=self.step_index,
+                sleep_pressure=decision.smoothed_pressure,
+                replayed_traces=sum(len(report.replayed_trace_ids) for report in reports),
+                skipped_traces=sum(len(report.skipped_trace_ids) for report in reports),
+                transfer_examples=0 if transfer is None else transfer.example_count,
+                transfer_optimizer_steps=0 if transfer is None else transfer.optimizer_steps,
+                transfer_initial_loss=None if transfer is None else transfer.initial_loss,
+                transfer_final_loss=None if transfer is None else transfer.final_loss,
+                promotion_evaluated=promotion is not None,
+                promoted=False if promotion is None else promotion.promoted,
+                relative_improvement=None if promotion is None else promotion.relative_improvement,
+                required_improvement=None if promotion is None else promotion.required_improvement,
+                promotion_evaluation_seconds=0.0 if promotion is None else promotion.evaluation_seconds,
+                cycle_wall_seconds=time.perf_counter() - cycle_started,
+            )
         return BrainLifecycleStep(
             agent_result=(action, next_state, prediction, ssm_state, score, mode, cortex_state),
             sleep_decision=decision,
@@ -830,6 +863,7 @@ class ContinuousBrainLifecycleRuntime:
                 self.cortical_candidate_training_provenance
             ),
             "cortical_promotion_history": self.cortical_candidate_promoter.state_dict(),
+            "sleep_cycle_metrics": self.sleep_cycle_history.state_dict(),
             "cortical_live_recovery": (
                 None if self.cortical_live_recovery_state is None
                 else {
@@ -909,6 +943,11 @@ class ContinuousBrainLifecycleRuntime:
             })
         else:
             self.cortical_candidate_promoter.load_state_dict(history_payload)
+        sleep_metrics_payload = payload.get("sleep_cycle_metrics")
+        if sleep_metrics_payload is None:
+            self.sleep_cycle_history = SleepCycleMetrics(history_limit=128)
+        else:
+            self.sleep_cycle_history.load_state_dict(sleep_metrics_payload)
         if candidate_payload is not None:
             if not isinstance(candidate_payload, dict):
                 raise ValueError("invalid cortical transfer candidate checkpoint")

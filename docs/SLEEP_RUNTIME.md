@@ -140,3 +140,35 @@ The buffer currently stores embeddings only. It does not establish semantic
 meaning, and provenance is caller-supplied metadata. This is an engineering
 approximation inspired by hippocampal replay, not a validated biological
 hippocampal replay model.
+
+
+## Longitudinal sleep-cycle observability
+
+The lifecycle records a bounded history (128 completed cycles by default) and
+persists it in lifecycle checkpoints. Each completed cycle records its trigger
+step and smoothed sleep pressure, replayed and skipped trace counts, cortical
+transfer example/update counts and losses when transfer ran, promotion outcome
+and measured promotion-evaluation time when an independent holdout evaluation
+ran, plus end-to-end cycle wall-clock duration.
+
+The runtime exposes these aggregates through
+`ContinuousBrainLifecycleRuntime.sleep_cycle_metrics`:
+
+- replay success rate over traces actually attempted by replay;
+- cortical transfer cycle/example/update totals;
+- promotion evaluation count, promotion count/rate and median relative gain;
+- cumulative promotion-evaluation time and total/median/mean cycle wall time.
+
+Cycles without an independent holdout are recorded as not evaluated, not as
+failed promotions. The history is bounded and checkpoint round-trips preserve
+its records. Older lifecycle checkpoints without this field restore with an
+empty metrics history.
+
+Wall-clock duration is an operational latency measure only. It is not an
+operation count, energy measurement, or hardware-independent compute metric.
+The replay success rate measures replay-runner trace handling, not memory
+retention or cognitive quality. Retention, generalization, interference and
+calibration still require independent benchmark datasets and explicit
+evaluation adapters. Adaptive sleep frequency and replay-budget control are
+not enabled by these metrics alone; they require validated outcome signals and
+separate bounded-control policies.
