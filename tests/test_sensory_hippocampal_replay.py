@@ -73,7 +73,7 @@ def _replay(tmp_path, *, count=2, version="1"):
     return adapter.replay(episode_id="episode-A", limit=20)
 
 
-def _build(replay, *, aggregator_version="1", window_ns=100):
+def _build(replay, *, aggregator_version="1", window_ns=100, created_step=7):
     return SensoryHippocampalReplayBridge().build_candidates(
         replay,
         window_ns=window_ns,
@@ -83,7 +83,7 @@ def _build(replay, *, aggregator_version="1", window_ns=100):
         aggregator_id="mean-window",
         aggregator_version=aggregator_version,
         hidden_dim=2,
-        created_step=7,
+        created_step=created_step,
     )
 
 
