@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import time
+import urllib.error
 from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
@@ -91,22 +93,69 @@ def discover_pilot_candidates(
     limit: int = 25,
     min_sweeps: int = 5,
     seed: int = DEFAULT_SELECTION_SEED,
+    failures: list[dict[str, Any]] | None = None,
+    retry_attempts: int = 4,
+    retry_backoff_seconds: float = 1.0,
 ) -> list[dict[str, Any]]:
-    """Inspect sweep metadata for a seeded bounded mouse sample; no NWB fetch."""
+    """Inspect bounded mouse sweep metadata, retry transient API errors, and continue."""
     if limit < 1:
         raise ValueError("limit must be at least 1")
     if min_sweeps < 1:
         raise ValueError("min_sweeps must be at least 1")
+    if retry_attempts < 1:
+        raise ValueError("retry_attempts must be at least 1")
+    if retry_backoff_seconds < 0:
+        raise ValueError("retry_backoff_seconds must be non-negative")
 
     selected_cells = select_specimen_metadata(
         mouse_cells, limit=limit, seed=seed
     )
     candidates = []
+    failures = failures if failures is not None else []
+    retryable_http_codes = {408, 425, 429, 500, 502, 503, 504}
+
     for cell in selected_cells:
         specimen_id = int(cell["id"])
-        rows = cache.get_ephys_sweeps(specimen_id)
+        rows = None
+        for attempt in range(1, retry_attempts + 1):
+            try:
+                rows = cache.get_ephys_sweeps(specimen_id)
+                break
+            except urllib.error.HTTPError as exc:
+                retryable = exc.code in retryable_http_codes
+                if retryable and attempt < retry_attempts:
+                    time.sleep(retry_backoff_seconds * (2 ** (attempt - 1)))
+                    continue
+                failures.append({
+                    "specimen_id": specimen_id,
+                    "attempts": attempt,
+                    "error_type": type(exc).__name__,
+                    "status_code": exc.code,
+                    "message": str(exc.reason),
+                })
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+                if attempt < retry_attempts:
+                    time.sleep(retry_backoff_seconds * (2 ** (attempt - 1)))
+                    continue
+                failures.append({
+                    "specimen_id": specimen_id,
+                    "attempts": attempt,
+                    "error_type": type(exc).__name__,
+                    "message": str(exc),
+                })
+                break
+
         if rows is None:
+            if not any(item.get("specimen_id") == specimen_id for item in failures):
+                failures.append({
+                    "specimen_id": specimen_id,
+                    "attempts": 1,
+                    "error_type": "MissingSweepMetadata",
+                    "message": "AllenSDK returned no sweep metadata for this specimen",
+                })
             continue
+
         summary = summarize_specimen(cell, rows)
         if summary["sweep_count"] >= min_sweeps:
             candidates.append(summary)
@@ -140,12 +189,14 @@ def main(argv: list[str] | None = None) -> int:
         selected = select_specimen_metadata(
             mouse_cells, limit=args.limit, seed=args.seed
         )
+        failures: list[dict[str, Any]] = []
         candidates = discover_pilot_candidates(
             cache,
             selected,
             limit=args.limit,
             min_sweeps=args.min_sweeps,
             seed=args.seed,
+            failures=failures,
         )
     except RuntimeError as exc:
         parser.error(str(exc))
@@ -161,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
         "sampled_specimen_ids": [int(cell["id"]) for cell in selected],
         "candidate_count": len(candidates),
         "candidates": candidates,
+        "failed_specimen_count": len(failures),
+        "failed_specimens": failures,
         "selection_note": (
             "Hash-ranked sampling avoids selecting only the lowest specimen IDs, "
             "but is not a probability sample and does not establish biological "
