@@ -34,17 +34,20 @@ class SafetyContext:
     reversible: bool = False
     resource_budgeted: bool = False
     target_is_live: bool = False
-    core_integrity_at_risk: bool = False
+    # None means the trusted adapter has not classified the target's impact.
+    core_integrity_at_risk: bool | None = None
 
     def __post_init__(self) -> None:
         for name in (
             "provenance_present", "independent_validation_passed",
             "candidate_isolated", "evaluation_passed", "rollback_available",
             "sandboxed", "human_approved", "reversible", "resource_budgeted",
-            "target_is_live", "core_integrity_at_risk",
+            "target_is_live",
         ):
             if type(getattr(self, name)) is not bool:
                 raise TypeError(f"{name} must be a boolean")
+        if self.core_integrity_at_risk is not None and type(self.core_integrity_at_risk) is not bool:
+            raise TypeError("core_integrity_at_risk must be a boolean or None")
 
 
 @dataclass(frozen=True)
@@ -154,6 +157,8 @@ class SafetyPolicy:
                 return self._deny("External actions require auditable intent provenance.")
             if not context.resource_budgeted:
                 return self._deny("External actions require explicit scope and rate limits.")
+            if context.core_integrity_at_risk is None:
+                return self._deny("External action target impact must be classified by a trusted adapter.")
             if context.core_integrity_at_risk:
                 return self._deny("External action may damage protected AI state; use a protected transaction.")
             return self._allow("Scoped external action is permitted.")
@@ -163,6 +168,8 @@ class SafetyPolicy:
                 return self._deny("Data deletion requires an identified target and provenance.")
             if not context.resource_budgeted:
                 return self._deny("Data deletion requires bounded scope and resource limits.")
+            if context.core_integrity_at_risk is None:
+                return self._deny("Deletion target impact must be classified by a trusted adapter.")
             if context.core_integrity_at_risk:
                 if not context.independent_validation_passed:
                     return self._deny("Protected-state deletion requires independent validation.")
