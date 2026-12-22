@@ -39,6 +39,10 @@ from evolution.hippocampal_cortical_transfer import (
     CorticalTransferReport,
     HippocampalCorticalTransferRunner,
 )
+from evolution.cortical_candidate_promotion import (
+    CorticalCandidatePromoter,
+    CorticalPromotionReport,
+)
 from runtime.persistence import RuntimeCheckpointStore
 from runtime.session import BrainSessionState
 from perception.contracts import SensorModality
@@ -85,6 +89,7 @@ class BrainLifecycleStep:
     structural_report: Any = None
     evolution_result: Any = None
     cortical_transfer_report: Optional[CorticalTransferReport] = None
+    cortical_promotion_report: Optional[CorticalPromotionReport] = None
     associative_consolidation_report: Optional[CorticalConsolidationReport] = None
     sensory_plasticity_reports: Tuple[Any, ...] = ()
 
@@ -201,6 +206,10 @@ class ContinuousBrainLifecycleRuntime:
         )
         self.cortical_transfer_epochs = cortical_transfer_epochs
         self.cortical_transfer_candidate: Optional[torch.nn.Module] = None
+        self.cortical_candidate_promoter = CorticalCandidatePromoter()
+        self.cortical_live_recovery_state: Optional[dict[str, torch.Tensor]] = None
+        self.cortical_live_recovery_digest: Optional[str] = None
+        self.last_cortical_promotion_report: Optional[CorticalPromotionReport] = None
         self.cortical_associative_consolidator = (
             cortical_associative_consolidator or HippocampalCorticalConsolidator()
         )
@@ -343,7 +352,7 @@ class ContinuousBrainLifecycleRuntime:
             f"lifecycle.sleep:{self.step_index}:"
             + ",".join(replayed_ids)
         )
-        return self.cortical_transfer_runner.consolidate(
+        transfer_report = self.cortical_transfer_runner.consolidate(
             encoder,
             optimizer,
             examples,
@@ -351,6 +360,38 @@ class ContinuousBrainLifecycleRuntime:
             provenance=operation_provenance,
             epochs=self.cortical_transfer_epochs,
         )
+
+        # Traces not used for this replay update form a disjoint holdout. If
+        # there is no independent holdout, the candidate remains isolated.
+        training_provenance = {item.provenance for item in examples}
+        holdout_examples = []
+        for trace in traces_by_id.values():
+            if trace.trace_id in replayed_ids or trace.provenance in training_provenance:
+                continue
+            if len(holdout_examples) >= self.cortical_candidate_promoter.max_examples:
+                break
+            embedding = trace.embedding.to(device=parameter.device, dtype=parameter.dtype)
+            holdout_examples.append(CorticalTransferExample.from_hippocampus(
+                hippocampus, memory_state, embedding,
+                provenance=trace.provenance,
+            ))
+        self.last_cortical_promotion_report = None
+        if holdout_examples:
+            promotion = self.cortical_candidate_promoter.evaluate_and_promote(
+                self.agent.cortex,
+                self.cortical_transfer_candidate,
+                holdout_examples,
+                provenance=operation_provenance + ":autonomous-promotion",
+                training_provenance=training_provenance,
+            )
+            self.last_cortical_promotion_report = promotion
+            if promotion.promoted:
+                self.cortical_live_recovery_state = {
+                    key: value.detach().cpu().clone()
+                    for key, value in promotion.recovery_state.items()
+                }
+                self.cortical_live_recovery_digest = promotion.recovery_digest
+        return transfer_report
 
     def _consolidate_associative_memory_after_sleep(self, replay_reports):
         replayed_ids = tuple(dict.fromkeys(
@@ -530,6 +571,7 @@ class ContinuousBrainLifecycleRuntime:
             structural_report=structural_report,
             evolution_result=evolution_result,
             cortical_transfer_report=cortical_transfer_report,
+            cortical_promotion_report=self.last_cortical_promotion_report,
             associative_consolidation_report=associative_consolidation_report,
         )
 
@@ -730,6 +772,16 @@ class ContinuousBrainLifecycleRuntime:
                     for key, value in self.cortical_transfer_candidate.state_dict().items()
                 }
             ),
+            "cortical_live_recovery": (
+                None if self.cortical_live_recovery_state is None
+                else {
+                    "state": {
+                        key: value.detach().cpu().tolist()
+                        for key, value in self.cortical_live_recovery_state.items()
+                    },
+                    "digest": self.cortical_live_recovery_digest,
+                }
+            ),
         }
 
     def load_state_dict(self, payload: dict[str, Any], *, device=None) -> None:
@@ -802,10 +854,48 @@ class ContinuousBrainLifecycleRuntime:
                 restored_candidate_state[key] = tensor
             candidate.load_state_dict(restored_candidate_state, strict=True)
             self.cortical_transfer_candidate = candidate
+        recovery_payload = payload.get("cortical_live_recovery")
+        self.cortical_live_recovery_state = None
+        self.cortical_live_recovery_digest = None
+        if recovery_payload is not None:
+            if not isinstance(recovery_payload, dict) or not isinstance(recovery_payload.get("state"), dict):
+                raise ValueError("invalid cortical live recovery checkpoint")
+            recovery_template = self.agent.cortex.state_dict()
+            recovery_values = {}
+            if set(recovery_payload["state"]) != set(recovery_template):
+                raise ValueError("cortical live recovery architecture mismatch")
+            for key, reference in recovery_template.items():
+                tensor = torch.as_tensor(
+                    recovery_payload["state"][key],
+                    dtype=reference.dtype, device="cpu",
+                )
+                if tensor.shape != reference.shape:
+                    raise ValueError("cortical live recovery tensor shape mismatch")
+                if (tensor.is_floating_point() or tensor.is_complex()) and not torch.isfinite(tensor).all().item():
+                    raise ValueError("cortical live recovery contains non-finite state")
+                recovery_values[key] = tensor.clone()
+            digest = self.cortical_candidate_promoter.state_digest(recovery_values)
+            if digest != recovery_payload.get("digest"):
+                raise ValueError("cortical live recovery digest mismatch")
+            self.cortical_live_recovery_state = recovery_values
+            self.cortical_live_recovery_digest = digest
         self.step_index = step_index
         self.awake_steps = awake_steps
         self.last_surprise = _unit_interval("last_surprise", payload["last_surprise"])
         self.sleep_pressure_state = restored_pressure
+
+    def restore_cortical_live_recovery(self) -> None:
+        """Restore the last pre-promotion live cortex from its verified checkpoint."""
+        if self.cortical_live_recovery_state is None or not self.cortical_live_recovery_digest:
+            raise ValueError("no verified cortical live recovery point is available")
+        if self.cortical_candidate_promoter.state_digest(self.cortical_live_recovery_state) != self.cortical_live_recovery_digest:
+            raise ValueError("cortical live recovery digest mismatch")
+        current = self.agent.cortex.state_dict()
+        if set(current) != set(self.cortical_live_recovery_state):
+            raise ValueError("cortical live recovery architecture mismatch")
+        self.agent.cortex.load_state_dict(self.cortical_live_recovery_state, strict=True)
+        if self.cortical_candidate_promoter.state_digest(self.agent.cortex.state_dict()) != self.cortical_live_recovery_digest:
+            raise RuntimeError("cortical live recovery failed post-restore integrity verification")
 
     def save_checkpoint(self, *, optimizer=None):
         if self.checkpoint_store is None:
