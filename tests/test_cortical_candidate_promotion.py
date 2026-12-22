@@ -165,7 +165,10 @@ def test_adaptive_threshold_increases_when_recent_holdout_results_are_noisy():
         )
 
     with torch.no_grad():
-        candidate.weight.copy_(torch.eye(3) * 0.01)
+        teacher = torch.linalg.lstsq(
+            holdout.embedding, holdout.target_representation
+        ).solution
+        candidate.weight.copy_(teacher * 0.01)
     report = promoter.evaluate_and_promote(
         live, candidate, [holdout],
         provenance="adaptive-threshold-cycle",
