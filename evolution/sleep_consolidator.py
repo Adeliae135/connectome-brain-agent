@@ -37,12 +37,17 @@ class SleepConsolidator:
         self.importance_mask = {}
 
     @staticmethod
-    def _parameter_storage_ids(model: nn.Module) -> set[int]:
+    def _module_state_storage_ids(model: nn.Module) -> set[int]:
+        tensors = tuple(model.parameters()) + tuple(model.buffers())
         return {
-            parameter.untyped_storage().data_ptr()
-            for parameter in model.parameters()
-            if parameter.numel() > 0
+            tensor.untyped_storage().data_ptr()
+            for tensor in tensors
+            if tensor.numel() > 0
         }
+
+    @staticmethod
+    def _module_ids(model: nn.Module) -> set[int]:
+        return {id(module) for module in model.modules()}
 
     @staticmethod
     def _optimizer_parameter_ids(optimizer: torch.optim.Optimizer) -> set[int]:
@@ -86,12 +91,14 @@ class SleepConsolidator:
             raise PermissionError("sleep replay exceeds configured item budget")
 
         candidate_parameters = tuple(self.model.parameters())
-        live_storage = self._parameter_storage_ids(live_model)
-        candidate_storage = self._parameter_storage_ids(self.model)
+        live_storage = self._module_state_storage_ids(live_model)
+        candidate_storage = self._module_state_storage_ids(self.model)
         if not candidate_parameters or not candidate_storage:
             raise PermissionError("candidate model has no parameterized state")
+        if self._module_ids(live_model).intersection(self._module_ids(self.model)):
+            raise PermissionError("candidate and live model share module instances")
         if live_storage.intersection(candidate_storage):
-            raise PermissionError("candidate and live model share parameter storage")
+            raise PermissionError("candidate and live model share parameter or buffer storage")
         optimizer_ids = self._optimizer_parameter_ids(optimizer)
         candidate_ids = {id(parameter) for parameter in candidate_parameters}
         if not optimizer_ids or not optimizer_ids.issubset(candidate_ids):
@@ -118,7 +125,9 @@ class SleepConsolidator:
         model_snapshot = copy.deepcopy(self.model.state_dict())
         optimizer_snapshot = copy.deepcopy(optimizer.state_dict())
         importance_snapshot = copy.deepcopy(self.importance_mask)
-        was_training = self.model.training
+        module_training_states = {
+            module: module.training for module in self.model.modules()
+        }
         updates = 0
         try:
             self.model.train()
@@ -187,4 +196,5 @@ class SleepConsolidator:
             self.importance_mask = importance_snapshot
             raise
         finally:
-            self.model.train(was_training)
+            for module, was_training in module_training_states.items():
+                module.training = was_training
