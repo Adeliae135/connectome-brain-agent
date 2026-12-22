@@ -463,9 +463,17 @@ class LongTermMemory:
             if digest != row["payload_sha256"]:
                 raise IOError(f"recovery payload integrity check failed: {memory_id}")
             active_path = self.payload_dir / row["payload_name"]
-            if active_path.exists():
-                raise FileExistsError(f"active payload path already exists: {memory_id}")
-            shutil.copy2(trash_path, active_path)
+            created_active_copy = not active_path.exists()
+            if created_active_copy:
+                shutil.copy2(trash_path, active_path)
+            else:
+                # Recover safely if a prior restore copied the payload but the
+                # process stopped before its SQLite transaction committed.
+                existing_digest = hashlib.sha256(active_path.read_bytes()).hexdigest()
+                if existing_digest != row["payload_sha256"]:
+                    raise FileExistsError(
+                        f"active payload path contains conflicting data: {memory_id}"
+                    )
             try:
                 restored_digest = hashlib.sha256(active_path.read_bytes()).hexdigest()
                 if restored_digest != row["payload_sha256"]:
@@ -488,7 +496,8 @@ class LongTermMemory:
                         "DELETE FROM deleted_memories WHERE memory_id = ?", (memory_id,)
                     )
             except Exception:
-                active_path.unlink(missing_ok=True)
+                if created_active_copy:
+                    active_path.unlink(missing_ok=True)
                 raise
             trash_path.unlink(missing_ok=True)
             return self.get_record(memory_id)
