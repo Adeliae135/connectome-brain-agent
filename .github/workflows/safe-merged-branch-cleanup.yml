@@ -254,3 +254,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/cleanup_patch_matched_branches.py
+
+      - name: Upload patch cleanup evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-matched-branch-cleanup
+          path: patch-cleanup-results/
+          if-no-files-found: error
+          retention-days: 30
