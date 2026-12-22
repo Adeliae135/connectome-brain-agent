@@ -200,12 +200,16 @@ def test_capacity_eviction_is_reported(tmp_path):
     buffer = HippocampalEpisodicReplayBuffer(capacity=1)
     bridge = SensoryHippocampalReplayBridge()
 
+    later_candidate = dataclasses.replace(
+        candidates[1],
+        trace=dataclasses.replace(candidates[1].trace, created_step=8),
+    )
     first = bridge.commit((candidates[0],), long_term_memory=memory, replay_buffer=buffer)
-    second = bridge.commit((candidates[1],), long_term_memory=memory, replay_buffer=buffer)
+    second = bridge.commit((later_candidate,), long_term_memory=memory, replay_buffer=buffer)
 
     assert first.evicted_trace_ids == ()
     assert second.evicted_trace_ids == (candidates[0].trace.trace_id,)
-    assert tuple(item.trace_id for item in buffer.traces()) == (candidates[1].trace.trace_id,)
+    assert tuple(item.trace_id for item in buffer.traces()) == (later_candidate.trace.trace_id,)
 
 
 def test_encoded_signal_must_match_archived_packet_provenance(tmp_path):
