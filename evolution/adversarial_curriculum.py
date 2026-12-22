@@ -4,6 +4,8 @@ import re
 import torch
 import torch.nn as nn
 
+from core.safety_policy import SafetyAction, SafetyContext, SafetyPolicy
+
 
 class AdversarialSelfPlayEngine(nn.Module):
     def __init__(self, hidden_dim: int = 1024):
@@ -14,13 +16,20 @@ class AdversarialSelfPlayEngine(nn.Module):
             nn.Linear(hidden_dim, hidden_dim),
         )
         self.skill_library = []
+        self.safety_policy = SafetyPolicy()
 
     def train_proposer_step(
         self,
         seed_state: torch.Tensor,
         solver_success_rate: float,
         optimizer: torch.optim.Optimizer,
+        *,
+        safety_context: SafetyContext | None = None,
     ):
+        self.safety_policy.enforce(
+            SafetyAction.UPDATE_CANDIDATE,
+            safety_context if safety_context is not None else SafetyContext(),
+        )
         optimizer.zero_grad()
         task_vec = self.proposer(seed_state)
         frontier_reward = 1.0 - abs(float(solver_success_rate) - 0.5) * 2.0
@@ -63,11 +72,41 @@ class AdversarialSelfPlayEngine(nn.Module):
                     return 0.0
         return 1.0
 
-    def register_verified_skill(self, task_signature: str, verified_code: str):
+    def register_verified_skill(
+        self,
+        task_signature: str,
+        verified_code: str,
+        *,
+        source: str = "model_generated",
+    ):
+        """Store statically screened code in quarantine; never execute or trust it.
+
+        The legacy method name is retained for compatibility. AST screening is
+        not a sandbox and does not establish correctness or safety.
+        """
+        if not isinstance(task_signature, str) or not task_signature.strip() or len(task_signature) > 256:
+            return False
+        if not isinstance(verified_code, str) or not verified_code.strip() or len(verified_code) > 100_000:
+            return False
+        if not isinstance(source, str) or not source.strip() or len(source) > 256:
+            return False
         if self.verify_code_in_sandbox(verified_code) != 1.0:
             return False
+        try:
+            decision = self.safety_policy.enforce(
+                SafetyAction.QUARANTINE_INPUT,
+                SafetyContext(provenance_present=True, resource_budgeted=True),
+            )
+        except PermissionError:
+            return False
         if not any(skill["task"] == task_signature for skill in self.skill_library):
-            self.skill_library.append({"task": task_signature, "code": verified_code})
+            self.skill_library.append({
+                "task": task_signature,
+                "code": verified_code,
+                "trust_status": "quarantined",
+                "source": source,
+                "policy_version": decision.policy_version,
+            })
             return True
         return False
 
