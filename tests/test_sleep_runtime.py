@@ -88,8 +88,8 @@ def test_existing_sleep_consolidator_is_called_only_for_nrem():
     class FakeConsolidator:
         def __init__(self):
             self.calls = []
-        def consolidate(self, buffer, optimizer):
-            self.calls.append((buffer, optimizer))
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
+            self.calls.append((buffer, optimizer, live_model, provenance))
             return 2
 
     runner = SleepConsolidationRunner()
@@ -98,34 +98,39 @@ def test_existing_sleep_consolidator_is_called_only_for_nrem():
     result = runner.run(
         consolidator, buffer, optimizer, SleepStage.NREM_SPINDLE,
         baseline_snapshot_id="baseline-v1", candidate_snapshot_id="candidate-v1",
+        live_model=object(), provenance="sleep-replay:test",
     )
     assert result.updates == 2
     assert result.stage is SleepStage.NREM_SPINDLE
-    assert consolidator.calls == [(buffer, optimizer)]
+    assert len(consolidator.calls) == 1
+    assert consolidator.calls[0][:2] == (buffer, optimizer)
+    assert consolidator.calls[0][3] == "sleep-replay:test"
 
 
 @pytest.mark.parametrize("stage", [SleepStage.AWAKE, SleepStage.REM])
 def test_existing_consolidator_is_not_called_outside_nrem(stage):
     class FakeConsolidator:
-        def consolidate(self, buffer, optimizer):
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
             raise AssertionError("must not be called")
 
     with pytest.raises(ValueError, match="NREM"):
         SleepConsolidationRunner().run(
             FakeConsolidator(), [], object(), stage,
             baseline_snapshot_id="base", candidate_snapshot_id="candidate",
+            live_model=object(), provenance="sleep-replay:test",
         )
 
 
 def test_consolidation_requires_distinct_snapshot_ids():
     class FakeConsolidator:
-        def consolidate(self, buffer, optimizer):
+        def consolidate(self, buffer, optimizer, *, live_model, provenance):
             return 0
 
     with pytest.raises(ValueError, match="distinct"):
         SleepConsolidationRunner().run(
             FakeConsolidator(), [], object(), SleepStage.NREM_SLOW_WAVE,
             baseline_snapshot_id="same", candidate_snapshot_id="same",
+            live_model=object(), provenance="sleep-replay:test",
         )
 
 
@@ -178,6 +183,8 @@ def test_runner_integrates_with_repository_sleep_consolidator_on_candidate_model
         SleepStage.NREM_SLOW_WAVE,
         baseline_snapshot_id="immutable-baseline",
         candidate_snapshot_id="isolated-candidate",
+        live_model=TinyCandidateBrain(),
+        provenance="episodic-buffer:verified-test",
     )
 
     assert result.updates == 1
