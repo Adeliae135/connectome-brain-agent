@@ -260,10 +260,10 @@ class SensoryHippocampalReplayBridge:
                 or current.provenance != trace.provenance
                 or (
                     current.importance, current.recency, current.uncertainty,
-                    current.conflict, current.created_step, current.replay_count,
+                    current.conflict, current.created_step,
                 ) != (
                     trace.importance, trace.recency, trace.uncertainty,
-                    trace.conflict, trace.created_step, trace.replay_count,
+                    trace.conflict, trace.created_step,
                 )
             ):
                 raise ValueError(f"active replay trace ID collision: {trace.trace_id}")
