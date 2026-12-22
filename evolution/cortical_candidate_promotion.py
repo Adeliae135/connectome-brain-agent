@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 from itertools import islice
+import time
 from typing import Iterable
 
 import torch
@@ -33,6 +34,7 @@ class CorticalPromotionReport:
     candidate_digest: str
     relative_improvement: float = 0.0
     required_improvement: float = 0.0
+    evaluation_seconds: float = 0.0
 
 
 class CorticalCandidatePromoter:
@@ -73,9 +75,52 @@ class CorticalCandidatePromoter:
     def history(self) -> tuple[dict[str, object], ...]:
         return tuple(dict(item) for item in self._history)
 
-    def _adaptive_required_improvement(self) -> float:
-        """Robustly raise the gain threshold when recent paired outcomes are noisy."""
-        gains = [float(item["relative_improvement"]) for item in self._history[-self.history_limit:]]
+    @staticmethod
+    def _holdout_signature(embeddings: torch.Tensor, targets: torch.Tensor) -> str:
+        """Bucket comparable holdouts by schema and coarse input/target distribution."""
+        def summary(value: torch.Tensor) -> tuple[float, float]:
+            sample = value.detach().to(dtype=torch.float64)
+            return (round(float(sample.mean().item()), 2), round(float(sample.std(unbiased=False).item()), 2))
+
+        payload = repr((
+            tuple(embeddings.shape), str(embeddings.dtype),
+            summary(embeddings), summary(targets),
+        )).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    def longitudinal_metrics(self) -> dict[str, float | int]:
+        """Summarize bounded promotion outcomes and measured evaluation cost."""
+        history = self._history[-self.history_limit:]
+        count = len(history)
+        if not count:
+            return {
+                "observation_count": 0, "promotion_count": 0,
+                "promotion_rate": 0.0, "median_relative_improvement": 0.0,
+                "median_baseline_loss": 0.0, "median_candidate_loss": 0.0,
+                "holdout_examples": 0, "total_evaluation_seconds": 0.0,
+                "median_evaluation_seconds": 0.0,
+            }
+        import statistics
+        promoted = sum(bool(item["promoted"]) for item in history)
+        durations = [float(item.get("evaluation_seconds", 0.0)) for item in history]
+        return {
+            "observation_count": count,
+            "promotion_count": promoted,
+            "promotion_rate": promoted / count,
+            "median_relative_improvement": statistics.median(float(item["relative_improvement"]) for item in history),
+            "median_baseline_loss": statistics.median(float(item["baseline_loss"]) for item in history),
+            "median_candidate_loss": statistics.median(float(item["candidate_loss"]) for item in history),
+            "holdout_examples": sum(int(item["example_count"]) for item in history),
+            "total_evaluation_seconds": sum(durations),
+            "median_evaluation_seconds": statistics.median(durations),
+        }
+
+    def _adaptive_required_improvement(self, evaluation_signature: str | None = None) -> float:
+        """Adapt only from recent outcomes in the same holdout distribution bucket."""
+        recent = self._history[-self.history_limit:]
+        if evaluation_signature is not None:
+            recent = [item for item in recent if item.get("evaluation_signature") == evaluation_signature]
+        gains = [float(item["relative_improvement"]) for item in recent]
         if len(gains) < 3 or self.max_adaptive_margin == 0.0:
             return 0.0
         ordered = sorted(gains)
@@ -115,14 +160,17 @@ class CorticalCandidatePromoter:
                 count = item["example_count"]
                 promoted = item["promoted"]
                 provenance = item["provenance"]
+                evaluation_signature = item.get("evaluation_signature", "legacy")
+                evaluation_seconds = float(item.get("evaluation_seconds", 0.0))
             except (KeyError, TypeError, ValueError, OverflowError) as exc:
                 raise ValueError("malformed cortical promotion history record") from exc
-            values = (baseline, candidate, gain, required)
+            values = (baseline, candidate, gain, required, evaluation_seconds)
             if not all(torch.isfinite(torch.tensor(value, dtype=torch.float64)).item() for value in values):
                 raise ValueError("cortical promotion history contains non-finite metrics")
-            if baseline < 0 or candidate < 0 or required < 0 or count < 1:
+            if baseline < 0 or candidate < 0 or required < 0 or count < 1 or evaluation_seconds < 0:
                 raise ValueError("cortical promotion history contains invalid metrics")
-            if not isinstance(promoted, bool) or not isinstance(provenance, str) or not provenance.strip():
+            if (not isinstance(promoted, bool) or not isinstance(provenance, str) or not provenance.strip()
+                    or not isinstance(evaluation_signature, str) or not evaluation_signature.strip()):
                 raise ValueError("cortical promotion history metadata is invalid")
             restored.append({
                 "baseline_loss": baseline,
@@ -132,6 +180,8 @@ class CorticalCandidatePromoter:
                 "example_count": int(count),
                 "promoted": promoted,
                 "provenance": provenance,
+                "evaluation_signature": evaluation_signature,
+                "evaluation_seconds": evaluation_seconds,
             })
         self._history = restored
 
@@ -139,6 +189,7 @@ class CorticalCandidatePromoter:
         self, *, baseline_loss: float, candidate_loss: float,
         relative_improvement: float, required_improvement: float,
         example_count: int, promoted: bool, provenance: str,
+        evaluation_signature: str = "legacy", evaluation_seconds: float = 0.0,
     ) -> None:
         self._history.append({
             "baseline_loss": baseline_loss,
@@ -148,6 +199,8 @@ class CorticalCandidatePromoter:
             "example_count": example_count,
             "promoted": promoted,
             "provenance": provenance,
+            "evaluation_signature": evaluation_signature,
+            "evaluation_seconds": evaluation_seconds,
         })
         self._history = self._history[-self.history_limit:]
 
@@ -273,6 +326,7 @@ class CorticalCandidatePromoter:
         recovery_digest = self.state_digest(live_state)
         baseline_modes = tuple((module, module.training) for module in live_model.modules())
         candidate_modes = tuple((module, module.training) for module in candidate_model.modules())
+        evaluation_started = time.perf_counter()
         try:
             baseline_loss = self._loss(live_model, embeddings, targets)
             candidate_loss = self._loss(candidate_model, embeddings, targets)
@@ -296,10 +350,12 @@ class CorticalCandidatePromoter:
             for module, training in (*baseline_modes, *candidate_modes):
                 module.training = training
 
+        evaluation_seconds = time.perf_counter() - evaluation_started
+        evaluation_signature = self._holdout_signature(embeddings, targets)
         relative_improvement = (
             (baseline_loss - candidate_loss) / max(abs(baseline_loss), 1e-12)
         )
-        required_improvement = self._adaptive_required_improvement()
+        required_improvement = self._adaptive_required_improvement(evaluation_signature)
         passed = (
             candidate_loss <= baseline_loss * (1.0 + self.max_regression)
             and relative_improvement >= required_improvement
@@ -313,11 +369,13 @@ class CorticalCandidatePromoter:
                 example_count=len(examples),
                 promoted=False,
                 provenance=provenance,
+                evaluation_signature=evaluation_signature,
+                evaluation_seconds=evaluation_seconds,
             )
             return CorticalPromotionReport(
                 False, baseline_loss, candidate_loss, len(examples), provenance,
                 None, None, candidate_digest, relative_improvement,
-                required_improvement,
+                required_improvement, evaluation_seconds,
             )
 
         self.safety_policy.enforce(
@@ -353,11 +411,13 @@ class CorticalCandidatePromoter:
             example_count=len(examples),
             promoted=True,
             provenance=provenance,
+            evaluation_signature=evaluation_signature,
+            evaluation_seconds=evaluation_seconds,
         )
         return CorticalPromotionReport(
             True, baseline_loss, candidate_loss, len(examples), provenance,
             live_state, recovery_digest, candidate_digest,
-            relative_improvement, required_improvement,
+            relative_improvement, required_improvement, evaluation_seconds,
         )
 
 
