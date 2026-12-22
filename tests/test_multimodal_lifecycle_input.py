@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from data.connectome_loader import ConnectomeGraphBuilder
 from evolution.brain_lifecycle import (
     BrainLifecycleConfig,
     ContinuousBrainLifecycleRuntime,
@@ -15,7 +16,16 @@ from perception.sensory_cortex import (
 )
 
 
-HIDDEN_DIM = 256
+HIDDEN_DIM = 32
+
+
+@pytest.fixture(autouse=True)
+def use_small_synthetic_h01_mask(monkeypatch):
+    monkeypatch.setattr(
+        ConnectomeGraphBuilder,
+        "build_h01_block_sparse_mask",
+        lambda builder: torch.ones(builder.hidden_dim, builder.hidden_dim),
+    )
 
 
 class _Encoder:
@@ -46,7 +56,7 @@ def make_agent(tmp_path):
     config = tmp_path / "tiny-brain.yaml"
     config.write_text(
         "model:\n"
-        "  hidden_dim: 256\n"
+        "  hidden_dim: 32\n"
         "  num_experts: 4\n"
         "  top_k_experts: 1\n"
         "  block_size: 32\n",
