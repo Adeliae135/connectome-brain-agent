@@ -125,6 +125,12 @@ class SleepConsolidator:
         model_snapshot = copy.deepcopy(self.model.state_dict())
         optimizer_snapshot = copy.deepcopy(optimizer.state_dict())
         importance_snapshot = copy.deepcopy(self.importance_mask)
+        gradient_snapshot = {
+            parameter: (
+                None if parameter.grad is None else parameter.grad.detach().clone()
+            )
+            for parameter in candidate_parameters
+        }
         module_training_states = {
             module: module.training for module in self.model.modules()
         }
@@ -194,6 +200,10 @@ class SleepConsolidator:
             self.model.load_state_dict(model_snapshot)
             optimizer.load_state_dict(optimizer_snapshot)
             self.importance_mask = importance_snapshot
+            for parameter, previous_grad in gradient_snapshot.items():
+                parameter.grad = (
+                    None if previous_grad is None else previous_grad.clone()
+                )
             raise
         finally:
             for module, was_training in module_training_states.items():
