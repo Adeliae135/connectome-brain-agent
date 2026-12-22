@@ -47,3 +47,23 @@ starts a new candidate from the new live architecture, and clears the
 incompatible recovery point. Promotion is attempted only after the sleep
 cycle's structural evolution has completed, so a new recovery point matches
 the serving cortex topology.
+
+## Longitudinal evaluation and adaptive promotion
+
+Each completed independent comparison records the baseline loss, candidate
+loss, relative improvement, required improvement margin, holdout size,
+provenance, and promotion outcome. The history is bounded (128 observations
+by default) and is included in lifecycle checkpoints.
+
+The minimum gain margin adapts to recent outcome variability using a robust
+median-absolute-deviation estimate of the rolling relative-improvement
+history. With fewer than three observations, the additional margin is zero.
+As observed variability rises, the required improvement rises, capped at 2%
+by default. The configured non-regression limit remains an independent hard
+constraint; adaptation can never override it or authorize a candidate that
+exceeds the allowed regression.
+
+This is a conservative engineering heuristic, not a calibrated statistical
+confidence interval. The history makes promotion decisions auditable and
+allows the threshold to respond to observed instability without changing
+the safety policy or introducing human approval.

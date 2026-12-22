@@ -31,6 +31,8 @@ class CorticalPromotionReport:
     recovery_state: dict[str, torch.Tensor] | None
     recovery_digest: str | None
     candidate_digest: str
+    relative_improvement: float = 0.0
+    required_improvement: float = 0.0
 
 
 class CorticalCandidatePromoter:
@@ -42,6 +44,8 @@ class CorticalCandidatePromoter:
         max_examples: int = 512,
         max_tensor_elements: int = 16_777_216,
         max_regression: float = 0.0,
+        max_adaptive_margin: float = 0.02,
+        history_limit: int = 128,
     ) -> None:
         if isinstance(max_examples, bool) or not isinstance(max_examples, int) or max_examples < 1:
             raise ValueError("max_examples must be a positive integer")
@@ -53,8 +57,99 @@ class CorticalCandidatePromoter:
             raise ValueError("max_regression must be a finite non-negative number")
         self.max_examples = max_examples
         self.max_tensor_elements = max_tensor_elements
+        if not isinstance(max_adaptive_margin, (int, float)) or isinstance(max_adaptive_margin, bool):
+            raise TypeError("max_adaptive_margin must be a finite non-negative number")
+        if not torch.isfinite(torch.tensor(float(max_adaptive_margin))).item() or not 0 <= max_adaptive_margin <= 0.1:
+            raise ValueError("max_adaptive_margin must be finite and between 0 and 0.1")
+        if isinstance(history_limit, bool) or not isinstance(history_limit, int) or history_limit < 3:
+            raise ValueError("history_limit must be an integer of at least 3")
         self.max_regression = float(max_regression)
+        self.max_adaptive_margin = float(max_adaptive_margin)
+        self.history_limit = history_limit
+        self._history: list[dict[str, object]] = []
         self.safety_policy = SafetyPolicy()
+
+    @property
+    def history(self) -> tuple[dict[str, object], ...]:
+        return tuple(dict(item) for item in self._history)
+
+    def _adaptive_required_improvement(self) -> float:
+        """Robustly raise the gain threshold when recent paired outcomes are noisy."""
+        gains = [float(item["relative_improvement"]) for item in self._history[-self.history_limit:]]
+        if len(gains) < 3 or self.max_adaptive_margin == 0.0:
+            return 0.0
+        ordered = sorted(gains)
+        median = ordered[len(ordered) // 2] if len(ordered) % 2 else (
+            ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2]
+        ) / 2.0
+        deviations = sorted(abs(value - median) for value in gains)
+        mad = deviations[len(deviations) // 2] if len(deviations) % 2 else (
+            deviations[len(deviations) // 2 - 1] + deviations[len(deviations) // 2]
+        ) / 2.0
+        return min(self.max_adaptive_margin, 0.7413 * mad)
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "schema_version": 1,
+            "history_limit": self.history_limit,
+            "history": [dict(item) for item in self._history],
+        }
+
+    def load_state_dict(self, payload: dict[str, object]) -> None:
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            raise ValueError("unsupported cortical promotion history schema")
+        if payload.get("history_limit") != self.history_limit:
+            raise ValueError("cortical promotion history limit mismatch")
+        history = payload.get("history")
+        if not isinstance(history, list) or len(history) > self.history_limit:
+            raise ValueError("invalid cortical promotion history")
+        restored = []
+        for item in history:
+            if not isinstance(item, dict):
+                raise ValueError("invalid cortical promotion history record")
+            try:
+                baseline = float(item["baseline_loss"])
+                candidate = float(item["candidate_loss"])
+                gain = float(item["relative_improvement"])
+                required = float(item["required_improvement"])
+                count = item["example_count"]
+                promoted = item["promoted"]
+                provenance = item["provenance"]
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("malformed cortical promotion history record") from exc
+            values = (baseline, candidate, gain, required)
+            if not all(torch.isfinite(torch.tensor(value, dtype=torch.float64)).item() for value in values):
+                raise ValueError("cortical promotion history contains non-finite metrics")
+            if baseline < 0 or candidate < 0 or required < 0 or count < 1:
+                raise ValueError("cortical promotion history contains invalid metrics")
+            if not isinstance(promoted, bool) or not isinstance(provenance, str) or not provenance.strip():
+                raise ValueError("cortical promotion history metadata is invalid")
+            restored.append({
+                "baseline_loss": baseline,
+                "candidate_loss": candidate,
+                "relative_improvement": gain,
+                "required_improvement": required,
+                "example_count": int(count),
+                "promoted": promoted,
+                "provenance": provenance,
+            })
+        self._history = restored
+
+    def _record_observation(
+        self, *, baseline_loss: float, candidate_loss: float,
+        relative_improvement: float, required_improvement: float,
+        example_count: int, promoted: bool, provenance: str,
+    ) -> None:
+        self._history.append({
+            "baseline_loss": baseline_loss,
+            "candidate_loss": candidate_loss,
+            "relative_improvement": relative_improvement,
+            "required_improvement": required_improvement,
+            "example_count": example_count,
+            "promoted": promoted,
+            "provenance": provenance,
+        })
+        self._history = self._history[-self.history_limit:]
 
     @staticmethod
     def _module_ids(model: nn.Module) -> set[int]:
@@ -201,11 +296,28 @@ class CorticalCandidatePromoter:
             for module, training in (*baseline_modes, *candidate_modes):
                 module.training = training
 
-        passed = candidate_loss <= baseline_loss * (1.0 + self.max_regression)
+        relative_improvement = (
+            (baseline_loss - candidate_loss) / max(abs(baseline_loss), 1e-12)
+        )
+        required_improvement = self._adaptive_required_improvement()
+        passed = (
+            candidate_loss <= baseline_loss * (1.0 + self.max_regression)
+            and relative_improvement >= required_improvement
+        )
         if not passed:
+            self._record_observation(
+                baseline_loss=baseline_loss,
+                candidate_loss=candidate_loss,
+                relative_improvement=relative_improvement,
+                required_improvement=required_improvement,
+                example_count=len(examples),
+                promoted=False,
+                provenance=provenance,
+            )
             return CorticalPromotionReport(
                 False, baseline_loss, candidate_loss, len(examples), provenance,
-                None, None, candidate_digest,
+                None, None, candidate_digest, relative_improvement,
+                required_improvement,
             )
 
         self.safety_policy.enforce(
@@ -233,9 +345,19 @@ class CorticalCandidatePromoter:
                 raise RuntimeError("live cortex rollback integrity verification failed")
             raise
 
+        self._record_observation(
+            baseline_loss=baseline_loss,
+            candidate_loss=candidate_loss,
+            relative_improvement=relative_improvement,
+            required_improvement=required_improvement,
+            example_count=len(examples),
+            promoted=True,
+            provenance=provenance,
+        )
         return CorticalPromotionReport(
             True, baseline_loss, candidate_loss, len(examples), provenance,
             live_state, recovery_digest, candidate_digest,
+            relative_improvement, required_improvement,
         )
 
 
