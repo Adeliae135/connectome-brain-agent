@@ -118,7 +118,7 @@ jobs:
               echo "RETAIN (branch tree differs from merged PR commit tree): $branch"
               continue
             fi
-            printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv"
+            printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv
           done < /tmp/candidates.tsv
           mv /tmp/ancestry-approved.tsv /tmp/candidates.tsv
 
