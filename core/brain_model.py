@@ -147,6 +147,7 @@ class HemisphericDualCortex(nn.Module):
         self, h: torch.Tensor, surprise: float, focus_gain: torch.Tensor,
         explore_gain: torch.Tensor = None, state: CortexState | None = None, *,
         update_state: bool = False, return_state: bool = False,
+        return_hemispheric_context: bool = False,
         associative_memory_state: CorticalAssociativeMemoryState | None = None,
         plasticity_runtime: CorticalPlasticityRuntime | None = None,
         plasticity_stream_ids: tuple[str, ...] | None = None,
@@ -210,7 +211,8 @@ class HemisphericDualCortex(nn.Module):
             plasticity_stream_ids=plasticity_stream_ids, plasticity_dt_ms=plasticity_dt_ms,
             plasticity_modulator=plasticity_modulator, hemisphere="right",
         )
-        merged = torch.tanh(self.corpus_callosum(torch.cat([lh + 0.5 * lh2, rh], dim=-1))) * focus_gain
+        hemispheric_context = torch.cat([lh + 0.5 * lh2, rh], dim=-1)
+        merged = torch.tanh(self.corpus_callosum(hemispheric_context)) * focus_gain
         if update_state:
             merged, astro_state = self.astrocyte(
                 h + merged, state.astrocyte, update_state=True
@@ -233,5 +235,9 @@ class HemisphericDualCortex(nn.Module):
 
         if return_state:
             next_state = CortexState(left_state, right_state, astro_state, memory_state)
+            if return_hemispheric_context:
+                return out, next_state, hemispheric_context
             return out, next_state
+        if return_hemispheric_context:
+            return out, hemispheric_context
         return out
