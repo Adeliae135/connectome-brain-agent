@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       session:
-        description: MICrONS functional recording session number (official tutorial example: 4)
+        description: "MICrONS functional recording session number (official tutorial example: 4)"
         required: true
         default: "4"
         type: string
       scan_idx:
-        description: Scan index within the selected session (official tutorial example: 7)
+        description: "Scan index within the selected session (official tutorial example: 7)"
         required: true
         default: "7"
         type: string
