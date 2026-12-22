@@ -2,7 +2,7 @@
 
 This module deliberately owns neither live perception nor lifecycle policy.
 The caller supplies a pure, versioned temporal trace encoder that maps a bounded
-window of already-encoded sensory signals into one [1, hidden] hippocampal input.
+window of already-encoded sensory signals into one [batch, hidden] hippocampal input.
 """
 from __future__ import annotations
 
@@ -332,7 +332,23 @@ class SensoryHippocampalReplayBridge:
 
         encoder_versions: dict[str, set[tuple[str, str]]] = {}
         for trace in active_traces:
-            for source in trace.metadata.get("archive_events", []):
+            if trace.metadata.get("projection") is None:
+                continue
+            active_sources = trace.metadata.get("archive_events")
+            if not isinstance(active_sources, list) or not active_sources:
+                raise ValueError(
+                    "active sensory traces have malformed encoder provenance"
+                )
+            for source in active_sources:
+                if (
+                    not isinstance(source, dict)
+                    or not isinstance(source.get("modality"), str)
+                    or not isinstance(source.get("encoder_id"), str)
+                    or not isinstance(source.get("encoder_version"), str)
+                ):
+                    raise ValueError(
+                        "active sensory traces have malformed encoder provenance"
+                    )
                 encoder_versions.setdefault(source["modality"], set()).add(
                     (source["encoder_id"], source["encoder_version"])
                 )
@@ -354,9 +370,15 @@ class SensoryHippocampalReplayBridge:
             if metadata.get("episode_id") != item.episode_id:
                 raise ValueError("candidate episode provenance does not match its trace")
             event_metadata = metadata.get("archive_events")
-            if not isinstance(event_metadata, list) or tuple(
-                event.get("event_id") for event in event_metadata
-            ) != item.event_ids:
+            if (
+                not isinstance(event_metadata, list)
+                or tuple(
+                    event.get("event_id") for event in event_metadata
+                    if isinstance(event, dict)
+                ) != item.event_ids
+                or len(event_metadata) != len(item.event_ids)
+                or len(set(item.event_ids)) != len(item.event_ids)
+            ):
                 raise ValueError("candidate archive-event provenance is inconsistent")
             canonical = json.dumps(
                 metadata, sort_keys=True, ensure_ascii=False,
