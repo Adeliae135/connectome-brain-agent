@@ -10,6 +10,7 @@ class TinyCortex(nn.Module):
     def __init__(self, weight):
         super().__init__()
         self.weight = nn.Parameter(weight.clone())
+        self.identity = nn.Identity()
 
     def initial_state(self, batch_size, *, device=None, dtype=None):
         return None
@@ -18,7 +19,7 @@ class TinyCortex(nn.Module):
         self, embedding, _surprise, _focus, _explore, *,
         state=None, update_state=False, return_state=False,
     ):
-        return embedding @ self.weight
+        return self.identity(embedding @ self.weight)
 
 
 def make_case():
@@ -134,3 +135,15 @@ def test_promoter_bounds_consumption_of_untrusted_holdout_iterables():
             training_provenance=("replay-training",),
         )
     assert len(consumed) == 3
+
+
+
+def test_promoter_rejects_shared_stateless_module_instances():
+    live, candidate, holdout = make_case()
+    candidate.identity = live.identity
+    with pytest.raises(PermissionError, match="share module instances"):
+        CorticalCandidatePromoter().evaluate_and_promote(
+            live, candidate, [holdout],
+            provenance="shared-module-promotion",
+            training_provenance=("replay-training",),
+        )
