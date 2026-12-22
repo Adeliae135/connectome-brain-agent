@@ -206,3 +206,16 @@ def test_capacity_eviction_is_reported(tmp_path):
     assert first.evicted_trace_ids == ()
     assert second.evicted_trace_ids == (candidates[0].trace.trace_id,)
     assert tuple(item.trace_id for item in buffer.traces()) == (candidates[1].trace.trace_id,)
+
+
+def test_encoded_signal_must_match_archived_packet_provenance(tmp_path):
+    replay = _replay(tmp_path, count=1)
+    event = replay.events[0]
+    changed = dataclasses.replace(event.signal, sequence=event.signal.sequence + 10)
+    mismatched = SensoryArchiveReplayResult(
+        replay.episode_id,
+        (dataclasses.replace(event, signal=changed),),
+        replay.encoded,
+    )
+    with pytest.raises(ValueError, match="does not match its archived packet"):
+        _build(mismatched)
