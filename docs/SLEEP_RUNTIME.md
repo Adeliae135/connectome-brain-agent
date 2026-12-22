@@ -20,9 +20,9 @@ This PR does not duplicate that optimizer/update algorithm. Instead,
 `SleepConsolidator.consolidate()` method. It rejects AWAKE and REM-like stages
 for this existing replay path. The runner now requires an explicit live-model
 reference and replay provenance. At the concrete optimizer boundary,
-`SleepConsolidator` rejects the live model itself and any candidate parameter
-storage shared with the live model. It also verifies that the optimizer only
-references candidate parameters.
+`SleepConsolidator` rejects the live model itself and any candidate parameter or buffer
+storage shared with the live model, including shared module instances. It also
+verifies that the optimizer only references candidate parameters.
 
 Before the first update it snapshots candidate weights, optimizer state, and
 the importance mask. Exceptions, non-finite losses/gradients/weights, and
