@@ -189,6 +189,7 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
             }
 
     results = []
+    selected_masks = {}
     for mask_id in mask_ids:
         row_position, column_position = _resolve_selected_roi_positions(
             plane, roi_series.rois, mask_id
@@ -199,7 +200,10 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
         mask = mask_column[row_position] if mask_column is not None else None
         mask_array = np.asarray(mask) if mask is not None else None
         mask_summary = None
+        geometry = None
         if mask_array is not None:
+            selected_masks[int(mask_id)] = mask_array
+            geometry = mask_geometry(mask_array)
             finite = np.isfinite(mask_array)
             mask_summary = {
                 "shape": list(mask_array.shape),
@@ -220,6 +224,7 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
             "roi_column_position": int(column_position),
             "mask_type": mask_type,
             "image_mask": mask_summary,
+            "geometry": geometry,
             "published_row_metadata": row_fields,
         })
 
@@ -238,6 +243,7 @@ def inspect_nwb(nwbfile: Any, *, field: int, mask_ids: list[int]) -> dict[str, A
         "segmentation_images": segmentation_images,
         "neuropil_named_roi_response_series": neuropil_like,
         "selected_rois": results,
+        "pairwise_mask_relationships": pairwise_mask_relationships(selected_masks),
         "limitations": [
             "No TwoPhotonSeries pixel data was read.",
             "Timestamp proximity does not establish frame-index equivalence or causal alignment.",
