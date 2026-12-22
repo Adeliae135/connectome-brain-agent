@@ -217,6 +217,34 @@ class SensoryHippocampalReplayBridge:
         if len(trace_ids) != len(set(trace_ids)):
             raise ValueError("candidate batch contains duplicate trace IDs")
 
+        for item in batch:
+            metadata = item.trace.metadata
+            projection = metadata.get("projection")
+            sources = metadata.get("archive_events")
+            if (
+                not isinstance(projection, dict)
+                or not isinstance(projection.get("aggregator_id"), str)
+                or not projection["aggregator_id"].strip()
+                or not isinstance(projection.get("aggregator_version"), str)
+                or not projection["aggregator_version"].strip()
+                or not isinstance(sources, list)
+                or not sources
+            ):
+                raise ValueError("candidate is missing versioned projection or source provenance")
+            for source in sources:
+                if (
+                    not isinstance(source, dict)
+                    or any(not isinstance(source.get(key), str) or not source[key].strip()
+                           for key in ("event_id", "modality", "source", "encoder_id", "encoder_version"))
+                    or isinstance(source.get("sequence"), bool)
+                    or not isinstance(source.get("sequence"), int)
+                    or source["sequence"] < 0
+                    or isinstance(source.get("timestamp_ns"), bool)
+                    or not isinstance(source.get("timestamp_ns"), int)
+                    or source["timestamp_ns"] < 0
+                ):
+                    raise ValueError("candidate contains malformed archive event provenance")
+
         active_traces = replay_buffer.traces()
         existing = {item.trace_id: item for item in active_traces}
         if batch and active_traces and any(
