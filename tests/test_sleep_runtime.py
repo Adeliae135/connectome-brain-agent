@@ -192,6 +192,98 @@ def test_runner_integrates_with_repository_sleep_consolidator_on_candidate_model
 
 
 
+def test_sleep_consolidator_rejects_live_parameter_storage_aliases():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    live.linear.weight = candidate.linear.weight
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    before = candidate.linear.weight.detach().clone()
+    with pytest.raises(PermissionError, match="share parameter storage"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:alias-test",
+        )
+    assert torch.equal(candidate.linear.weight, before)
+
+
+def test_sleep_consolidator_rolls_back_partial_optimizer_failure():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1, momentum=0.9)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    before = candidate.linear.weight.detach().clone()
+
+    def mutate_then_fail(*args, **kwargs):
+        with torch.no_grad():
+            candidate.linear.weight.add_(10.0)
+        raise RuntimeError("simulated optimizer interruption")
+
+    optimizer.step = mutate_then_fail
+    with pytest.raises(RuntimeError, match="simulated optimizer interruption"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:rollback-test",
+        )
+    assert torch.equal(candidate.linear.weight, before)
+
+
+def test_sleep_consolidator_requires_provenance_and_live_model_reference():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+
+        def cerebellum(self, state):
+            return self.linear(state), None
+
+    candidate = TinyBrain()
+    live = TinyBrain()
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate)
+    batch = [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)]
+    with pytest.raises(ValueError, match="source provenance"):
+        consolidator.consolidate(
+            batch, optimizer, live_model=live, provenance=" "
+        )
+    with pytest.raises(PermissionError, match="live model"):
+        consolidator.consolidate(
+            batch, optimizer, live_model=candidate, provenance="sleep:test"
+        )
+
+
 def test_hippocampal_replay_updates_only_cloned_fast_weight_state():
     import torch
     from core.dynamic_circuits import HippocampalFastMemory
