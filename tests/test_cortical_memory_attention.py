@@ -107,3 +107,29 @@ def test_memory_attention_is_wired_into_cortical_forward():
     assert retrieval is not None
     assert retrieval.accepted.all()
     assert not retrieval.context.requires_grad
+
+
+def test_conflicting_memory_is_not_injected_by_cortical_attention():
+    module = CorticalMemoryAttention(
+        3, top_k=2, min_similarity=0.2, max_conflict=0.25,
+    )
+    query = torch.tensor([[1.0, 0.0, 0.0]])
+    conflicting = CorticalAssociativeMemoryState(
+        keys=torch.tensor([
+            [[1.0, 0.0, 0.0]],
+            [[1.0, 0.0, 0.0]],
+        ]),
+        values=torch.tensor([
+            [[0.0, 1.0, 0.0]],
+            [[0.0, -1.0, 0.0]],
+        ]),
+        trace_ids=("positive", "negative"),
+        provenance=("source:positive", "source:negative"),
+    )
+
+    result = module(query, conflicting)
+
+    assert not result.retrieval.accepted.item()
+    assert result.retrieval.conflict.item() > 0.99
+    assert torch.equal(result.recalled, torch.zeros_like(query))
+    assert torch.equal(result.fused, query)
