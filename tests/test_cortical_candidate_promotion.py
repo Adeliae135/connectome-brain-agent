@@ -231,9 +231,9 @@ def test_promotion_history_rejects_non_finite_checkpoint_metrics():
 def test_adaptive_threshold_ignores_incompatible_holdout_distribution_buckets():
     live, candidate, holdout = make_case()
     promoter = CorticalCandidatePromoter(max_adaptive_margin=0.02)
-    # The unrelated bucket has enough noisy observations to produce a margin.
+    # The unrelated bucket has enough varied observations to produce a MAD margin.
     # None of those observations may tune the current holdout distribution.
-    for index, gain in enumerate((0.10, -0.10, 0.10)):
+    for index, gain in enumerate((0.10, 0.20, 0.40)):
         promoter._record_observation(
             baseline_loss=1.0,
             candidate_loss=1.0 - gain,
