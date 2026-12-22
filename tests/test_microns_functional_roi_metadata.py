@@ -56,3 +56,14 @@ def test_timestamp_reader_reports_unavailable_without_valid_timebase():
     values, source = _timestamps(_Series(starting_time=2.0, rate=0.0))
     assert values is None
     assert source == "unavailable"
+
+
+
+def test_plain_converts_non_finite_float_metadata_to_json_null():
+    from data.empirical.microns.functional_roi_metadata import _plain
+
+    assert _plain(float("nan")) is None
+    assert _plain(float("inf")) is None
+    assert _plain(float("-inf")) is None
+    assert _plain(np.float64("nan")) is None
+    assert _plain(np.float64("inf")) is None
