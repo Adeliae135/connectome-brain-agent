@@ -141,13 +141,14 @@ class LongTermMemory:
                 raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
             existing = self.get_record(memory_id)
             if existing is not None:
+                existing_payload = self.load_tensor(memory_id)
                 if (
                     existing.memory_type != memory_type
                     or existing.provenance != provenance
                     or existing.metadata != json.loads(metadata_json)
-                    or self.load_tensor(memory_id).shape != payload.shape
-                    or self.load_tensor(memory_id).dtype != payload.dtype
-                    or not torch.equal(self.load_tensor(memory_id), payload)
+                    or existing_payload.shape != payload.shape
+                    or existing_payload.dtype != payload.dtype
+                    or not torch.equal(existing_payload, payload)
                 ):
                     raise ValueError(f"memory_id already exists with different content: {memory_id}")
                 return existing
