@@ -107,7 +107,13 @@ jobs:
                 branch-audit-report.json > /tmp/report.json
             fi
             mv /tmp/report.json branch-audit-report.json
-          done < <(jq -r 'to_entries[] | select(.value.status == "PENDING_ANCESTRY_CHECK") | [.key, .value.merge_sha] | @tsv' branch-audit-report.json)
+          done < <(jq -r '.results | to_entries[] | select(.value.status == "PENDING_ANCESTRY_CHECK") | [.key, .value.merge_sha] | @tsv' branch-audit-report.json)
+
+          pending="$(jq '[.results[] | select(.status == "PENDING_ANCESTRY_CHECK")] | length' branch-audit-report.json)"
+          if [[ "$pending" -ne 0 ]]; then
+            echo "ERROR: $pending ancestry checks were not finalized; refusing to publish a clean audit." >&2
+            exit 1
+          fi
 
           reviewed="$(jq '[.results[] | select(.status == "REVIEWED_CURRENT_MERGED")] | length' branch-audit-report.json)"
           stale="$(jq '[.results[] | select(.status == "STALE_REVIEW_BRANCH_HEAD_CHANGED")] | length' branch-audit-report.json)"
