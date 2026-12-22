@@ -117,3 +117,32 @@ def test_rejects_invalid_controller_configuration():
         AdaptiveReplayBudgetConfig(initial_limit=0)
     with pytest.raises(ValueError):
         AdaptiveReplayBudgetConfig(initial_limit=4, minimum_limit=8)
+
+
+def test_history_and_checkpoint_are_deeply_isolated_from_internal_state():
+    controller = AdaptiveReplayBudgetController()
+    controller.observe(observation("isolated-1"))
+
+    exposed_history = controller.history
+    exposed_history[0]["improvements"].append("tampered")
+    assert "tampered" not in controller.history[0]["improvements"]
+
+    checkpoint = controller.state_dict()
+    checkpoint["history"][0]["regressions"].append("tampered")
+    assert "tampered" not in controller.state_dict()["history"][0]["regressions"]
+
+
+def test_checkpoint_rejects_streaks_that_bypass_evidence_thresholds():
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
+        initial_limit=16, minimum_limit=4, maximum_limit=32,
+        positive_evaluations_to_increase=3, regressions_to_decrease=2,
+    ))
+    payload = controller.state_dict()
+    payload["positive_streak"] = 3
+    with pytest.raises(ValueError, match="invalid adaptive replay streak"):
+        controller.load_state_dict(payload)
+
+    payload = controller.state_dict()
+    payload["regression_streak"] = 2
+    with pytest.raises(ValueError, match="invalid adaptive replay streak"):
+        controller.load_state_dict(payload)
