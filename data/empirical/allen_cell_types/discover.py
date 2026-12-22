@@ -16,6 +16,33 @@ from typing import Any, Iterable
 
 
 DEFAULT_SELECTION_SEED = 20261219
+RETRYABLE_HTTP_CODES = {408, 425, 429, 500, 502, 503, 504}
+
+
+def retry_transient_call(
+    operation: Any,
+    *,
+    retry_attempts: int = 4,
+    retry_backoff_seconds: float = 1.0,
+) -> Any:
+    """Retry a metadata API operation on bounded transient transport failures."""
+    if retry_attempts < 1:
+        raise ValueError("retry_attempts must be at least 1")
+    if retry_backoff_seconds < 0:
+        raise ValueError("retry_backoff_seconds must be non-negative")
+
+    for attempt in range(1, retry_attempts + 1):
+        try:
+            return operation()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRYABLE_HTTP_CODES or attempt == retry_attempts:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == retry_attempts:
+                raise
+        time.sleep(retry_backoff_seconds * (2 ** (attempt - 1)))
+
+    raise RuntimeError("retry loop exited unexpectedly")
 
 
 def _specimen_rank(specimen_id: int, seed: int) -> str:
@@ -112,48 +139,33 @@ def discover_pilot_candidates(
     )
     candidates = []
     failures = failures if failures is not None else []
-    retryable_http_codes = {408, 425, 429, 500, 502, 503, 504}
-
     for cell in selected_cells:
         specimen_id = int(cell["id"])
-        rows = None
-        for attempt in range(1, retry_attempts + 1):
-            try:
-                rows = cache.get_ephys_sweeps(specimen_id)
-                break
-            except urllib.error.HTTPError as exc:
-                retryable = exc.code in retryable_http_codes
-                if retryable and attempt < retry_attempts:
-                    time.sleep(retry_backoff_seconds * (2 ** (attempt - 1)))
-                    continue
-                failures.append({
-                    "specimen_id": specimen_id,
-                    "attempts": attempt,
-                    "error_type": type(exc).__name__,
-                    "status_code": exc.code,
-                    "message": str(exc.reason),
-                })
-                break
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
-                if attempt < retry_attempts:
-                    time.sleep(retry_backoff_seconds * (2 ** (attempt - 1)))
-                    continue
-                failures.append({
-                    "specimen_id": specimen_id,
-                    "attempts": attempt,
-                    "error_type": type(exc).__name__,
-                    "message": str(exc),
-                })
-                break
+        try:
+            rows = retry_transient_call(
+                lambda: cache.get_ephys_sweeps(specimen_id),
+                retry_attempts=retry_attempts,
+                retry_backoff_seconds=retry_backoff_seconds,
+            )
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            failure = {
+                "specimen_id": specimen_id,
+                "attempts": retry_attempts,
+                "error_type": type(exc).__name__,
+                "message": str(getattr(exc, "reason", exc)),
+            }
+            if isinstance(exc, urllib.error.HTTPError):
+                failure["status_code"] = exc.code
+            failures.append(failure)
+            continue
 
         if rows is None:
-            if not any(item.get("specimen_id") == specimen_id for item in failures):
-                failures.append({
-                    "specimen_id": specimen_id,
-                    "attempts": 1,
-                    "error_type": "MissingSweepMetadata",
-                    "message": "AllenSDK returned no sweep metadata for this specimen",
-                })
+            failures.append({
+                "specimen_id": specimen_id,
+                "attempts": 1,
+                "error_type": "MissingSweepMetadata",
+                "message": "AllenSDK returned no sweep metadata for this specimen",
+            })
             continue
 
         summary = summarize_specimen(cell, rows)
@@ -185,7 +197,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         from .acquire import create_allen_cache
-        cache, mouse_cells = create_allen_cache(args.cache_manifest)
+        cache, mouse_cells = retry_transient_call(
+            lambda: create_allen_cache(args.cache_manifest),
+            retry_attempts=4,
+            retry_backoff_seconds=1.0,
+        )
         selected = select_specimen_metadata(
             mouse_cells, limit=args.limit, seed=args.seed
         )
@@ -198,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
             seed=args.seed,
             failures=failures,
         )
-    except RuntimeError as exc:
+    except (RuntimeError, urllib.error.URLError, TimeoutError, ConnectionError) as exc:
         parser.error(str(exc))
 
     payload = {
