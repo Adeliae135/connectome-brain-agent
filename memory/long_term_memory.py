@@ -123,6 +123,7 @@ class LongTermMemory:
         memory_type: str = "episodic",
         provenance: str = "",
         metadata: Mapping[str, Any] | None = None,
+        memory_id: str | None = None,
     ) -> LongTermMemoryRecord:
         if memory_type not in _MEMORY_TYPES:
             raise ValueError(f"memory_type must be one of {sorted(_MEMORY_TYPES)}")
@@ -130,7 +131,23 @@ class LongTermMemory:
             raise TypeError("provenance must be a string")
         payload = self._validate_tensor(tensor)
         metadata_json = self._metadata_json(metadata)
-        memory_id = uuid.uuid4().hex
+        if memory_id is None:
+            memory_id = uuid.uuid4().hex
+        elif (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+        existing = self.get_record(memory_id)
+        if existing is not None:
+            if (
+                existing.memory_type != memory_type
+                or existing.provenance != provenance
+                or existing.metadata != json.loads(metadata_json)
+                or not torch.equal(self.load_tensor(memory_id), payload)
+            ):
+                raise ValueError(f"memory_id already exists with different content: {memory_id}")
+            return existing
         payload_name = f"{memory_id}.pt"
         final_path = self.payload_dir / payload_name
 
