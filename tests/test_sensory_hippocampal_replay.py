@@ -1,0 +1,208 @@
+import dataclasses
+
+import pytest
+import torch
+
+from core.sleep_runtime import HippocampalEpisodicReplayBuffer
+from memory.long_term_memory import LongTermMemory
+from memory.multimodal_sensory_archive import MultimodalSensoryArchive
+from perception.contracts import SensorModality
+from perception.sensory_archive_replay import (
+    ReplayedSensoryEvent,
+    SensoryArchiveReplayAdapter,
+    SensoryArchiveReplayResult,
+)
+from perception.sensory_cortex import (
+    EncodedSensorySignal,
+    EncoderDescriptor,
+    SensoryCortex,
+)
+from perception.sensory_hippocampal_replay import (
+    SensoryHippocampalReplayBridge,
+    SensoryTracePersistenceError,
+)
+
+
+class _Encoder:
+    def __init__(self, version="1"):
+        self.descriptor = EncoderDescriptor(
+            modality=SensorModality.SCREEN,
+            encoder_id="bridge-test",
+            version=version,
+            output_dim=2,
+        )
+
+    def encode(self, packet):
+        return EncodedSensorySignal(
+            modality=packet.modality,
+            source=packet.source,
+            sequence=packet.sequence,
+            timestamp_ns=packet.timestamp_ns,
+            encoder_id=self.descriptor.encoder_id,
+            encoder_version=self.descriptor.version,
+            representation=torch.tensor(packet.payload, dtype=torch.float32),
+        )
+
+
+def _replay(tmp_path, *, count=2, version="1"):
+    archive = MultimodalSensoryArchive(tmp_path / "archive")
+    for index in range(count):
+        archive.store_event(
+            bytes([index + 1, index + 2]),
+            episode_id="episode-A",
+            modality="vision",
+            timestamp_ns=100 + index * 10,
+            media_type="application/octet-stream",
+            event_id=f"event-{index}",
+            metadata={
+                "sensor_modality": "screen",
+                "source": "display-0",
+                "sequence": index,
+                "status": "valid",
+            },
+        )
+    cortex = SensoryCortex()
+    cortex.register_encoder(_Encoder(version))
+    adapter = SensoryArchiveReplayAdapter(
+        archive,
+        cortex,
+        payload_decoders={
+            SensorModality.SCREEN: lambda raw, metadata: [float(raw[0]), float(raw[1])]
+        },
+    )
+    return adapter.replay(episode_id="episode-A", limit=20)
+
+
+def _build(replay, *, aggregator_version="1", window_ns=100):
+    return SensoryHippocampalReplayBridge().build_candidates(
+        replay,
+        window_ns=window_ns,
+        trace_encoder=lambda signals: torch.stack(
+            [signal.representation for signal in signals]
+        ).mean(dim=0, keepdim=True),
+        aggregator_id="mean-window",
+        aggregator_version=aggregator_version,
+        created_step=7,
+    )
+
+
+def test_window_aggregation_preserves_structured_event_and_encoder_provenance(tmp_path):
+    replay = _replay(tmp_path, count=2)
+    candidates = _build(replay)
+
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.event_ids == ("event-0", "event-1")
+    assert candidate.trace.embedding.shape == (1, 2)
+    assert candidate.trace.metadata["episode_id"] == "episode-A"
+    assert [item["event_id"] for item in candidate.trace.metadata["archive_events"]] == [
+        "event-0", "event-1"
+    ]
+    assert candidate.trace.metadata["archive_events"][0]["encoder_version"] == "1"
+
+
+def test_commit_persists_before_bounded_buffer_and_is_idempotent(tmp_path):
+    replay = _replay(tmp_path)
+    candidates = _build(replay)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    bridge = SensoryHippocampalReplayBridge()
+
+    first = bridge.commit(candidates, long_term_memory=memory, replay_buffer=buffer)
+    second = bridge.commit(candidates, long_term_memory=memory, replay_buffer=buffer)
+
+    trace = candidates[0].trace
+    record = memory.get_record(trace.trace_id)
+    assert record is not None
+    assert record.metadata["source_event_ids"] == ["event-0", "event-1"]
+    assert torch.equal(memory.load_tensor(trace.trace_id), trace.embedding)
+    assert first.inserted_trace_ids == (trace.trace_id,)
+    assert second.already_present_trace_ids == (trace.trace_id,)
+    assert len(buffer) == 1
+
+
+def test_encoder_version_mismatch_in_one_window_is_rejected(tmp_path):
+    replay = _replay(tmp_path, count=2)
+    first = replay.events[0]
+    second = replay.events[1]
+    changed = dataclasses.replace(second.signal, encoder_version="2")
+    mixed = SensoryArchiveReplayResult(
+        replay.episode_id,
+        (first, dataclasses.replace(second, signal=changed)),
+        replay.encoded,
+    )
+    with pytest.raises(ValueError, match="cannot mix encoder versions"):
+        _build(mixed)
+
+
+def test_incompatible_aggregator_versions_cannot_mix_in_buffer(tmp_path):
+    replay = _replay(tmp_path)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    bridge = SensoryHippocampalReplayBridge()
+    bridge.commit(_build(replay), long_term_memory=memory, replay_buffer=buffer)
+    incompatible = _build(replay, aggregator_version="2")
+
+    with pytest.raises(ValueError, match="incompatible aggregator versions"):
+        bridge.commit(incompatible, long_term_memory=memory, replay_buffer=buffer)
+
+
+def test_partial_ltm_failure_leaves_active_buffer_unchanged_and_reports_durable_ids(tmp_path):
+    replay = _replay(tmp_path, count=2)
+    candidates = _build(replay, window_ns=10)
+    assert len(candidates) == 2
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    original = memory.store_tensor
+    calls = {"count": 0}
+
+    def fail_second(*args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise OSError("simulated disk failure")
+        return original(*args, **kwargs)
+
+    memory.store_tensor = fail_second
+    with pytest.raises(SensoryTracePersistenceError) as error:
+        SensoryHippocampalReplayBridge().commit(
+            candidates, long_term_memory=memory, replay_buffer=buffer
+        )
+    assert error.value.persisted_memory_ids == (candidates[0].trace.trace_id,)
+    assert len(buffer) == 0
+    assert memory.get_record(candidates[0].trace.trace_id) is not None
+
+
+def test_persisted_candidates_can_be_retried_after_buffer_insert_failure(tmp_path):
+    replay = _replay(tmp_path)
+    candidates = _build(replay)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    original = buffer.add_many
+
+    def fail_once(items):
+        buffer.add_many = original
+        raise RuntimeError("simulated buffer failure")
+
+    buffer.add_many = fail_once
+    bridge = SensoryHippocampalReplayBridge()
+    with pytest.raises(RuntimeError, match="simulated buffer failure"):
+        bridge.commit(candidates, long_term_memory=memory, replay_buffer=buffer)
+    assert len(buffer) == 0
+    report = bridge.commit(candidates, long_term_memory=memory, replay_buffer=buffer)
+    assert report.inserted_trace_ids == (candidates[0].trace.trace_id,)
+    assert len(buffer) == 1
+
+
+def test_capacity_eviction_is_reported(tmp_path):
+    replay = _replay(tmp_path, count=2)
+    candidates = _build(replay, window_ns=10)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=1)
+    bridge = SensoryHippocampalReplayBridge()
+
+    first = bridge.commit((candidates[0],), long_term_memory=memory, replay_buffer=buffer)
+    second = bridge.commit((candidates[1],), long_term_memory=memory, replay_buffer=buffer)
+
+    assert first.evicted_trace_ids == ()
+    assert second.evicted_trace_ids == (candidates[0].trace.trace_id,)
+    assert tuple(item.trace_id for item in buffer.traces()) == (candidates[1].trace.trace_id,)
