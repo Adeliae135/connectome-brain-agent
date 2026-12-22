@@ -302,3 +302,19 @@ def test_candidate_building_enforces_event_and_window_bounds_before_encoding(tmp
             hidden_dim=2, created_step=1, max_candidates=1,
         )
     assert calls["count"] == 0
+
+
+def test_reimport_at_later_lifecycle_step_reuses_durable_trace_metadata(tmp_path):
+    replay = _replay(tmp_path)
+    memory = LongTermMemory(tmp_path / "ltm")
+    buffer = HippocampalEpisodicReplayBuffer(capacity=4)
+    bridge = SensoryHippocampalReplayBridge()
+    first = _build(replay)
+    bridge.commit(first, long_term_memory=memory, replay_buffer=buffer)
+
+    later = _build(replay, created_step=99)
+    report = bridge.commit(later, long_term_memory=memory, replay_buffer=buffer)
+
+    assert report.already_present_trace_ids == (first[0].trace.trace_id,)
+    assert buffer.traces()[0].created_step == first[0].trace.created_step
+    assert len(tuple(memory.iter_records(memory_type="episodic"))) == 1
