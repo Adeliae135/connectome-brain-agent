@@ -40,6 +40,7 @@ from evolution.hippocampal_cortical_transfer import (
 )
 from runtime.persistence import RuntimeCheckpointStore
 from runtime.session import BrainSessionState
+from perception.contracts import SensorModality
 from perception.sensory_cortex import EncodedSensorySignal
 
 
@@ -549,6 +550,16 @@ class ContinuousBrainLifecycleRuntime:
             raise ValueError("at least one encoded sensory signal or text input is required")
         if any(not isinstance(item, EncodedSensorySignal) for item in supplied_signals):
             raise TypeError("signals must contain only EncodedSensorySignal values")
+        supported_modalities = {
+            SensorModality.SCREEN,
+            SensorModality.CAMERA,
+            SensorModality.MICROPHONE,
+            SensorModality.SYSTEM_AUDIO,
+        }
+        if any(item.modality not in supported_modalities for item in supplied_signals):
+            raise ValueError(
+                "multimodal lifecycle input supports screen, camera, microphone, and system audio signals"
+            )
         identities = [
             (item.modality, item.source, item.sequence) for item in supplied_signals
         ]
