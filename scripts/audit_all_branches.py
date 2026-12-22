@@ -32,6 +32,13 @@ def remote_branches():
     rows=git("for-each-ref","--format=%(refname:strip=3)%09%(objectname)","refs/remotes/origin").splitlines()
     return sorted(tuple(x.split("\t",1)) for x in rows if x and x.split("\t",1)[0] not in ("HEAD","main"))
 
+def tree_entry(ref, path):
+    raw=git("ls-tree",ref,"--",path,check=False)
+    if not raw: return None
+    meta,actual=raw.split("\t",1)
+    mode,kind,sha=meta.split()
+    return {"mode":mode,"type":kind,"sha":sha}
+
 def symbols(ref, paths):
     out={}
     for path in paths:
@@ -60,6 +67,7 @@ def main():
     git("fetch","--prune","origin","+refs/heads/*:refs/remotes/origin/*")
     main_sha=git("rev-parse","origin/main")
     main_tree=git("rev-parse","origin/main^{tree}")
+    branch_meta={x["name"]:x for x in api(f"https://api.github.com/repos/{REPO}/branches?per_page=100")}
     prs=defaultdict(list)
     for p in all_prs():
         h=p.get("head") or {}
@@ -79,10 +87,14 @@ def main():
         changes=[]
         for line in git("diff","--name-status","-M",f"origin/main...{ref}").splitlines():
             parts=line.split("\t"); status=parts[0]; path=parts[-1]
-            main_blob=git("rev-parse",f"origin/main:{path}",check=False) or None
-            branch_blob=git("rev-parse",f"{ref}:{path}",check=False) or None
-            changes.append({"status":status,"path":path,"main_blob":main_blob,
-              "branch_blob":branch_blob,"blob_equal":bool(main_blob and branch_blob and main_blob==branch_blob)})
+            main_entry=tree_entry("origin/main",path)
+            branch_entry=tree_entry(ref,path)
+            # Renames/copies need a two-path proof; conservatively preserve them.
+            equal=(main_entry==branch_entry) and not status.startswith(("R","C"))
+            changes.append({"status":status,"path":path,"main_entry":main_entry,
+              "branch_entry":branch_entry,"main_blob":None if main_entry is None else main_entry["sha"],
+              "branch_blob":None if branch_entry is None else branch_entry["sha"],
+              "blob_equal":equal,"tree_entry_equal":equal})
         commits=[]
         for row in git("log","--format=%H%x09%ad%x09%s","--date=iso-strict",f"origin/main..{ref}").splitlines()[:300]:
             p=row.split("\t",2)
@@ -91,12 +103,17 @@ def main():
         diff_hash=hashlib.sha256(diff).hexdigest()
         symbol_map=symbols(ref,[x["path"] for x in changes])
         linked=prs.get(name,[]); opened=[p for p in linked if p["state"]=="open"]
+        content_identical=all(x["tree_entry_equal"] for x in changes)
+        protected=bool(branch_meta.get(name,{}).get("protected",True))
         if opened: classification="OPEN_PR_PRESERVE"
+        elif protected: classification="PROTECTED_PRESERVE"
         elif tree==main_tree: classification="EXACT_TREE_MATCH_CLEANUP_CANDIDATE"
         elif ancestor: classification="TIP_ANCESTOR_OF_MAIN_CLEANUP_CANDIDATE"
+        elif content_identical: classification="CONTENT_IDENTICAL_CLEANUP_CANDIDATE"
         elif ahead==0: classification="NO_UNIQUE_COMMITS_REVIEW"
         else: classification="UNIQUE_OR_PARTIAL_WORK_REVIEW_REQUIRED"
         branches.append({"name":name,"sha":sha,"tree_sha":tree,"main_sha":main_sha,
+          "protected":protected,"content_identical":content_identical,
           "merge_base":merge_base,"ahead_commits":ahead,"behind_commits":behind,
           "tip_is_ancestor_of_main":ancestor,"exact_tree_match":tree==main_tree,
           "classification":classification,"linked_prs":linked,"open_prs":opened,

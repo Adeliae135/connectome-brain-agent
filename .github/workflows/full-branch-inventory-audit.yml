@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "scripts/audit_all_branches.py"
+      - "scripts/cleanup_content_identical_branches.py"
       - ".github/workflows/full-branch-inventory-audit.yml"
 
 permissions:
@@ -22,6 +23,9 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Check out full repository history
         uses: actions/checkout@v4
@@ -32,6 +36,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Validate audit scripts
+        run: python -m py_compile scripts/audit_all_branches.py scripts/cleanup_content_identical_branches.py
       - name: Audit every remote branch
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -43,4 +49,41 @@ jobs:
           name: full-branch-inventory
           path: branch-audit-results/branch-inventory.json
           if-no-files-found: error
+          retention-days: 30
+
+  cleanup-content-identical:
+    needs: audit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out full repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download exact audit snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: full-branch-inventory
+          path: branch-audit-results
+      - name: Delete only live-rechecked content-identical branches
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/cleanup_content_identical_branches.py
+      - name: Upload cleanup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-identical-branch-cleanup
+          path: branch-audit-results/content-identical-cleanup.json
+          if-no-files-found: warn
           retention-days: 30
