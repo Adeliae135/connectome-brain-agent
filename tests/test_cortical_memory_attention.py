@@ -28,6 +28,9 @@ def test_empty_memory_is_exact_identity():
     assert torch.equal(result.fused, query)
     assert torch.equal(result.recalled, torch.zeros_like(query))
     assert torch.allclose(result.gate, torch.full((2, 1), 0.05), atol=1e-6)
+    assert not result.retrieval.accepted.any()
+    assert module.last_retrieval is not None
+    assert not module.last_retrieval.context.requires_grad
 
 
 def test_recalled_context_is_norm_bounded_and_gated():
@@ -35,6 +38,7 @@ def test_recalled_context_is_norm_bounded_and_gated():
     query = torch.ones(2, 8)
     result = module(query, make_memory())
     bounded = result.recalled * result.context_scale
+    assert result.retrieval.accepted.all()
     assert torch.all(result.gate > 0)
     assert torch.all(
         torch.linalg.vector_norm(bounded, dim=-1)
@@ -49,11 +53,14 @@ def test_recalled_context_is_norm_bounded_and_gated():
 
 def test_gate_and_query_receive_gradients():
     module = CorticalMemoryAttention(8)
-    query = torch.randn(2, 8, requires_grad=True)
+    query = torch.ones(2, 8, requires_grad=True)
     result = module(query, make_memory())
     result.fused.square().mean().backward()
+    assert result.retrieval.accepted.all()
     assert query.grad is not None
     assert module.gate_network[-1].bias.grad is not None
+    assert module.last_retrieval is not None
+    assert not module.last_retrieval.context.requires_grad
 
 
 def test_attention_rejects_incompatible_memory():
@@ -77,6 +84,12 @@ def test_memory_attention_is_wired_into_cortical_forward():
     state = cortex.initial_state(2)
     focus = torch.ones(2, 1)
     explore = torch.zeros(2, 1)
+    matching_memory = CorticalAssociativeMemoryState(
+        keys=query.unsqueeze(0),
+        values=torch.full((1, 2, 8), 10.0),
+        trace_ids=("trace:matching",),
+        provenance=("test:matching",),
+    )
 
     baseline, _ = cortex(
         query, 0.2, focus, explore, state=state,
@@ -85,8 +98,12 @@ def test_memory_attention_is_wired_into_cortical_forward():
     attended, _ = cortex(
         query, 0.2, focus, explore, state=state,
         update_state=False, return_state=True,
-        associative_memory_state=make_memory(),
+        associative_memory_state=matching_memory,
     )
     assert attended.shape == baseline.shape
     assert torch.isfinite(attended).all()
     assert not torch.equal(attended, baseline)
+    retrieval = cortex.memory_attention.last_retrieval
+    assert retrieval is not None
+    assert retrieval.accepted.all()
+    assert not retrieval.context.requires_grad
