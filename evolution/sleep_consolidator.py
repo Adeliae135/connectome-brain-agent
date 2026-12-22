@@ -98,7 +98,7 @@ class SleepConsolidator:
         if self._module_ids(live_model).intersection(self._module_ids(self.model)):
             raise PermissionError("candidate and live model share module instances")
         if live_storage.intersection(candidate_storage):
-            raise PermissionError("candidate and live model share parameter or buffer storage")
+            raise PermissionError("candidate and live model share parameter storage or buffer storage")
         optimizer_ids = self._optimizer_parameter_ids(optimizer)
         candidate_ids = {id(parameter) for parameter in candidate_parameters}
         if not optimizer_ids or not optimizer_ids.issubset(candidate_ids):
