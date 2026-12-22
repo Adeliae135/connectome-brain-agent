@@ -211,6 +211,7 @@ class ContinuousBrainLifecycleRuntime:
         self.cortical_live_recovery_state: Optional[dict[str, torch.Tensor]] = None
         self.cortical_live_recovery_digest: Optional[str] = None
         self.last_cortical_promotion_report: Optional[CorticalPromotionReport] = None
+        self._pending_cortical_promotion = None
         self.cortical_associative_consolidator = (
             cortical_associative_consolidator or HippocampalCorticalConsolidator()
         )
@@ -317,6 +318,7 @@ class ContinuousBrainLifecycleRuntime:
     def _consolidate_cortex_after_sleep(self, replay_reports):
         """Transfer replayed hippocampal representations into cortical parameters."""
         self.last_cortical_promotion_report = None
+        self._pending_cortical_promotion = None
         replayed_ids = tuple(dict.fromkeys(
             trace_id
             for report in replay_reports
@@ -379,23 +381,49 @@ class ContinuousBrainLifecycleRuntime:
                 hippocampus, memory_state, embedding,
                 provenance=trace.provenance,
             ))
-        self.last_cortical_promotion_report = None
         if holdout_examples:
-            promotion = self.cortical_candidate_promoter.evaluate_and_promote(
-                self.agent.cortex,
-                self.cortical_transfer_candidate,
-                holdout_examples,
-                provenance=operation_provenance + ":autonomous-promotion",
-                training_provenance=training_provenance,
+            self._pending_cortical_promotion = (
+                tuple(holdout_examples),
+                operation_provenance + ":autonomous-promotion",
+                tuple(sorted(training_provenance)),
             )
-            self.last_cortical_promotion_report = promotion
-            if promotion.promoted:
-                self.cortical_live_recovery_state = {
-                    key: value.detach().cpu().clone()
-                    for key, value in promotion.recovery_state.items()
-                }
-                self.cortical_live_recovery_digest = promotion.recovery_digest
         return transfer_report
+
+    def _promote_cortical_candidate_after_sleep(self) -> Optional[CorticalPromotionReport]:
+        """Promote after structural evolution so recovery matches the final topology."""
+        pending = self._pending_cortical_promotion
+        self._pending_cortical_promotion = None
+        if pending is None or self.cortical_transfer_candidate is None:
+            return None
+        holdout_examples, provenance, training_provenance = pending
+        live_state = self.agent.cortex.state_dict()
+        candidate_state = self.cortical_transfer_candidate.state_dict()
+        compatible = set(live_state) == set(candidate_state) and all(
+            live_state[key].shape == candidate_state[key].shape
+            and live_state[key].dtype == candidate_state[key].dtype
+            for key in live_state
+        )
+        if not compatible:
+            # Structural evolution changed topology. Discard the stale candidate
+            # and begin a fresh isolated lineage from the new live architecture.
+            self.cortical_transfer_candidate = copy.deepcopy(self.agent.cortex)
+            self.cortical_candidate_training_provenance.clear()
+            return None
+        promotion = self.cortical_candidate_promoter.evaluate_and_promote(
+            self.agent.cortex,
+            self.cortical_transfer_candidate,
+            holdout_examples,
+            provenance=provenance,
+            training_provenance=training_provenance,
+        )
+        self.last_cortical_promotion_report = promotion
+        if promotion.promoted:
+            self.cortical_live_recovery_state = {
+                key: value.detach().cpu().clone()
+                for key, value in promotion.recovery_state.items()
+            }
+            self.cortical_live_recovery_digest = promotion.recovery_digest
+        return promotion
 
     def _consolidate_associative_memory_after_sleep(self, replay_reports):
         replayed_ids = tuple(dict.fromkeys(
@@ -558,6 +586,7 @@ class ContinuousBrainLifecycleRuntime:
         evolution_result = None
         cortical_transfer_report = None
         associative_consolidation_report = None
+        self.last_cortical_promotion_report = None
         if decision.should_sleep:
             limit = self.config.replay_limit if replay_limit is None else replay_limit
             if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
@@ -568,6 +597,7 @@ class ContinuousBrainLifecycleRuntime:
             structural_report, evolution_result = self._evolve_after_sleep(
                 surprise_value, pruning_stream_index
             )
+            self._promote_cortical_candidate_after_sleep()
         return BrainLifecycleStep(
             agent_result=(action, next_state, prediction, ssm_state, score, mode, cortex_state),
             sleep_decision=decision,
