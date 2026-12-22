@@ -76,6 +76,8 @@ class SensoryHippocampalReplayBridge:
         created_step: int,
         importance: float = 0.5,
         conflict: float = 0.0,
+        max_events: int = 512,
+        max_candidates: int = 128,
     ) -> tuple[SensoryTraceCandidate, ...]:
         if not isinstance(replay, SensoryArchiveReplayResult):
             raise TypeError("replay must be a SensoryArchiveReplayResult")
@@ -83,6 +85,11 @@ class SensoryHippocampalReplayBridge:
             raise ValueError("replay must identify one episode")
         if isinstance(window_ns, bool) or not isinstance(window_ns, int) or window_ns < 1:
             raise ValueError("window_ns must be a positive integer")
+        for name, value in (("max_events", max_events), ("max_candidates", max_candidates)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if len(replay.events) > max_events:
+            raise ValueError("replay page exceeds the configured event bound")
         if not callable(trace_encoder):
             raise TypeError("trace_encoder must be callable")
         if not isinstance(aggregator_id, str) or not aggregator_id.strip():
@@ -187,6 +194,8 @@ class SensoryHippocampalReplayBridge:
                 episode_id=replay.episode_id,
                 event_ids=tuple(item[0] for item in pairs),
             ))
+            if len(candidates) > max_candidates:
+                raise ValueError("temporal grouping exceeds the configured candidate bound")
         return tuple(candidates)
 
     def commit(
@@ -341,8 +350,13 @@ class SensoryHippocampalReplayBridge:
         """Rebuild candidates from durable LTM records after an interrupted commit."""
         if not isinstance(long_term_memory, LongTermMemory):
             raise TypeError("long_term_memory must be a LongTermMemory")
+        requested_ids = tuple(trace_ids)
+        if len(requested_ids) > 128:
+            raise ValueError("recovery request exceeds the 128-trace bound")
+        if len(requested_ids) != len(set(requested_ids)):
+            raise ValueError("recovery request contains duplicate trace IDs")
         candidates = []
-        for trace_id in tuple(trace_ids):
+        for trace_id in requested_ids:
             record = long_term_memory.get_record(trace_id)
             if record is None:
                 raise KeyError(f"persisted sensory trace not found: {trace_id}")
