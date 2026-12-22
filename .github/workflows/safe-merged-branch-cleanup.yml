@@ -25,34 +25,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      candidates: \${{ steps.scan.outputs.candidates }}
-      count: \${{ steps.scan.outputs.count }}
+      candidates: ${{ steps.scan.outputs.candidates }}
+      count: ${{ steps.scan.outputs.count }}
     steps:
       - name: Collect merged, existing, unchanged, non-open PR branches
         id: scan
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
 
-          gh api --paginate "repos/\${REPOSITORY}/pulls?state=closed&per_page=100" \
-            | jq -r --arg repo "\${REPOSITORY}" '
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=closed&per_page=100" \
+            | jq -r --arg repo "${REPOSITORY}" '
                 .[]
                 | select(.merged_at != null)
                 | select(.head.repo != null and .head.repo.full_name == $repo)
                 | [.head.ref, .head.sha] | @tsv
               ' | sort -u > /tmp/merged-branch-heads.tsv
 
-          gh api --paginate "repos/\${REPOSITORY}/pulls?state=open&per_page=100" \
-            | jq -r --arg repo "\${REPOSITORY}" '
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
+            | jq -r --arg repo "${REPOSITORY}" '
                 .[]
                 | select(.head.repo != null and .head.repo.full_name == $repo)
                 | .head.ref
               ' | sort -u > /tmp/open-pr-branches.txt
 
-          gh api --paginate "repos/\${REPOSITORY}/branches?per_page=100" \
+          gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
             | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           cat > /tmp/preserved-branches.txt <<'EOF'
@@ -68,37 +68,37 @@ jobs:
 
           : > /tmp/candidates.tsv
           while IFS=$'\t' read -r branch head_sha; do
-            [[ -z "\${branch}" ]] && continue
-            grep -Fxq -- "\${branch}" /tmp/open-pr-branches.txt && continue
-            grep -Fxq -- "\${branch}" /tmp/preserved-branches.txt && continue
-            grep -Fqx -- "\${branch}"$'\t'"\${head_sha}" /tmp/merged-branch-heads.tsv || continue
-            case "\${branch}" in
+            [[ -z "${branch}" ]] && continue
+            grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
+            grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
+            grep -Fqx -- "${branch}"$'\t'"${head_sha}" /tmp/merged-branch-heads.tsv || continue
+            case "${branch}" in
               release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
             esac
-            printf '%s\t%s\n' "\${branch}" "\${head_sha}" >> /tmp/candidates.tsv
+            printf '%s\t%s\n' "${branch}" "${head_sha}" >> /tmp/candidates.tsv
           done < /tmp/existing-branch-heads.tsv
 
           candidates="$(jq -Rsc 'split("\n") | map(select(length > 0) | split("\t") | {name: .[0], sha: .[1]})' /tmp/candidates.tsv)"
-          count="$(jq 'length' <<< "\${candidates}")"
+          count="$(jq 'length' <<< "${candidates}")"
           {
-            echo "candidates=\${candidates}"
-            echo "count=\${count}"
-          } >> "\${GITHUB_OUTPUT}"
+            echo "candidates=${candidates}"
+            echo "count=${count}"
+          } >> "${GITHUB_OUTPUT}"
 
-          echo "### Safe branch cleanup audit" >> "\${GITHUB_STEP_SUMMARY}"
-          echo "Eligible merged PR branches found: **\${count}**" >> "\${GITHUB_STEP_SUMMARY}"
-          if [[ "\${count}" -eq 0 ]]; then
-            echo "No eligible branches were found." >> "\${GITHUB_STEP_SUMMARY}"
+          echo "### Safe branch cleanup audit" >> "${GITHUB_STEP_SUMMARY}"
+          echo "Eligible merged PR branches found: **${count}**" >> "${GITHUB_STEP_SUMMARY}"
+          if [[ "${count}" -eq 0 ]]; then
+            echo "No eligible branches were found." >> "${GITHUB_STEP_SUMMARY}"
           else
-            echo "Candidates (no branches deleted during audit):" >> "\${GITHUB_STEP_SUMMARY}"
+            echo "Candidates (no branches deleted during audit):" >> "${GITHUB_STEP_SUMMARY}"
             while IFS=$'\t' read -r branch head_sha; do
-              [[ -z "\${branch}" ]] || echo "- \`\${branch}\` (\${head_sha:0:12})" >> "\${GITHUB_STEP_SUMMARY}"
+              [[ -z "${branch}" ]] || echo "- \`${branch}\` (${head_sha:0:12})" >> "${GITHUB_STEP_SUMMARY}"
             done < /tmp/candidates.tsv
           fi
 
   delete:
     needs: audit
-    if: \${{ inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
+    if: ${{ inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -106,53 +106,53 @@ jobs:
     steps:
       - name: Recheck open PRs and branch HEADs, then delete approved candidates
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
-          CANDIDATES_JSON: \${{ needs.audit.outputs.candidates }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATES_JSON: ${{ needs.audit.outputs.candidates }}
         shell: bash
         run: |
           set -euo pipefail
 
-          gh api --paginate "repos/\${REPOSITORY}/pulls?state=open&per_page=100" \
-            | jq -r --arg repo "\${REPOSITORY}" '
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
+            | jq -r --arg repo "${REPOSITORY}" '
                 .[]
                 | select(.head.repo != null and .head.repo.full_name == $repo)
                 | .head.ref
               ' | sort -u > /tmp/open-pr-branches.txt
 
-          gh api --paginate "repos/\${REPOSITORY}/branches?per_page=100" \
+          gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
             | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
 
           deleted=0
           skipped=0
           failed=0
           while IFS=$'\t' read -r branch expected_sha; do
-            [[ -z "\${branch}" ]] && continue
+            [[ -z "${branch}" ]] && continue
 
-            if grep -Fxq -- "\${branch}" /tmp/open-pr-branches.txt; then
-              echo "SKIP (now used by an open PR): \${branch}"
+            if grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt; then
+              echo "SKIP (now used by an open PR): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
 
-            if ! grep -Fqx -- "\${branch}"$'\t'"\${expected_sha}" /tmp/existing-branch-heads.tsv; then
-              echo "SKIP (branch missing or HEAD changed after audit): \${branch}"
+            if ! grep -Fqx -- "${branch}"$'\t'"${expected_sha}" /tmp/existing-branch-heads.tsv; then
+              echo "SKIP (branch missing or HEAD changed after audit): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
 
-            if gh api -X DELETE "repos/\${REPOSITORY}/git/refs/heads/\${branch}"; then
-              echo "DELETED: \${branch}"
+            if gh api -X DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"; then
+              echo "DELETED: ${branch}"
               deleted=$((deleted + 1))
             else
-              echo "FAILED (GitHub rejected deletion): \${branch}"
+              echo "FAILED (GitHub rejected deletion): ${branch}"
               failed=$((failed + 1))
             fi
-          done < <(jq -r '.[] | [.name, .sha] | @tsv' <<< "\${CANDIDATES_JSON}")
+          done < <(jq -r '.[] | [.name, .sha] | @tsv' <<< "${CANDIDATES_JSON}")
 
           {
             echo "### Branch cleanup result"
-            echo "- Deleted: **\${deleted}**"
-            echo "- Skipped after recheck: **\${skipped}**"
-            echo "- Failed: **\${failed}**"
-          } >> "\${GITHUB_STEP_SUMMARY}"
+            echo "- Deleted: **${deleted}**"
+            echo "- Skipped after recheck: **${skipped}**"
+            echo "- Failed: **${failed}**"
+          } >> "${GITHUB_STEP_SUMMARY}"
