@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 import torch
 
@@ -15,6 +13,9 @@ from perception.sensory_cortex import (
     EncoderDescriptor,
     SensoryCortex,
 )
+
+
+HIDDEN_DIM = 256
 
 
 class _Encoder:
