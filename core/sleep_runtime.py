@@ -7,10 +7,11 @@ module cannot prove that the consolidator is isolated from the live model.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
 import math
-from typing import Optional, Protocol, Sequence, Tuple
+from typing import Mapping, Optional, Protocol, Sequence, Tuple
+import json
 
 
 def _unit(name: str, value: float) -> None:
@@ -352,6 +353,7 @@ class EpisodicTensorTrace:
     created_step: int = 0
     provenance: str = ""
     replay_count: int = 0
+    metadata: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self):
         import torch
@@ -367,6 +369,16 @@ class EpisodicTensorTrace:
             raise ValueError("created_step and replay_count must be non-negative")
         for name in ("importance", "recency", "uncertainty", "conflict"):
             _unit(name, getattr(self, name))
+        if not isinstance(self.metadata, Mapping):
+            raise TypeError("metadata must be a mapping")
+        try:
+            normalized_metadata = json.loads(json.dumps(
+                dict(self.metadata), ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"), allow_nan=False,
+            ))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("metadata must contain finite JSON-compatible values") from exc
+        object.__setattr__(self, "metadata", normalized_metadata)
         object.__setattr__(
             self, "embedding",
             self.embedding.detach().to(device="cpu").contiguous().clone(),
@@ -402,23 +414,65 @@ class HippocampalEpisodicReplayBuffer:
     def add(self, trace: EpisodicTensorTrace) -> Optional[str]:
         if not isinstance(trace, EpisodicTensorTrace):
             raise TypeError("trace must be an EpisodicTensorTrace")
-        if trace.trace_id in self._traces:
-            raise ValueError(f"duplicate trace_id: {trace.trace_id}")
-        if self._traces:
-            exemplar = next(iter(self._traces.values())).embedding
-            if (trace.embedding.shape != exemplar.shape
-                    or trace.embedding.dtype != exemplar.dtype):
+        evicted = self.add_many((trace,))
+        return evicted[0] if evicted else None
+
+    def add_many(
+        self, traces: Sequence[EpisodicTensorTrace]
+    ) -> Tuple[str, ...]:
+        """Validate a complete batch before atomically changing the bounded buffer.
+
+        Re-adding an identical trace is idempotent. A trace ID collision with
+        different tensor or metadata is rejected before any eviction occurs.
+        Returns the deterministically ordered evicted trace IDs.
+        """
+        import torch
+        batch = tuple(traces)
+        if any(not isinstance(item, EpisodicTensorTrace) for item in batch):
+            raise TypeError("all traces must be EpisodicTensorTrace instances")
+        ids = [item.trace_id for item in batch]
+        if len(ids) != len(set(ids)):
+            raise ValueError("batch contains duplicate trace IDs")
+        combined = dict(self._traces)
+        for trace in batch:
+            existing = combined.get(trace.trace_id)
+            if existing is not None:
+                if (
+                    existing.embedding.shape != trace.embedding.shape
+                    or existing.embedding.dtype != trace.embedding.dtype
+                    or not torch.equal(existing.embedding, trace.embedding)
+                    or existing.metadata != trace.metadata
+                    or existing.provenance != trace.provenance
+                    or (
+                        existing.importance, existing.recency, existing.uncertainty,
+                        existing.conflict, existing.created_step,
+                    ) != (
+                        trace.importance, trace.recency, trace.uncertainty,
+                        trace.conflict, trace.created_step,
+                    )
+                ):
+                    raise ValueError(f"trace_id collision: {trace.trace_id}")
+                continue
+            combined[trace.trace_id] = trace
+        values = list(combined.values())
+        if values:
+            exemplar = values[0].embedding
+            if any(
+                item.embedding.shape != exemplar.shape
+                or item.embedding.dtype != exemplar.dtype
+                for item in values[1:]
+            ):
                 raise ValueError("all traces must share embedding shape and dtype")
-        evicted = None
-        if len(self._traces) >= self.capacity:
+        evicted = []
+        while len(combined) > self.capacity:
             oldest = min(
-                self._traces.values(),
+                combined.values(),
                 key=lambda item: (item.created_step, item.trace_id),
             )
-            evicted = oldest.trace_id
-            del self._traces[evicted]
-        self._traces[trace.trace_id] = trace
-        return evicted
+            evicted.append(oldest.trace_id)
+            del combined[oldest.trace_id]
+        self._traces = combined
+        return tuple(evicted)
 
     def traces(self) -> Tuple[EpisodicTensorTrace, ...]:
         return tuple(sorted(
@@ -498,6 +552,7 @@ class HippocampalEpisodicReplayBuffer:
                 created_step=trace.created_step,
                 provenance=trace.provenance,
                 replay_count=trace.replay_count + 1,
+                metadata=trace.metadata,
             )
         return HippocampalReplayReport(
             replayed_trace_ids=tuple(replayed),

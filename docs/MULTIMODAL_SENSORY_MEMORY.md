@@ -112,3 +112,46 @@ memory, or the active episodic replay buffer.
   integration.
 - No compression, deduplication or retention policy; disk capacity remains the
   practical bound.
+
+
+## Explicit sensory-to-hippocampal replay ingestion
+
+`perception.sensory_hippocampal_replay.SensoryHippocampalReplayBridge`
+is a separate, opt-in bridge from a bounded
+`SensoryArchiveReplayResult` page to detached `EpisodicTensorTrace`
+candidates. It does not call `SensoryAgentCoordinator.step()`, the live agent,
+or a lifecycle/sleep method.
+
+The caller supplies a pure, versioned trace encoder. It receives the encoded
+signals for one deterministic timestamp window and must return a finite
+floating-point tensor with the explicitly configured `[batch_size, hidden_dim]`
+shape. `hidden_dim` must match the target `HippocampalFastMemory.hidden_dim`,
+and `batch_size` must match the replay state batch. The window is explicitly
+defined by `timestamp_ns // window_ns`; modality-aware projection and temporal
+aggregation are the encoder's responsibility. The bridge preserves a
+structured provenance record containing episode ID, every archive event ID,
+original modality/source/sequence/timestamp, sensory encoder ID/version, and
+aggregator ID/version. A window cannot mix versions of the same modality.
+
+Candidate construction has no persistence or replay-buffer side effects.
+The separate `commit()` operation validates the batch, persists each trace
+to `LongTermMemory`, then applies the complete batch to the bounded
+`HippocampalEpisodicReplayBuffer`. Deterministic trace IDs make identical LTM
+writes idempotent. A partial LTM failure reports already-persisted IDs and
+leaves the active buffer unchanged; retrying the same candidates safely
+reuses those records. If buffer insertion fails after persistence, retry the
+same candidates. After a process restart, `recover_persisted()` rebuilds
+candidates from durable LTM records, verifies their provenance and tensor
+payloads, and retries buffer insertion. The buffer reports deterministic
+capacity evictions.
+
+Aggregator ID/version is a compatibility boundary: traces produced by
+different aggregator versions cannot share one active buffer. Unversioned
+legacy traces also cannot be mixed with imported sensory traces. Existing
+NREM replay continues through the established
+`HippocampalReplayRunner` / `HippocampalEpisodicReplayBuffer.replay()`
+path; the bridge does not create a second sleep policy.
+
+The bridge never guesses codecs, deserializes raw payloads, interprets event
+semantics, updates cortical weights, or performs live inference. Encoder
+purity and projection quality remain caller-owned contracts.
