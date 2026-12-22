@@ -301,6 +301,15 @@ def test_lifecycle_runtime_checkpoint_round_trip_restores_cortex_and_replay(tmp_
     assert restored.session.cortex_state.left_router.fatigue.shape == (1, 2)
     assert len(restored.replay_buffer) == 1
     assert restored.replay_buffer.traces()[0].provenance == "checkpoint-trace"
+    assert torch.equal(
+        restored.session.previous_sensory_state,
+        runtime.session.previous_sensory_state,
+    )
+    assert torch.equal(
+        restored.session.previous_prediction,
+        runtime.session.previous_prediction,
+    )
+    assert torch.equal(restored.session.ssm_state, runtime.session.ssm_state)
 
 
 def test_lifecycle_transfers_replayed_hippocampal_targets_into_cortex():
