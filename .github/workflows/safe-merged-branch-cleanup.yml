@@ -1,6 +1,9 @@
 name: Safe merged branch cleanup
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/safe-merged-branch-cleanup.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -99,7 +102,7 @@ jobs:
 
   delete:
     needs: audit
-    if: ${{ inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
