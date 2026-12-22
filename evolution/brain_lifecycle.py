@@ -5,8 +5,10 @@ prediction error. Structural and parameter evolution adapters are injected.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from typing import Any, Optional, Protocol, Tuple
+from dataclasses import asdict, dataclass, replace
+from typing import Any, Optional, Protocol, Sequence, Tuple
+
+import inspect
 
 import torch
 
@@ -38,6 +40,7 @@ from evolution.hippocampal_cortical_transfer import (
 )
 from runtime.persistence import RuntimeCheckpointStore
 from runtime.session import BrainSessionState
+from perception.sensory_cortex import EncodedSensorySignal
 
 
 class StructuralEvolutionProtocol(Protocol):
@@ -81,6 +84,7 @@ class BrainLifecycleStep:
     evolution_result: Any = None
     cortical_transfer_report: Optional[CorticalTransferReport] = None
     associative_consolidation_report: Optional[CorticalConsolidationReport] = None
+    sensory_plasticity_reports: Tuple[Any, ...] = ()
 
 
 def _unit_interval(name: str, value: float) -> float:
@@ -161,6 +165,11 @@ class ContinuousBrainLifecycleRuntime:
                 raise TypeError("parameter_evolution must expose a torch.nn.Module model")
             agent = evolved_model
         self.agent = agent
+        self._agent_step_parameters = frozenset(inspect.signature(self.agent.step).parameters)
+        self._agent_step_accepts_kwargs = any(
+            parameter.kind is inspect.Parameter.VAR_KEYWORD
+            for parameter in inspect.signature(self.agent.step).parameters.values()
+        )
         self.session = session or BrainSessionState()
         self.config = config
         self.replay_buffer = replay_buffer or HippocampalEpisodicReplayBuffer(config.replay_capacity)
@@ -385,6 +394,12 @@ class ContinuousBrainLifecycleRuntime:
         if self.config.evolve_after_sleep and self.parameter_evolution is not None:
             evolution_result = self.parameter_evolution.step()
             self.agent = self.parameter_evolution.model
+            step_signature = inspect.signature(self.agent.step)
+            self._agent_step_parameters = frozenset(step_signature.parameters)
+            self._agent_step_accepts_kwargs = any(
+                parameter.kind is inspect.Parameter.VAR_KEYWORD
+                for parameter in step_signature.parameters.values()
+            )
             if self.sensory_agent_coordinator is not None:
                 bind_agent = getattr(self.sensory_agent_coordinator, "bind_agent", None)
                 if not callable(bind_agent):
@@ -411,8 +426,22 @@ class ContinuousBrainLifecycleRuntime:
         Surprise is supplied externally because the current agent public result
         tuple does not expose its internal prediction-error scalar.
         """
-        if "cortex_state" in agent_kwargs or "return_cortex_state" in agent_kwargs:
-            raise ValueError("cortex_state and return_cortex_state are lifecycle-managed")
+        lifecycle_managed = {
+            "cortex_state", "return_cortex_state", "prev_s", "prev_p", "ssm_s",
+        }
+        supplied_managed = lifecycle_managed.intersection(agent_kwargs)
+        if supplied_managed:
+            raise ValueError(
+                f"lifecycle-managed agent arguments cannot be overridden: {sorted(supplied_managed)}"
+            )
+        temporal_inputs = {
+            "prev_s": self.session.previous_sensory_state,
+            "prev_p": self.session.previous_prediction,
+            "ssm_s": self.session.ssm_state,
+        }
+        for name, value in temporal_inputs.items():
+            if name in self._agent_step_parameters or self._agent_step_accepts_kwargs:
+                agent_kwargs[name] = value
         supplied_learning_runtime = agent_kwargs.get("top_down_learning_runtime")
         if supplied_learning_runtime is not None:
             if (
@@ -441,6 +470,9 @@ class ContinuousBrainLifecycleRuntime:
         self.session.cortex_state = cortex_state
         self.session.ssm_state = ssm_state
         self.session.previous_prediction = prediction
+        self.session.previous_sensory_state = (
+            next_state.detach() if torch.is_tensor(next_state) else next_state
+        )
         self.session.mark_turn()
 
         surprise_value = _unit_interval("surprise", surprise)
@@ -483,6 +515,158 @@ class ContinuousBrainLifecycleRuntime:
             cortical_transfer_report=cortical_transfer_report,
             associative_consolidation_report=associative_consolidation_report,
         )
+
+    def step_multimodal(
+        self,
+        *,
+        signals: Sequence[EncodedSensorySignal] = (),
+        text: Optional[str] = None,
+        surprise: float,
+        importance: float = 0.5,
+        conflict: float = 0.0,
+        urgency: float = 0.0,
+        provenance: str = "multimodal.experience",
+        replay_limit: Optional[int] = None,
+        pruning_stream_index: Optional[int] = None,
+        plasticity_dt_ms: float | None = None,
+        plasticity_modulator: float | torch.Tensor | None = None,
+        **agent_kwargs,
+    ) -> BrainLifecycleStep:
+        """Run one lifecycle step from supplied encoded senses and/or text.
+
+        Supplied sensory signals are projected through the lifecycle's
+        SensoryAgentCoordinator without invoking live capture. Text is
+        tokenized by the agent's existing tokenizer and processed by its
+        language embedding/SSM path. Missing sensor channels remain masked.
+        """
+        if text is not None and not isinstance(text, str):
+            raise TypeError("text must be a string or None")
+        try:
+            supplied_signals = tuple(signals)
+        except TypeError as exc:
+            raise TypeError("signals must be an iterable of EncodedSensorySignal values") from exc
+        if not supplied_signals and text is None:
+            raise ValueError("at least one encoded sensory signal or text input is required")
+        if any(not isinstance(item, EncodedSensorySignal) for item in supplied_signals):
+            raise TypeError("signals must contain only EncodedSensorySignal values")
+        identities = [
+            (item.modality, item.source, item.sequence) for item in supplied_signals
+        ]
+        if len(set(identities)) != len(identities):
+            raise ValueError("duplicate modality/source/sequence in multimodal input")
+        reserved = {"modality_mask", "text_token_ids", "text_ctx"}
+        overlap = reserved.intersection(agent_kwargs)
+        if overlap:
+            raise ValueError(
+                f"multimodal input arguments are lifecycle-managed: {sorted(overlap)}"
+            )
+
+        parameter = next(self.agent.parameters(), None)
+        device = parameter.device if parameter is not None else torch.device("cpu")
+        dtype = (
+            parameter.dtype
+            if parameter is not None and parameter.is_floating_point()
+            else torch.float32
+        )
+        hidden_dim = getattr(getattr(self.agent, "cortex", None), "hidden_dim", None)
+        if isinstance(hidden_dim, bool) or not isinstance(hidden_dim, int) or hidden_dim < 1:
+            raise TypeError("agent cortex must expose a positive hidden_dim")
+
+        plasticity_reports = ()
+        if self.sensory_agent_coordinator is not None:
+            project = getattr(self.sensory_agent_coordinator, "project_signals", None)
+            if not callable(project):
+                raise TypeError("sensory coordinator must expose project_signals()")
+            channels, modality_mask, plasticity_reports = project(
+                supplied_signals,
+                plasticity_dt_ms=plasticity_dt_ms,
+                plasticity_modulator=plasticity_modulator,
+            )
+        else:
+            if supplied_signals:
+                raise ValueError(
+                    "encoded sensory signals require a SensoryAgentCoordinator"
+                )
+            if plasticity_dt_ms is not None or plasticity_modulator is not None:
+                raise ValueError(
+                    "sensory plasticity inputs require a SensoryAgentCoordinator"
+                )
+            channels = torch.zeros(
+                (1, 3, hidden_dim), device=device, dtype=dtype
+            )
+            modality_mask = torch.zeros((1, 3), device=device, dtype=torch.bool)
+
+        if channels.shape != (1, 3, hidden_dim):
+            raise ValueError("multimodal coordinator must return [1, 3, hidden_dim] channels")
+        if modality_mask.shape != (1, 3):
+            raise ValueError("multimodal coordinator must return a [1, 3] modality mask")
+
+        if text is not None:
+            tokenizer = getattr(self.agent, "tokenizer", None)
+            if tokenizer is None or not callable(getattr(tokenizer, "encode", None)):
+                raise TypeError("agent must expose tokenizer.encode() for text input")
+            token_ids = tokenizer.encode(text, add_special_tokens=False)
+            if not token_ids:
+                bos_id = getattr(tokenizer, "BOS_ID", None)
+                if bos_id is None:
+                    raise ValueError("agent tokenizer cannot encode empty text")
+                token_ids = [bos_id]
+            text_token_ids = torch.tensor(
+                [token_ids], device=device, dtype=torch.long
+            )
+            if (
+                "text_token_ids" not in self._agent_step_parameters
+                and not self._agent_step_accepts_kwargs
+            ):
+                raise TypeError("agent.step() does not support text_token_ids")
+            agent_kwargs["text_token_ids"] = text_token_ids
+
+        learning_runtime = self.top_down_learning_runtime
+        coordinator_learning = (
+            getattr(self.sensory_agent_coordinator, "top_down_learning_runtime", None)
+            if self.sensory_agent_coordinator is not None else None
+        )
+        if (
+            learning_runtime is not None
+            and coordinator_learning is not None
+            and learning_runtime is not coordinator_learning
+        ):
+            raise ValueError(
+                "sensory coordinator and lifecycle must share the same top-down learning runtime"
+            )
+        learning_runtime = learning_runtime or coordinator_learning
+        if learning_runtime is not None:
+            self.top_down_learning_runtime = learning_runtime
+            if supplied_signals and self.sensory_agent_coordinator is not None:
+                requests = self.sensory_agent_coordinator.build_prediction_requests(
+                    supplied_signals
+                )
+                if requests:
+                    agent_kwargs["top_down_prediction_requests"] = requests
+                    agent_kwargs["top_down_learning_runtime"] = learning_runtime
+
+        agent_kwargs["modality_mask"] = modality_mask
+        result = self.step(
+            channels[:, 0, :],
+            channels[:, 1, :],
+            channels[:, 2, :],
+            surprise=surprise,
+            importance=importance,
+            conflict=conflict,
+            urgency=urgency,
+            provenance=provenance,
+            replay_limit=replay_limit,
+            pruning_stream_index=pruning_stream_index,
+            **agent_kwargs,
+        )
+        return replace(
+            result,
+            sensory_plasticity_reports=tuple(plasticity_reports),
+        )
+
+    def step_text(self, text: str, **kwargs) -> BrainLifecycleStep:
+        """Convenience entry point for a text-only lifecycle experience."""
+        return self.step_multimodal(text=text, **kwargs)
 
     def state_dict(self) -> dict[str, Any]:
         traces = []
