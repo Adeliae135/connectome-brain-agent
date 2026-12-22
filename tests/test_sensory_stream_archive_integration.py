@@ -64,7 +64,7 @@ def test_sensory_stream_archives_raw_capture_before_queue_filtering(tmp_path):
         ("episode-raw", SensorModality.SCREEN, "test-screen", 0, 1),
         ("episode-raw", SensorModality.SCREEN, "test-screen", 1, 2),
     ]
-    records = tuple(archive.iter_events(episode_id="episode-raw")
+    records = tuple(archive.iter_events(episode_id="episode-raw"))
     assert {record.event_id for record in records} == set(result.archived_event_ids)
     assert [archive.load_payload(record.event_id) for record in records] == [b"frame", b"frame"]
     assert all(record.modality == "vision" for record in records)
