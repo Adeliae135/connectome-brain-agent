@@ -332,9 +332,41 @@ def test_lifecycle_transfers_replayed_hippocampal_targets_into_cortex():
     assert report.provenance == ("sleep-transfer:example",)
     assert torch.isfinite(torch.tensor(report.initial_loss))
     assert torch.isfinite(torch.tensor(report.final_loss))
+    # Sleep transfer must never mutate the live serving cortex in place.
+    assert all(
+        torch.equal(old, new.detach())
+        for old, new in zip(before, runtime.agent.cortex.parameters())
+    )
+    assert runtime.cortical_transfer_candidate is not None
     assert any(
         not torch.equal(old, new.detach())
-        for old, new in zip(before, runtime.agent.cortex.parameters())
+        for old, new in zip(before, runtime.cortical_transfer_candidate.parameters())
+    )
+
+
+def test_lifecycle_checkpoint_round_trips_cortical_transfer_candidate():
+    runtime, _, _ = make_runtime()
+    runtime.step(
+        torch.randn(1, 4), surprise=0.9, importance=0.9,
+        provenance="candidate-checkpoint",
+    )
+    assert runtime.cortical_transfer_candidate is not None
+    payload = runtime.state_dict()
+
+    restored, _, _ = make_runtime()
+    restored.load_state_dict(payload)
+    assert restored.cortical_transfer_candidate is not None
+    for key, value in runtime.cortical_transfer_candidate.state_dict().items():
+        assert torch.equal(
+            value.detach().cpu(),
+            restored.cortical_transfer_candidate.state_dict()[key].detach().cpu(),
+        )
+    assert all(
+        candidate.untyped_storage().data_ptr() != live.untyped_storage().data_ptr()
+        for candidate, live in zip(
+            restored.cortical_transfer_candidate.parameters(),
+            restored.agent.cortex.parameters(),
+        )
     )
 
 

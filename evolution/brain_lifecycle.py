@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Optional, Protocol, Sequence, Tuple
 
+import copy
 import inspect
 
 import torch
@@ -199,6 +200,7 @@ class ContinuousBrainLifecycleRuntime:
             or (lambda module: torch.optim.Adam(module.parameters(), lr=1e-3))
         )
         self.cortical_transfer_epochs = cortical_transfer_epochs
+        self.cortical_transfer_candidate: Optional[torch.nn.Module] = None
         self.cortical_associative_consolidator = (
             cortical_associative_consolidator or HippocampalCorticalConsolidator()
         )
@@ -330,10 +332,24 @@ class ContinuousBrainLifecycleRuntime:
         if not examples:
             return None
 
-        encoder = CorticalRepresentationEncoder(self.agent.cortex)
+        # Replay learning is isolated in a persistent candidate. The live cortex
+        # remains untouched until a separate promotion path has independent
+        # evaluation, integrity validation, and a recoverable live checkpoint.
+        if self.cortical_transfer_candidate is None:
+            self.cortical_transfer_candidate = copy.deepcopy(self.agent.cortex)
+        encoder = CorticalRepresentationEncoder(self.cortical_transfer_candidate)
         optimizer = self.cortical_transfer_optimizer_factory(encoder)
+        operation_provenance = (
+            f"lifecycle.sleep:{self.step_index}:"
+            + ",".join(replayed_ids)
+        )
         return self.cortical_transfer_runner.consolidate(
-            encoder, optimizer, examples, epochs=self.cortical_transfer_epochs
+            encoder,
+            optimizer,
+            examples,
+            live_model=self.agent.cortex,
+            provenance=operation_provenance,
+            epochs=self.cortical_transfer_epochs,
         )
 
     def _consolidate_associative_memory_after_sleep(self, replay_reports):
@@ -707,6 +723,13 @@ class ContinuousBrainLifecycleRuntime:
                 None if self.cortical_associative_memory_state is None
                 else self.cortical_associative_memory_state.to_dict()
             ),
+            "cortical_transfer_candidate": (
+                None if self.cortical_transfer_candidate is None
+                else {
+                    key: value.detach().cpu().tolist()
+                    for key, value in self.cortical_transfer_candidate.state_dict().items()
+                }
+            ),
         }
 
     def load_state_dict(self, payload: dict[str, Any], *, device=None) -> None:
@@ -758,6 +781,27 @@ class ContinuousBrainLifecycleRuntime:
             expected_hidden = self.agent.cortex.hippocampus.hidden_dim
             if self.cortical_associative_memory_state.hidden_dim != expected_hidden:
                 raise ValueError("checkpoint cortical associative memory dimension mismatch")
+        candidate_payload = payload.get("cortical_transfer_candidate")
+        self.cortical_transfer_candidate = None
+        if candidate_payload is not None:
+            if not isinstance(candidate_payload, dict):
+                raise ValueError("invalid cortical transfer candidate checkpoint")
+            candidate = copy.deepcopy(self.agent.cortex).to(target_device)
+            template = candidate.state_dict()
+            if set(candidate_payload) != set(template):
+                raise ValueError("cortical transfer candidate architecture mismatch")
+            restored_candidate_state = {}
+            for key, reference in template.items():
+                tensor = torch.as_tensor(
+                    candidate_payload[key], dtype=reference.dtype, device=target_device
+                )
+                if tensor.shape != reference.shape:
+                    raise ValueError("cortical transfer candidate tensor shape mismatch")
+                if tensor.is_floating_point() and not torch.isfinite(tensor).all().item():
+                    raise ValueError("cortical transfer candidate contains non-finite state")
+                restored_candidate_state[key] = tensor
+            candidate.load_state_dict(restored_candidate_state, strict=True)
+            self.cortical_transfer_candidate = candidate
         self.step_index = step_index
         self.awake_steps = awake_steps
         self.last_surprise = _unit_interval("last_surprise", payload["last_surprise"])
