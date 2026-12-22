@@ -231,7 +231,7 @@ jobs:
               echo "FAILED (GitHub rejected deletion): ${branch}"
               failed=$((failed + 1))
             fi
-          done < <(jq -r '.[] | [.name, .sha] | @tsv' <<< "${CANDIDATES_JSON}")
+          done < <(jq -r '.[] | [.name, .sha, .merge_sha] | @tsv' <<< "${CANDIDATES_JSON}")
 
           {
             echo "### Branch cleanup result"
