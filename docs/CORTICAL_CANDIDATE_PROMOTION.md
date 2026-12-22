@@ -67,3 +67,26 @@ This is a conservative engineering heuristic, not a calibrated statistical
 confidence interval. The history makes promotion decisions auditable and
 allows the threshold to respond to observed instability without changing
 the safety policy or introducing human approval.
+
+
+## Longitudinal quality and evaluation-cost metrics
+
+The lifecycle exposes `cortical_promotion_metrics`, backed by the same
+bounded, checkpointed promotion history. It reports observation and promotion
+counts/rate, median relative improvement, median baseline/candidate loss,
+total holdout examples, and total/median wall-clock time spent on the paired
+baseline/candidate evaluation and integrity checks.
+
+Each observation stores a holdout evaluation signature. The signature
+includes tensor schema and coarse (two-decimal) embedding/target mean and
+standard-deviation summaries. Adaptive-margin history is consulted only when
+the current holdout matches the same signature bucket; observations from a
+different shape, dtype, or coarse distribution bucket cannot silently tune
+the current threshold. This is a coarse compatibility guard, not a formal
+distribution-shift test or statistical confidence interval.
+
+Evaluation time is measured with a monotonic wall clock around the paired
+evaluation and integrity checks. It is not an operation count, energy estimate,
+or hardware-independent compute metric. Compare timing only within a stable
+device/runtime environment. Promotion history and these aggregates survive
+lifecycle checkpoint round trips.
