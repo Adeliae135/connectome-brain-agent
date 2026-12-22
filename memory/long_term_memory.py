@@ -145,6 +145,8 @@ class LongTermMemory:
                     existing.memory_type != memory_type
                     or existing.provenance != provenance
                     or existing.metadata != json.loads(metadata_json)
+                    or self.load_tensor(memory_id).shape != payload.shape
+                    or self.load_tensor(memory_id).dtype != payload.dtype
                     or not torch.equal(self.load_tensor(memory_id), payload)
                 ):
                     raise ValueError(f"memory_id already exists with different content: {memory_id}")
