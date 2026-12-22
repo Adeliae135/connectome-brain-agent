@@ -16,6 +16,18 @@ ScoreProvider = Callable[[SensorPacket], Mapping[str, float]]
 
 
 @dataclass(frozen=True, slots=True)
+class ArchivedSensoryEvent:
+    """Stable link from a persisted raw event to its originating sensor packet."""
+
+    event_id: str
+    episode_id: str
+    modality: SensorModality
+    source: str
+    sequence: int
+    timestamp_ns: int
+
+
+@dataclass(frozen=True, slots=True)
 class SensoryStreamStep:
     captured_batch: SensorBatch
     scheduled: ScheduledSensoryCortexBatch
@@ -27,6 +39,7 @@ class SensoryStreamStep:
     prediction_errors: tuple[SensoryPredictionError, ...] = ()
     prediction_learning: tuple[TopDownLearningObservation, ...] = ()
     archived_event_ids: tuple[str, ...] = ()
+    archived_events: tuple[ArchivedSensoryEvent, ...] = ()
 
     @property
     def plasticity_modulators(self) -> tuple[tuple[SensorModality, float], ...]:
@@ -213,11 +226,11 @@ class SensoryStreamRuntime:
             return "action"
         return "other"
 
-    def _archive_captured_batch(self, captured: SensorBatch) -> tuple[str, ...]:
+    def _archive_captured_batch(self, captured: SensorBatch) -> tuple[ArchivedSensoryEvent, ...]:
         """Persist valid raw payloads before queueing or encoder-side filtering."""
         if self.sensory_archive is None:
             return ()
-        event_ids = []
+        archived_events = []
         for packet in captured.valid_packets:
             payload = (
                 self.archive_payload_encoder(packet)
@@ -256,8 +269,15 @@ class SensoryStreamRuntime:
                 media_type=media_type,
                 metadata=metadata,
             )
-            event_ids.append(record.event_id)
-        return tuple(event_ids)
+            archived_events.append(ArchivedSensoryEvent(
+                event_id=record.event_id,
+                episode_id=episode_id,
+                modality=packet.modality,
+                source=packet.source,
+                sequence=packet.sequence,
+                timestamp_ns=packet.timestamp_ns,
+            ))
+        return tuple(archived_events)
 
     def _update_temporal_feedback(self, scheduled: ScheduledSensoryCortexBatch) -> None:
         if self.temporal_feedback is None:
@@ -283,7 +303,8 @@ class SensoryStreamRuntime:
         if not isinstance(captured, SensorBatch):
             raise TypeError("sensor adapter must return SensorBatch")
 
-        archived_event_ids = self._archive_captured_batch(captured)
+        archived_events = self._archive_captured_batch(captured)
+        archived_event_ids = tuple(item.event_id for item in archived_events)
         for packet in captured.packets:
             self.queue.push(self._with_scores(packet))
         queued = []
@@ -332,6 +353,7 @@ class SensoryStreamRuntime:
             prediction_errors=prediction_errors,
             prediction_learning=prediction_learning,
             archived_event_ids=archived_event_ids,
+            archived_events=archived_events,
         )
 
 
