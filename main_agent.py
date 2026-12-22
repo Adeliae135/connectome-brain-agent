@@ -132,12 +132,60 @@ class FullConnectomeAGIAgent(nn.Module):
         top_down_learning_runtime: TopDownSensoryLearningRuntime | None = None,
         top_down_prediction_requests: tuple[TopDownPredictionRequest, ...] = (),
         modality_mask: torch.Tensor | None = None,
+        text_token_ids: torch.Tensor | None = None,
     ):
-        fused, _, surp = self.thalamus(
-            s_emb, c_emb, a_emb, prev_s, modality_mask=modality_mask
+        language_context = text_ctx
+        if text_token_ids is not None:
+            if not torch.is_tensor(text_token_ids) or text_token_ids.ndim not in (1, 2):
+                raise ValueError("text_token_ids must be an integer [batch, sequence] tensor")
+            if text_token_ids.ndim == 1:
+                text_token_ids = text_token_ids.unsqueeze(0)
+            if text_token_ids.shape[0] != s_emb.shape[0] or text_token_ids.shape[1] < 1:
+                raise ValueError(
+                    "text_token_ids batch must match sensor embeddings and sequence must be non-empty"
+                )
+            if text_token_ids.dtype not in (
+                torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8
+            ):
+                raise TypeError("text_token_ids must use an integer dtype")
+            token_embeddings = self.lang_io.embed_tokens(
+                text_token_ids.to(device=s_emb.device, dtype=torch.long)
+            )
+            text_sequence, ssm_s = self.oscillatory_ssm(token_embeddings, ssm_s)
+            token_context = text_sequence[:, -1, :]
+            language_context = (
+                token_context if language_context is None
+                else language_context + token_context
+            )
+
+        if language_context is not None:
+            if language_context.shape != s_emb.shape:
+                raise ValueError("text context must match sensor batch and hidden dimensions")
+            if language_context.device != s_emb.device or language_context.dtype != s_emb.dtype:
+                raise ValueError("text context must match sensor embedding device and dtype")
+
+        valid = (
+            torch.ones((s_emb.shape[0], 3), device=s_emb.device, dtype=torch.bool)
+            if modality_mask is None else modality_mask.to(device=s_emb.device, dtype=torch.bool)
         )
-        if text_ctx is not None:
-            fused = fused + 0.5 * text_ctx
+        if valid.shape != (s_emb.shape[0], 3):
+            raise ValueError("modality_mask must have shape [batch, 3]")
+        has_sensor = valid.any(dim=-1)
+        if torch.all(has_sensor):
+            fused, _, surp = self.thalamus(
+                s_emb, c_emb, a_emb, prev_s, modality_mask=valid
+            )
+        elif not torch.any(has_sensor) and language_context is not None:
+            # Text-only input bypasses the sensory gate; zero channels are not
+            # marked as valid observations.
+            fused = torch.zeros_like(s_emb)
+            surp = 1.0
+        else:
+            raise ValueError(
+                "each batch item must contain a valid sensor or language input"
+            )
+        if language_context is not None:
+            fused = fused + 0.5 * language_context
         fused, ssm_s = self.oscillatory_ssm(fused, ssm_s)
         if cortex_state is None:
             cortex_state = self.cortex.initial_state(
