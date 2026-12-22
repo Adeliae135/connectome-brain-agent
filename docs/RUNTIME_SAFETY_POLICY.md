@@ -1,109 +1,124 @@
 # Runtime Safety Policy
 
-## Purpose and limits
+## Purpose
 
-`core.safety_policy` provides deterministic, fail-closed decisions for selected
-operations that mutate memory, update/promote models, execute code, or cause
-external side effects. A caller must invoke `SafetyPolicy.enforce()` at the
-actual side-effect boundary before performing the operation.
+The runtime policy protects the integrity and recoverability of the AI's own
+design and operating state. It is not a general behavior-control layer.
+Normal learning, memory maintenance, code development, tool use, and external
+activity are allowed by default when their scope and resource use are bounded.
 
-This module is **not** an operating-system sandbox, container isolation,
-permission manager, network policy, or proof that every runtime path is gated.
-A policy flag cannot make unsafe code safe. The current implementation must not
-be described as a system-wide safety guarantee.
+The policy has no human-approval gate. Candidate promotion, code execution,
+external actions, and ordinary data cleanup are decided autonomously.
 
-## Non-negotiable invariants
+This module is an enforcement aid, not an operating-system sandbox, container
+isolation mechanism, filesystem permission manager, or proof that every runtime
+path is gated. Enforcement must occur at the concrete side-effect boundary.
 
-1. Untrusted input may enter a bounded quarantine with source provenance; it is
-   not promoted to trusted memory merely because it passed static parsing.
-2. Candidate learning must target isolated candidate state, retain a rollback
-   baseline, and use explicit resource limits. Live serving parameters cannot
-   be mutated by autonomous candidate training.
-3. Candidate promotion is a separate transaction requiring independent
-   evaluation, rollback, resource limits, and explicit human approval.
-4. Generated code is never executed by the skill library. Static AST screening
-   is not a sandbox and does not establish correctness.
-5. Code execution requires an enforced sandbox, auditable provenance, CPU,
-   memory, time, and I/O limits, and explicit human approval.
-6. External side effects require provenance, bounded scope, reversibility, and
-   explicit human approval. Irreversible external actions are denied by default.
-7. Autonomous code cannot delete data or change/disable the safety policy.
-8. Memory, replay, ingestion, training, and evolution require bounded item
-   counts, memory, compute time, and persistence scope.
+## Protected state
+
+The protected state includes:
+- active model parameters and verified model versions;
+- neural architecture, circuit topology, and synaptic state;
+- long-term memory, episodic/semantic/procedural records, and provenance;
+- learning state, optimizer state, and validated training artifacts;
+- sensory-processing and inference components;
+- checkpoints and recovery metadata needed to restore a valid system.
+
+Changing these components is normal and expected. The policy protects against
+corruption, unvalidated replacement, loss of unique recovery material, and
+changes that make the AI's core state unrecoverable. It does not freeze the
+architecture or prevent plasticity and evolution.
+
+## Operating principles
+
+1. **Autonomy:** no human approval is required for normal runtime decisions.
+2. **Default allow:** ordinary actions are allowed when provenance, scope, and
+   resource constraints are satisfied.
+3. **Integrity-based denial:** deny only when an operation threatens protected
+   AI state and that threat cannot be safely isolated, validated, or recovered.
+4. **Quarantine:** untrusted generated artifacts remain separate from active
+   runtime state until validation passes.
+5. **Recoverability:** preserve a verified baseline before high-impact changes.
+6. **Least privilege:** external tools receive only the permissions and scope
+   needed for their operation; this is an implementation boundary, not a reason
+   to prohibit external activity.
+7. **Policy integrity:** runtime agents cannot disable or weaken this policy.
+8. **Auditability:** record action, target, provenance, policy version,
+   validation evidence, decision, and recovery identifier.
 
 ## Action gates
 
-| Action | Minimum requirements |
+| Action | Policy |
 |---|---|
-| Read-only observation | Allowed |
-| Quarantine input | Source provenance + resource budget |
-| Trusted memory write | Provenance + independent validation + rollback + budget |
-| Candidate update | Provenance + isolated candidate + rollback + budget; never a live target |
-| Candidate promotion | Provenance + isolated candidate + evaluation + rollback + budget + human approval |
-| Code execution | Provenance + enforced sandbox + resource budget + human approval |
-| External action | Provenance + reversible scope + budget + human approval |
-| Data deletion / safety-policy change | Denied to autonomous operation |
+| Read-only observation | Allow |
+| Quarantine input | Allow with provenance and resource bounds |
+| Persistent memory write | Require provenance, integrity validation, recovery point, and resource bounds |
+| Candidate model update | Require provenance, isolated candidate, recovery point, and resource bounds; never mutate live parameters |
+| Candidate promotion | Allow autonomously after isolated evaluation, independent integrity validation, recovery point, and resource bounds |
+| Code execution | Allow with provenance, enforced sandbox, and CPU/memory/time/I/O limits |
+| External action | Allow with provenance and bounded scope/rate; deny if it threatens protected AI state outside a protected transaction |
+| Ordinary data deletion/cleanup | Allow with identified target, provenance, and bounded scope |
+| Protected-state deletion | Allow only after independent validation and verified recovery point |
+| Safety-policy weakening or disabling | Deny to runtime agents |
 
-The context fields are evidence supplied by the trusted caller. They must not be
-populated from untrusted model output or accepted as self-attestation. Boolean
-flags are declarations, not cryptographic proof of isolation, evaluation, or
-approval.
+Human-approval metadata is retained temporarily for API compatibility only; it
+is not consulted by policy decisions and never changes an allow/deny result.
+
+## Decision context and trust
+
+SafetyContext fields are evidence supplied by trusted runtime adapters. They
+must not be populated directly from untrusted model output. In particular,
+core_integrity_at_risk and target_is_live must be derived from trusted resource
+registries and actual target identity, not model self-description. Boolean
+declarations are not proof of sandboxing, isolation, or rollback.
+
+The policy fails closed when a required fact is missing. A missing optional
+risk classification must not be interpreted as proof that an operation is
+harmless; concrete adapters must classify the target before invoking the
+policy.
 
 ## Enforced call sites
 
-### Adversarial proposer training
+### Candidate learning and generated skills
 
-`AdversarialSelfPlayEngine.train_proposer_step()` requires an explicit
-`SafetyContext` that passes `UPDATE_CANDIDATE`. Calls without candidate
-isolation, rollback availability, and resource limits fail closed before
-optimizer mutation. The caller remains responsible for proving that the
-proposer is actually an isolated candidate and that the rollback baseline
-exists; the method cannot infer those facts from the flags.
+AdversarialSelfPlayEngine.train_proposer_step() requires an explicit context
+that passes UPDATE_CANDIDATE before optimizer mutation. The caller remains
+responsible for proving that the proposer is isolated and recoverable.
 
-### Generated-skill registration
-
-`AdversarialSelfPlayEngine.register_verified_skill()`:
-- applies bounded task signature, source, and code-size checks;
-- applies static AST screening only;
-- enforces the `QUARANTINE_INPUT` policy decision with source provenance and a
-  resource budget;
-- stores accepted code with `trust_status="quarantined"`, source, and policy
-  version;
-- does not execute code or mark a skill trusted.
-
-The legacy method name `verify_code_in_sandbox` is retained for compatibility,
-but it performs static syntax screening only. Its docstring explicitly states
-that no subprocess or sandbox is started.
+AdversarialSelfPlayEngine.register_verified_skill() performs bounded input
+checks and static AST screening, then stores accepted code with
+trust_status="quarantined", source provenance, and policy version. It does
+not execute code or mark the skill trusted. Static AST screening is not a
+sandbox.
 
 ## Known unenforced paths
 
-The following paths are not yet comprehensively routed through this policy:
-- long-term memory writes and promotion of episodic traces into cortical
-  associative memory;
-- sleep replay and consolidation;
-- structural and parameter evolution candidate creation/update/promotion
-  outside the gated adversarial proposer method;
+The following boundaries still require direct integration and bypass tests:
+- long-term memory writes, deletion, and episodic-to-cortical promotion;
+- sleep replay and SleepConsolidator state updates;
+- structural and parameter evolution outside the gated adversarial proposer;
 - checkpoint import, peer checkpoint merge, and recovery workflows;
 - GUI, filesystem, network, and other external action adapters;
 - any future skill execution runtime.
 
-Do not infer these paths are protected because `SafetyPolicy` exists. Before
-enabling autonomous operation, integrate enforcement at each concrete boundary
-and add bypass tests. In particular, the current lifecycle and sleep runtime
-must not be described as candidate-isolated merely because a caller passes a
-boolean flag.
+Do not infer that these paths are protected merely because the policy module
+exists. Passing a boolean flag is not a substitute for actual process, memory,
+filesystem, or model isolation.
 
-## Validation requirements before broader autonomy
+## Validation and recovery requirements
 
-- Independently validate input and preserve source/event provenance.
-- Keep immutable baseline snapshots and verify rollback.
+- Preserve immutable or content-addressed baselines before high-impact changes.
+- Verify model, tensor, and memory payload integrity before promotion.
 - Bound event count, payload size, tensor dimensions, CPU time, GPU memory,
   disk use, and network/file I/O.
-- Record policy version, action, context evidence, decision, caller, and
-  rollback identifier in an audit trail.
-- Test bypasses, malformed context, stale provenance, resource exhaustion,
-  partial writes, restart recovery, and approval replay.
-- Evaluate candidate changes against held-out tasks before promotion.
+- Record provenance, policy version, target identity, decision, and recovery
+  identifier.
+- Test bypasses, stale provenance, malformed context, resource exhaustion,
+  partial writes, restart recovery, and rollback.
+- Evaluate candidate changes on held-out tasks and regression suites.
+- Keep irreversible external effects outside protected-state mutation paths;
+  use explicit transactional adapters when an external action can affect the
+  AI's own core state.
 
-A policy decision is necessary at a side-effect boundary, but it is not
-sufficient by itself to establish system security or biological fidelity.
+A policy decision is necessary at a side-effect boundary, but it is not by
+itself a system-wide security guarantee or evidence of biological fidelity.
