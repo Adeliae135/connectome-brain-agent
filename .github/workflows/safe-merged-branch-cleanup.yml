@@ -81,22 +81,25 @@ jobs:
           EOF
 
           : > /tmp/candidates.tsv
-          while IFS=
+          while IFS=$'\t' read -r branch head_sha; do
+            [[ -z "${branch}" ]] && continue
             grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
             grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
-            grep -Fqx -- "${branch}"
             case "${branch}" in
               release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
             esac
+            merge_sha="$(awk -F '\t' -v branch="${branch}" -v sha="${head_sha}" '$1 == branch && $2 == sha { print $3; exit }' /tmp/merged-branch-heads.tsv)"
+            [[ -z "${merge_sha}" ]] && continue
             printf '%s\t%s\t%s\n' "${branch}" "${head_sha}" "${merge_sha}" >> /tmp/candidates.tsv
           done < /tmp/existing-branch-heads.tsv
 
-          # Conservative deletion gate: the exact PR branch HEAD must still match the merged PR,
-          # and that PR's merge commit must be reachable from main. This supports
-          # merge, squash, and rebase strategies without trusting branch-head ancestry.
+          # The exact branch HEAD must still match the merged PR, and that PR's
+          # merge commit must be reachable from main. This supports merge, squash,
+          # and rebase strategies without requiring the original head SHA in main.
           git fetch --no-tags origin main
           : > /tmp/ancestry-approved.tsv
-          while IFS=
+          while IFS=$'\t' read -r branch head_sha merge_sha; do
+            [[ -z "${branch}" ]] && continue
             if ! git fetch --no-tags origin "refs/heads/$branch:refs/audit-candidates/$branch"; then
               echo "RETAIN (could not fetch branch for ancestry check): $branch"
               continue
@@ -107,7 +110,7 @@ jobs:
               continue
             fi
             if git merge-base --is-ancestor "$merge_sha" origin/main; then
-              printf "%s\t%s\n" "$branch" "$head_sha" >> /tmp/ancestry-approved.tsv
+              printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv
             else
               echo "RETAIN (merged PR commit is not an ancestor of main): $branch"
             fi
@@ -1351,7 +1354,73 @@ jobs:
             echo "No eligible branches were found." >> "${GITHUB_STEP_SUMMARY}"
           else
             echo "Candidates (no branches deleted during audit):" >> "${GITHUB_STEP_SUMMARY}"
-            while IFS=$'\t' read -r branch head_sha; do
+            while IFS=
+              [[ -z "${branch}" ]] || echo "- \`${branch}\` (${head_sha:0:12})" >> "${GITHUB_STEP_SUMMARY}"
+            done < /tmp/candidates.tsv
+          fi
+
+  delete:
+    needs: audit
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'delete' && inputs.confirmation == 'DELETE' && needs.audit.outputs.count != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Recheck open PRs and branch HEADs, then delete approved candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          CANDIDATES_JSON: ${{ needs.audit.outputs.candidates }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh api --paginate "repos/${REPOSITORY}/pulls?state=open&per_page=100" \
+            | jq -r --arg repo "${REPOSITORY}" '
+                .[]
+                | select(.head.repo != null and .head.repo.full_name == $repo)
+                | .head.ref
+              ' | sort -u > /tmp/open-pr-branches.txt
+
+          gh api --paginate "repos/${REPOSITORY}/branches?per_page=100" \
+            | jq -r '.[] | [.name, .commit.sha] | @tsv' | sort -u > /tmp/existing-branch-heads.tsv
+
+          deleted=0
+          skipped=0
+          failed=0
+          while IFS=$'\t' read -r branch expected_sha; do
+            [[ -z "${branch}" ]] && continue
+
+            if grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt; then
+              echo "SKIP (now used by an open PR): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            if ! grep -Fqx -- "${branch}"$'\t'"${expected_sha}" /tmp/existing-branch-heads.tsv; then
+              echo "SKIP (branch missing or HEAD changed after audit): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            if gh api -X DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"; then
+              echo "DELETED: ${branch}"
+              deleted=$((deleted + 1))
+            else
+              echo "FAILED (GitHub rejected deletion): ${branch}"
+              failed=$((failed + 1))
+            fi
+          done < <(jq -r '.[] | [.name, .sha] | @tsv' <<< "${CANDIDATES_JSON}")
+
+          {
+            echo "### Branch cleanup result"
+            echo "- Deleted: **${deleted}**"
+            echo "- Skipped after recheck: **${skipped}**"
+            echo "- Failed: **${failed}**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+\t' read -r branch head_sha merge_sha; do
               [[ -z "${branch}" ]] || echo "- \`${branch}\` (${head_sha:0:12})" >> "${GITHUB_STEP_SUMMARY}"
             done < /tmp/candidates.tsv
           fi
