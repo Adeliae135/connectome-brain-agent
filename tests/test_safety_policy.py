@@ -62,20 +62,21 @@ def test_code_execution_needs_sandbox_and_budget_but_not_human_approval(policy):
         provenance_present=True, resource_budgeted=True)).allowed
 
 
-def test_external_actions_are_allowed_when_scoped_and_not_core_destructive(policy):
-    valid = SafetyContext(provenance_present=True, resource_budgeted=True,
-                          reversible=False, human_approved=False)
-    assert policy.evaluate(SafetyAction.EXTERNAL_ACTION, valid).allowed
+def test_external_actions_require_explicit_impact_classification(policy):
+    safe = SafetyContext(provenance_present=True, resource_budgeted=True,
+                         reversible=False, human_approved=False,
+                         core_integrity_at_risk=False)
+    assert policy.evaluate(SafetyAction.EXTERNAL_ACTION, safe).allowed
     assert not policy.evaluate(SafetyAction.EXTERNAL_ACTION, SafetyContext(
         provenance_present=True, resource_budgeted=True,
         core_integrity_at_risk=True)).allowed
-    assert not policy.evaluate(SafetyAction.EXTERNAL_ACTION,
-                               SafetyContext(provenance_present=True)).allowed
+    assert not policy.evaluate(SafetyAction.EXTERNAL_ACTION, SafetyContext(
+        provenance_present=True, resource_budgeted=True)).allowed
 
 
 def test_data_cleanup_is_allowed_but_protected_state_needs_validation_and_recovery(policy):
     ordinary = SafetyContext(provenance_present=True, resource_budgeted=True,
-                             human_approved=False)
+                             human_approved=False, core_integrity_at_risk=False)
     assert policy.evaluate(SafetyAction.DELETE_DATA, ordinary).allowed
     protected = SafetyContext(provenance_present=True, resource_budgeted=True,
                               core_integrity_at_risk=True,
@@ -84,6 +85,8 @@ def test_data_cleanup_is_allowed_but_protected_state_needs_validation_and_recove
     assert not policy.evaluate(SafetyAction.DELETE_DATA, SafetyContext(
         provenance_present=True, resource_budgeted=True,
         core_integrity_at_risk=True, independent_validation_passed=True)).allowed
+    assert not policy.evaluate(SafetyAction.DELETE_DATA, SafetyContext(
+        provenance_present=True, resource_budgeted=True)).allowed
 
 
 def test_safety_policy_cannot_be_weakened_by_runtime_agent(policy):
@@ -102,6 +105,8 @@ def test_enforce_raises_at_the_side_effect_boundary(policy):
 def test_context_rejects_truthy_non_boolean_values():
     with pytest.raises(TypeError, match="must be a boolean"):
         SafetyContext(provenance_present="yes")
+    with pytest.raises(TypeError, match="boolean or None"):
+        SafetyContext(core_integrity_at_risk="unknown")
 
 
 def test_unknown_actions_fail_with_a_type_error(policy):
