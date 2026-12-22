@@ -1,3 +1,4 @@
+from core.safety_policy import SafetyContext, SafetyPolicyError
 from evolution.adversarial_curriculum import AdversarialSelfPlayEngine
 
 
@@ -32,3 +33,30 @@ def test_static_ast_screening_is_not_execution_or_trust_promotion():
     assert engine.register_verified_skill("task", code)
     assert engine.skill_library[0]["trust_status"] == "quarantined"
     assert not hasattr(engine, "execute_skill")
+
+
+
+def test_proposer_training_requires_an_isolated_candidate_context():
+    engine = AdversarialSelfPlayEngine(hidden_dim=8)
+    optimizer = __import__("torch").optim.AdamW(engine.proposer.parameters(), lr=1e-3)
+    seed = __import__("torch").ones(2, 8)
+
+    try:
+        engine.train_proposer_step(seed, 0.5, optimizer)
+    except SafetyPolicyError as exc:
+        assert exc.action.value == "update_candidate"
+    else:
+        raise AssertionError("training without candidate isolation must fail closed")
+
+    reward = engine.train_proposer_step(
+        seed,
+        0.5,
+        optimizer,
+        safety_context=SafetyContext(
+            candidate_isolated=True,
+            rollback_available=True,
+            resource_budgeted=True,
+            target_is_live=False,
+        ),
+    )
+    assert reward == 1.0
