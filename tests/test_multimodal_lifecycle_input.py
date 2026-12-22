@@ -192,3 +192,24 @@ def test_multimodal_step_rejects_empty_input_and_duplicate_signal_identity(tmp_p
             signals=(signal, signal),
             surprise=0.2,
         )
+
+
+
+def test_text_only_lifecycle_step_with_coordinator_does_not_capture_live_sensors(tmp_path):
+    agent = make_agent(tmp_path)
+    coordinator = make_coordinator(agent)
+    runtime = ContinuousBrainLifecycleRuntime(
+        agent,
+        config=BrainLifecycleConfig(replay_capacity=8, replay_limit=1),
+        sensory_agent_coordinator=coordinator,
+    )
+
+    result = runtime.step_text(
+        "A text-only experience.",
+        surprise=0.2,
+        provenance="text-only:coordinator",
+    )
+
+    assert result.agent_result
+    assert coordinator.stream_runtime.calls == 0
+    assert runtime.session.previous_sensory_state is not None
