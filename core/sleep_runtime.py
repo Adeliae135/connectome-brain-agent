@@ -445,10 +445,10 @@ class HippocampalEpisodicReplayBuffer:
                     or existing.provenance != trace.provenance
                     or (
                         existing.importance, existing.recency, existing.uncertainty,
-                        existing.conflict, existing.created_step, existing.replay_count,
+                        existing.conflict, existing.created_step,
                     ) != (
                         trace.importance, trace.recency, trace.uncertainty,
-                        trace.conflict, trace.created_step, trace.replay_count,
+                        trace.conflict, trace.created_step,
                     )
                 ):
                     raise ValueError(f"trace_id collision: {trace.trace_id}")
