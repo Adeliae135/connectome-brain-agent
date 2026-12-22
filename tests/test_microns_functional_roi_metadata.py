@@ -27,7 +27,7 @@ def test_timebase_comparison_reports_offset_without_assuming_index_identity():
     result = _timebase_comparison(roi, imaging)
     assert result["available"] is True
     assert result["roi_samples_inside_two_photon_time_range"] == 4
-    assert result["nearest_two_photon_timestamp_delta_seconds_median"] == 0.05
+    assert abs(result["nearest_two_photon_timestamp_delta_seconds_median"] - 0.05) < 1e-9
     assert "not proof of frame-index equivalence" in result["interpretation"]
 
 
