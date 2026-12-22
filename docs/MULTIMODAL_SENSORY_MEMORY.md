@@ -138,7 +138,10 @@ to `LongTermMemory`, then applies the complete batch to the bounded
 writes idempotent. A partial LTM failure reports already-persisted IDs and
 leaves the active buffer unchanged; retrying the same candidates safely
 reuses those records. If buffer insertion fails after persistence, retry the
-same candidates. The buffer reports deterministic capacity evictions.
+same candidates. After a process restart, `recover_persisted()` rebuilds
+candidates from durable LTM records, verifies their provenance and tensor
+payloads, and retries buffer insertion. The buffer reports deterministic
+capacity evictions.
 
 Aggregator ID/version is a compatibility boundary: traces produced by
 different aggregator versions cannot share one active buffer. Unversioned
