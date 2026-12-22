@@ -63,6 +63,100 @@ def content_matches_main(branch):
     return True, "all_changed_path_tree_entries_match_main"
 
 
+
+def cleanup_verified_superseded(report, main_sha):
+    """Delete only exact-head branches explicitly reviewed in the repository manifest."""
+    manifest_path=Path("docs/branch-audit/verified-superseded-branches.json")
+    if not manifest_path.exists():
+        return {"candidate_count":0,"deleted_count":0,"skipped_count":0,
+                "failed_count":0,"results":[]}
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    report_by_name={item["name"]:item for item in report["branches"]}
+    git("fetch","--prune","origin","+refs/heads/*:refs/remotes/origin/*")
+    live_branches=branch_map()
+    open_branches=open_pr_branches()
+    results=[]
+    deleted=skipped=failed=0
+
+    for item in manifest.get("branches",[]):
+        name=item.get("name","")
+        reason=item.get("reason","").strip()
+        expected=item.get("expected_head_sha","")
+        snapshot=report_by_name.get(name)
+        if not name or not reason or not expected or snapshot is None:
+            results.append({"branch":name,"result":"skipped","reason":"missing_review_or_audit_entry"})
+            skipped+=1; continue
+        if snapshot["sha"] != expected:
+            results.append({"branch":name,"result":"skipped","reason":"manifest_head_sha_mismatch"})
+            skipped+=1; continue
+        if snapshot.get("protected",True) or snapshot.get("classification")=="OPEN_PR_PRESERVE":
+            results.append({"branch":name,"result":"skipped","reason":"protected_or_open_pr_in_audit"})
+            skipped+=1; continue
+
+        allowed_branch_only=set(item.get("allowed_branch_only_paths",[]))
+        allowed_main_only=set(item.get("allowed_main_only_paths",[]))
+        branch_only={x["path"] for x in snapshot["changed_files"]
+                     if x.get("main_blob") is None and x.get("branch_blob") is not None}
+        main_only={x["path"] for x in snapshot["changed_files"]
+                   if x.get("main_blob") is not None and x.get("branch_blob") is None}
+        renames=[x["path"] for x in snapshot["changed_files"]
+                 if str(x.get("status","")).startswith(("R","C"))]
+        if not branch_only.issubset(allowed_branch_only):
+            results.append({"branch":name,"result":"skipped","reason":"unreviewed_branch_only_paths",
+                            "paths":sorted(branch_only-allowed_branch_only)})
+            skipped+=1; continue
+        if not main_only.issubset(allowed_main_only):
+            results.append({"branch":name,"result":"skipped","reason":"unreviewed_branch_deletions",
+                            "paths":sorted(main_only-allowed_main_only)})
+            skipped+=1; continue
+        if renames:
+            results.append({"branch":name,"result":"skipped","reason":"rename_or_copy_requires_manual_path_review",
+                            "paths":renames})
+            skipped+=1; continue
+
+        live=live_branches.get(name)
+        if live is None:
+            results.append({"branch":name,"result":"skipped","reason":"branch_missing"})
+            skipped+=1; continue
+        if live.get("protected",True):
+            results.append({"branch":name,"result":"skipped","reason":"branch_protected"})
+            skipped+=1; continue
+        if name in open_branches or snapshot.get("open_prs"):
+            results.append({"branch":name,"result":"skipped","reason":"open_pr_uses_branch"})
+            skipped+=1; continue
+        if live["commit"]["sha"] != expected or git("rev-parse","origin/"+name) != expected:
+            results.append({"branch":name,"result":"skipped","reason":"branch_head_changed"})
+            skipped+=1; continue
+
+        # Final live recheck immediately before deletion.
+        current_main=api(f"/repos/{REPO}/commits/main")["sha"]
+        current_branches=branch_map()
+        current_open=open_pr_branches()
+        current=current_branches.get(name)
+        if current_main != main_sha:
+            results.append({"branch":name,"result":"skipped","reason":"main_moved_during_cleanup"})
+            skipped+=1; continue
+        if current is None or current.get("protected",True) or current["commit"]["sha"] != expected:
+            results.append({"branch":name,"result":"skipped","reason":"branch_changed_or_protected_at_final_check"})
+            skipped+=1; continue
+        if name in current_open:
+            results.append({"branch":name,"result":"skipped","reason":"open_pr_added_at_final_check"})
+            skipped+=1; continue
+
+        encoded=urllib.parse.quote(name,safe="/")
+        try:
+            api(f"/repos/{REPO}/git/refs/heads/{encoded}",method="DELETE")
+            results.append({"branch":name,"result":"deleted","sha":expected,
+                            "reason":reason,"allowed_branch_only_paths":sorted(branch_only)})
+            deleted+=1
+        except Exception as exc:
+            results.append({"branch":name,"result":"failed","reason":str(exc)})
+            failed+=1
+
+    return {"candidate_count":len(manifest.get("branches",[])),
+            "deleted_count":deleted,"skipped_count":skipped,
+            "failed_count":failed,"results":results}
+
 def main():
     report=json.loads(REPORT.read_text(encoding="utf-8"))
     git("fetch","--prune","origin","+refs/heads/*:refs/remotes/origin/*")
@@ -130,19 +224,21 @@ def main():
             results.append({"branch":name,"result":"failed","reason":str(exc)})
             failed+=1
 
+    manual=cleanup_verified_superseded(report,main_sha)
     output={"generated_at":datetime.now(timezone.utc).isoformat(),
             "repository":REPO,"main_sha":main_sha,
             "candidate_count":len(candidates),"deleted_count":deleted,
             "skipped_count":skipped,"failed_count":failed,"results":results,
+            "manual_superseded":manual,
             "safety":{"only_content_identical_candidates":True,
                       "open_prs_preserved":True,"protected_branches_preserved":True,
                       "head_and_main_rechecked_before_delete":True,
                       "rename_copy_changes_never_auto_deleted":True}}
     OUT.write_text(json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print(json.dumps({k:output[k] for k in
-          ("candidate_count","deleted_count","skipped_count","failed_count","main_sha")},
-          ensure_ascii=False))
-    if failed: raise SystemExit(1)
+    print(json.dumps({"content_identical":{k:output[k] for k in
+          ("candidate_count","deleted_count","skipped_count","failed_count")},
+          "manual_superseded":manual,"main_sha":main_sha},ensure_ascii=False))
+    if failed or manual["failed_count"]: raise SystemExit(1)
 
 
 if __name__=="__main__": main()
