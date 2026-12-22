@@ -52,7 +52,7 @@ architecture or prevent plasticity and evolution.
 |---|---|
 | Read-only observation | Allow |
 | Quarantine input | Allow with provenance and resource bounds |
-| Persistent memory write | Require provenance, integrity validation, recovery point, and resource bounds |
+| Persistent memory write | Require provenance, integrity validation, recoverable append-only commit, and resource bounds |
 | Candidate model update | Require provenance, isolated candidate, recovery point, and resource bounds; never mutate live parameters |
 | Candidate promotion | Allow autonomously after isolated evaluation, independent integrity validation, recovery point, and resource bounds |
 | Code execution | Allow with provenance, enforced sandbox, and CPU/memory/time/I/O limits |
@@ -85,13 +85,28 @@ responsible for proving that the proposer is isolated and recoverable.
 AdversarialSelfPlayEngine.register_verified_skill() performs bounded input
 checks and static AST screening, then stores accepted code with
 trust_status="quarantined", source provenance, and policy version. It does
-not execute code or mark a skill trusted. Static AST screening is not a
+not execute code or mark the skill trusted. Static AST screening is not a
 sandbox.
+
+### Long-term memory append boundary
+
+LongTermMemory.store_tensor() enforces WRITE_MEMORY immediately before a new
+payload becomes durable. It requires a non-empty source provenance, finite
+tensor values, JSON-safe metadata, a successful deserialize-and-compare check
+of the staged tensor, an append-only recoverable write path, and configured
+tensor-element and serialized-byte limits. The resulting record carries
+runtime policy version, action, digest, and payload size in reserved audit
+metadata. Existing identical IDs are idempotent and are not rewritten.
+
+The storage API currently enforces the write boundary only. Explicit record
+deletion and orphan reconciliation remain separate cleanup paths and are not
+claimed to be protected by this integration.
 
 ## Known unenforced paths
 
 The following boundaries still require direct integration and bypass tests:
-- long-term memory writes, deletion, and episodic-to-cortical promotion;
+- long-term memory deletion and orphan reconciliation;
+- episodic-to-cortical promotion and other memory transformation paths;
 - sleep replay and SleepConsolidator state updates;
 - structural and parameter evolution outside the gated adversarial proposer;
 - checkpoint import, peer checkpoint merge, and recovery workflows;
