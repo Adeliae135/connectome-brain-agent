@@ -5,7 +5,7 @@ import pytest
 from core.sleep_runtime import SleepQualityMetrics
 from evolution.adaptive_sleep_control import (
     AdaptiveReplayBudgetConfig,
-    AdaptiveSleepBudgetController,
+    AdaptiveReplayBudgetController,
     ReplayBudgetObservation,
 )
 
@@ -36,7 +36,7 @@ def observation(
 
 
 def test_increases_budget_only_after_repeated_independent_quality_gains():
-    controller = AdaptiveSleepBudgetController(AdaptiveReplayBudgetConfig(
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
         initial_limit=16, minimum_limit=4, maximum_limit=32,
         adjustment_step=4, positive_evaluations_to_increase=3,
     ))
@@ -49,7 +49,7 @@ def test_increases_budget_only_after_repeated_independent_quality_gains():
 
 
 def test_decreases_budget_only_after_repeated_quality_regressions():
-    controller = AdaptiveSleepBudgetController(AdaptiveReplayBudgetConfig(
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
         initial_limit=16, minimum_limit=4, maximum_limit=32,
         adjustment_step=4, regressions_to_decrease=2,
     ))
@@ -61,7 +61,7 @@ def test_decreases_budget_only_after_repeated_quality_regressions():
 
 
 def test_no_material_gain_does_not_increase_budget():
-    controller = AdaptiveSleepBudgetController(AdaptiveReplayBudgetConfig(
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
         initial_limit=16, minimum_limit=4, maximum_limit=32,
     ))
     unchanged = SleepQualityMetrics(0.70, 0.65, 0.20, 0.70)
@@ -76,13 +76,13 @@ def test_no_material_gain_does_not_increase_budget():
 def test_rejects_training_holdout_overlap_and_small_holdout():
     with pytest.raises(ValueError, match="must be disjoint"):
         observation("overlap", training=("shared",), holdout=("shared",))
-    controller = AdaptiveSleepBudgetController()
+    controller = AdaptiveReplayBudgetController()
     with pytest.raises(ValueError, match="below the configured minimum"):
         controller.observe(observation("small", sample_count=8))
 
 
 def test_rejects_reused_evaluation_id_and_resets_streak_on_cohort_change():
-    controller = AdaptiveSleepBudgetController(AdaptiveReplayBudgetConfig(
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
         initial_limit=16, minimum_limit=4, maximum_limit=32,
         positive_evaluations_to_increase=2,
     ))
@@ -97,12 +97,12 @@ def test_rejects_reused_evaluation_id_and_resets_streak_on_cohort_change():
 
 
 def test_checkpoint_round_trip_and_corruption_rejection():
-    controller = AdaptiveSleepBudgetController(AdaptiveReplayBudgetConfig(
+    controller = AdaptiveReplayBudgetController(AdaptiveReplayBudgetConfig(
         initial_limit=16, minimum_limit=4, maximum_limit=32,
     ))
     controller.observe(observation("checkpoint-1"))
     payload = controller.state_dict()
-    restored = AdaptiveSleepBudgetController(controller.config)
+    restored = AdaptiveReplayBudgetController(controller.config)
     restored.load_state_dict(payload)
     assert restored.state_dict() == payload
 
