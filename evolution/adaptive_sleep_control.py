@@ -5,6 +5,7 @@ budget. This controller does not alter sleep frequency or mutate model state.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass
 from typing import Any, Mapping, Optional, Tuple
 
@@ -130,7 +131,7 @@ class AdaptiveReplayBudgetController:
 
     @property
     def history(self) -> Tuple[dict[str, Any], ...]:
-        return tuple(dict(item) for item in self._history)
+        return tuple(deepcopy(item) for item in self._history)
 
     def observe(self, observation: ReplayBudgetObservation) -> ReplayBudgetDecision:
         if not isinstance(observation, ReplayBudgetObservation):
@@ -226,7 +227,7 @@ class AdaptiveReplayBudgetController:
             "positive_streak": self.positive_streak,
             "regression_streak": self.regression_streak,
             "cohort": self._cohort,
-            "history": [dict(item) for item in self._history],
+            "history": deepcopy(self._history),
         }
 
     def load_state_dict(self, payload: Mapping[str, Any]) -> None:
@@ -241,8 +242,13 @@ class AdaptiveReplayBudgetController:
             raise ValueError("invalid replay limit in checkpoint")
         positive = payload.get("positive_streak")
         regression = payload.get("regression_streak")
-        if any(isinstance(v, bool) or not isinstance(v, int) or v < 0
-               for v in (positive, regression)):
+        if (
+            isinstance(positive, bool) or not isinstance(positive, int)
+            or not 0 <= positive < self.config.positive_evaluations_to_increase
+            or isinstance(regression, bool) or not isinstance(regression, int)
+            or not 0 <= regression < self.config.regressions_to_decrease
+            or (positive and regression)
+        ):
             raise ValueError("invalid adaptive replay streak in checkpoint")
         cohort = payload.get("cohort")
         if cohort is not None and (
@@ -254,8 +260,32 @@ class AdaptiveReplayBudgetController:
         if not isinstance(history, list) or len(history) > self.config.history_limit:
             raise ValueError("invalid adaptive replay history")
         ids = []
+        required_history_fields = {
+            "evaluation_id", "protocol_id", "dataset_version", "sample_count",
+            "accepted", "regressions", "improvements", "previous_limit",
+            "replay_limit", "reason",
+        }
         for item in history:
-            if not isinstance(item, Mapping) or not isinstance(item.get("evaluation_id"), str):
+            if (
+                not isinstance(item, Mapping)
+                or not required_history_fields.issubset(item)
+                or any(not isinstance(item.get(key), str) or not item[key].strip()
+                       for key in ("evaluation_id", "protocol_id", "dataset_version", "reason"))
+                or isinstance(item.get("sample_count"), bool)
+                or not isinstance(item.get("sample_count"), int)
+                or item["sample_count"] < self.config.minimum_sample_count
+                or not isinstance(item.get("accepted"), bool)
+                or not isinstance(item.get("regressions"), list)
+                or not all(isinstance(value, str) for value in item["regressions"])
+                or not isinstance(item.get("improvements"), list)
+                or not all(isinstance(value, str) for value in item["improvements"])
+                or any(
+                    isinstance(item.get(key), bool)
+                    or not isinstance(item.get(key), int)
+                    or not self.config.minimum_limit <= item[key] <= self.config.maximum_limit
+                    for key in ("previous_limit", "replay_limit")
+                )
+            ):
                 raise ValueError("invalid adaptive replay history record")
             ids.append(item["evaluation_id"])
         if len(ids) != len(set(ids)):
@@ -264,7 +294,7 @@ class AdaptiveReplayBudgetController:
         self.positive_streak = positive
         self.regression_streak = regression
         self._cohort = None if cohort is None else tuple(cohort)
-        self._history = [dict(item) for item in history]
+        self._history = deepcopy(history)
         self._seen_evaluation_ids = set(ids)
 
 
