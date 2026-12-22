@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "audit = list candidates only; delete = delete merged PR branches whose merge commit is reachable from main"
+        description: "audit = list only merged branches whose exact tree matches the merged PR commit; delete = delete only those verified branches"
         required: true
         default: audit
         type: choice
@@ -42,7 +42,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Collect merged, existing, unchanged, non-open PR branches
+      - name: Collect merged branches with exact merge-tree matches
         id: scan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,9 +93,8 @@ jobs:
             printf '%s\t%s\t%s\n' "${branch}" "${head_sha}" "${merge_sha}" >> /tmp/candidates.tsv
           done < /tmp/existing-branch-heads.tsv
 
-          # The exact branch HEAD must still match the merged PR, and that PR's
-          # merge commit must be reachable from main. This supports merge, squash,
-          # and rebase strategies without requiring the original head SHA in main.
+          # Require exact branch HEAD, merged commit ancestry, and identical branch/merge
+          # trees. This prevents deleting branches that still contain unmerged work.
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           : > /tmp/ancestry-approved.tsv
           while IFS=$'\t' read -r branch head_sha merge_sha; do
@@ -109,11 +108,17 @@ jobs:
               echo "RETAIN (branch HEAD changed during ancestry check): $branch"
               continue
             fi
-            if git merge-base --is-ancestor "$merge_sha" origin/main; then
-              printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv
-            else
+            if ! git merge-base --is-ancestor "$merge_sha" origin/main; then
               echo "RETAIN (merged PR commit is not an ancestor of main): $branch"
+              continue
             fi
+            branch_tree="$(git rev-parse "refs/audit-candidates/$branch^{tree}")"
+            merge_tree="$(git rev-parse "${merge_sha}^{tree}")"
+            if [[ "$branch_tree" != "$merge_tree" ]]; then
+              echo "RETAIN (branch tree differs from merged PR commit tree): $branch"
+              continue
+            fi
+            printf "%s\t%s\t%s\n" "$branch" "$head_sha" "$merge_sha" >> /tmp/ancestry-approved.tsv
           done < /tmp/candidates.tsv
           mv /tmp/ancestry-approved.tsv /tmp/candidates.tsv
 
@@ -125,7 +130,7 @@ jobs:
           } >> "${GITHUB_OUTPUT}"
 
           echo "### Safe branch cleanup audit" >> "${GITHUB_STEP_SUMMARY}"
-          echo "Eligible merged PR branches whose merge commit is reachable from main: **${count}**" >> "${GITHUB_STEP_SUMMARY}"
+          echo "Eligible branches with exact merged-commit tree matches and merge commits reachable from main: **${count}**" >> "${GITHUB_STEP_SUMMARY}"
           if [[ "${count}" -eq 0 ]]; then
             echo "No eligible branches were found." >> "${GITHUB_STEP_SUMMARY}"
           else
@@ -149,7 +154,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Recheck open PRs and branch HEADs, then delete approved candidates
+      - name: Recheck open PRs, branch HEADs, merge ancestry and exact trees before deletion
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -190,6 +195,25 @@ jobs:
 
             if ! git merge-base --is-ancestor "${merge_sha}" origin/main; then
               echo "SKIP (merged PR commit is no longer reachable from main): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            if ! git fetch --no-tags origin "refs/heads/${branch}:refs/delete-candidates/${branch}"; then
+              echo "SKIP (could not fetch branch for final tree verification): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+            fetched_sha="$(git rev-parse "refs/delete-candidates/${branch}")"
+            if [[ "$fetched_sha" != "$expected_sha" ]]; then
+              echo "SKIP (branch HEAD changed during final tree verification): ${branch}"
+              skipped=$((skipped + 1))
+              continue
+            fi
+            branch_tree="$(git rev-parse "refs/delete-candidates/${branch}^{tree}")"
+            merge_tree="$(git rev-parse "${merge_sha}^{tree}")"
+            if [[ "$branch_tree" != "$merge_tree" ]]; then
+              echo "SKIP (branch tree differs from merged PR commit tree): ${branch}"
               skipped=$((skipped + 1))
               continue
             fi
