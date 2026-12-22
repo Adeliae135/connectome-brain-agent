@@ -153,6 +153,9 @@ def test_promoter_rejects_shared_stateless_module_instances():
 def test_adaptive_threshold_increases_when_recent_holdout_results_are_noisy():
     live, candidate, holdout = make_case()
     promoter = CorticalCandidatePromoter(max_adaptive_margin=0.02)
+    evaluation_signature = promoter._holdout_signature(
+        holdout.embedding, holdout.target_representation
+    )
     for index, gain in enumerate((0.10, -0.10, 0.10, -0.10)):
         promoter._record_observation(
             baseline_loss=1.0,
@@ -162,6 +165,8 @@ def test_adaptive_threshold_increases_when_recent_holdout_results_are_noisy():
             example_count=8,
             promoted=False,
             provenance=f"prior-cycle:{index}",
+            evaluation_signature=evaluation_signature,
+            evaluation_seconds=0.01,
         )
 
     with torch.no_grad():
@@ -220,3 +225,49 @@ def test_promotion_history_rejects_non_finite_checkpoint_metrics():
     }
     with pytest.raises(ValueError, match="non-finite"):
         promoter.load_state_dict(payload)
+
+
+
+def test_adaptive_threshold_ignores_incompatible_holdout_distribution_buckets():
+    live, candidate, holdout = make_case()
+    promoter = CorticalCandidatePromoter(max_adaptive_margin=0.02)
+    promoter._record_observation(
+        baseline_loss=1.0,
+        candidate_loss=0.5,
+        relative_improvement=0.5,
+        required_improvement=0.0,
+        example_count=8,
+        promoted=True,
+        provenance="different-distribution",
+        evaluation_signature="other-distribution",
+    )
+
+    signature = promoter._holdout_signature(
+        holdout.embedding, holdout.target_representation
+    )
+    assert promoter._adaptive_required_improvement(signature) == 0.0
+    assert promoter._adaptive_required_improvement() > 0.0
+
+
+def test_longitudinal_metrics_report_promotion_rate_and_measured_evaluation_cost():
+    live, candidate, holdout = make_case()
+    promoter = CorticalCandidatePromoter(max_adaptive_margin=0.0)
+    with torch.no_grad():
+        teacher = torch.linalg.lstsq(
+            holdout.embedding, holdout.target_representation
+        ).solution
+        candidate.weight.copy_(teacher * 0.01)
+
+    report = promoter.evaluate_and_promote(
+        live, candidate, [holdout],
+        provenance="longitudinal-metrics-cycle",
+        training_provenance=("replay-training",),
+    )
+    metrics = promoter.longitudinal_metrics()
+
+    assert metrics["observation_count"] == 1
+    assert metrics["promotion_count"] == int(report.promoted)
+    assert metrics["promotion_rate"] == float(report.promoted)
+    assert metrics["holdout_examples"] == 1
+    assert metrics["total_evaluation_seconds"] == pytest.approx(report.evaluation_seconds)
+    assert report.evaluation_seconds >= 0.0
