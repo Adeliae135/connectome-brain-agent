@@ -7,7 +7,7 @@ from main_agent import FullConnectomeAGIAgent
 def test_language_logits_use_consolidated_cortical_associations():
     torch.manual_seed(2026)
     agent = FullConnectomeAGIAgent(
-        hidden_dim=8,
+        hidden_dim=32,
         action_dim=4,
         data_mode="synthetic_demo",
     ).eval()
