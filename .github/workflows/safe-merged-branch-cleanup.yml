@@ -66,15 +66,16 @@ jobs:
           diagnose/workflow-dispatch-smoke-test
           EOF
 
-          comm -12 /tmp/merged-branches.txt /tmp/existing-branches.txt \
-            | grep -Fvx -f /tmp/open-pr-branches.txt \
-            | grep -Fvx -f /tmp/preserved-branches.txt \
-            | while IFS= read -r branch; do
-                case "${branch}" in
-                  release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
-                esac
-                printf '%s\n' "${branch}"
-              done > /tmp/candidates.txt || true
+          : > /tmp/candidates.txt
+          while IFS= read -r branch; do
+            [[ -z "${branch}" ]] && continue
+            grep -Fxq -- "${branch}" /tmp/open-pr-branches.txt && continue
+            grep -Fxq -- "${branch}" /tmp/preserved-branches.txt && continue
+            case "${branch}" in
+              release/*|hotfix/*|dependabot/*|renovate/*) continue ;;
+            esac
+            printf '%s\\n' "${branch}" >> /tmp/candidates.txt
+          done < <(comm -12 /tmp/merged-branches.txt /tmp/existing-branches.txt)
 
           candidates="$(jq -Rsc 'split("\n") | map(select(length > 0))' /tmp/candidates.txt)"
           count="$(jq 'length' <<< "${candidates}")"
