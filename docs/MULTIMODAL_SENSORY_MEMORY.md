@@ -44,35 +44,71 @@ queried by episode, modality and time range with stable pagination. Payloads
 are loaded separately so listing a large archive does not load media bytes into
 RAM.
 
+The sensory stream persists the original `SensorModality` value in
+`metadata.sensor_modality`, in addition to the archive's coarser modality
+index. This distinction is required to reconstruct screen versus camera and
+microphone versus system-audio packets.
+
 ## Cross-modal associations
 
 `associate_events` stores a directed, typed relationship between two existing
 events, for example `same_observed_event`, `audio_describes_visual`, or
-`temporally_precedes`. These links are explicit inputs from a future
-alignment/event-understanding component; this archive does not claim to infer
-semantic correspondence automatically.
+`temporally_precedes`. These links are explicit inputs from an alignment or
+event-understanding component; this archive does not infer semantic
+correspondence automatically.
 
 Associations are indexed by event identity and are removed if either event is
 explicitly deleted. Original payload integrity is checked on read.
 
-## Intended future flow
+## Archive replay into current encoders
+
+`SensoryArchiveReplayAdapter` provides a bounded bridge from archived events
+back into the current `SensoryCortex`:
+
+1. Query one stable page by episode, archive modality and/or time range.
+2. Verify each payload's SHA-256 digest while loading it.
+3. Resolve the original sensor modality, source, sequence and timestamp from
+   event provenance.
+4. Invoke an explicitly supplied decoder for that modality to turn opaque
+   bytes into the native payload expected by its encoder.
+5. Reconstruct `SensorPacket` objects and dispatch them through the active
+   `SensoryCortex` encoders.
+6. Return event-ID-to-signal associations so replayed features remain traceable
+   to their original archived observations.
+
+Decoders are caller-owned and mandatory per replayed modality. The adapter
+never guesses codecs, uses unsafe implicit deserialization, or silently
+substitutes raw bytes for image/audio arrays. Missing or contradictory
+provenance fails closed. Unsupported modalities remain explicit in the
+`SensoryCortexBatch`.
+
+This is an encoder replay bridge, not yet an archive-to-hippocampus replay or
+sleep-consolidation integration. It does not mutate lifecycle state, long-term
+memory, or the active episodic replay buffer.
+
+## Intended broader flow
 
 1. Platform adapters capture image/video and audio segments.
 2. Adapters normalize timestamps and attach capture provenance.
 3. Sensory archive persists original bytes and event metadata.
-4. Modality-specific encoders produce tensors stored in `LongTermMemory`,
-   linked to the source event IDs.
+4. Modality-specific decoders restore native inputs; current encoders produce
+   new representations linked to source event IDs.
 5. Temporal segmentation and cross-modal association connect events into
    episodes.
-6. Sleep/replay can sample bounded event/feature windows from the archive.
+6. A separately designed replay/consolidation component may sample bounded
+   event/feature windows and decide how to update hippocampal or cortical
+   memory.
 7. Re-encoding and consolidation can evolve representations while retaining
    original sensory evidence.
 
 ## Current limitations
 
 - No OS capture adapters are connected to this archive yet.
-- Video/audio payloads are opaque bytes; codecs and chunking are caller-owned.
-- No automatic event segmentation, clock drift correction or multimodal fusion.
-- No ANN index, semantic graph, or archive-to-hippocampus replay adapter yet.
+- Video/audio payload codecs, chunking and serialization remain caller-owned;
+  the replay adapter requires explicit decoder callbacks.
+- No automatic event segmentation, clock drift correction or multimodal
+  semantic fusion.
+- No archive-to-hippocampus replay, ANN index, semantic graph, or sleep replay
+  integration.
 - No compression, deduplication or retention policy; disk capacity remains the
   practical bound.
