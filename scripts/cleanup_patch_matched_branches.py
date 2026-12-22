@@ -143,17 +143,18 @@ def main():
             skipped.append({"branch": branch, "reason": "branch missing, protected, or HEAD changed"})
             continue
 
-        # Live final recheck immediately before deleting the ref.
+        # Revalidate immutable PR evidence first, then perform the live branch
+        # and open-PR checks immediately before deleting the ref.
+        valid, reason = verify_pr_evidence(branch, branch_sha, evidence)
+        if not valid:
+            skipped.append({"branch": branch, "reason": "final evidence recheck: " + reason})
+            continue
         if branch in open_pr_branches():
             skipped.append({"branch": branch, "reason": "a new open PR now uses this branch"})
             continue
         latest = branch_map().get(branch)
         if not latest or latest["commit"]["sha"] != branch_sha or latest.get("protected", False):
             skipped.append({"branch": branch, "reason": "branch changed or became protected during final recheck"})
-            continue
-        valid, reason = verify_pr_evidence(branch, branch_sha, evidence)
-        if not valid:
-            skipped.append({"branch": branch, "reason": "final evidence recheck: " + reason})
             continue
 
         try:
