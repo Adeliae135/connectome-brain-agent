@@ -114,3 +114,23 @@ def test_promoter_requires_provenance_and_holdout():
             live, candidate, [], provenance="promotion",
             training_provenance=("replay-training",),
         )
+
+
+
+def test_promoter_bounds_consumption_of_untrusted_holdout_iterables():
+    live, candidate, holdout = make_case()
+    consumed = []
+
+    def endless():
+        while True:
+            consumed.append(len(consumed))
+            yield holdout
+
+    promoter = CorticalCandidatePromoter(max_examples=2)
+    with pytest.raises(ValueError, match="holdout count exceeds"):
+        promoter.evaluate_and_promote(
+            live, candidate, endless(),
+            provenance="bounded-promotion",
+            training_provenance=("replay-training",),
+        )
+    assert len(consumed) == 3
