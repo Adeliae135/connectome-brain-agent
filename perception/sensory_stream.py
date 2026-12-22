@@ -357,4 +357,4 @@ class SensoryStreamRuntime:
         )
 
 
-__all__ = ["SensoryStreamRuntime", "SensoryStreamStep"]
+__all__ = ["ArchivedSensoryEvent", "SensoryStreamRuntime", "SensoryStreamStep"]
