@@ -26,6 +26,7 @@ class SensoryStreamStep:
     capture_cadence_supported: bool = False
     prediction_errors: tuple[SensoryPredictionError, ...] = ()
     prediction_learning: tuple[TopDownLearningObservation, ...] = ()
+    archived_event_ids: tuple[str, ...] = ()
 
     @property
     def plasticity_modulators(self) -> tuple[tuple[SensorModality, float], ...]:
@@ -61,6 +62,9 @@ class SensoryStreamRuntime:
         clock_ns: Callable[[], int] = time.monotonic_ns,
         top_down_predictions: TopDownPredictionBuffer | None = None,
         top_down_learning_runtime=None,
+        sensory_archive=None,
+        archive_episode_id: str | Callable[[SensorPacket], str] | None = None,
+        archive_payload_encoder: Callable[[SensorPacket], bytes] | None = None,
     ) -> None:
         if not callable(getattr(adapter, "read_all", None)):
             raise TypeError("adapter must provide read_all()")
@@ -74,6 +78,17 @@ class SensoryStreamRuntime:
             raise TypeError("temporal_feedback must provide observe(signal)")
         if not callable(clock_ns):
             raise TypeError("clock_ns must be callable")
+        if sensory_archive is not None and not callable(getattr(sensory_archive, "store_event", None)):
+            raise TypeError("sensory_archive must provide store_event(...)")
+        if sensory_archive is not None and not (
+            isinstance(archive_episode_id, str) and archive_episode_id.strip()
+            or callable(archive_episode_id)
+        ):
+            raise ValueError("archive_episode_id must be a non-empty string or callable when archiving is enabled")
+        if archive_payload_encoder is not None and not callable(archive_payload_encoder):
+            raise TypeError("archive_payload_encoder must be callable")
+        if sensory_archive is None and (archive_episode_id is not None or archive_payload_encoder is not None):
+            raise ValueError("archive options require sensory_archive")
         if top_down_predictions is not None and not isinstance(top_down_predictions, TopDownPredictionBuffer):
             raise TypeError("top_down_predictions must be a TopDownPredictionBuffer or None")
         if top_down_learning_runtime is not None:
@@ -98,6 +113,9 @@ class SensoryStreamRuntime:
             raise ValueError("capture_modalities must not contain duplicates")
 
         self.adapter, self.cortex, self.controller = adapter, cortex, controller
+        self.sensory_archive = sensory_archive
+        self.archive_episode_id = archive_episode_id
+        self.archive_payload_encoder = archive_payload_encoder
         self.score_provider, self.temporal_feedback = score_provider, temporal_feedback
         self.top_down_learning_runtime = top_down_learning_runtime
         self.top_down_predictions = (
@@ -183,6 +201,64 @@ class SensoryStreamRuntime:
         for modality in requested:
             self._next_capture_ns[modality] = now_ns + intervals.get(modality, fallback)
 
+    @staticmethod
+    def _archive_modality(modality: SensorModality) -> str:
+        if modality in (SensorModality.SCREEN, SensorModality.CAMERA):
+            return "vision"
+        if modality in (SensorModality.MICROPHONE, SensorModality.SYSTEM_AUDIO):
+            return "audio"
+        if modality is SensorModality.TEXT:
+            return "text"
+        if modality is SensorModality.ACTION:
+            return "action"
+        return "other"
+
+    def _archive_captured_batch(self, captured: SensorBatch) -> tuple[str, ...]:
+        """Persist valid raw payloads before queueing or encoder-side filtering."""
+        if self.sensory_archive is None:
+            return ()
+        event_ids = []
+        for packet in captured.valid_packets:
+            payload = (
+                self.archive_payload_encoder(packet)
+                if self.archive_payload_encoder is not None
+                else packet.payload
+            )
+            if not isinstance(payload, bytes):
+                raise TypeError(
+                    "sensory archive payloads must be bytes; provide archive_payload_encoder for other payload types"
+                )
+            episode_id = (
+                self.archive_episode_id(packet)
+                if callable(self.archive_episode_id)
+                else self.archive_episode_id
+            )
+            metadata = dict(packet.metadata)
+            metadata.update({
+                "source": packet.source,
+                "sequence": packet.sequence,
+                "status": packet.status.value,
+            })
+            if packet.error is not None:
+                metadata["error"] = packet.error
+            if packet.monotonic_ns is not None:
+                metadata["monotonic_ns"] = packet.monotonic_ns
+            duration_ns = metadata.get("duration_ns", 0)
+            if isinstance(duration_ns, bool) or not isinstance(duration_ns, int) or duration_ns < 0:
+                raise ValueError("packet metadata duration_ns must be a non-negative integer")
+            media_type = metadata.get("media_type", "application/octet-stream")
+            record = self.sensory_archive.store_event(
+                payload,
+                episode_id=episode_id,
+                modality=self._archive_modality(packet.modality),
+                timestamp_ns=packet.timestamp_ns,
+                duration_ns=duration_ns,
+                media_type=media_type,
+                metadata=metadata,
+            )
+            event_ids.append(record.event_id)
+        return tuple(event_ids)
+
     def _update_temporal_feedback(self, scheduled: ScheduledSensoryCortexBatch) -> None:
         if self.temporal_feedback is None:
             return
@@ -207,6 +283,7 @@ class SensoryStreamRuntime:
         if not isinstance(captured, SensorBatch):
             raise TypeError("sensor adapter must return SensorBatch")
 
+        archived_event_ids = self._archive_captured_batch(captured)
         for packet in captured.packets:
             self.queue.push(self._with_scores(packet))
         queued = []
@@ -254,6 +331,7 @@ class SensoryStreamRuntime:
             capture_cadence_supported=self.capture_cadence_supported,
             prediction_errors=prediction_errors,
             prediction_learning=prediction_learning,
+            archived_event_ids=archived_event_ids,
         )
 
 
