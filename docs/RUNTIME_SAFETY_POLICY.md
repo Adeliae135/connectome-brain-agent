@@ -56,8 +56,8 @@ architecture or prevent plasticity and evolution.
 | Candidate model update | Require provenance, isolated candidate, recovery point, and resource bounds; never mutate live parameters |
 | Candidate promotion | Allow autonomously after isolated evaluation, independent integrity validation, recovery point, and resource bounds |
 | Code execution | Allow with provenance, enforced sandbox, and CPU/memory/time/I/O limits |
-| External action | Allow with provenance and bounded scope/rate; deny if it threatens protected AI state outside a protected transaction |
-| Ordinary data deletion/cleanup | Allow with identified target, provenance, and bounded scope |
+| External action | Allow with provenance, explicit impact classification, and bounded scope/rate; deny if protected AI state is at risk |
+| Ordinary data deletion/cleanup | Allow with identified target, provenance, explicit impact classification, and bounded scope |
 | Protected-state deletion | Allow only after independent validation and verified recovery point |
 | Safety-policy weakening or disabling | Deny to runtime agents |
 
@@ -69,13 +69,10 @@ is not consulted by policy decisions and never changes an allow/deny result.
 SafetyContext fields are evidence supplied by trusted runtime adapters. They
 must not be populated directly from untrusted model output. In particular,
 core_integrity_at_risk and target_is_live must be derived from trusted resource
-registries and actual target identity, not model self-description. Boolean
-declarations are not proof of sandboxing, isolation, or rollback.
-
-The policy fails closed when a required fact is missing. A missing optional
-risk classification must not be interpreted as proof that an operation is
-harmless; concrete adapters must classify the target before invoking the
-policy.
+registries and actual target identity, not model self-description. A missing
+core-integrity classification is unknown and causes external actions and
+deletions to fail closed. Boolean declarations are not proof of sandboxing,
+isolation, or rollback.
 
 ## Enforced call sites
 
@@ -88,7 +85,7 @@ responsible for proving that the proposer is isolated and recoverable.
 AdversarialSelfPlayEngine.register_verified_skill() performs bounded input
 checks and static AST screening, then stores accepted code with
 trust_status="quarantined", source provenance, and policy version. It does
-not execute code or mark the skill trusted. Static AST screening is not a
+not execute code or mark a skill trusted. Static AST screening is not a
 sandbox.
 
 ## Known unenforced paths
