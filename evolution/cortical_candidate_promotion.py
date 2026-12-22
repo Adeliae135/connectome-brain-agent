@@ -57,6 +57,10 @@ class CorticalCandidatePromoter:
         self.safety_policy = SafetyPolicy()
 
     @staticmethod
+    def _module_ids(model: nn.Module) -> set[int]:
+        return {id(module) for module in model.modules()}
+
+    @staticmethod
     def _storage_ids(model: nn.Module) -> set[tuple[str, int]]:
         return {
             (str(tensor.device), tensor.untyped_storage().data_ptr())
@@ -122,6 +126,8 @@ class CorticalCandidatePromoter:
             raise TypeError("live_model and candidate_model must be torch modules")
         if live_model is candidate_model:
             raise PermissionError("candidate cortex must be isolated from the live cortex")
+        if self._module_ids(live_model).intersection(self._module_ids(candidate_model)):
+            raise PermissionError("candidate and live cortex share module instances")
         if self._storage_ids(live_model).intersection(self._storage_ids(candidate_model)):
             raise PermissionError("candidate and live cortex share parameter or buffer storage")
         if not isinstance(provenance, str) or not provenance.strip():
