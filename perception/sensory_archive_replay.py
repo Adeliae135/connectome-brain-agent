@@ -142,6 +142,53 @@ class SensoryArchiveReplayAdapter:
     def _signal_key(signal: EncodedSensorySignal) -> tuple[SensorModality, str, int, int]:
         return signal.modality, signal.source, signal.sequence, signal.timestamp_ns
 
+    def _query_records(
+        self, *, episode_id: str | None, modality: SensorModality | None,
+        start_ns: int | None, end_ns: int | None, limit: int, offset: int,
+    ) -> tuple[SensoryEventRecord, ...]:
+        archive_modality = None if modality is None else _ARCHIVE_MODALITIES[modality]
+        if modality is None:
+            return tuple(self.archive.iter_events(
+                episode_id=episode_id, modality=None, start_ns=start_ns,
+                end_ns=end_ns, limit=limit, offset=offset,
+            ))
+
+        # The archive index groups related original sensors (e.g. screen and
+        # camera under vision). Filter by the exact original modality while
+        # paginating, so modality-specific offsets/counts remain correct.
+        if limit == 0:
+            tuple(self.archive.iter_events(
+                episode_id=episode_id, modality=archive_modality,
+                start_ns=start_ns, end_ns=end_ns, limit=0, offset=offset,
+            ))
+            return ()
+        page_size = max(64, min(limit, 512))
+        raw_offset = 0
+        matching_offset = offset
+        selected: list[SensoryEventRecord] = []
+        while len(selected) < limit:
+            page = tuple(self.archive.iter_events(
+                episode_id=episode_id, modality=archive_modality,
+                start_ns=start_ns, end_ns=end_ns,
+                limit=page_size, offset=raw_offset,
+            ))
+            if not page:
+                break
+            raw_offset += len(page)
+            for record in page:
+                original_modality = self._packet_metadata(record)[0]
+                if original_modality is not modality:
+                    continue
+                if matching_offset:
+                    matching_offset -= 1
+                    continue
+                selected.append(record)
+                if len(selected) >= limit:
+                    break
+            if len(page) < page_size:
+                break
+        return tuple(selected)
+
     def replay(
         self,
         *,
@@ -158,15 +205,10 @@ class SensoryArchiveReplayAdapter:
         if modality is not None and modality not in self.payload_decoders:
             raise KeyError(f"no payload decoder registered for {modality.value}")
 
-        archive_modality = None if modality is None else _ARCHIVE_MODALITIES[modality]
-        records = tuple(self.archive.iter_events(
-            episode_id=episode_id,
-            modality=archive_modality,
-            start_ns=start_ns,
-            end_ns=end_ns,
-            limit=limit,
-            offset=offset,
-        ))
+        records = self._query_records(
+            episode_id=episode_id, modality=modality, start_ns=start_ns,
+            end_ns=end_ns, limit=limit, offset=offset,
+        )
         packets: list[SensorPacket] = []
         event_ids: list[str] = []
         seen: set[tuple[SensorModality, str, int, int]] = set()
