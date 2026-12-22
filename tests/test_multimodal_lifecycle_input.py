@@ -52,7 +52,7 @@ def make_agent(tmp_path):
         encoding="utf-8",
     )
     return FullConnectomeAGIAgent(
-        hidden_dim=32,
+        hidden_dim=HIDDEN_DIM,
         action_dim=4,
         config_path=str(config),
         data_mode="synthetic_demo",
@@ -81,7 +81,7 @@ def make_coordinator(agent):
 
 def test_agent_step_accepts_text_only_without_invoking_thalamic_gate(tmp_path, monkeypatch):
     agent = make_agent(tmp_path)
-    zeros = torch.zeros(1, 32)
+    zeros = torch.zeros(1, HIDDEN_DIM)
 
     def fail_if_called(*args, **kwargs):
         raise AssertionError("text-only input must bypass the sensory gate")
@@ -96,15 +96,15 @@ def test_agent_step_accepts_text_only_without_invoking_thalamic_gate(tmp_path, m
     )
 
     assert len(result) == 6
-    assert result[1].shape == (1, 32)
+    assert result[1].shape == (1, HIDDEN_DIM)
     assert torch.isfinite(result[1]).all()
 
 
 def test_agent_step_fuses_text_with_a_partial_sensory_mask(tmp_path):
     agent = make_agent(tmp_path)
-    screen = torch.randn(1, 32)
+    screen = torch.randn(1, HIDDEN_DIM)
     camera = torch.zeros_like(screen)
-    audio = torch.randn(1, 32)
+    audio = torch.randn(1, HIDDEN_DIM)
     result = agent.step(
         screen,
         camera,
