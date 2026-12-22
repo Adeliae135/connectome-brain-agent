@@ -317,3 +317,12 @@ def test_sensory_stream_rejects_a_different_prediction_buffer_with_learning_runt
             top_down_predictions=TopDownPredictionBuffer(),
             top_down_learning_runtime=learning,
         )
+
+
+def test_sensory_stream_runtime_is_exported_from_package():
+    from perception import SensoryStreamRuntime as PublicRuntime
+    from perception import SensoryStreamStep as PublicStep
+    from perception.sensory_stream import SensoryStreamRuntime, SensoryStreamStep
+
+    assert PublicRuntime is SensoryStreamRuntime
+    assert PublicStep is SensoryStreamStep
