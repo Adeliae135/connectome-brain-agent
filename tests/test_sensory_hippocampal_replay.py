@@ -318,3 +318,51 @@ def test_reimport_at_later_lifecycle_step_reuses_durable_trace_metadata(tmp_path
     assert report.already_present_trace_ids == (first[0].trace.trace_id,)
     assert buffer.traces()[0].created_step == first[0].trace.created_step
     assert len(tuple(memory.iter_records(memory_type="episodic"))) == 1
+
+
+def test_eval_trace_encoder_runs_without_parameter_or_gradient_mutation(tmp_path):
+    class Projection(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = torch.nn.Linear(2, 2)
+
+        def forward(self, signals):
+            values = torch.stack(
+                [signal.representation for signal in signals]
+            ).mean(dim=0, keepdim=True)
+            return self.linear(values)
+
+    replay = _replay(tmp_path)
+    encoder = Projection().eval()
+    before = {key: value.detach().clone() for key, value in encoder.state_dict().items()}
+    bridge = SensoryHippocampalReplayBridge()
+
+    bridge.build_candidates(
+        replay,
+        window_ns=100,
+        trace_encoder=encoder,
+        aggregator_id="projection",
+        aggregator_version="1",
+        hidden_dim=2,
+        created_step=1,
+    )
+
+    assert all(torch.equal(before[key], value) for key, value in encoder.state_dict().items())
+    assert all(parameter.grad is None for parameter in encoder.parameters())
+
+
+def test_training_trace_encoder_module_is_rejected(tmp_path):
+    class Projection(torch.nn.Module):
+        def forward(self, signals):
+            return torch.zeros((1, 2))
+
+    with pytest.raises(ValueError, match="eval mode"):
+        SensoryHippocampalReplayBridge().build_candidates(
+            _replay(tmp_path),
+            window_ns=100,
+            trace_encoder=Projection().train(),
+            aggregator_id="projection",
+            aggregator_version="1",
+            hidden_dim=2,
+            created_step=1,
+        )
