@@ -592,6 +592,8 @@ def test_lifecycle_round_trips_and_restores_verified_cortical_recovery_point():
     assert restored.cortical_candidate_promoter.history[-1]["provenance"] == (
         "checkpointed-promotion-history"
     )
+    assert restored.cortical_promotion_metrics["observation_count"] == 1
+    assert restored.cortical_promotion_metrics["promotion_count"] == 1
     restored.restore_cortical_live_recovery()
 
     assert CorticalCandidatePromoter.state_digest(
