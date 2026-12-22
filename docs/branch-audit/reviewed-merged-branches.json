@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repository": "Adeliae135/connectome-brain-agent",
   "reviewed_at": "2026-12-22",
-  "reviewed_main_sha": "c28de1b324f3118f7dad8d0502a2b7826dca04ed",
-  "purpose": "Source-level review inventory for 46 merged branches whose Git trees differ from their merge commit trees. This manifest is NOT authorization to delete branches.",
+  "reviewed_main_sha": "831695ef8cc21a1792d3c19805a81611627bf43b",
+  "purpose": "Source-level review inventory for 46 merged branches whose Git trees differ from their merge commit trees. All 46 exact branch heads, merged PR bases, and merge-commit ancestry were revalidated against reviewed_main_sha on 2026-12-22. This manifest is NOT authorization to delete branches.",
   "policy": {
     "deletion_enabled": false,
     "require_exact_reviewed_head_sha": true,
