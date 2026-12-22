@@ -132,3 +132,13 @@ def test_pairwise_mask_relationships_fails_on_mismatched_shapes():
             1: np.zeros((2, 2)),
             2: np.zeros((3, 2)),
         })
+
+
+def test_plain_converts_non_finite_float_metadata_to_json_null():
+    from data.empirical.microns.functional_roi_metadata import _plain
+
+    assert _plain(float("nan")) is None
+    assert _plain(float("inf")) is None
+    assert _plain(float("-inf")) is None
+    assert _plain(np.float64("nan")) is None
+    assert _plain(np.float64("inf")) is None
