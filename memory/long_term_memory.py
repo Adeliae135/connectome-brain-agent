@@ -510,6 +510,67 @@ class LongTermMemory:
             trash_path.unlink(missing_ok=True)
             return self.get_record(memory_id)
 
+    def purge_deleted(self, memory_id: str) -> bool:
+        """Permanently purge a deleted non-core record.
+
+        Protected-state records cannot be purged until a trusted runtime
+        adapter can provide a separate verified recovery point.
+        """
+        if (
+            not isinstance(memory_id, str) or not memory_id
+            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+                   for character in memory_id)
+        ):
+            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+        with self._lock:
+            with self._connection() as connection:
+                row = connection.execute(
+                    "SELECT * FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                ).fetchone()
+            if row is None:
+                return False
+            if self._integrity_classifier is None:
+                core_integrity_at_risk = None
+            else:
+                record = LongTermMemoryRecord(
+                    row["memory_id"], row["memory_type"], row["created_at"],
+                    row["provenance"], json.loads(row["metadata_json"]),
+                    row["payload_bytes"], row["payload_sha256"],
+                )
+                core_integrity_at_risk = self._integrity_classifier(record)
+                if core_integrity_at_risk is not None and type(core_integrity_at_risk) is not bool:
+                    raise TypeError("integrity classifier must return bool or None")
+
+            trash_path = self.deleted_payload_dir / row["trash_name"]
+            payload_exists = trash_path.is_file()
+            if payload_exists:
+                digest = hashlib.sha256(trash_path.read_bytes()).hexdigest()
+                if digest != row["payload_sha256"]:
+                    raise IOError(f"recovery payload integrity check failed: {memory_id}")
+                resource_budgeted = trash_path.stat().st_size <= self.max_payload_bytes
+            else:
+                # Idempotent completion after a crash between payload unlink
+                # and tombstone-row deletion.
+                resource_budgeted = True
+
+            self._safety_policy.enforce(
+                SafetyAction.DELETE_DATA,
+                SafetyContext(
+                    provenance_present=bool(row["provenance"].strip()),
+                    independent_validation_passed=payload_exists,
+                    rollback_available=False,
+                    resource_budgeted=resource_budgeted,
+                    core_integrity_at_risk=core_integrity_at_risk,
+                    reversible=False,
+                ),
+            )
+            trash_path.unlink(missing_ok=True)
+            with self._connection() as connection:
+                connection.execute(
+                    "DELETE FROM deleted_memories WHERE memory_id = ?", (memory_id,)
+                )
+            return True
+
     def stats(self) -> LongTermMemoryStats:
         with self._lock, self._connection() as connection:
             row = connection.execute(
