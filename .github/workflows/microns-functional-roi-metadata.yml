@@ -1,6 +1,10 @@
 name: MICrONS Functional ROI Metadata Inspection
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/microns-functional-roi-metadata.yml"
   workflow_dispatch:
     inputs:
       session:
@@ -48,10 +52,10 @@ jobs:
 
       - name: Run metadata-only inspection
         env:
-          SESSION: ${{ inputs.session }}
-          SCAN: ${{ inputs.scan }}
-          FIELD: ${{ inputs.field }}
-          MASK_IDS: ${{ inputs.mask_ids }}
+          SESSION: ${{ inputs.session || '4' }}
+          SCAN: ${{ inputs.scan || '7' }}
+          FIELD: ${{ inputs.field || '4' }}
+          MASK_IDS: ${{ inputs.mask_ids || '485,766,1136,1126,874,150' }}
         run: |
           set -euo pipefail
           python -m data.empirical.microns.functional_roi_metadata \
@@ -64,7 +68,7 @@ jobs:
       - name: Upload metadata report
         uses: actions/upload-artifact@v4
         with:
-          name: microns-roi-metadata-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}
+          name: microns-roi-metadata-s${{ inputs.session || '4' }}-scan-${{ inputs.scan || '7' }}-f${{ inputs.field || '4' }}
           path: microns-roi-metadata.json
           if-no-files-found: error
           retention-days: 30
