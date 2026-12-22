@@ -94,7 +94,7 @@ class HippocampalCorticalTransferRunner:
         loss: str = "smooth_l1",
         max_examples: int = 4096,
         max_epochs: int = 128,
-        max_parameter_elements: int = 50_000_000,
+        max_parameter_elements: int = 16_777_216,
         max_replay_elements: int = 16_777_216,
     ):
         if loss not in {"mse", "smooth_l1"}:
