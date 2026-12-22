@@ -46,6 +46,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Validate branch cleanup Python scripts
+        run: python -m py_compile scripts/audit_merged_branch_patches.py scripts/cleanup_patch_matched_branches.py
+
       - name: Collect merged branches with exact merge-tree matches
         id: scan
         env:
