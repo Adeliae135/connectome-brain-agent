@@ -131,64 +131,65 @@ class LongTermMemory:
             raise TypeError("provenance must be a string")
         payload = self._validate_tensor(tensor)
         metadata_json = self._metadata_json(metadata)
-        if memory_id is None:
-            memory_id = uuid.uuid4().hex
-        elif (
-            not isinstance(memory_id, str) or not memory_id
-            or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for character in memory_id)
-        ):
-            raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
-        existing = self.get_record(memory_id)
-        if existing is not None:
-            if (
-                existing.memory_type != memory_type
-                or existing.provenance != provenance
-                or existing.metadata != json.loads(metadata_json)
-                or not torch.equal(self.load_tensor(memory_id), payload)
+        with self._lock:
+            if memory_id is None:
+                memory_id = uuid.uuid4().hex
+            elif (
+                not isinstance(memory_id, str) or not memory_id
+                or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for character in memory_id)
             ):
-                raise ValueError(f"memory_id already exists with different content: {memory_id}")
-            return existing
-        payload_name = f"{memory_id}.pt"
-        final_path = self.payload_dir / payload_name
-
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=self.payload_dir, prefix=f".{memory_id}.",
-            suffix=".tmp", delete=False,
-        ) as temporary:
-            temporary_path = Path(temporary.name)
-        try:
-            torch.save(payload, temporary_path)
-            with temporary_path.open("r+b") as stream:
-                digest = hashlib.sha256(stream.read()).hexdigest()
-                stream.flush()
-                os.fsync(stream.fileno())
-            payload_bytes = temporary_path.stat().st_size
-            os.replace(temporary_path, final_path)
-            created_at = datetime.now(timezone.utc).isoformat()
+                raise ValueError("memory_id must contain only letters, digits, '_' or '-'")
+            existing = self.get_record(memory_id)
+            if existing is not None:
+                if (
+                    existing.memory_type != memory_type
+                    or existing.provenance != provenance
+                    or existing.metadata != json.loads(metadata_json)
+                    or not torch.equal(self.load_tensor(memory_id), payload)
+                ):
+                    raise ValueError(f"memory_id already exists with different content: {memory_id}")
+                return existing
+            payload_name = f"{memory_id}.pt"
+            final_path = self.payload_dir / payload_name
+    
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=self.payload_dir, prefix=f".{memory_id}.",
+                suffix=".tmp", delete=False,
+            ) as temporary:
+                temporary_path = Path(temporary.name)
             try:
-                with self._lock, self._connection() as connection:
-                    connection.execute(
-                        """
-                        INSERT INTO memories (
-                            memory_id, memory_type, created_at, provenance,
-                            metadata_json, payload_name, payload_bytes, payload_sha256
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            memory_id, memory_type, created_at, provenance,
-                            metadata_json, payload_name, payload_bytes, digest,
-                        ),
-                    )
-            except Exception:
-                final_path.unlink(missing_ok=True)
-                raise
-        finally:
-            temporary_path.unlink(missing_ok=True)
-
-        return LongTermMemoryRecord(
-            memory_id, memory_type, created_at, provenance,
-            json.loads(metadata_json), payload_bytes, digest,
-        )
+                torch.save(payload, temporary_path)
+                with temporary_path.open("r+b") as stream:
+                    digest = hashlib.sha256(stream.read()).hexdigest()
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                payload_bytes = temporary_path.stat().st_size
+                os.replace(temporary_path, final_path)
+                created_at = datetime.now(timezone.utc).isoformat()
+                try:
+                    with self._lock, self._connection() as connection:
+                        connection.execute(
+                            """
+                            INSERT INTO memories (
+                                memory_id, memory_type, created_at, provenance,
+                                metadata_json, payload_name, payload_bytes, payload_sha256
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                memory_id, memory_type, created_at, provenance,
+                                metadata_json, payload_name, payload_bytes, digest,
+                            ),
+                        )
+                except Exception:
+                    final_path.unlink(missing_ok=True)
+                    raise
+            finally:
+                temporary_path.unlink(missing_ok=True)
+    
+            return LongTermMemoryRecord(
+                memory_id, memory_type, created_at, provenance,
+                json.loads(metadata_json), payload_bytes, digest,
+            )
 
     def get_record(self, memory_id: str) -> LongTermMemoryRecord | None:
         with self._lock, self._connection() as connection:
