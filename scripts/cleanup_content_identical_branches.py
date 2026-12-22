@@ -230,7 +230,9 @@ def main():
             "candidate_count":len(candidates),"deleted_count":deleted,
             "skipped_count":skipped,"failed_count":failed,"results":results,
             "manual_superseded":manual,
-            "safety":{"only_content_identical_candidates":True,
+            "safety":{"automatic_phase_only_deletes_content_identical_candidates":True,
+                      "manual_phase_requires_exact_head_allowlist_and_reason":True,
+                      "manual_branch_only_paths_must_be_explicitly_allowlisted":True,
                       "open_prs_preserved":True,"protected_branches_preserved":True,
                       "head_and_main_rechecked_before_delete":True,
                       "rename_copy_changes_never_auto_deleted":True}}
