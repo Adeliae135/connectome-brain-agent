@@ -1,0 +1,246 @@
+name: MICrONS Functional ROI Batch Acquisition
+
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "MICrONS session number"
+        required: true
+        default: "4"
+        type: string
+      scan:
+        description: "MICrONS scan number"
+        required: true
+        default: "7"
+        type: string
+      field:
+        description: "Field number from the verified ROI mapping"
+        required: true
+        default: "4"
+        type: string
+      mask_ids:
+        description: "Comma-separated candidate mask IDs; defaults to the three remaining pilot ROIs"
+        required: true
+        default: "1126,874,150"
+        type: string
+      subject:
+        description: "DANDI subject ID"
+        required: true
+        default: "sub-17797"
+        type: string
+      start_sample:
+        description: "First sample (inclusive)"
+        required: true
+        default: "0"
+        type: string
+      stop_sample:
+        description: "Last sample (exclusive); this MICrONS scan currently contains 40000 samples"
+        required: true
+        default: "40000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: microns-functional-batch-${{ inputs.session }}-${{ inputs.scan }}-${{ inputs.field }}
+  cancel-in-progress: false
+
+jobs:
+  acquire-functional-rois:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install bounded NWB streaming dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "dandi>=0.85,<1.0" "fsspec[http]>=2024.2" "h5py>=3.10" "pynwb>=3.1,<4" "numpy>=1.26"
+
+      - name: Acquire and validate each ROI sequentially
+        id: batch
+        env:
+          SESSION: ${{ inputs.session }}
+          SCAN: ${{ inputs.scan }}
+          FIELD: ${{ inputs.field }}
+          MASK_IDS: ${{ inputs.mask_ids }}
+          SUBJECT: ${{ inputs.subject }}
+          START_SAMPLE: ${{ inputs.start_sample }}
+          STOP_SAMPLE: ${{ inputs.stop_sample }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p artifacts
+          summary="artifacts/batch-summary.txt"
+          printf 'MICrONS functional ROI batch acquisition\n' > "$summary"
+          printf 'session=%s scan=%s field=%s subject=%s samples=[%s,%s)\n' \
+            "$SESSION" "$SCAN" "$FIELD" "$SUBJECT" "$START_SAMPLE" "$STOP_SAMPLE" >> "$summary"
+
+          if ! [[ "$SESSION" =~ ^[0-9]+$ && "$SCAN" =~ ^[0-9]+$ && "$FIELD" =~ ^[0-9]+$ && "$START_SAMPLE" =~ ^[0-9]+$ && "$STOP_SAMPLE" =~ ^[0-9]+$ ]]; then
+            echo "Invalid numeric acquisition input." | tee -a "$summary"
+            echo "failed=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if (( STOP_SAMPLE <= START_SAMPLE || START_SAMPLE < 0 || STOP_SAMPLE > 40000 || STOP_SAMPLE - START_SAMPLE > 40000 )); then
+            echo "Invalid sample range; require 0 <= start < stop <= 40000." | tee -a "$summary"
+            echo "failed=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          IFS=',' read -r -a requested_masks <<< "$MASK_IDS"
+          if (( ${#requested_masks[@]} < 1 || ${#requested_masks[@]} > 3 )); then
+            echo "Provide between one and three mask IDs." | tee -a "$summary"
+            echo "failed=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          declare -A seen=()
+          masks=()
+          for raw_mask in "${requested_masks[@]}"; do
+            mask="$(printf '%s' "$raw_mask" | tr -d '[:space:]')"
+            case "$mask" in
+              1126|874|150) ;;
+              *)
+                echo "Rejected mask ID: $mask (allowed pilot candidates: 1126, 874, 150)." | tee -a "$summary"
+                echo "failed=1" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+            if [[ -n "${seen[$mask]+x}" ]]; then
+              echo "Duplicate mask ID: $mask" | tee -a "$summary"
+              echo "failed=1" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            seen[$mask]=1
+            masks+=("$mask")
+          done
+
+          failures=0
+          for mask in "${masks[@]}"; do
+            output="artifacts/roi-${mask}.npz"
+            manifest="artifacts/roi-${mask}.manifest.json"
+            echo "===== START mask_id=$mask =====" | tee -a "$summary"
+
+            if python -m data.empirical.microns.functional_trace_acquisition \
+              --session "$SESSION" \
+              --scan "$SCAN" \
+              --field "$FIELD" \
+              --mask-id "$mask" \
+              --subject "$SUBJECT" \
+              --start-sample "$START_SAMPLE" \
+              --stop-sample "$STOP_SAMPLE" \
+              --output "$output"; then
+
+              if python - "$output" "$manifest" "$mask" "$START_SAMPLE" "$STOP_SAMPLE" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+          import numpy as np
+
+          npz_path, manifest_path, expected_mask, start, stop = sys.argv[1:]
+          npz_path = Path(npz_path)
+          manifest_path = Path(manifest_path)
+          if not npz_path.is_file() or not manifest_path.is_file():
+              raise SystemExit("NPZ or manifest missing")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          roi = manifest.get("roi", {})
+          if int(roi.get("mask_id", -1)) != int(expected_mask):
+              raise SystemExit("Manifest mask_id does not match request")
+          expected_count = int(stop) - int(start)
+          if int(roi.get("sample_count", -1)) != expected_count:
+              raise SystemExit("Manifest sample_count does not match requested range")
+          digest = hashlib.sha256(npz_path.read_bytes()).hexdigest()
+          if manifest.get("output", {}).get("sha256") != digest:
+              raise SystemExit("NPZ SHA-256 does not match manifest")
+          with np.load(npz_path, allow_pickle=False) as data:
+              if set(("trace", "timestamps_seconds")) - set(data.files):
+                  raise SystemExit("Required arrays missing from NPZ")
+              trace = data["trace"]
+              timestamps = data["timestamps_seconds"]
+              if trace.ndim != 1 or timestamps.ndim != 1:
+                  raise SystemExit("Trace and timestamps must be one-dimensional")
+              if len(trace) != expected_count or len(timestamps) != expected_count:
+                  raise SystemExit("NPZ sample count mismatch")
+              if not np.isfinite(trace).all() or not np.isfinite(timestamps).all():
+                  raise SystemExit("NPZ contains non-finite values")
+              if not (np.diff(timestamps) > 0).all():
+                  raise SystemExit("Timestamps are not strictly increasing")
+          print(f"Validated mask_id={expected_mask}, samples={expected_count}, sha256={digest}")
+          PY
+              then
+                echo "SUCCESS mask_id=$mask samples=$((STOP_SAMPLE-START_SAMPLE))" | tee -a "$summary"
+              else
+                echo "FAILED validation mask_id=$mask" | tee -a "$summary"
+                failures=$((failures + 1))
+                rm -f "$output" "$manifest"
+              fi
+            else
+              echo "FAILED acquisition mask_id=$mask" | tee -a "$summary"
+              failures=$((failures + 1))
+              rm -f "$output" "$manifest"
+            fi
+            echo "===== END mask_id=$mask =====" | tee -a "$summary"
+          done
+
+          echo "failures=$failures" | tee -a "$summary"
+          echo "failed=$failures" >> "$GITHUB_OUTPUT"
+          # Keep this step successful so successful ROI artifacts are uploaded
+          # even when another ROI failed. The final gate reports batch failure.
+          exit 0
+
+      - name: Upload ROI 1126 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-1126
+          path: |
+            artifacts/roi-1126.npz
+            artifacts/roi-1126.manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload ROI 874 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-874
+          path: |
+            artifacts/roi-874.npz
+            artifacts/roi-874.manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload ROI 150 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-functional-trace-s${{ inputs.session }}-scan-${{ inputs.scan }}-f${{ inputs.field }}-roi-150
+          path: |
+            artifacts/roi-150.npz
+            artifacts/roi-150.manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload batch summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microns-functional-trace-batch-summary
+          path: artifacts/batch-summary.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail the workflow if any ROI failed
+        if: always() && steps.batch.outputs.failed != '0'
+        run: |
+          echo "One or more ROI acquisitions or validations failed. Successful ROI artifacts were retained."
+          exit 1
