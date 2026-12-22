@@ -194,7 +194,6 @@ class PlatformMultimodalCaptureAdapter:
             error=error,
         )
 
-    @staticmethod
     def _source_for(self, modality: SensorModality) -> str:
         if modality in self._readers:
             return "injected:" + modality.value
