@@ -6,9 +6,10 @@ does not require human approval.
 
 ## Promotion conditions
 
-1. A bounded holdout set must be available from traces that were not used in
-   the current replay update.
-2. Holdout provenance must be disjoint from replay-training provenance.
+1. A bounded holdout set must be available from traces that have never been
+   used to train the current candidate, including prior sleep cycles.
+2. Holdout provenance must be disjoint from the candidate's persisted lifetime
+   replay-training provenance.
 3. Live and candidate cortex must have identical state schemas and independent
    module storage.
 4. Candidate and live outputs are evaluated with the same stateless cortical
