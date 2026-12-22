@@ -76,8 +76,11 @@ def analyze_signal_quality(
     b20 = _baseline(x, dt, baseline_window_seconds, 20.0)
     residual = x - b20
     noise = robust_mad_scale(residual)
+    residual_center = float(np.median(residual))
     threshold_5mad = 5.0 * noise
-    extreme = residual > threshold_5mad
+    # Express the excursion relative to the same center used by MAD.
+    # Comparing residual directly with 5*MAD incorrectly assumes its median is zero.
+    extreme = (residual - residual_center) > threshold_5mad
 
     baseline_blocks = _block_medians(b20, block_size)
     raw_blocks = _block_medians(x, block_size)
