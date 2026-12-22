@@ -246,26 +246,47 @@ class SleepConsolidationResult:
 class SleepConsolidationRunner:
     """Delegates NREM replay updates to the repository's existing consolidator.
 
-    The supplied consolidator MUST reference a model restored into an isolated
-    candidate workspace. Snapshot IDs are audit metadata, not proof of isolation.
+    The consolidator must receive a distinct live-model reference and source
+    provenance. Snapshot IDs remain audit metadata; the concrete SleepConsolidator
+    verifies parameter-storage isolation and performs transactional rollback.
     """
     _ALLOWED_STAGES = frozenset({SleepStage.NREM_SLOW_WAVE, SleepStage.NREM_SPINDLE})
 
-    def run(self, consolidator: ConsolidatorProtocol, episodic_buffer: list,
-            optimizer: object, stage: SleepStage, *,
-            baseline_snapshot_id: str, candidate_snapshot_id: str) -> SleepConsolidationResult:
+    def run(
+        self,
+        consolidator: ConsolidatorProtocol,
+        episodic_buffer: list,
+        optimizer: object,
+        stage: SleepStage,
+        *,
+        baseline_snapshot_id: str,
+        candidate_snapshot_id: str,
+        live_model: object,
+        provenance: str,
+    ) -> SleepConsolidationResult:
         if stage not in self._ALLOWED_STAGES:
             raise ValueError("existing SleepConsolidator replay is only scheduled in NREM-like stages")
-        if not baseline_snapshot_id.strip() or not candidate_snapshot_id.strip():
+        if (
+            not isinstance(baseline_snapshot_id, str) or not baseline_snapshot_id.strip()
+            or not isinstance(candidate_snapshot_id, str) or not candidate_snapshot_id.strip()
+        ):
             raise ValueError("baseline and candidate snapshot IDs are required")
         if baseline_snapshot_id == candidate_snapshot_id:
             raise ValueError("candidate snapshot must be distinct from baseline snapshot")
         if not isinstance(episodic_buffer, list):
             raise TypeError("episodic_buffer must be a list")
-        updates = consolidator.consolidate(episodic_buffer, optimizer)
-        if not isinstance(updates, int) or updates < 0:
+        if live_model is None:
+            raise ValueError("live_model reference is required to verify candidate isolation")
+        if not isinstance(provenance, str) or not provenance.strip():
+            raise ValueError("sleep consolidation provenance is required")
+        updates = consolidator.consolidate(
+            episodic_buffer, optimizer, live_model=live_model, provenance=provenance
+        )
+        if isinstance(updates, bool) or not isinstance(updates, int) or updates < 0:
             raise ValueError("consolidator must return a non-negative update count")
-        return SleepConsolidationResult(stage, updates, baseline_snapshot_id, candidate_snapshot_id)
+        return SleepConsolidationResult(
+            stage, updates, baseline_snapshot_id, candidate_snapshot_id
+        )
 
 
 @dataclass(frozen=True)
