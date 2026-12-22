@@ -172,3 +172,29 @@ calibration still require independent benchmark datasets and explicit
 evaluation adapters. Adaptive sleep frequency and replay-budget control are
 not enabled by these metrics alone; they require validated outcome signals and
 separate bounded-control policies.
+
+
+## Evidence-gated adaptive replay budget
+
+`evolution.adaptive_sleep_control.AdaptiveReplayBudgetController` provides
+a bounded replay-count policy, but it is deliberately not wired into the live
+lifecycle by default. A caller must supply an independent
+`ReplayBudgetObservation` containing baseline/candidate retention,
+generalization, interference and predictive-calibration scores, a stable
+evaluation protocol and dataset version, a minimum-sized holdout, and explicit
+training/holdout provenance. Overlapping provenance is rejected.
+
+The controller requires three consecutive accepted evaluations with a
+material quality gain before increasing replay count, and two consecutive
+quality regressions before decreasing it. Both changes are bounded by the
+configured minimum/maximum and adjustment step. A protocol or dataset-version
+change resets the evidence streak. Evaluation IDs cannot be reused while
+present in the bounded history. Controller state is checkpointable and
+configuration-version checked.
+
+This policy changes replay count only. It does not change sleep frequency:
+quality correlation alone does not establish that changing cycle cadence
+causes better retention or generalization. Runtime integration should wait
+until benchmark adapters produce reproducible, leakage-resistant outcomes.
+Synthetic unit tests validate controller contracts, not cognitive benefit or
+biological fidelity.
