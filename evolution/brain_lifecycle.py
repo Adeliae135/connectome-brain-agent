@@ -824,6 +824,7 @@ class ContinuousBrainLifecycleRuntime:
             "cortical_candidate_training_provenance": sorted(
                 self.cortical_candidate_training_provenance
             ),
+            "cortical_promotion_history": self.cortical_candidate_promoter.state_dict(),
             "cortical_live_recovery": (
                 None if self.cortical_live_recovery_state is None
                 else {
@@ -894,6 +895,15 @@ class ContinuousBrainLifecycleRuntime:
             raise ValueError("invalid cortical candidate training provenance checkpoint")
         self.cortical_candidate_training_provenance = set(provenance_payload)
         self.last_cortical_promotion_report = None
+        history_payload = payload.get("cortical_promotion_history")
+        if history_payload is None:
+            self.cortical_candidate_promoter.load_state_dict({
+                "schema_version": 1,
+                "history_limit": self.cortical_candidate_promoter.history_limit,
+                "history": [],
+            })
+        else:
+            self.cortical_candidate_promoter.load_state_dict(history_payload)
         if candidate_payload is not None:
             if not isinstance(candidate_payload, dict):
                 raise ValueError("invalid cortical transfer candidate checkpoint")
