@@ -362,7 +362,7 @@ def test_lifecycle_checkpoint_round_trips_cortical_transfer_candidate():
             restored.cortical_transfer_candidate.state_dict()[key].detach().cpu(),
         )
     assert all(
-        not torch.equal(candidate, live.detach())
+        candidate.untyped_storage().data_ptr() != live.untyped_storage().data_ptr()
         for candidate, live in zip(
             restored.cortical_transfer_candidate.parameters(),
             restored.agent.cortex.parameters(),
