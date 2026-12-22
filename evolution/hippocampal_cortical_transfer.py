@@ -7,6 +7,7 @@ an isolated encoder candidate and never mutates the live serving model.
 from __future__ import annotations
 
 import copy
+from itertools import islice
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -187,7 +188,10 @@ class HippocampalCorticalTransferRunner:
         if isinstance(epochs, bool) or not isinstance(epochs, int) or not 1 <= epochs <= self.max_epochs:
             raise ValueError(f"epochs must be between 1 and {self.max_epochs}")
 
-        items = tuple(examples)
+        try:
+            items = tuple(islice(iter(examples), self.max_examples + 1))
+        except TypeError as exc:
+            raise TypeError("examples must be an iterable of CorticalTransferExample values") from exc
         if not items:
             raise ValueError("at least one transfer example is required")
         if len(items) > self.max_examples:
