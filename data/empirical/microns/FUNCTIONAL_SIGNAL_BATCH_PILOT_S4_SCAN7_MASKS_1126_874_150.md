@@ -94,10 +94,10 @@ The three new ROIs extend the existing pilot set (masks 485, 766, and 1136). The
 |---:|---:|---:|---:|---:|
 | 485 | 108.48 | 1,093 | 0.6590 | 0.1278 |
 | 766 | 140.68 | 1,193 | 0.7415 | 0.2704 |
-| 1136 | 61.43 | 870 | 0.5988 | 0.1003 |
-| 1126 | 419.34 | 1,624 | 0.8041 | 0.3347 |
-| 874 | 437.90 | 1,605 | 0.8050 | 0.2996 |
-| 150 | 613.95 | 1,682 | 0.8550 | 0.4098 |
+| 1136 | 61.43 | 870 | 0.6373 | 0.1070 |
+| 1126 | 419.34 | 1,624 | 0.8160 | 0.3397 |
+| 874 | 437.90 | 1,605 | 0.8164 | 0.3042 |
+| 150 | 613.95 | 1,682 | 0.8645 | 0.4145 |
 
 The new three traces have substantially larger raw standard deviations and higher short-lag autocorrelation than the previous three. This is a meaningful heterogeneity signal for the next QC stage, but it does **not** establish higher firing rates, stronger neural activity, cell identity, or functional coupling. Differences may reflect fluorescence scale, ROI quality, baseline drift, neuropil contamination, motion/artifact, or biological variation.
 
