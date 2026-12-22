@@ -498,6 +498,7 @@ class ContinuousBrainLifecycleRuntime:
                 "created_step": trace.created_step,
                 "provenance": trace.provenance,
                 "replay_count": trace.replay_count,
+                "metadata": trace.metadata,
             })
         return {
             "schema_version": 1,
@@ -543,6 +544,7 @@ class ContinuousBrainLifecycleRuntime:
                 uncertainty=float(item["uncertainty"]), conflict=float(item["conflict"]),
                 created_step=int(item["created_step"]), provenance=str(item["provenance"]),
                 replay_count=int(item["replay_count"]),
+                metadata=item.get("metadata", {}),
             ))
         if len(restored_traces) > self.replay_buffer.capacity:
             raise ValueError("checkpoint contains too many replay traces")
