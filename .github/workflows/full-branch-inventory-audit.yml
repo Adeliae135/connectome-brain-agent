@@ -2,6 +2,8 @@ name: Full branch inventory audit
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [closed]
   schedule:
     - cron: "17 4 * * 1"
   push:
@@ -9,6 +11,7 @@ on:
     paths:
       - "scripts/audit_all_branches.py"
       - "scripts/cleanup_content_identical_branches.py"
+      - "docs/branch-audit/verified-superseded-branches.json"
       - ".github/workflows/full-branch-inventory-audit.yml"
 
 permissions:
@@ -21,6 +24,7 @@ concurrency:
 
 jobs:
   audit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -53,7 +57,7 @@ jobs:
 
   cleanup-content-identical:
     needs: audit
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -74,7 +78,7 @@ jobs:
         with:
           name: full-branch-inventory
           path: branch-audit-results
-      - name: Delete only live-rechecked content-identical branches
+      - name: Delete only live-rechecked content-identical and reviewed superseded branches
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -83,7 +87,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: content-identical-branch-cleanup
+          name: verified-branch-cleanup
           path: branch-audit-results/content-identical-cleanup.json
           if-no-files-found: warn
           retention-days: 30
