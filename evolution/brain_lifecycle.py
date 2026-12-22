@@ -350,6 +350,19 @@ class ContinuousBrainLifecycleRuntime:
         # evaluation, integrity validation, and a recoverable live checkpoint.
         if self.cortical_transfer_candidate is None:
             self.cortical_transfer_candidate = copy.deepcopy(self.agent.cortex)
+        else:
+            live_state = self.agent.cortex.state_dict()
+            candidate_state = self.cortical_transfer_candidate.state_dict()
+            compatible = set(live_state) == set(candidate_state) and all(
+                live_state[key].shape == candidate_state[key].shape
+                and live_state[key].dtype == candidate_state[key].dtype
+                for key in live_state
+            )
+            if not compatible:
+                self.cortical_transfer_candidate = copy.deepcopy(self.agent.cortex)
+                self.cortical_candidate_training_provenance.clear()
+                self.cortical_live_recovery_state = None
+                self.cortical_live_recovery_digest = None
         encoder = CorticalRepresentationEncoder(self.cortical_transfer_candidate)
         optimizer = self.cortical_transfer_optimizer_factory(encoder)
         operation_provenance = (
@@ -408,6 +421,8 @@ class ContinuousBrainLifecycleRuntime:
             # and begin a fresh isolated lineage from the new live architecture.
             self.cortical_transfer_candidate = copy.deepcopy(self.agent.cortex)
             self.cortical_candidate_training_provenance.clear()
+            self.cortical_live_recovery_state = None
+            self.cortical_live_recovery_digest = None
             return None
         promotion = self.cortical_candidate_promoter.evaluate_and_promote(
             self.agent.cortex,
