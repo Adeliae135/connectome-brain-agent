@@ -72,3 +72,5 @@ jobs:
           path: microns-roi-metadata.json
           if-no-files-found: error
           retention-days: 30
+
+# Trigger refresh: spatial ROI metrics are now included in the generated report.
