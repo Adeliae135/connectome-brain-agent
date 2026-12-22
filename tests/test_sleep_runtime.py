@@ -221,6 +221,34 @@ def test_sleep_consolidator_rejects_live_parameter_storage_aliases():
     assert torch.equal(candidate.linear.weight, before)
 
 
+def test_sleep_consolidator_rejects_shared_live_buffer_storage():
+    import torch
+    from torch import nn
+    from evolution.sleep_consolidator import SleepConsolidator
+
+    class TinyBrain(nn.Module):
+        def __init__(self, shared_buffer):
+            super().__init__()
+            self.linear = nn.Linear(2, 1, bias=False)
+            self.register_buffer("running_context", shared_buffer)
+
+        def cerebellum(self, state):
+            return self.linear(state) + self.running_context.sum() * 0.0, None
+
+    shared = torch.zeros(2)
+    candidate = TinyBrain(shared)
+    live = TinyBrain(shared)
+    optimizer = torch.optim.SGD(candidate.parameters(), lr=0.1)
+    consolidator = SleepConsolidator(candidate, rigidity=0.0)
+    with pytest.raises(PermissionError, match="parameter or buffer storage"):
+        consolidator.consolidate(
+            [(torch.ones(1, 2), torch.zeros(1, 1), 0.9)],
+            optimizer,
+            live_model=live,
+            provenance="sleep-replay:buffer-alias-test",
+        )
+
+
 def test_sleep_consolidator_rolls_back_partial_optimizer_failure():
     import torch
     from torch import nn
