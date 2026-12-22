@@ -1,0 +1,46 @@
+name: Full branch inventory audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/audit_all_branches.py"
+      - ".github/workflows/full-branch-inventory-audit.yml"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: full-branch-inventory-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out full repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Audit every remote branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python scripts/audit_all_branches.py
+      - name: Upload audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-branch-inventory
+          path: branch-audit-results/branch-inventory.json
+          if-no-files-found: error
+          retention-days: 30
