@@ -1,0 +1,273 @@
+"""Explicit, bounded ingestion from sensory archive replay into hippocampal traces.
+
+This module deliberately owns neither live perception nor lifecycle policy.
+The caller supplies a pure, versioned temporal trace encoder that maps a bounded
+window of already-encoded sensory signals into one [1, hidden] hippocampal input.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from typing import Callable, Sequence
+
+import torch
+
+from core.sleep_runtime import EpisodicTensorTrace, HippocampalEpisodicReplayBuffer
+from memory.long_term_memory import LongTermMemory
+from perception.sensory_archive_replay import SensoryArchiveReplayResult
+from perception.sensory_cortex import EncodedSensorySignal
+
+
+TraceEncoder = Callable[[tuple[EncodedSensorySignal, ...]], torch.Tensor]
+
+
+@dataclass(frozen=True)
+class SensoryTraceCandidate:
+    """A validated trace and its structured archive-event provenance."""
+
+    trace: EpisodicTensorTrace
+    episode_id: str
+    event_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SensoryTraceIngestionReport:
+    candidate_trace_ids: tuple[str, ...]
+    persisted_memory_ids: tuple[str, ...]
+    inserted_trace_ids: tuple[str, ...]
+    already_present_trace_ids: tuple[str, ...]
+    evicted_trace_ids: tuple[str, ...]
+
+
+class SensoryTracePersistenceError(RuntimeError):
+    """Partial durable writes; the active replay buffer remains unchanged."""
+
+    def __init__(self, message: str, persisted_memory_ids: Sequence[str]):
+        super().__init__(message)
+        self.persisted_memory_ids = tuple(persisted_memory_ids)
+
+
+class SensoryHippocampalReplayBridge:
+    """Build candidates and explicitly commit them to LTM then a bounded buffer.
+
+    Temporal grouping is deterministic: event timestamps are bucketed by
+    timestamp_ns // window_ns within one episode. One trace represents one
+    bounded window, potentially containing multiple modalities. The supplied
+    encoder owns modality-aware projection and temporal aggregation; it must be
+    pure and versioned. Different encoder versions for the same modality inside
+    one window are rejected rather than mixed.
+
+    Commit order is durable LTM first, active replay buffer second. If a
+    multi-record LTM write fails, already-written deterministic IDs are
+    reported and the buffer is untouched. Retrying is safe because LTM writes
+    with the same ID and identical content are idempotent. If buffer insertion
+    fails after persistence, retry the same candidates; durable records remain.
+    """
+
+    def build_candidates(
+        self,
+        replay: SensoryArchiveReplayResult,
+        *,
+        window_ns: int,
+        trace_encoder: TraceEncoder,
+        aggregator_id: str,
+        aggregator_version: str,
+        created_step: int,
+        importance: float = 0.5,
+        conflict: float = 0.0,
+    ) -> tuple[SensoryTraceCandidate, ...]:
+        if not isinstance(replay, SensoryArchiveReplayResult):
+            raise TypeError("replay must be a SensoryArchiveReplayResult")
+        if not isinstance(replay.episode_id, str) or not replay.episode_id.strip():
+            raise ValueError("replay must identify one episode")
+        if isinstance(window_ns, bool) or not isinstance(window_ns, int) or window_ns < 1:
+            raise ValueError("window_ns must be a positive integer")
+        if not callable(trace_encoder):
+            raise TypeError("trace_encoder must be callable")
+        if not isinstance(aggregator_id, str) or not aggregator_id.strip():
+            raise ValueError("aggregator_id must be non-empty")
+        if not isinstance(aggregator_version, str) or not aggregator_version.strip():
+            raise ValueError("aggregator_version must be non-empty")
+        if isinstance(created_step, bool) or not isinstance(created_step, int) or created_step < 0:
+            raise ValueError("created_step must be a non-negative integer")
+        for name, value in (("importance", importance), ("conflict", conflict)):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+                raise ValueError(f"{name} must be within [0, 1]")
+
+        grouped: dict[int, list[tuple[str, EncodedSensorySignal]]] = {}
+        seen_event_ids: set[str] = set()
+        for event in replay.events:
+            if event.event_id in seen_event_ids:
+                raise ValueError("replay page contains duplicate archive event IDs")
+            seen_event_ids.add(event.event_id)
+            if event.signal is None:
+                continue
+            if not isinstance(event.signal, EncodedSensorySignal):
+                raise TypeError("replay event signal has an invalid type")
+            grouped.setdefault(event.packet.timestamp_ns // window_ns, []).append(
+                (event.event_id, event.signal)
+            )
+
+        candidates = []
+        for bucket, pairs in sorted(grouped.items()):
+            pairs.sort(key=lambda item: (
+                item[1].timestamp_ns, item[1].modality.value,
+                item[1].source, item[1].sequence, item[0],
+            ))
+            signals = tuple(signal for _, signal in pairs)
+            versions: dict[str, set[tuple[str, str]]] = {}
+            for signal in signals:
+                versions.setdefault(signal.modality.value, set()).add(
+                    (signal.encoder_id, signal.encoder_version)
+                )
+            if any(len(items) != 1 for items in versions.values()):
+                raise ValueError("one temporal window cannot mix encoder versions for a modality")
+
+            event_provenance = [
+                {
+                    "event_id": event_id,
+                    "modality": signal.modality.value,
+                    "source": signal.source,
+                    "sequence": signal.sequence,
+                    "timestamp_ns": signal.timestamp_ns,
+                    "encoder_id": signal.encoder_id,
+                    "encoder_version": signal.encoder_version,
+                }
+                for event_id, signal in pairs
+            ]
+            projection = {
+                "aggregator_id": aggregator_id,
+                "aggregator_version": aggregator_version,
+            }
+            provenance = {
+                "schema_version": 1,
+                "episode_id": replay.episode_id,
+                "window": {"width_ns": window_ns, "bucket": bucket},
+                "archive_events": event_provenance,
+                "projection": projection,
+            }
+            canonical = json.dumps(
+                provenance, sort_keys=True, ensure_ascii=False,
+                separators=(",", ":"), allow_nan=False,
+            )
+            trace_id = "sensory-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            embedding = trace_encoder(signals)
+            if not torch.is_tensor(embedding) or embedding.ndim != 2:
+                raise ValueError("trace_encoder must return a [batch, hidden] tensor")
+            if embedding.shape[0] != 1 or embedding.shape[1] < 1:
+                raise ValueError("trace_encoder must return exactly one [1, hidden] trace")
+            if not embedding.is_floating_point() or not torch.isfinite(embedding).all().item():
+                raise ValueError("trace_encoder output must be finite floating point")
+            uncertainty = sum(signal.quality.uncertainty for signal in signals) / len(signals)
+            trace = EpisodicTensorTrace(
+                trace_id=trace_id,
+                embedding=embedding.detach(),
+                importance=float(importance),
+                recency=1.0,
+                uncertainty=float(uncertainty),
+                conflict=float(conflict),
+                created_step=created_step,
+                provenance=canonical,
+                metadata=provenance,
+            )
+            candidates.append(SensoryTraceCandidate(
+                trace=trace,
+                episode_id=replay.episode_id,
+                event_ids=tuple(item[0] for item in pairs),
+            ))
+        return tuple(candidates)
+
+    def commit(
+        self,
+        candidates: Sequence[SensoryTraceCandidate],
+        *,
+        long_term_memory: LongTermMemory,
+        replay_buffer: HippocampalEpisodicReplayBuffer,
+    ) -> SensoryTraceIngestionReport:
+        """Persist all candidates before one atomic bounded-buffer mutation."""
+        if not isinstance(long_term_memory, LongTermMemory):
+            raise TypeError("long_term_memory must be a LongTermMemory")
+        if not isinstance(replay_buffer, HippocampalEpisodicReplayBuffer):
+            raise TypeError("replay_buffer must be a HippocampalEpisodicReplayBuffer")
+        batch = tuple(candidates)
+        if any(not isinstance(item, SensoryTraceCandidate) for item in batch):
+            raise TypeError("all candidates must be SensoryTraceCandidate instances")
+        trace_ids = [item.trace.trace_id for item in batch]
+        if len(trace_ids) != len(set(trace_ids)):
+            raise ValueError("candidate batch contains duplicate trace IDs")
+
+        existing = {item.trace_id: item for item in replay_buffer.traces()}
+        projections = {
+            json.dumps(item.metadata.get("projection"), sort_keys=True)
+            for item in replay_buffer.traces()
+            if item.metadata.get("projection") is not None
+        }
+        candidate_projections = {
+            json.dumps(item.trace.metadata.get("projection"), sort_keys=True)
+            for item in batch
+        }
+        if len(projections | candidate_projections) > 1:
+            raise ValueError(
+                "incompatible aggregator versions cannot share one active replay buffer"
+            )
+
+        for item in batch:
+            trace = item.trace
+            current = existing.get(trace.trace_id)
+            if current is not None and (
+                not torch.equal(current.embedding, trace.embedding)
+                or current.metadata != trace.metadata
+                or current.provenance != trace.provenance
+            ):
+                raise ValueError(f"active replay trace ID collision: {trace.trace_id}")
+
+        persisted: list[str] = []
+        for item in batch:
+            trace = item.trace
+            try:
+                long_term_memory.store_tensor(
+                    trace.embedding,
+                    memory_type="episodic",
+                    provenance=trace.provenance,
+                    metadata={
+                        "trace_id": trace.trace_id,
+                        "episode_id": item.episode_id,
+                        "source_event_ids": list(item.event_ids),
+                        "source_provenance": trace.metadata,
+                        "ingestion_status": "durable",
+                    },
+                    memory_id=trace.trace_id,
+                )
+            except Exception as exc:
+                raise SensoryTracePersistenceError(
+                    f"long-term persistence failed for {trace.trace_id}: {exc}",
+                    persisted,
+                ) from exc
+            persisted.append(trace.trace_id)
+
+        before = set(existing)
+        evicted = replay_buffer.add_many(tuple(item.trace for item in batch))
+        after = {item.trace_id for item in replay_buffer.traces()}
+        inserted = tuple(
+            trace_id for trace_id in trace_ids if trace_id not in before and trace_id in after
+        )
+        already_present = tuple(
+            trace_id for trace_id in trace_ids if trace_id in before and trace_id in after
+        )
+        return SensoryTraceIngestionReport(
+            candidate_trace_ids=tuple(trace_ids),
+            persisted_memory_ids=tuple(persisted),
+            inserted_trace_ids=inserted,
+            already_present_trace_ids=already_present,
+            evicted_trace_ids=tuple(evicted),
+        )
+
+
+__all__ = [
+    "TraceEncoder",
+    "SensoryTraceCandidate",
+    "SensoryTraceIngestionReport",
+    "SensoryTracePersistenceError",
+    "SensoryHippocampalReplayBridge",
+]
