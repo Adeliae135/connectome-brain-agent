@@ -443,6 +443,13 @@ class HippocampalEpisodicReplayBuffer:
                     or not torch.equal(existing.embedding, trace.embedding)
                     or existing.metadata != trace.metadata
                     or existing.provenance != trace.provenance
+                    or (
+                        existing.importance, existing.recency, existing.uncertainty,
+                        existing.conflict, existing.created_step, existing.replay_count,
+                    ) != (
+                        trace.importance, trace.recency, trace.uncertainty,
+                        trace.conflict, trace.created_step, trace.replay_count,
+                    )
                 ):
                     raise ValueError(f"trace_id collision: {trace.trace_id}")
                 continue
