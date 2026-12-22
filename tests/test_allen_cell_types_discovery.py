@@ -8,6 +8,7 @@ from data.empirical.allen_cell_types.discover import (
     discover_pilot_candidates,
     select_specimen_metadata,
     summarize_specimen,
+    retry_transient_call,
 )
 
 
@@ -161,3 +162,45 @@ def test_discovery_records_exhausted_http_errors_and_continues(monkeypatch):
     assert failures[0]["status_code"] == 503
     assert len(result) == 1
     assert result[0]["specimen_id"] != failing_id
+
+
+def test_initial_metadata_query_retries_transient_http_errors(monkeypatch):
+    calls = []
+    delays = []
+
+    def flaky_initial_query():
+        calls.append(len(calls) + 1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(
+                "https://api.brain-map.org", 503, "temporarily unavailable", {}, None
+            )
+        return "cache-and-mouse-cells"
+
+    monkeypatch.setattr(
+        "data.empirical.allen_cell_types.discover.time.sleep", delays.append
+    )
+    result = retry_transient_call(
+        flaky_initial_query, retry_attempts=3, retry_backoff_seconds=0.25
+    )
+    assert result == "cache-and-mouse-cells"
+    assert len(calls) == 3
+    assert delays == [0.25, 0.5]
+
+
+def test_initial_metadata_query_stops_after_retry_budget(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "data.empirical.allen_cell_types.discover.time.sleep", lambda _: None
+    )
+
+    def unavailable_initial_query():
+        calls.append(1)
+        raise urllib.error.HTTPError(
+            "https://api.brain-map.org", 503, "temporarily unavailable", {}, None
+        )
+
+    with pytest.raises(urllib.error.HTTPError):
+        retry_transient_call(
+            unavailable_initial_query, retry_attempts=2, retry_backoff_seconds=0
+        )
+    assert len(calls) == 2
