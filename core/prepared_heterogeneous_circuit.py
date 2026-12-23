@@ -82,11 +82,19 @@ class PreparedFixedCircuit:
         if current_pA.device != graph.device or current_pA.dtype != graph.dtype or not torch.isfinite(current_pA).all():
             raise ValueError("current must be finite and match graph device and dtype")
         steps, batch, count = current_pA.shape
+        reward_active = None
         if reward_mode:
             if (not torch.is_tensor(modulator) or modulator.shape != (steps, batch)
-                    or modulator.device != graph.device or modulator.dtype != graph.dtype
-                    or not torch.isfinite(modulator).all()):
+                    or modulator.device != graph.device or modulator.dtype != graph.dtype):
                 raise ValueError("three-factor circuit requires finite [time, batch] modulator")
+            # Snapshot the exact signal used by both schedule and updates.
+            modulator = _copy(modulator)
+            if not torch.isfinite(modulator).all():
+                raise ValueError("three-factor circuit requires finite [time, batch] modulator")
+            if (self._skip_zero_reward and
+                    learner.reward_parameters.learning_rate <= torch.finfo(graph.dtype).max):
+                # One bounded host transfer per chunk, never per-step sync.
+                reward_active = (modulator != 0).any(dim=1).cpu().tolist()
         elif modulator is not None:
             raise ValueError("modulator is only valid for three-factor circuit")
         queue_shape = config.pending_shape(batch)
@@ -140,7 +148,14 @@ class PreparedFixedCircuit:
             if learner is not None:
                 arrival, post, delta, history = learner._local_step_unchecked(
                     emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
-                if reward_mode:
+                weights_changed = True
+                if reward_mode and reward_active is not None and not reward_active[offset]:
+                    plasticity = learner._zero_reward_update(
+                        plasticity, arrival, post, delta, history, dt_ms=config.dt_ms)
+                    # Weight/budget validity is inherited from the previous
+                    # checked state: the exact same tensor is returned.
+                    weights_changed = False
+                elif reward_mode:
                     plasticity, finite_change, finite_budget = learner._reward_update(
                         plasticity, arrival, post, delta, history,
                         dt_ms=config.dt_ms, modulator=modulator[offset])
@@ -151,7 +166,8 @@ class PreparedFixedCircuit:
                     plasticity = learner._pair_update(plasticity, arrival, post, delta, history)
                 # Accumulate all intermediate learner-state validity on device.
                 # In-flight numerical errors cannot disappear after later clipping.
-                valid = valid & torch.isfinite(delta).all() & self._plasticity_valid(plasticity)
+                valid = valid & torch.isfinite(delta).all() & self._plasticity_valid(
+                    plasticity, weights_changed=weights_changed)
                 valid = valid & torch.isfinite(syn.excitatory_nS).all() & torch.isfinite(syn.inhibitory_nS).all()
                 valid = valid & (syn.excitatory_nS >= 0).all() & (syn.inhibitory_nS >= 0).all()
             voltages.append(neural.voltage_mV)
@@ -186,29 +202,36 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     arrival/post traces, individual bounds, fixed inhibition and (if enabled)
     the target budget using device reductions. One chunk-boundary decision
     rejects any invalid intermediate result, even if a later step hides it.
+    For proven all-zero reward rows, eligibility still evolves while weight
+    updates and budget sums are skipped. The last checked weights are
+    unchanged. Disable skipping for a same-kernel diagnostic ablation.
     """
 
-    def __init__(self, config):
+    def __init__(self, config, *, skip_zero_reward: bool = True):
+        if type(skip_zero_reward) is not bool:
+            raise TypeError("skip_zero_reward must be boolean")
+        self._skip_zero_reward = skip_zero_reward
         if config.plasticity_parameters is None:
             raise ValueError("prepared learning circuit requires plasticity")
         self._prepare(config)
         self._learner = self._config.learner()
 
-    def _plasticity_valid(self, state):
+    def _plasticity_valid(self, state, *, weights_changed=True):
         g, learner = self._config.connectivity, self._learner
         p = learner.config
         valid = (torch.isfinite(state.arrival_trace).all()
                  & (state.arrival_trace >= 0).all()
                  & torch.isfinite(state.post_trace).all()
-                 & (state.post_trace >= 0).all()
-                 & torch.isfinite(state.weights_nS).all()
-                 & torch.where(g.is_inhibitory, state.weights_nS == g.weights_nS,
-                               (state.weights_nS >= p.weight_min)
-                               & (state.weights_nS <= p.weight_max)).all())
+                 & (state.post_trace >= 0).all())
+        if weights_changed:
+            valid = valid & torch.isfinite(state.weights_nS).all()
+            valid = valid & torch.where(g.is_inhibitory, state.weights_nS == g.weights_nS,
+                                        (state.weights_nS >= p.weight_min)
+                                        & (state.weights_nS <= p.weight_max)).all()
         if isinstance(learner, DelayedThreeFactorSTDP):
             valid = valid & torch.isfinite(state.eligibility).all()
             valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
-            if learner.budget is not None:
+            if learner.budget is not None and weights_changed:
                 totals = learner._incoming(state.weights_nS)
                 tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
                 valid = valid & torch.isfinite(totals).all() & (totals - learner.budget <= tolerance).all()

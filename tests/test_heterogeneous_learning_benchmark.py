@@ -33,3 +33,6 @@ def test_prepared_comparison_reports_complete_parity():
         assert comparison["checkpoint_continuation"]=="passed"
         assert comparison["spike_mismatches"]==0
         assert comparison["cached_seconds"]>0 and comparison["cold_seconds"]>0
+        if result["mode"]!="pair":
+            assert comparison["zero_reward_skip_parity"]=="passed"
+            assert comparison["all_steps_cached_seconds"]>0

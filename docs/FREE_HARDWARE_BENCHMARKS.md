@@ -302,3 +302,84 @@ CPU gain at 4096 was modest and cold preparation slower than reference;
 the variable shared-host results do not establish uniform speedups.
 Actual accelerator speedup and workload scaling require the matching
 hardware workflow and CUDA measurement.
+
+#### Verified prepared learning on standard runners and free T4
+
+[Workflow 51275294765](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51275294765)
+(PR #322) completed all four CPU jobs and actual MPS. At 4096 cells,
+65,536 edges / 64 steps, the median reference / cold / cached times in
+milliseconds are:
+
+| Device | Pair | Reward | Competitive |
+|---|---:|---:|---:|
+| Linux x64 CPU | 467.26 / 352.16 / 238.04 | 563.62 / 378.66 / 269.11 | 601.90 / 424.12 / 298.09 |
+| Linux ARM64 CPU | 552.70 / 427.29 / 297.31 | 676.56 / 459.00 / 329.26 | 745.99 / 503.17 / 370.23 |
+| Windows x64 CPU | 543.66 / 417.09 / 291.97 | 726.64 / 447.75 / 347.67 | 752.88 / 533.62 / 368.36 |
+| Mac ARM64 CPU | 459.75 / 326.65 / 246.94 | 593.39 / 487.83 / 393.21 | 1028.28 / 608.29 / 530.59 |
+| Mac ARM64 MPS | 3415.73 / 419.96 / 249.65 | 2789.80 / 598.97 / 409.64 | 3619.08 / 449.36 / 274.17 |
+
+The actual MPS cached speedups were 13.68x, 6.81x and 13.20x
+respectively; the competitive MPS path processed about 956k neuron-steps/s.
+All device/size/mode prepared comparisons had zero spike mismatch and
+passed full checkpoint parity and continuation. CPU trace errors were
+zero; MPS competitive 4096 had rounding-level max voltage error
+1.14e-5 mV and excitatory-current error 3.05e-4 pA. Every CPU runner
+reproduced scalar materialization counts 568→34, 798→37 and 896→47.
+
+Actual free Colab Tesla T4 at merged commit
+`ae3cdc887fe942b8243caee236d62a38abe027e2`, Python 3.13.18, Torch
+2.14.1+cu130, CUDA 13, two CPU threads; same-run CUDA milliseconds:
+
+| Neurons | Pair reference/cold/cached | Reward reference/cold/cached | Competitive reference/cold/cached |
+|---:|---:|---:|---:|
+| 128 | 364.82 / 289.47 / 267.71 | 458.28 / 231.03 / 208.32 | 530.43 / 267.21 / 262.68 |
+| 1024 | 445.44 / 419.60 / 228.07 | 547.28 / 298.96 / 260.63 | 603.88 / 348.22 / 290.20 |
+| 4096 | 690.62 / 551.99 / 357.91 | 805.53 / 546.65 / 400.49 | 866.32 / 601.50 / 674.82 |
+
+At 4096 cached T4 speedups were 1.93x, 2.01x and 1.28x; competitive
+cold was faster than cached in this shared runtime measurement.
+All nine prepared cases passed complete checkpoint parity/continuation
+and zero spike mismatch. Max competitive 4096 error was 7.63e-6 mV and
+2.44e-4 pA excitatory current, within declared bounds. The independent
+small CPU/CUDA parity check passed in every mode. The ephemeral free
+GPU allocation was released after successful measurement. GPU and CPU
+latencies here are throughput—not energy or biological performance.
+
+### Skip provably inactive reward updates
+
+Prepared three-factor learning now snapshots the finite modulation tensor
+and transfers a per-time-step boolean activity schedule to the host once
+per chunk (no per-step device synchronization). If every batch item is
+zero at that step, arrival/post/eligibility and spike-history updates
+still run, but the exact previously checked weight tensor is retained;
+proportional budget sums and weight projection are unnecessary. All
+intermediate eligibility/delta/conductance/trace validity checks and
+complete input/output checkpoint checks remain. Active mixed batches
+still use the full update. An unrepresentable learning rate disables
+skipping so numerical failures are not concealed. The public
+`PreparedLearningCircuit(config, skip_zero_reward=False)` constructor
+option runs the same prepared kernel with all-step updates for an ablation;
+it does not change the numerical configuration fingerprint.
+
+The existing `--compare-prepared-learning` report now includes this
+same-run diagnostic. Local Dot CPU measurement (2026-12-23, 2 warmups,
+3 repeats, 64 steps including eight nonzero reward steps):
+
+| Neurons | Reward dense / skip ms | Competitive dense / skip ms |
+|---:|---:|---:|
+| 128 | 54.74 / 65.54 | 66.57 / 63.70 |
+| 1024 | 150.15 / 129.79 | 186.15 / 149.85 |
+| 4096 | 704.60 / 468.38 | 555.91 / 527.29 |
+
+At 4096 the incremental cached speedup was 1.50x reward and 1.05x
+competitive; small reward case was slower (0.84x). Full same-run
+reference / prepared cold / cached was 1174.32/655.11/468.38ms reward
+and 1321.06/724.00/527.29ms competitive. CPU 32-cell/16-step profiler
+for the competitive mode showed `aten::scatter_add_` calls 163→135
+(dense vs skipped), with scalar counts still 47. Exactly 14 of 16
+steps have zero modulation; two incoming-weight reductions are avoided
+on each of them. Across all sizes and modes, original vs prepared had
+zero trace error or spike mismatch with complete checkpoint parity
+and continuation; dense vs skipped reward/competitive parity also passed.
+The sequential timing and shared-runner variation prevent a claim of
+uniform speedup. Actual MPS/CUDA speedup needs device measurements.

@@ -120,9 +120,20 @@ def _compare_prepared(cfg,drive,signal,*,warmup,runs,reference_seconds):
         return statistics.median(times)
     cold=measure(lambda:PreparedLearningCircuit(cfg).simulate(drive,modulator=signal))
     cached=measure(lambda:prepared.simulate(drive,modulator=signal))
-    return {"cold_seconds":cold,"cached_seconds":cached,"cold_speedup":reference_seconds/cold,
-            "cached_speedup":reference_seconds/cached,"max_abs_trace_errors":errors,
-            "spike_mismatches":0,"full_checkpoint_parity":"passed","checkpoint_continuation":"passed"}
+    comparison={"cold_seconds":cold,"cached_seconds":cached,"cold_speedup":reference_seconds/cold,
+                "cached_speedup":reference_seconds/cached,"max_abs_trace_errors":errors,
+                "spike_mismatches":0,"full_checkpoint_parity":"passed","checkpoint_continuation":"passed"}
+    if signal is not None:
+        dense=PreparedLearningCircuit(cfg,skip_zero_reward=False)
+        eager=dense.simulate(drive,modulator=signal)
+        skipped=prepared.simulate(drive,modulator=signal)
+        _check_prepared(eager,skipped,cfg)
+        del eager,skipped
+        dense_seconds=measure(lambda:dense.simulate(drive,modulator=signal))
+        comparison.update({"all_steps_cached_seconds":dense_seconds,
+                           "zero_reward_skip_speedup":dense_seconds/cached,
+                           "zero_reward_skip_parity":"passed"})
+    return comparison
 
 
 def _profile_scalar_calls(compare_prepared=False):
@@ -133,7 +144,7 @@ def _profile_scalar_calls(compare_prepared=False):
         with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as prof:
             simulate_heterogeneous_circuit(cfg,drive,modulator=signal)
         events={x.key:x.count for x in prof.key_averages()}
-        counts[mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense")}
+        counts[mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense","aten::scatter_add_")}
     if compare_prepared:
         for mode in MODES[1:]:
             cfg,signal=condition(base,reward,budget,mode)
@@ -141,7 +152,13 @@ def _profile_scalar_calls(compare_prepared=False):
             with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as prof:
                 prepared.simulate(drive,modulator=signal)
             events={x.key:x.count for x in prof.key_averages()}
-            counts["prepared_"+mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense")}
+            counts["prepared_"+mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense","aten::scatter_add_")}
+            if signal is not None:
+                dense=PreparedLearningCircuit(cfg,skip_zero_reward=False)
+                with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as prof:
+                    dense.simulate(drive,modulator=signal)
+                events={x.key:x.count for x in prof.key_averages()}
+                counts["all_steps_"+mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense","aten::scatter_add_")}
     return counts
 
 
