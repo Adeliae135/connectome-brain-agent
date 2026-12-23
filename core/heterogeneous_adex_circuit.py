@@ -146,14 +146,19 @@ class HeterogeneousCircuitState:
         if v.device != graph.device or v.dtype != graph.dtype:
             raise ValueError("checkpoint must match connectivity device and dtype")
         queue_shape = config.pending_shape(v.shape[0])
-        for value, shape in (
+        states = (
             (self.synapse.excitatory_nS, v.shape), (self.synapse.inhibitory_nS, v.shape),
             (self.pending_excitatory_nS, queue_shape), (self.pending_inhibitory_nS, queue_shape),
-        ):
+        )
+        for value, shape in states:
             if not torch.is_tensor(value) or value.shape != shape or value.dtype != v.dtype or value.device != v.device:
                 raise ValueError("conductance and pending event state shape, dtype or device mismatch")
-            if not torch.isfinite(value).all() or torch.any(value < 0):
-                raise ValueError("conductance and pending events must be finite and non-negative")
+        # Keep every numeric predicate; combine scalar device predicates before
+        # a single host read. Do not concatenate the large checkpoint tensors.
+        valid = torch.stack([torch.isfinite(value).all() & ~(value < 0).any()
+                             for value, _ in states]).all()
+        if not valid:
+            raise ValueError("conductance and pending events must be finite and non-negative")
         if config.plasticity_parameters is None:
             if self.plasticity is not None:
                 raise ValueError("fixed circuit cannot restore plasticity state")

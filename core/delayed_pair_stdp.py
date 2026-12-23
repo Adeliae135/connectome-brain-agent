@@ -71,11 +71,15 @@ class DelayedPairSTDP:
             raise ValueError("plasticity logical step must be nonnegative")
         edges, neurons, history = self._shapes(batch)
         g = self.graph
-        for value, shape in ((state.arrival_trace, edges), (state.post_trace, neurons), (state.weights_nS, edges)):
+        states = ((state.arrival_trace, edges), (state.post_trace, neurons), (state.weights_nS, edges))
+        for value, shape in states:
             if not torch.is_tensor(value) or value.shape != shape or value.device != g.device or value.dtype != g.dtype:
                 raise ValueError("plasticity state shape, device or dtype mismatch")
-            if not torch.isfinite(value).all() or torch.any(value < 0):
-                raise ValueError("plasticity state must be finite and non-negative")
+        # Aggregate scalar checks on-device; all fields still get checked.
+        valid = torch.stack([torch.isfinite(value).all() & ~(value < 0).any()
+                             for value, _ in states]).all()
+        if not valid:
+            raise ValueError("plasticity state must be finite and non-negative")
         hist = state.spike_history
         if not torch.is_tensor(hist) or hist.shape != history or hist.device != g.device or hist.dtype != torch.bool:
             raise ValueError("plasticity spike history shape, device or dtype mismatch")
@@ -85,7 +89,7 @@ class DelayedPairSTDP:
         if not torch.equal(state.weights_nS[:, inh], g.weights_nS[inh].expand(batch, -1)):
             raise ValueError("inhibitory plasticity weights must remain unchanged")
         exc_weights = state.weights_nS[:, ~inh]
-        if torch.any(exc_weights < self.config.weight_min) or torch.any(exc_weights > self.config.weight_max):
+        if (torch.any(exc_weights < self.config.weight_min) | torch.any(exc_weights > self.config.weight_max)):
             raise ValueError("learned excitatory weights outside explicit bounds")
 
     def _local_step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,

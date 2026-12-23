@@ -28,7 +28,7 @@ def _validate_state(neuron: AdExState, neuron_count: int) -> None:
         raise TypeError("heterogeneous AdEx state must be floating point")
     if v.device != w.device or v.dtype != w.dtype:
         raise ValueError("voltage and adaptation state must share device and dtype")
-    if not torch.isfinite(v).all() or not torch.isfinite(w).all():
+    if not (torch.isfinite(v).all() & torch.isfinite(w).all()):
         raise ValueError("heterogeneous AdEx state must be finite")
 
 

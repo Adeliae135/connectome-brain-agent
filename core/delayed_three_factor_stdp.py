@@ -62,7 +62,7 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
         totals = self._incoming(weights)
         # A small relative tolerance accounts for floating-point reductions.
         tolerance = self.budget * (16 * torch.finfo(weights.dtype).eps)
-        if not torch.isfinite(totals).all() or torch.any(totals - self.budget > tolerance):
+        if not (torch.isfinite(totals).all() & ~(totals - self.budget > tolerance).any()):
             raise ValueError("incoming excitatory weights exceed budget")
 
     def _apply_budget_unchecked(self, weights, modulator):
