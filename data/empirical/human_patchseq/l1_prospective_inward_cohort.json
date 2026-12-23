@@ -1,0 +1,57 @@
+{
+  "dataset_id": "000630",
+  "version": "0.230915.2257",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-l1-000630-prospective-inward-unseen",
+  "source_files": 210,
+  "source_subject_groups": 53,
+  "excluded_prior_cohorts": [
+    "l1_raw_cohort.json",
+    "l1_voltage_cohort.json"
+  ],
+  "excluded_prior_path_groups": 12,
+  "excluded_prior_assets_across_releases": 29,
+  "eligible_unused_bounded_path_groups": 41,
+  "ranked_candidates": 5,
+  "overlap_rejections": 0,
+  "selected_groups": 5,
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "planned_bytes": 223787784,
+  "assets": [
+    {
+      "asset_id": "311e3b9c-a6e1-4699-ad92-d543ed556429",
+      "bytes": 54365693,
+      "sha256": "2adfa0b140e30232b7540d6746565bf770adee8fba368fc1779152dbfd4a220c"
+    },
+    {
+      "asset_id": "d2edf9af-605a-457d-b4af-fb4b3e5bfa64",
+      "bytes": 19085677,
+      "sha256": "26fb816545e2d2eebb454394ee7ea25aeb9cedbd6aeeb436e4abba5c879f8083"
+    },
+    {
+      "asset_id": "ea8d4b09-3633-474b-938f-031a44148351",
+      "bytes": 62067792,
+      "sha256": "9a54ad921bbed3260e9bca410cc660ac8b119e6ef0e52426ed9a7e0d7d126d67"
+    },
+    {
+      "asset_id": "9256b8ba-ebe7-45b7-83d5-c6ff24a2bab3",
+      "bytes": 66244166,
+      "sha256": "b9fc75ef30faab6c3a6bfc25ede61278e4cdbba6704eb9e221ea7a65d0c64cd6"
+    },
+    {
+      "asset_id": "543e4c81-c652-4585-a096-30dc0c93795a",
+      "bytes": 22024456,
+      "sha256": "3b66a30ae32afc191c9275ed3db1edcb24061eeb9b05f1d0224f2e488f000743"
+    }
+  ],
+  "status": "metadata_pins_ready",
+  "raw_bytes_downloaded": 0,
+  "role": "metadata_only_before_trace_access",
+  "limitations": [
+    "Distinct path groups from both prior 000630 cohorts; no cross-release donor identity claim.",
+    "Size proxy only; positive and negative waveform eligibility untested.",
+    "No raw data, private subject data, fitted parameters or model promotion."
+  ]
+}

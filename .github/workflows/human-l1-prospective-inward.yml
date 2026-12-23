@@ -1,0 +1,56 @@
+name: Human L1 Prospective Inward Calibration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_prospective_inward.py"
+      - "data/empirical/human_patchseq/l1_prospective_inward_cohort.json"
+      - "tests/test_human_l1_prospective_inward.py"
+      - ".github/workflows/human-l1-prospective-inward.yml"
+permissions:
+  contents: read
+jobs:
+  acquire-and-compare:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_prospective_inward.py tests/test_prospective_001625.py tests/test_human_future_recording_qc.py tests/test_human_l1_prospective_discovery.py
+      - run: python -m data.empirical.human_patchseq.l1_prospective_inward --output artifacts/human-l1-prospective-inward.json
+      - name: Verify pinned acquisition and unchanged scientific criteria
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-l1-prospective-inward.json"))
+          m=json.load(open("data/empirical/human_patchseq/l1_prospective_inward_cohort.json"))
+          assert r["dataset_id"]=="DANDI:000630" and r["version"]==m["version"]
+          assert len(r["cells"])==5 and r["totals"]["bytes"]==223787784
+          assert [(x["asset_id"],x["bytes"],x["sha256"]) for x in r["cells"]]==[(x["asset_id"],x["bytes"],x["sha256"]) for x in m["assets"]]
+          assert r["totals"]["verified_files"]+r["totals"]["source_invalid_files"]==5
+          assert r["totals"]["verified_files"]>0
+          assert r["totals"]["current_clamp_pairs"]+r["totals"]["voltage_clamp_pairs"]+r["totals"]["rejected_pairs"]==r["totals"]["clamp_pair_inventory"]
+          assert r["policy"]["model_promotion"] is False
+          for c in r["cells"]:
+              a=c["active_comparison"]
+              if not a["parameters_optimized"]:
+                  assert "fits" not in a
+                  continue
+              assert set(a["fits"])=={"voltage_adex","persistent_inward_adex"}
+              assert set(a["train_levels_pA"]).isdisjoint(a["heldout_levels_pA"])
+              for fit in a["fits"].values():
+                  assert len(fit["criteria"])==a["heldout_sweeps"]
+                  passed=all(x["pass"] for x in fit["criteria"]) and fit["count_error_improves_vs_both_baselines"] and not fit["bound_touched"]
+                  assert fit["status"]==("exploratory_active_pass" if passed else "exploratory_active_fail")
+          print("Verified five pinned files, strict QC and unchanged heldout criteria.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-prospective-inward
+          path: artifacts/human-l1-prospective-inward.json
+          if-no-files-found: error
+          retention-days: 14
