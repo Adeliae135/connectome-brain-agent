@@ -40,3 +40,39 @@ a new independently selected cohort.
 ```sh
 python -m data.empirical.human_patchseq.l1_prospective_timing_diagnosis --output artifacts/human-l1-timing-diagnosis.json
 ```
+
+## Actual frozen replay results
+
+[PR #345, workflow 51386144714](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51386144714),
+artifact 17683598764, reproduced the full eleven disclosed per-sweep
+comparisons on four pinned NWBs without an optimizer; 24 tests passed.
+Among 67 actual events, voltage-aware AdEx predicted 54 (13 matched,
+54 missed, 41 extra), versus inward AdEx predicted 57 (11 matched,
+56 missed, 46 extra), under the same chronological ±5 ms criterion.
+Three actual-spiking sweeps had zero predicted spikes in the control,
+one in the inward model. Timing error has both positive and negative signs
+and cannot be explained by a single constant delay.
+
+The five sweeps with at least two events in the observation and both
+predictions had longer predicted median inter-spike intervals:
+
+| Asset and current | Observed ISI ms | Control | Inward |
+|---|---:|---:|---:|
+| d2edf9af 110 pA | 66.62 | 102.50 | 93.70 |
+| d2edf9af 170 pA | 33.92 | 46.00 | 45.10 |
+| ea8d4b09 70 pA | 70.96 | 221.20 | 150.25 |
+| 543e4c81 20 pA repeat 1 | 119.20 | 332.40 | 332.40 |
+| 543e4c81 20 pA repeat 2 | 166.48 | 332.40 | 332.40 |
+
+At 170 pA the first quarter contained three actual spikes versus 13
+control and ten inward spikes; the remaining quarters contained 21
+actual versus 16 predicted for either model. At 110 pA the first quarter
+contained three actual versus six and five predicted. At 60 pA the
+inward model predicted the correct count of one but onset was 100.68 ms
+late. The two heldout 20 pA repeats had distinct actual counts/ISI while
+the model predictions were nearly identical. Observed-only voltage
+residuals remained negative in ten of eleven sweeps for both fits,
+but 2–10 ms recovery residual signs varied, including roughly +7.8
+and +9.8 mV in the 20 pA repeats. These are diagnostic residuals, not
+proof of an ion-channel defect. Test an explicit multi-timescale
+adaptation candidate prospectively rather than tuning here.
