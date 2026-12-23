@@ -1,0 +1,66 @@
+name: Active CSR Recurrent Benchmark
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "core/prepared_heterogeneous_circuit.py"
+      - "evaluation/active_csr_recurrent_benchmark.py"
+      - "tests/test_active_csr_recurrent.py"
+      - ".github/workflows/active-csr-recurrent-benchmark.yml"
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_active_csr_recurrent.py tests/test_prepared_heterogeneous_circuit.py
+      - run: python -m evaluation.active_csr_recurrent_benchmark --device ${{ matrix.device }} --output artifacts/active-csr-${{ matrix.device }}.json
+      - name: Validate exact workload coverage and parity
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json, os,math
+          d=json.load(open("artifacts/active-csr-"+os.environ["DEVICE"]+".json"))
+          rows=d["rows"]
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          assert len(rows)==24
+          assert {(r["neurons"],r["mode"],r["pattern"],r["chunk"]) for r in rows}=={(n,m,p,c) for n in (4096,65536) for m in ("fixed","competitive") for p in ("silent","sparse_pulses","stress") for c in (8,16)}
+          for r in rows:
+              assert math.isfinite(r["csr_speedup"]) and r["csr_speedup"]>0
+              for key in ("dense","active_csr"):
+                  p=r["parity"][key]
+                  assert p["spike_mismatches"]==0 and p["full_trace_and_final_checkpoint"]=="passed"
+                  assert p["restored_continuation"]==("passed" if r["chunk"]==8 else "not_applicable_single_chunk")
+              assert 0<=r["activity"]["potential_outgoing_event_fraction"]<=1
+          print("24 matched workloads with actual activity, reference parity and restore validation.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: active-csr-recurrent-${{ matrix.device }}
+          path: artifacts/active-csr-${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 14

@@ -66,3 +66,30 @@ Potential outgoing event fraction: 12.5%, not a claim of skipped work. CPU compe
 ## Checkpoint predicate aggregation experiment
 
 Keep shape/device/dtype/identity/step/history/inhibition/bounds/budget and numeric checks. Combine the scalar finite and nonnegative predicates on the same device before reading a result on the host (no concatenation of large state tensors; no deferred invalid checkpoint acceptance). Multiple concurrent malformed fields may now report metadata mismatch before a numeric error; single-field rejects retain their reason. No plasticity update, projection order, trace, state format, fingerprint, or time step changes. Compare unchanged base SHA and candidate in the same runner using the full 32-condition profile, without asserting a wall-time win from noisy samples. Require fewer host scalar reads where the profiler is available, parity and identical activity; report actual wall-time speedups and regressions. Baseline first, candidate second; timing variability remains.
+
+## #352 measured checkpoint validation changes
+
+Same-runner baseline `9f27c9a952a410911efee1f46e42178999fd446b` vs PR #352 merge checkout `de9756656496818f0937d48a5376475b11eb7cd1`, [workflow 51410498193](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51410498193). All 64 conditions passed reference and restore parity. MPS improved 32/32 conditions, geometric-mean 1.3142x. CPU mixed (13/32 improved, geometric mean 0.9827x); largest observed CPU regression was large competitive chunk16 (25.64 to 23.06 steps/s). No claim of CPU speedup. For 65,536 cells chunk16 MPS fixed 184.96 -> 205.14, pair 74.99 -> 87.91, reward 81.92 -> 84.20, competitive 79.16 -> 80.35 outer steps/s. MPS chunk8 competitive scalar reads 111 -> 64 (CPU 76 -> 29); same integrity predicates and trajectory semantics.
+
+## Independent Colab free CUDA baseline (#351)
+
+Exact merged commit `9f27c9a952a410911efee1f46e42178999fd446b`. Tesla T4, PyTorch 2.14.1+cu130, CUDA 13.0, Python 3.13.18, Linux x86_64 2 logical CPU threads. CPU and accelerated device each measured all 32 cases; zero spike mismatches, full trace and checkpoint parity, all 24 internal continuation cases/device passed and 8 single chunk N/A. CUDA small CPU-reference parity verified in all four modes. Results retained in private benchmark notebook, ephemeral GPU runtime released. No cloud cost or paid credits used.
+
+65,536 neurons, 1,048,576 synapses, 16 steps at dt=0.2 ms, batch1. Steps/s per chunk:
+
+| Device/mode | 1 | 4 | 8 | 16 |
+|---|---:|---:|---:|---:|
+| Colab CPU fixed |4.91|20.98|31.58|35.52|
+| Colab CPU pair |2.93|5.23|9.66|6.43|
+| Colab CPU reward |2.80|7.30|9.44|10.85|
+| Colab CPU competitive |2.67|7.10|5.86|10.29|
+| T4 CUDA fixed |10.82|43.74|91.26|180.71|
+| T4 CUDA pair |7.13|40.24|77.57|143.25|
+| T4 CUDA reward |8.47|39.18|74.99|145.04|
+| T4 CUDA competitive |10.21|38.52|76.15|141.21|
+
+Competitive chunk16: 13.7x same-session CPU, about 35.4x slower than target of 5,000 steps/s. CUDA peak allocated competitive chunk8 179.91 MiB and chunk16 172.91 MiB. MPS and T4 measurements used different hosts and PyTorch versions, so comparisons are descriptive, not a controlled hardware-only comparison. 4096-cell chunk16 CPU fixed/pair/reward/competitive: 431.17/133.50/142.92/133.04, T4 511.00/227.90/282.90/201.07 steps/s.
+
+## Active-row CSR projection experiment
+
+The existing prepared recurrent graph partitions stable edges by delay and polarity. Build one CSR outgoing index per group, derived from the same static graph owner. Opt-in `projection_mode="active_csr"` gets active presynaptic IDs once per batch row, expands only their outgoing rows, sorts selected group-local rows back to the original summation order, and reads weight at emission time before plasticity updates. Preserve dense delay ring and exact checkpoint schema, all existing numerical and integrity checks, local learning and update cadence. Default remains dense. This borrows the existing ActiveEventProjector CSR expansion idea without changing the standalone reference projector. Dynamic indices, sorting, and host synchronization are charged inside measured simulation. The candidate does not skip dense neuron or plasticity work. No promised speedup; benchmark 4096/65536, fixed/competitive, silent/sparse pulse/stress and chunks8/16 on free Linux CPU and actual Mac MPS, CUDA only when separately available. Each of 24 rows independently compares dense and candidate against the reference including exact spike counts and full state/restore. Save actual event fractions and preparation/memory/step rates. Keep mode experimental even if some device/input regimes regress.
