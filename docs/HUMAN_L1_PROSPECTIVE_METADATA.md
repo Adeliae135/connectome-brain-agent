@@ -34,3 +34,33 @@ Preserve all failures and do not promote parameters.
 ```sh
 python -m data.empirical.human_patchseq.discover_l1_prospective --output artifacts/human-l1-prospective-metadata.json
 ```
+
+## Actual metadata result and locked raw experiment
+
+[PR #343, workflow 51379000977](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51379000977),
+artifact 17679879882, verified 210 unique files in the pinned human
+release and 53 source path groups. After excluding the 12 prior groups
+there were 41 unused bounded groups. The fixed seeded budget selected
+five files (223,787,784 bytes), zero hash/ID overlaps; zero raw NWB bytes
+were read during metadata selection. Five tests passed.
+
+The complete discovery result is now committed as
+`data/empirical/human_patchseq/l1_prospective_inward_cohort.json`.
+Before downloading any raw recording, require exact reproduction of
+that metadata report, including order, immutable provider SHA-256,
+bounded sizes and exclusion policy. Recheck provider hash and bytes for
+every file at download and before parsing. Use the same implementation
+as the [earlier preregistered inward-current hypothesis](HUMAN_PROSPECTIVE_INWARD_CALIBRATION.md),
+including narrow prospective recording QC, frozen passive fit, locked
+positive train/heldout command groups, identical control/candidate search
+budgets and voltage objective, and acceptance conditions. No change to
+simulation, timing, spike detection or model parameter bounds. All files,
+source errors, missing levels and fit failures remain in the report.
+Only the aggregate report is uploaded, not raw recordings.
+
+```sh
+python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
+python -m data.empirical.human_patchseq.l1_prospective_inward --output artifacts/human-l1-prospective-inward.json
+```
+
+No empirical claim until the independent raw experiment completes.
