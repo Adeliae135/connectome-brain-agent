@@ -265,3 +265,35 @@ learning, and demonstrate exact disk-backed continuation and isolation between
 batches. This is an engineering reference of local plasticity, not evidence of
 biological fitting or task learning. Independent task-feedback, retention and
 sample-efficiency comparisons remain necessary before claiming cognitive gain.
+
+### Held-out synthetic cue-association check
+
+`python -m evaluation.arrival_stdp_associative_learning --output association.json`
+evaluates a deliberately small three-neuron, two-synapse circuit. The fixed
+protocol has four training blocks of 320 outer steps (0.5 ms), matched counts
+of brief pulses for two cue cells and an explicit teacher pulse to the response
+cell, with one cue temporally paired. Three conditions share the initial
+0.5 nS weights: zero-learning training control, arrival-STDP with cue A paired,
+and arrival-STDP with cue B paired instead. Learning is disabled in evaluation;
+only the final weights are transferred to a fresh circuit with reset dynamics.
+Six-pulse test patterns (32 balanced trials, seed 20261223, matched timings for
+each cue) use held-out jitter and amplitudes, with no teacher input. A target
+spike in the predeclared [5,70) outer-step readout window is the positive
+response. Acceptance requires >=75% accuracy, >=25 percentage-point gain over
+fixed weights, and a reversed-pairing control preferring cue B.
+
+Initial local 2026-12-23 CPU results (PyTorch 2.16.0+cpu):
+
+| Training condition | Final A/B weights (nS) | TP/TN/FP/FN on A-positive test | Accuracy |
+|---|---|---|---:|
+| Fixed weights | 0.5 / 0.5 | 0 / 16 / 0 / 16 | 50% |
+| Pair A | 8.0 / 0.15387 | 16 / 16 / 0 / 0 | 100% |
+| Pair B | 0.15387 / 8.0 | 0 / 0 / 16 / 16 | 0% (reversed preference) |
+
+The fixed protocol passed; the learned preferred edge reached its declared
+upper bound, so this only demonstrates retained cue selectivity under the
+chosen synthetic stimulus and learning constants. It does not establish
+parameter optimality, long-term biological retention, robust generalization,
+task-level credit assignment, or cognitive capability. Evaluation deliberately
+resets dynamic state and transfers the trained weights only, with no
+post-training teacher or test-time updates. No existing model was changed.

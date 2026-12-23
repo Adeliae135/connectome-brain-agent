@@ -76,3 +76,29 @@ slower than CPU for the 4096-neuron reference API case. Repeated per-step host
 synchronization and validation are plausible contributors, not measured causes;
 profile and compare an optimized path against the same benchmark before making
 an accelerator recommendation. The M1 runner is virtualized and is not M1 Max.
+
+## Verified Colab free NVIDIA Tesla T4 comparison
+
+Measured 2026-12-23 with the public repository at commit
+`943a3f3c4b95be82acfb6a455150c9aacdd26717` (#310), using a legitimately
+allocated free T4 runtime. Linux x86-64, Python 3.13.18, PyTorch 2.14.1+cu130,
+CUDA 13.0, 2 CPU threads, float32, same 64-step input/graph and 2 warmups/3
+measured repetitions as the standard runner protocol. CPU and CUDA were
+measured on the same Colab runtime, then the GPU allocation was released.
+
+| Neurons | CPU ms | T4 CUDA ms | CPU neuron-steps/s | CUDA neuron-steps/s | CUDA peak allocated (MiB) |
+|---:|---:|---:|---:|---:|---:|
+| 128 | 129.81 | 307.19 | 63,105 | 26,668 | 0.42 |
+| 1,024 | 277.72 | 365.18 | 235,982 | 179,462 | 3.14 |
+| 4,096 | 737.05 | 575.43 | 355,666 | 455,559 | 12.56 |
+
+The isolated 32-neuron CPU/CUDA parity test had zero reported voltage,
+adaptation and E/I current errors, and zero spike mismatches. Both backends
+passed checkpoint continuation at all three sizes with identical total spikes
+(96, 554, and 2142). On this runtime, T4 became faster only at the largest
+tested size (1.28x speedup versus its host CPU). Backend and software versions
+differ from the standard runners, so cross-host speed ratios are descriptive,
+not hardware-only conclusions. GPU allocation is not total device use;
+host-process RSS at 4096 cells was approximately 598 MiB CPU and 1,023 MiB CUDA,
+including libraries. No claims about RTX-class cards, larger networks, or
+real-time whole-brain operation are implied.
