@@ -95,3 +95,18 @@ and baseline results remain in the derived report.
 python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
 python -m data.empirical.human_patchseq.l1_voltage_calibration --output artifacts/human-l1-voltage.json
 ```
+
+### Numerical reproducibility
+
+The independent Linux CI and Dot cloud runs selected exactly the same
+six active parameter vectors, predicted counts and first-event timing.
+Passive fits differed by less than 0.000001 in any parameter.
+The c8557b91 voltage-aware training objective differed by 0.000285
+(unitless; 2.616608 versus 2.616893), consistent with floating-point
+sensitivity around a discrete reset; heldout voltage RMSE differed by
+only 0.0000041 mV. The CI reproducibility tolerance for the voltage-aware
+*training objective* is thus 0.0005 absolute while passive and heldout
+aggregate tolerances remain 0.00001. The selected active parameters,
+heldout count, latency and coverage are separately pinned exactly.
+No scientific acceptance threshold, search, data partition or model
+parameter was altered.

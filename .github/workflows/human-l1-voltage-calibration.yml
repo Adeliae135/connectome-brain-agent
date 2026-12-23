@@ -39,6 +39,11 @@ jobs:
               '48b78ecb': {'passive': 'exploratory_criteria_pass', 'active': 'insufficient_quality_after_locked_split', 'inventory': [48, 29, 6, 9333500, 10]},
               'b60796ec': {'passive': 'insufficient_quality_after_locked_split', 'active': 'not_eligible_passive_criteria', 'inventory': [46, 40, 6, 8586450, 18]},
           }
+          pins={
+              'e140f25f': {'passive': [39.68948326053347, 4.067227278322312, -67.56473625088952], 'fits': {'count_only': {'params': [-60.38807767558893, 1.398942106171426, -62.67471611632911, 1.9209721570762015, 54.08331945113238, 99.41984379327586], 'timing': [103.66, 79.46000000000001], 'coverage': [0.96792, 0.95984]}, 'voltage_aware': {'params': [-53.041156053825276, 2.6933150528576366, -58.800571416097604, 2.558233955272743, 308.7426130997071, 8.062138314683029], 'timing': [None, None], 'coverage': [0.99196, 0.98392]}}},
+              'c8557b91': {'passive': [37.28736741935814, 2.788350808406226, -64.7605727999569], 'fits': {'count_only': {'params': [-54.571435356466914, 3.99999999, -71.58949517361451, 1.3706214019682785, 37.33271363316786, 93.49801193577159], 'timing': [None, 11.260000000000002], 'coverage': [0.99598, 0.88596]}, 'voltage_aware': {'params': [-53.9789367993976, 2.9607123609210255, -54.190669695057906, 3.489837995420599, 200.78069249010423, 5.571030970739246], 'timing': [None, 11.360000000000001], 'coverage': [0.99598, 0.90944]}}},
+              'a8da4540': {'passive': [25.17847249847688, 2.8130188163795578, -62.444916292540796], 'fits': {'count_only': {'params': [-52.687535799087556, 3.0304001329002084, -57.89702534573072, 3.132013295770145, 236.12698778064083, 3.3540347024728954], 'timing': [45.25999999999999], 'coverage': [0.9719]}, 'voltage_aware': {'params': [-48.27397125899738, 3.1310615243739686, -55.497747675567986, 0.773113237395465, 170.61058780207264, 6.230898568115465], 'timing': [None], 'coverage': [0.9799]}}},
+          }
           assert len(r["cells"])==len(expected)==6
           for c in r["cells"]:
               x=expected[c["asset_id"][:8]]
@@ -50,12 +55,21 @@ jobs:
                   assert not a["parameters_optimized"] and "fits" not in a
                   continue
               assert a["parameters_optimized"] and a["train_sweeps"]==x["train_sweeps"] and a["heldout_sweeps"]==x["heldout_sweeps"]
+              pin=pins[c["asset_id"][:8]]
+              assert all(math.isclose(g,w,abs_tol=1e-5,rel_tol=0) for g,w in zip(a["frozen_passive"].values(),pin["passive"]))
               for k,f in x["fits"].items():
                   got=a["fits"][k]
                   assert (got["status"],got["bound_touched"],got["count_error_improves_vs_both_baselines"])==(f["status"],f["bound"],f["gain"])
                   assert not any(q["pass"] for q in got["criteria"])
                   assert [z["predicted_spike_count"] for z in a["heldout_comparisons"][k]]==f["pred"]
-                  assert math.isclose(got["training_loss"],f["loss"],abs_tol=1e-5,rel_tol=0)
+                  # Passive optimizer roundoff changes a training trajectory at
+                  # a discrete reset. Candidate parameters, all test event
+                  # timings/counts, and scientific criteria must still agree.
+                  assert math.isclose(got["training_loss"],f["loss"],abs_tol=5e-4 if k=="voltage_aware" else 1e-5,rel_tol=0)
+                  q=pin["fits"][k]
+                  assert list(got["parameters"].values())==q["params"]
+                  assert [z["first_spike_abs_error_ms"] for z in a["heldout_comparisons"][k]]==q["timing"]
+                  assert [z["subthreshold_coverage"] for z in a["heldout_comparisons"][k]]==q["coverage"]
                   for g,w in zip(a["heldout_means"][k].values(),f["metrics"]):
                       assert math.isclose(g,w,abs_tol=1e-5,rel_tol=0)
               assert a["heldout_means"]["voltage_aware"]["mean_subthreshold_rmse_mV"]<a["heldout_means"]["count_only"]["mean_subthreshold_rmse_mV"]
