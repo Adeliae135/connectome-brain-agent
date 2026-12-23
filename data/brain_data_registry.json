@@ -2767,6 +2767,28 @@
         "heldout_sweeps_passing_all_criteria": 0,
         "model_promotion": false,
         "role": "training-only active fit, fixed passive parameters and current groups; no independent donor transfer"
+      },
+      "disjoint_voltage_comparison": {
+        "cohort_manifest": "data/empirical/human_patchseq/l1_voltage_cohort.json",
+        "verification_report": "docs/HUMAN_L1_VOLTAGE_CALIBRATION.md",
+        "selected_assets": 6,
+        "bytes": 146304821,
+        "clamp_pair_inventory": 292,
+        "current_clamp_pairs": 212,
+        "voltage_clamp_pairs": 66,
+        "rejected_pairs": 14,
+        "paired_samples": 56825650,
+        "candidate_main_pulses": 79,
+        "passive_cells_passing": 4,
+        "passive_cells_insufficient": 2,
+        "active_splits_insufficient": 1,
+        "active_cells_compared": 3,
+        "train_sweeps": 15,
+        "heldout_sweeps": 5,
+        "cells_with_lower_voltage_rmse_vs_count_only": 3,
+        "count_only_cells_passing": 0,
+        "voltage_aware_cells_passing": 0,
+        "model_promotion": false
       }
     }
   ],

@@ -1,0 +1,42 @@
+{
+  "dataset_id": "000630",
+  "version": "0.230915.2257",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-l1-000630-voltage-independent",
+  "excluded_prior_cohort": "l1_raw_cohort.json",
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "assets": [
+    {
+      "asset_id": "e140f25f-9f14-4b50-99a8-fdaa79d9cae9",
+      "bytes": 19707236,
+      "sha256": "a32a92ae91ba588a8f5e6d2900f67d2b36355874f913ef1879d1f7673d2507a9"
+    },
+    {
+      "asset_id": "c8557b91-5cf0-491e-9eda-3e2578069d60",
+      "bytes": 39157042,
+      "sha256": "ef34ff9d67e702860eccbb2523ac23686f16b601a9e069af8c2ec32f61fc6c44"
+    },
+    {
+      "asset_id": "a8da4540-c0fb-4e67-ad31-a725db27d75d",
+      "bytes": 19740522,
+      "sha256": "8daa470a30bb2490ccb266bfeb384e1c33e2ac9ef821a6eb75766ba30b6189e0"
+    },
+    {
+      "asset_id": "67b6d81d-ab0c-42d2-b63d-d79ed8bdffd3",
+      "bytes": 17383225,
+      "sha256": "1dbc76ed4bd88f524291c9a75c86d8508df0f1fdc6f7d34256314babf7aeee47"
+    },
+    {
+      "asset_id": "48b78ecb-3e5c-4b42-8707-a4524e206c45",
+      "bytes": 29451499,
+      "sha256": "2562e82a0a8dc5bde1483d9469a86e8bf58ca2ac7685b56daa29b77f6fec0bfd"
+    },
+    {
+      "asset_id": "b60796ec-adce-4e06-afb0-710dae00586f",
+      "bytes": 20865297,
+      "sha256": "21d306ee7d767768fde652a9b675fb5930bf21fd323b64ac4c453b09cc55b54d"
+    }
+  ]
+}
