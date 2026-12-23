@@ -1,0 +1,12 @@
+{
+  "target_acquisition_run_id": "51245313524",
+  "source_fit_run_id": "51243057292",
+  "fit_sha256": "1a8d8ac343ace1312b753b5a342779024bf3ee92dbe050326a54436d03c0d413",
+  "source_specimen_id": 534141324,
+  "target_specimen_ids": [
+    313862306,
+    475465708,
+    480171348,
+    502382506
+  ]
+}

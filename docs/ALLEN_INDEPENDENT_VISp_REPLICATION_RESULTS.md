@@ -78,3 +78,9 @@ Select four new specimens from the provider RMA query (Mus musculus, Sst-IRES-Cr
 | [502382506](https://celltypes.brain-map.org/experiment/electrophysiology/502382506) | 502077360 | 21 |
 
 All four are mouse VISp layer 6a with Sst-IRES-Cre line label; label matching is not proof of identical biological cell types. Acquire using the existing mouse-only workflow, preserving both earlier cohorts as selectable manual options. Evaluate only after source and target provenance are verified. Source and target remain noncommercial research data, not human H01.
+
+### Executable transfer evaluation
+
+Target acquisition [run 51245313524](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51245313524) succeeded, artifact 17626537056 (185,574,516 bytes), GitHub ZIP digest `617f8bc12715363dfd84886a520647fe05deb5b2796d1d7e9ad3fc44a72ad520`. Individual target NPZ integrity and donor/region/line metadata are verified during the next diagnostic.
+
+The explicit `transfer_request.json` pins the acquisition run, original v2 report run and JSON hash. The dedicated read-only workflow triggers only on this request's change. It uses the same forward evaluator and metric guards, does not refit anything, and includes all qualifying sweeps grouped by sample count so longer traces are not truncated. It records all four target results even when comparative evidence fails or eligible sweeps are absent; an integrity failure stops the run. Only diagnostic JSON is uploaded.
