@@ -450,3 +450,45 @@ rehearsal or sleep; the protocol checks passed, but the learned joint
 solution did not match the feasible witness. Next controls should
 measure normalized/competitive plasticity, longer and counterbalanced
 training, and matched gradient learning prior to larger networks.
+
+#### Optional bounded synaptic competition
+
+An explicit circuit configuration `excitatory_budget_nS=B` opts the
+arrival-timed three-factor reference learner into a per-target
+excitatory input cap. This requires a zero lower weight bound and
+positive finite B representable in the graph dtype. Initial weights
+must satisfy the cap; they are not silently rescaled. After each
+ordinary reward-gated weight update and per-edge clipping, for each
+batch/target with nonzero modulation, sum its incoming excitatory
+weights S and multiply those weights by min(1,B/S), treating S=0 as
+a factor of one. Other targets, inhibitory weights, eligibility traces
+and already emitted events are unchanged. Zero reward freezes all
+weights, even at a numerically tolerated cap boundary. Checkpoint restore
+validates the cap, with 16 dtype epsilon relative tolerance for
+rounding, and binds the rule and budget in the configuration fingerprint.
+Uncapped, fixed and immediate pair modes retain their old fingerprint
+and checkpoint contract. This is a local competition constraint,
+not a measured firing-rate homeostasis law.
+
+Repeat the identical compatible-overlap protocol with
+`python -m evaluation.overlapping_reward_rehearsal --excitatory-budget-ns 6 --output report.json`.
+The single engineering cap 6 nS is just above the prior feasible
+5.5 nS A-only witness; no empirical parameter promotion. On Dot cloud
+CPU (2026-12-23, PyTorch 2.16.0+cpu, two threads), both capped and uncapped
+conditions use identical input, reward, exposure, and held-out tests:
+
+| Stage 2 | Uncapped old/new | Capped old/new |
+|---|---:|---:|
+| Zero reward | 100% / 50% | 100% / 50% |
+| New-only | 50% / 100% | 50% / 100% |
+| Mixed rehearsal | 100% / 50% | 100% / 100% |
+
+The capped mixed weights were [4.23175, 0.63780, 1.13044, 0.0000123] nS,
+sum 6 nS, without a synapse reaching the 8 nS individual maximum.
+Both tasks passed the 32-trial held-out tests, versus mean 75% in the
+uncapped mixed condition. New-only learning still interfered with the
+old task. Competition plus external mixed rehearsal improved this
+specific compatible synthetic task; this does not establish general
+continual learning, autonomous replay, physiological homeostasis, or
+biological fidelity. Additional training schedules, cap sensitivity,
+and a matched gradient baseline remain to be tested.

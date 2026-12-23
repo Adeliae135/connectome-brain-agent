@@ -34,6 +34,7 @@ class HeterogeneousCircuitConfiguration:
     conductance: ConductanceSynapseParameters = ConductanceSynapseParameters()
     provenance_fingerprint: str | None = None
     plasticity_parameters: PairSTDPParameters | ThreeFactorSTDPParameters | None = None
+    excitatory_budget_nS: float | None = None
 
     def __post_init__(self):
         self.neurons.fingerprint(dt_ms=self.dt_ms, substeps=self.substeps)
@@ -57,6 +58,8 @@ class HeterogeneousCircuitConfiguration:
         ):
             raise ValueError("provenance_fingerprint must be a SHA-256 hex digest")
         object.__setattr__(self, "delay_steps", delays)
+        if self.excitatory_budget_nS is not None and not isinstance(self.plasticity_parameters, ThreeFactorSTDPParameters):
+            raise ValueError("excitatory budget requires three-factor plasticity")
         if self.plasticity_parameters is not None:
             self.learner()
 
@@ -64,8 +67,10 @@ class HeterogeneousCircuitConfiguration:
         p = self.plasticity_parameters
         if p is None:
             return None
-        cls = DelayedThreeFactorSTDP if isinstance(p, ThreeFactorSTDPParameters) else DelayedPairSTDP
-        return cls(self.connectivity, self.delay_steps, p)
+        if isinstance(p, ThreeFactorSTDPParameters):
+            return DelayedThreeFactorSTDP(self.connectivity, self.delay_steps, p,
+                                          excitatory_budget_nS=self.excitatory_budget_nS)
+        return DelayedPairSTDP(self.connectivity, self.delay_steps, p)
 
     @property
     def max_delay(self) -> int:
@@ -98,6 +103,9 @@ class HeterogeneousCircuitConfiguration:
                     else "arrival-pair-stdp-excitatory-v1")
             payload["plasticity"] = {"rule": rule,
                                      "parameters": asdict(self.plasticity_parameters)}
+        if self.excitatory_budget_nS is not None:
+            payload["excitatory_competition"] = {"rule": "incoming-excitatory-proportional-cap-v1",
+                                                "budget_nS": float(self.excitatory_budget_nS)}
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                          allow_nan=False).encode()).hexdigest()
 

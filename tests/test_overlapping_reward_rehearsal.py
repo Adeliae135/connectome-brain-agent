@@ -33,3 +33,16 @@ def test_full_compatible_shared_edges_and_rehearsal_budget():
     assert new["stage2_new_pairs"] == 4
     for condition in report["results"].values():
         assert all(0 <= task["accuracy"] <= 1 for task in condition["tasks"])
+
+
+def test_competitive_budget_with_mixed_rehearsal_retains_both_tasks():
+    # Engineering cap chosen above the known 5.5 nS feasible witness.
+    report = run(excitatory_budget_nS=6.)
+    assert report["protocol_acceptance"] == "passed"
+    assert report["protocol"]["excitatory_budget_nS"] == 6.
+    assert report["gap_weights_exact"] and report["zero_reward_weights_exact"]
+    for control in report["results"].values():
+        assert sum(control["weights_nS"]) <= 6. + 1e-12
+    mixed = report["results"]["mixed_rehearsal"]
+    assert all(task["accuracy"] >= .75 for task in mixed["tasks"])
+    assert mixed["stage2_reward_events"] == 8

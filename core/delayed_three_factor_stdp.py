@@ -22,9 +22,14 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
     The same-step reward sees the new eligibility. Eligibility is signed and
     is not cleared by reward. Inhibitory edges get neither eligibility nor
     weight updates. A caller provides one reward per batch item per step.
+    An optional per-target excitatory budget scales that target's incoming
+    excitatory weights proportionally if their sum exceeds the cap, only
+    on nonzero modulation. This is bounded local competition, not a fitted
+    firing-rate homeostasis mechanism.
     """
 
-    def __init__(self, graph, delay_steps, parameters: ThreeFactorSTDPParameters):
+    def __init__(self, graph, delay_steps, parameters: ThreeFactorSTDPParameters, *,
+                 excitatory_budget_nS: float | None = None):
         if not isinstance(parameters, ThreeFactorSTDPParameters):
             raise TypeError("expected ThreeFactorSTDPParameters")
         self.reward_parameters = parameters
@@ -33,6 +38,43 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
             a_plus=parameters.a_plus, a_minus=parameters.a_minus,
             weight_min=parameters.weight_min, weight_max=parameters.weight_max,
         ))
+        self.budget = None
+        if excitatory_budget_nS is not None:
+            if (isinstance(excitatory_budget_nS, bool)
+                    or not isinstance(excitatory_budget_nS, (int, float))
+                    or not math.isfinite(excitatory_budget_nS) or excitatory_budget_nS <= 0):
+                raise ValueError("excitatory budget must be finite and positive")
+            if parameters.weight_min != 0:
+                raise ValueError("excitatory budget requires zero lower weight bound")
+            self.budget = graph.weights_nS.new_tensor(excitatory_budget_nS)
+            if not torch.isfinite(self.budget) or self.budget <= 0:
+                raise ValueError("excitatory budget not representable in graph dtype")
+            self._validate_budget(graph.weights_nS.unsqueeze(0))
+
+    def _incoming(self, weights):
+        g = self.graph
+        # Sum excitatory weights per target, separately for each batch.
+        values = torch.where(g.is_inhibitory, 0., weights)
+        return values.new_zeros((weights.shape[0], g.n_post)).scatter_add_(
+            1, g.post_indices.expand(weights.shape[0], -1), values)
+
+    def _validate_budget(self, weights):
+        totals = self._incoming(weights)
+        # A small relative tolerance accounts for floating-point reductions.
+        tolerance = self.budget * (16 * torch.finfo(weights.dtype).eps)
+        if not torch.isfinite(totals).all() or torch.any(totals - self.budget > tolerance):
+            raise ValueError("incoming excitatory weights exceed budget")
+
+    def _apply_budget(self, weights, modulator):
+        g = self.graph
+        totals = self._incoming(weights)
+        if not torch.isfinite(totals).all():
+            raise ValueError("incoming excitatory sum overflow")
+        safe = torch.where(totals > 0, totals, 1.)
+        factors = torch.where((totals > self.budget) & (modulator[:, None] != 0),
+                              self.budget / safe, 1.)
+        return torch.where(g.is_inhibitory, weights,
+                           weights * factors.index_select(1, g.post_indices))
 
     def _shapes(self, batch):
         shapes = super()._shapes(batch)
@@ -57,6 +99,8 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
             raise ValueError("eligibility must be finite and match weight state")
         if torch.any(e[:, g.is_inhibitory] != 0):
             raise ValueError("inhibitory eligibility must be zero")
+        if self.budget is not None:
+            self._validate_budget(state.weights_nS)
 
     @torch.no_grad()
     def step(self, emitted, state, *, logical_step, dt_ms, modulator):
@@ -73,6 +117,8 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
             raise ValueError("three-factor weight update overflow")
         weights = torch.where(g.is_inhibitory, state.weights_nS,
                               (state.weights_nS + change).clamp(p.weight_min, p.weight_max))
+        if self.budget is not None:
+            weights = self._apply_budget(weights, modulator)
         result = DelayedThreeFactorSTDPState(arrival, post, weights, history, eligibility)
         self.validate(result, emitted.shape[0], logical_step + 1)
         return result
