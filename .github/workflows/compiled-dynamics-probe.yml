@@ -1,0 +1,74 @@
+name: Compiled Dynamics Probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "evaluation/compiled_dynamics_probe.py"
+      - "tests/test_compiled_dynamics_probe.py"
+      - ".github/workflows/compiled-dynamics-probe.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      TORCHINDUCTOR_COMPILE_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy pytest psutil
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_compiled_dynamics_probe.py
+      - run: python -m evaluation.compiled_dynamics_probe --device ${{ matrix.device }} --output artifacts/compiled-dynamics-${{ matrix.device }}.json
+      - name: Verify honest experiment evidence
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          d=json.load(open("artifacts/compiled-dynamics-"+os.environ["DEVICE"]+".json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          r=d["results"]
+          assert len(r)==2 and {x["neurons"] for x in r}=={4096,65536}
+          for x in r:
+              assert x["backend"]=="inductor" and x["fullgraph"]
+              assert x["steps"]==16 and x["dt_ms"]==.2 and x["substeps"]==2
+              assert x["eager_timing"]["median_seconds"]>0
+              status=x["status"]
+              assert status in ("compiled_ok","compiler_error","parity_rejected","recompiled_during_timing")
+              if status=="compiled_ok":
+                  assert x["backend_compile_calls"]>=1
+                  assert x["trajectory_parity"]["passed"] and x["threshold_parity"]["passed"]
+                  assert math.isfinite(x["kernel_only_speedup"]) and x["kernel_only_speedup"]>0
+              else:
+                  assert "compiled_warm_timing" not in x and "kernel_only_speedup" not in x
+                  if status=="compiler_error":
+                      assert x["diagnostic"]
+                  if status=="parity_rejected":
+                      assert not x["trajectory_parity"]["passed"] or not x["threshold_parity"]["passed"]
+              print(x["neurons"],status,x.get("diagnostic",""),x.get("kernel_only_speedup","not measured"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-dynamics-${{ matrix.device }}
+          path: artifacts/compiled-dynamics-${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 14
