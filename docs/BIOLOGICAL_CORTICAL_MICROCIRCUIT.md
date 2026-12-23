@@ -327,3 +327,41 @@ are errors. The prepared fixed-weight optimization does not support this
 mode. Delayed reward is a controlled engineering contract; actual
 reward-learning and timing-control efficacy require a separate held-out
 experiment.
+
+#### Controlled signed delayed-reward association
+
+`python -m evaluation.delayed_reward_associative_learning --output report.json`
+runs a three-neuron synthetic task independent of biological parameter
+fitting. Both cue neurons receive identical pulse counts and identical
+paired teacher stimulation; reward alone distinguishes them. Four
+counterbalanced cue pairs have a positive reward for cue A and negative
+for cue B, with the same sign counts and stimulation across the three
+reward-delay conditions (4, 20, 60 ms from the final teacher stimulus).
+The reversal condition swaps both reward signs; the zero-reward condition
+keeps identical stimulation. Weight updates use the explicit eligibility
+rule above (8 ms synthetic eligibility constant). All learned weights
+are frozen and transferred to reset circuits before 32 balanced held-out
+jitter/amplitude-varied trials (seed 20261224, no teacher or reward).
+
+Dot cloud CPU reference result (2026-12-23, PyTorch 2.16.0+cpu, two threads):
+
+| Condition | Cue A weight (nS) | Cue B weight (nS) | A-positive accuracy |
+|---|---:|---:|---:|
+| Zero reward | 0.5000 | 0.5000 | 50% |
+| 4 ms delay | 5.4006 | 0.0000134 | 100% |
+| 20 ms delay | 1.1632 | 0.00000181 | 50% |
+| 60 ms delay | 0.5045 | 0.4955 | 50% |
+| Reversed 4 ms | 0 | 5.4006 | 0% |
+
+All conditions emitted 12 spikes per cue neuron and 24 response spikes
+during training. The predeclared engineering acceptance passed: at least
+75% accuracy and 25 percentage-point gain over zero reward, reversal
+of cue preference, monotonically diminished learned weight preference
+with increasing delay, and no long-delay accuracy gain with a weight
+preference below 0.1 nS. The 20 ms delay changed weights despite not
+reaching the response threshold. Near-zero weights indicate lower-bound
+saturation in the short/medium-delay conditions and should not be mistaken
+for calibrated biological synapses. The measured reward-delay dependence
+applies only to this assumed time constant and task, not biological reward
+windows. No autonomous policy, matched backpropagation baseline,
+retention-duration result, or general cognitive competence follows.
