@@ -1,0 +1,50 @@
+name: Human L1 Frozen Timing Diagnosis
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_prospective_timing_diagnosis.py"
+      - "data/empirical/human_patchseq/l1_prospective_diagnostic_pins.json"
+      - "tests/test_human_l1_timing_diagnosis.py"
+      - ".github/workflows/human-l1-timing-diagnosis.yml"
+permissions:
+  contents: read
+jobs:
+  replay-disclosed-holdouts:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_timing_diagnosis.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.l1_prospective_timing_diagnosis --output artifacts/human-l1-timing-diagnosis.json
+      - name: Verify exact disclosure scope and event accounting
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-l1-timing-diagnosis.json"))
+          assert r["source_workflow_run"]==51382124349 and r["source_artifact_id"]==17684210721
+          assert r["files_verified"]==4 and r["heldout_sweeps"]==11
+          assert r["optimizer_executed"] is False and r["model_promotion"] is False
+          for c in r["cells"]:
+              assert set(c["models"])=={"voltage_adex","persistent_inward_adex"}
+              for rows in c["models"].values():
+                  assert len(rows)==c["heldout_sweeps"]
+                  for x in rows:
+                      p=x["prior_comparison"]
+                      assert x["matched_events"]+x["missed_events"]==p["actual_spike_count"]
+                      assert x["matched_events"]+x["extra_events"]==p["predicted_spike_count"]
+                      assert sum(x["actual_quarter_counts"])==p["actual_spike_count"]
+                      assert sum(x["predicted_quarter_counts"])==p["predicted_spike_count"]
+          print("Exact frozen holdout replay; every original comparison verified, no optimizer.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-timing-diagnosis
+          path: artifacts/human-l1-timing-diagnosis.json
+          if-no-files-found: error
+          retention-days: 14

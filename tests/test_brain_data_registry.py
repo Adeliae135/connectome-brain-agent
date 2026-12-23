@@ -184,3 +184,17 @@ def test_prospective_acquisition_and_metadata_only_scope():
     next_source = records["dandi-000636-human-acute-interneuron-patchseq"]
     assert next_source["integration_status"] == "metadata_registered"
     assert "pilot_acquisition" not in next_source
+
+
+def test_prospective_l1_inward_results_include_failures():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000630-human-l1-patchseq-raw")
+    a=r["prospective_inward_comparison"]
+    assert a["current_clamp_pairs"]+a["voltage_clamp_pairs"]+a["rejected_pairs"]==a["clamp_pair_inventory"]==391
+    assert a["selected_assets"]==a["verified_assets"]==5
+    assert a["passive_cells_passing"]+a["passive_cells_insufficient"]==5
+    assert a["active_cells_compared"]==4 and a["heldout_positive_sweeps"]==11
+    assert a["voltage_adex_cells_passing"]==a["persistent_inward_cells_passing"]==0
+    assert a["spiking_heldout_sweeps"]==8 and a["spiking_heldout_sweeps_passing_event_f1"]==0
+    assert a["persistent_inward_cell_mean_rmse_mV"]<a["voltage_adex_cell_mean_rmse_mV"]
+    assert a["persistent_inward_cell_mean_event_f1"]<a["voltage_adex_cell_mean_event_f1"]
+    assert a["model_promotion"] is False and r["integration_status"]=="acquired_verified_not_integrated"
