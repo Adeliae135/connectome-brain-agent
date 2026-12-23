@@ -1,0 +1,45 @@
+name: Human Acute Interneuron Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/discover_000636.py"
+      - "tests/test_human_000636_discovery.py"
+      - ".github/workflows/human-000636-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  verify-metadata-only:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_human_000636_discovery.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.discover_000636 --output artifacts/human-000636-metadata.json
+      - name: Verify bounded metadata selection
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-000636-metadata.json"))
+          assert r["dataset_id"]=="000636" and r["version"]=="0.241120.0510"
+          assert r["raw_bytes_downloaded"]==0 and r["source_files"]==706
+          assert r["author_eligible_layers"]=={"1":1,"2":52}
+          assert r["selected_groups"]==len(r["assets"])<=6
+          assert sum(a["bytes"] for a in r["assets"])==r["planned_bytes"]<=240_000_000
+          assert all(a["bytes"]<=80_000_000 and a["preparation"]=="acute" and a["cortical_layer"] in {"1","2","2_3"} for a in r["assets"])
+          assert len({a["asset_id"] for a in r["assets"]})==len({a["sha256"] for a in r["assets"]})==len(r["assets"])
+          assert r["status"]==("metadata_pins_ready" if r["selected_groups"]>=3 else "insufficient_corroborated_metadata")
+          assert sum(r["rejected_ranked_candidates"].values())+len(r["assets"])==r["bounded_ranked_candidates"]
+          print("Metadata-only scope verified; no waveform acquisition or model claims.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-000636-metadata
+          path: artifacts/human-000636-metadata.json
+          if-no-files-found: error
+          retention-days: 14

@@ -65,3 +65,39 @@ python -m data.empirical.human_patchseq.prospective_001625 --output artifacts/hu
 Synthetic tests demonstrate exact zero-conductance nesting and objective
 parity; the public CI is the first actual waveform run. No empirical
 improvement is claimed until that run completes.
+
+## Actual first run: source verified, hypothesis not exercised
+
+PR #341 public workflow run [51367733801](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51367733801),
+aggregate artifact 17677486741, acquired all six pinned NWBs (214,037,327
+bytes) and verified provider SHA-256 and paired source inventory. No raw
+records are published. Fifteen tests passed. The 530 declared pairs
+include 233 valid current-clamp and 30 valid voltage-clamp pairs;
+267 rejected pairs (261 nonfinite, 6 invalid/oversized shape). Valid
+pairs account for 17,759,082 matched voltage/current sample positions.
+
+| Asset prefix | Declared pairs | Valid CC | Valid VC | Rejected | Square candidates |
+|---|---:|---:|---:|---:|---:|
+| b3cdb689 | 110 | 67 | 10 | 33 | 0 |
+| 1e9397bf | 53 | 34 | 4 | 15 | 5 |
+| 436f3b05 | 104 | 40 | 4 | 60 | 11 |
+| a62c7a57 | 77 | 42 | 4 | 31 | 1 |
+| c6003249 | 71 | 25 | 4 | 42 | 0 |
+| a1c1cfbb | 115 | 25 | 4 | 86 | 3 |
+| Total | 530 | 233 | 30 | 267 | 20 |
+
+The 233 valid current clamps partition into 142 too short, 55 insufficient
+baseline, 9 not one sustained step, 5 no distinct step, 2 nonflat step,
+and 20 candidates (19 positive, 1 negative). One asset had 11 accepted
+positive sweeps (training levels 12/20/28/30 pA, heldout 16 pA) but no
+negative levels. Another had five ambiguous 110 pA sweeps. The single
+negative candidate was -70 pA. Three positive candidates exceeded the
+predeclared 250 pA limit. No prospective dropout exclusions were flagged.
+
+All six cells lacked sufficient distinct negative current levels for the
+locked passive protocol. Neither optimizer was executed on any cell.
+This is **insufficient protocol coverage**, not evidence that the inward
+hypothesis succeeds or fails. No thresholds or heldout grouping changed;
+no parameter was promoted. Across the four acquired raw human releases,
+29 files and 1,422 valid pairs (256,071,857 paired sample positions) are
+verified; unique donor identity across those releases remains unknown.

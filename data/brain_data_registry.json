@@ -2594,25 +2594,103 @@
         "available": true,
         "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
       },
-      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "source_url": "https://dandiarchive.org/dandiset/001625/0.251020.1639",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published release 0.251020.1639 CC-BY-4.0, OpenAccess and human species verified. Research electrophysiology only; preserve attribution and consent boundaries, no raw redistribution."
       },
       "simulator_roles": [
         "human neuronal dynamics",
         "molecular-to-physiological cell mapping",
         "cross-cohort independent cell-level validation"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
       "priority": "critical",
       "limitations": [
         "Patch-seq cohorts are selected samples, not a representative human cell census.",
         "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
-        "Harmonize protocols before pooling across cohorts."
-      ]
+        "Harmonize protocols before pooling across cohorts.",
+        "All six files lacked sufficient distinct negative current levels for frozen passive calibration; active hypothesis remains untested.",
+        "267 paired records failed strict QC; no molecular or morphology data acquired in this pilot."
+      ],
+      "source_release": "0.251020.1639",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/prospective_001625_cohort.json",
+        "verification_report": "docs/HUMAN_PROSPECTIVE_INWARD_CALIBRATION.md",
+        "selected_assets": 6,
+        "verified_assets": 6,
+        "bytes": 214037327,
+        "clamp_pair_inventory": 530,
+        "current_clamp_pairs": 233,
+        "voltage_clamp_pairs": 30,
+        "rejected_pairs": 267,
+        "paired_samples": 17759082,
+        "candidate_one_second_pulses": 20,
+        "negative_candidates": 1,
+        "positive_candidates": 19,
+        "role": "verified bounded acquisition; no cross-release donor independence or model integration"
+      },
+      "prospective_calibration": {
+        "cells_passive_insufficient": 6,
+        "cells_passive_eligible": 0,
+        "cells_active_compared": 0,
+        "optimizer_executed": false,
+        "prospective_dropout_rejections": 0,
+        "model_promotion": false,
+        "status": "insufficient_distinct_negative_levels"
+      }
+    },
+    {
+      "dataset_id": "dandi-000636-human-acute-interneuron-patchseq",
+      "display_name": "Human neocortical interneuron Patch-seq — acute and culture study",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "human neocortex; metadata-targeted acute layers 1 and 2 kept separate"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "Patch-seq",
+        "whole-cell electrophysiology",
+        "current clamp",
+        "RNA sequencing"
+      ],
+      "data_types": [
+        "706 files",
+        "24.5 GB (archive display)",
+        "109 subjects",
+        "616 cells (archive display)",
+        "NWB electrophysiology"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Long current steps reported in publication; per-asset waveform and sample rate not yet verified."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000636/0.241120.0510",
+      "source_release": "0.241120.0510",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published DANDI source reports OpenAccess and CC-BY-4.0. Distinct author metadata table used for research selection only, no redistribution; live source verification required before pinning."
+      },
+      "simulator_roles": [
+        "human neuronal dynamics",
+        "acute upper-layer interneuron calibration",
+        "cell-specific heldout waveform model validation"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "No raw NWB acquired by this project yet. Author table match and per-file protocol eligibility require verification.",
+        "Acute tissue distinct from cultured cells; L1 and L2 must not be pooled.",
+        "No cross-release donor/cell independence claim. No source table, raw or clinical metadata redistribution."
+      ],
+      "discovery_notes": "Prospectively select the acute upper-layer subset from pinned author metadata and DANDI asset inventory; see docs/HUMAN_000636_METADATA_SELECTION.md."
     },
     {
       "dataset_id": "allen-human-l1-processed-patchseq-multimodal",
