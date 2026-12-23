@@ -1,0 +1,50 @@
+name: Neural Information Benchmark
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "evaluation/neural_information_benchmark.py"
+      - "tests/test_neural_information_benchmark.py"
+      - ".github/workflows/neural-information-benchmark.yml"
+permissions:
+  contents: read
+jobs:
+  measure-controlled-information:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy scipy pytest
+      - run: python -m pytest -q tests/test_neural_information_benchmark.py
+      - run: OPENBLAS_NUM_THREADS=2 python -m evaluation.neural_information_benchmark --output artifacts/neural-information.json
+      - name: Verify heldout information transfer and shuffled control
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/neural-information.json"))
+          assert (r["neurons"],r["edges"],r["steps"],r["train_trials"],r["heldout_trials"])==(65536,1048576,16,64,128)
+          assert r["input_bits_per_trial"]==32 and r["train_test_exact_pattern_overlap"]==0
+          assert r["direct_input_cells"]==16384 and r["unstimulated_readout_cells"]==49152
+          for key in ("direct_input_readout","unstimulated_readout"):
+              rows=r[key]
+              assert len(rows)==17 and rows[-1]["kind"]=="whole_window_count"
+              assert all(0<=x["confidence_lower_bits"]<=x["point_fano_bits"]<=32 for x in rows)
+              assert all(x["shuffled_label_control"]["confidence_lower_bits"]==0 for x in rows)
+          d,u=r["direct_input_readout"],r["unstimulated_readout"]
+          assert all(x==0 for x in r["unstimulated_spike_fraction_by_step"][:12])
+          assert 0.90<=d[15]["mean_bit_accuracy"]<=0.94 and d[15]["confidence_lower_bits"]>7
+          assert 0.79<=u[15]["mean_bit_accuracy"]<=0.84 and u[15]["confidence_lower_bits"]>1.5
+          assert u[13]["confidence_lower_bits"]>0 and u[14]["confidence_lower_bits"]>0
+          print("Verified controlled independent input bits, heldout downstream transfer and shuffled control.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neural-information-benchmark
+          path: artifacts/neural-information.json
+          if-no-files-found: error
+          retention-days: 14
