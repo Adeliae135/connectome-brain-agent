@@ -267,6 +267,21 @@ class SynapticCurrent:
     state: ConductanceState
 
 
+def _integrate_conductance_step(
+    voltage_mV: torch.Tensor, state: ConductanceState,
+    exc_events: torch.Tensor, inh_events: torch.Tensor,
+    parameters: ConductanceSynapseParameters,
+    decay_exc: torch.Tensor, decay_inh: torch.Tensor,
+) -> SynapticCurrent:
+    """Shared numerical kernel; callers own shape and value validation."""
+    g_exc = state.excitatory_nS * decay_exc + exc_events
+    g_inh = state.inhibitory_nS * decay_inh + inh_events
+    exc_current = g_exc * (parameters.excitatory_reversal_mV - voltage_mV)
+    inh_current = g_inh * (parameters.inhibitory_reversal_mV - voltage_mV)
+    return SynapticCurrent(exc_current + inh_current, exc_current, inh_current,
+                           ConductanceState(g_exc, g_inh))
+
+
 class ConductanceSynapses(nn.Module):
     """First-order excitatory/inhibitory conductance state.
 
@@ -329,17 +344,8 @@ class ConductanceSynapses(nn.Module):
         p = self.config
         exc_events = event_or_zero(excitatory_events_nS, "excitatory events")
         inh_events = event_or_zero(inhibitory_events_nS, "inhibitory events")
-        g_exc = state.excitatory_nS * torch.exp(
-            voltage_mV.new_tensor(-dt_ms / p.excitatory_decay_ms)
-        ) + exc_events
-        g_inh = state.inhibitory_nS * torch.exp(
-            voltage_mV.new_tensor(-dt_ms / p.inhibitory_decay_ms)
-        ) + inh_events
-        exc_current = g_exc * (p.excitatory_reversal_mV - voltage_mV)
-        inh_current = g_inh * (p.inhibitory_reversal_mV - voltage_mV)
-        return SynapticCurrent(
-            total_pA=exc_current + inh_current,
-            excitatory_pA=exc_current,
-            inhibitory_pA=inh_current,
-            state=ConductanceState(g_exc, g_inh),
+        return _integrate_conductance_step(
+            voltage_mV, state, exc_events, inh_events, p,
+            torch.exp(voltage_mV.new_tensor(-dt_ms / p.excitatory_decay_ms)),
+            torch.exp(voltage_mV.new_tensor(-dt_ms / p.inhibitory_decay_ms)),
         )

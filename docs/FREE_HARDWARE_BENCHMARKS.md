@@ -102,3 +102,40 @@ not hardware-only conclusions. GPU allocation is not total device use;
 host-process RSS at 4096 cells was approximately 598 MiB CPU and 1,023 MiB CUDA,
 including libraries. No claims about RTX-class cards, larger networks, or
 real-time whole-brain operation are implied.
+
+## Prepared fixed-weight runtime comparison
+
+`--compare-prepared` adds an opt-in matched comparison to the existing
+benchmark. The ordinary reference call remains unchanged in semantics.
+The prepared path owns a detached fixed graph, partitions polarity/delay
+indexes once, caches neuron parameter vectors and synaptic decays, and
+shares the same numerical kernels. It validates current and input checkpoint
+before starting and all outer-step trace values (including total current)
+and the complete output checkpoint before returning an atomic result. It
+rejects nonfinite results and does not publish partial state. Plasticity is
+not supported by the prepared fixed path.
+
+The comparison measures both **cold** preparation+execution (fair to the
+ordinary full API latency) and **cached** execution (reusing preparation),
+with each path synchronized and repeated identically. It checks continuous
+trajectory and checkpoint parity against the reference. A CPU-side
+operator profile of 32 neurons/16 steps records `aten::item` and
+`aten::_local_scalar_dense` calls. Counts are evidence of host scalar
+materialization, not a direct GPU synchronization-stall measurement.
+
+Initial Dot cloud CPU comparison on 2026-12-23, 2 threads, same 64-step
+workloads and 3 repeats after 2 warmups:
+
+| Neurons | Reference ms | Prepared cold ms | Prepared cached ms | Cold / cached speedup |
+|---:|---:|---:|---:|---:|
+| 128 | 56.54 | 34.69 | 25.75 | 1.63x / 2.20x |
+| 1,024 | 167.84 | 98.42 | 65.71 | 1.71x / 2.55x |
+| 4,096 | 658.47 | 382.96 | 228.83 | 1.72x / 2.88x |
+
+Both paths matched all recorded traces (zero error and spike mismatches) and
+checkpoint continuation at each size. The separate CPU profile counted
+416 scalar materializations in the reference versus 20 with cached
+preparation, a 95.2% reduction. This is a controlled engineering comparison,
+not proof of GPU acceleration: the same comparison is included in the
+free standard-runner CPU/MPS workflow; CUDA may be run with
+`--device cuda --compare-prepared` on a legitimately allocated accelerator.
