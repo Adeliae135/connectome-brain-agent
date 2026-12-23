@@ -37,7 +37,8 @@ class PreparedFixedCircuit:
     Set recheck_configuration=True for a full rehash diagnostic.
     No caller tensor is changed on failure. The experimental active_csr mode
     selects only emitted outgoing rows, preserves group-local order, and
-    leaves all learning and integrity checks enabled. Dense remains default.
+    leaves all learning and integrity checks enabled. Experimental fused_dense
+    uses one flat reduction and the same group-to-ring additions. Dense remains default.
     """
 
     def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense'):
@@ -47,8 +48,8 @@ class PreparedFixedCircuit:
         self._learner = None
 
     def _prepare(self, config, recheck_configuration, projection_mode):
-        if projection_mode not in ('dense', 'active_csr'):
-            raise ValueError('projection_mode must be dense or active_csr')
+        if projection_mode not in ('dense', 'active_csr', 'fused_dense'):
+            raise ValueError('projection_mode must be dense, active_csr or fused_dense')
         self._projection_mode = projection_mode
         if type(recheck_configuration) is not bool:
             raise TypeError("recheck_configuration must be boolean")
@@ -86,6 +87,20 @@ class PreparedFixedCircuit:
             groups.setdefault((delay, polarity[row]), []).append(row)
         self._groups = []
         self._outgoing = []
+        self._fused_groups = ()
+        self._fused_index = None
+        if self._projection_mode == 'fused_dense':
+            # Build one compact target offset per original edge. Edges retain
+            # their original ordering within every delay/polarity group.
+            # The number of groups <= 2*ring slots; no per-slot edge copies.
+            self._fused_groups = tuple(sorted(groups))
+            group_ids = [0] * graph.edge_count
+            for group, key in enumerate(self._fused_groups):
+                for row in groups[key]:
+                    group_ids[row] = group
+            group_index = torch.tensor(group_ids, dtype=torch.int64, device=graph.device)
+            self._fused_index = group_index * graph.n_post + graph.post_indices
+            return
         for (delay, inhibitory), rows in sorted(groups.items()):
             index = torch.tensor(rows, dtype=torch.int64, device=graph.device)
             self._groups.append((delay, inhibitory, index, graph.pre_indices[index],
@@ -99,6 +114,30 @@ class PreparedFixedCircuit:
                 counts = torch.bincount(source, minlength=graph.n_pre)
                 ptr = torch.cat((torch.zeros(1, dtype=torch.int64), counts.cumsum(0)))
                 self._outgoing.append((order.to(graph.device), ptr.to(graph.device)))
+
+    def _project_fused_dense(self, current, emitted, plasticity, step, pending_exc, pending_inh):
+        """Reduce all groups in one index_add without changing ring ordering.
+
+        The fresh output has at most the number of elements allowed for both
+        configured delay rings (pending_shape was checked before the loop).
+        Keep the separate group-to-ring additions: no sum directly into an
+        existing pending slot, no addition into groups that do not exist, and
+        no change to untouched ring slots (including signed zero).
+        """
+        if not self._fused_groups:
+            return
+        graph = self._config.connectivity
+        batch, count = current.shape
+        increments = emitted.index_select(1, graph.pre_indices).to(graph.dtype)
+        weights = graph.weights_nS if plasticity is None else plasticity.weights_nS
+        increments = increments * weights
+        flat = current.new_zeros((batch, len(self._fused_groups) * count))
+        flat.index_add_(1, self._fused_index, increments)
+        grouped = flat.view(batch, len(self._fused_groups), count)
+        max_delay = pending_exc.shape[0]
+        for group, (delay, inhibitory) in enumerate(self._fused_groups):
+            target = pending_inh if inhibitory else pending_exc
+            target[(step + delay) % max_delay].add_(grouped[:, group, :])
 
     @staticmethod
     def _active_group_rows(active_pre, order, ptr):
@@ -242,24 +281,27 @@ class PreparedFixedCircuit:
                 current, neural, self._parameters, dt_ms=config.dt_ms,
                 synaptic_current_pA=synaptic.total_pA, substeps=config.substeps,
             )
-            active = None
-            if self._projection_mode == 'active_csr':
-                active = [row.nonzero(as_tuple=False).flatten() for row in emitted.unbind(0)]
-            for group, (delay, inh, rows, pre, post, weights) in enumerate(self._groups):
-                arrival = (step + delay) % max_delay
-                target = pending_inh if inh else pending_exc
-                # Match reference sum order within each delay group. The
-                # reference sums into an empty buffer first, then adds it to
-                # the pending ring, avoiding a different rounding order.
-                if active is None:
-                    if plasticity is not None:
-                        weights = plasticity.weights_nS.index_select(1, rows)
-                    increments = emitted.index_select(1, pre).to(graph.dtype) * weights
-                    projected = current.new_zeros((batch, count))
-                    projected.index_add_(1, post, increments)
-                else:
-                    projected = self._project_active_group(current, active, rows, post, weights, plasticity, group)
-                target[arrival].add_(projected)
+            if self._projection_mode == 'fused_dense':
+                self._project_fused_dense(current, emitted, plasticity, step, pending_exc, pending_inh)
+            else:
+                active = None
+                if self._projection_mode == 'active_csr':
+                    active = [row.nonzero(as_tuple=False).flatten() for row in emitted.unbind(0)]
+                for group, (delay, inh, rows, pre, post, weights) in enumerate(self._groups):
+                    arrival = (step + delay) % max_delay
+                    target = pending_inh if inh else pending_exc
+                    # Match reference sum order within each delay group. The
+                    # reference sums into an empty buffer first, then adds it to
+                    # the pending ring, avoiding a different rounding order.
+                    if active is None:
+                        if plasticity is not None:
+                            weights = plasticity.weights_nS.index_select(1, rows)
+                        increments = emitted.index_select(1, pre).to(graph.dtype) * weights
+                        projected = current.new_zeros((batch, count))
+                        projected.index_add_(1, post, increments)
+                    else:
+                        projected = self._project_active_group(current, active, rows, post, weights, plasticity, group)
+                    target[arrival].add_(projected)
             if learner is not None:
                 arrival, post, delta, history = learner._local_step_unchecked(
                     emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
