@@ -84,3 +84,20 @@ All four are mouse VISp layer 6a with Sst-IRES-Cre line label; label matching is
 Target acquisition [run 51245313524](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51245313524) succeeded, artifact 17626537056 (185,574,516 bytes), GitHub ZIP digest `617f8bc12715363dfd84886a520647fe05deb5b2796d1d7e9ad3fc44a72ad520`. Individual target NPZ integrity and donor/region/line metadata are verified during the next diagnostic.
 
 The explicit `transfer_request.json` pins the acquisition run, original v2 report run and JSON hash. The dedicated read-only workflow triggers only on this request's change. It uses the same forward evaluator and metric guards, does not refit anything, and includes all qualifying sweeps grouped by sample count so longer traces are not truncated. It records all four target results even when comparative evidence fails or eligible sweeps are absent; an integrity failure stops the run. Only diagnostic JSON is uploaded.
+
+## Independent zero-shot transfer results
+
+[Run 51246573096](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51246573096), artifact 17625869207, ZIP SHA-256 `7b927fd7634638d67eae70fd7a4029bf4e9bb26921034313159552ef0f41292e`; JSON SHA-256 `f941d4e02abc1470519dde879f8618467cf26df4cc2baba95ba398b7d9bf4765`. All four target donor/area/line/layer checks, NPZ hashes and sweep arrays passed. Source NWB hashes were recorded for all four. No retraining, no parameter application.
+
+| Target | Acquired / Long Square / evaluated | V2 objective default → candidate | Observed / ordinal matched (default → candidate) | Comparative pass |
+|---|---|---|---|---|
+| 313862306 | 92 / 13 / 6 | 10.019 → 9.993 | 182 / 0 → 0 | No |
+| 475465708 | 34 / 16 / 9 | 7.900 → 7.869 | 201 / 0 → 0 | No |
+| 480171348 | 74 / 38 / 32 | 56.993 → 27.042 | 740 / 391 → 296 | No |
+| 502382506 | 64 / 21 / 14 | 6.645 → 6.951 | 235 / 1 → 0 | No |
+
+Total: 264 acquired, 88 Long Square, 61 depolarizing evaluated, 22 metadata-only missing NWB epochs. Twelve cells and 852 valid sweeps overall (306 Long Square). **0/4 met the predefined comparative metrics.** The source Sst candidate does not transfer as a single full parameter set to this small cohort. The source default itself missed many spikes. This is evidence of limitations, not a claim about all Sst cells.
+
+### Retrospective passive-property ablation
+
+Before adjusting spike dynamics further, isolate the effect of cell-specific passive properties. Reuse the pinned source fit and target cohort plus the pinned independent transfer report. Re-estimate only C, gL and EL from target hyperpolarizing **training current levels** using the existing passive estimator; no depolarizing target fitting. Substitute those same three values into the source default and candidate while keeping all other parameters frozen. Compare against the original zero-shot diagnostic using the exact same depolarizing sweep IDs. Report every cell including insufficient or invalid passive fits; no promotion, no parameter application. Because target responses have already been examined, **this is a retrospective ablation, not independent transfer or a fresh held-out validation**. The existing transfer workflow supports an explicit `passive_ablation` request to run this diagnostic only.
