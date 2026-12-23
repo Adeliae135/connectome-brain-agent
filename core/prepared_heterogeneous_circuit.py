@@ -439,7 +439,7 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
         self._skip_zero_reward = skip_zero_reward
         if config.plasticity_parameters is None:
             raise ValueError("prepared learning circuit requires plasticity")
-        self._prepare(config, recheck_configuration, projection_mode)
+        self._prepare(config, recheck_configuration, projection_mode, dynamics_mode)
         self._learner = self._config.learner()
 
     def _plasticity_valid(self, state, *, weights_changed=True):
