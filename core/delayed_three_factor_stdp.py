@@ -118,10 +118,19 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
         self.validate(result, emitted.shape[0], logical_step + 1)
         return result
 
+    def _eligibility_update(self, state, delta, dt_ms):
+        return torch.where(self.graph.is_inhibitory, 0., state.eligibility *
+                           math.exp(-dt_ms / self.reward_parameters.tau_eligibility_ms) + delta)
+
+    def _zero_reward_update(self, state, arrival, post, delta, history, *, dt_ms):
+        # Caller proved modulation is zero for every batch row at this step.
+        # Traces must still evolve for future delayed reward.
+        return DelayedThreeFactorSTDPState(arrival, post, state.weights_nS, history,
+                                          self._eligibility_update(state, delta, dt_ms))
+
     def _reward_update(self, state, arrival, post, delta, history, *, dt_ms, modulator):
         g, p = self.graph, self.reward_parameters
-        eligibility = torch.where(g.is_inhibitory, 0., state.eligibility *
-                                  math.exp(-dt_ms / p.tau_eligibility_ms) + delta)
+        eligibility = self._eligibility_update(state, delta, dt_ms)
         change = p.learning_rate * modulator.unsqueeze(1) * eligibility
         finite_change = torch.isfinite(change).all()
         weights = torch.where(g.is_inhibitory, state.weights_nS,

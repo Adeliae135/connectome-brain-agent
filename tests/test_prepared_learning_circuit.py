@@ -108,3 +108,61 @@ def test_empty_graph_and_zero_reward_limits(mode):
     out=PreparedLearningCircuit(c).simulate(stimulus(),modulator=signal)
     assert torch.equal(out.spikes,ref.spikes)
     _assert_sections(out.final_state.to_sections(c),ref.final_state.to_sections(c))
+
+
+@pytest.mark.parametrize("budget",[None,1.1])
+def test_zero_reward_skip_matches_dense_and_updates_eligibility(budget,monkeypatch):
+    c=replace(reward_config(),excitatory_budget_nS=budget)
+    skip=PreparedLearningCircuit(c)
+    dense=PreparedLearningCircuit(c,skip_zero_reward=False)
+    current=stimulus()
+    reward=torch.zeros(12,2,dtype=torch.float64)
+    reward[5,0]=1.
+    reward[7,1]=-1.
+    calls=[]
+    original=skip._learner._reward_update
+    def track(*args,**kwargs):
+        calls.append(kwargs["modulator"].clone())
+        return original(*args,**kwargs)
+    monkeypatch.setattr(skip._learner,"_reward_update",track)
+    observed=skip.simulate(current,modulator=reward)
+    expected=dense.simulate(current,modulator=reward)
+    assert len(calls)==2
+    assert torch.equal(calls[0],reward[5]) and torch.equal(calls[1],reward[7])
+    for field in ("voltage_mV","adaptation_pA","spikes","excitatory_current_pA","inhibitory_current_pA"):
+        assert torch.equal(getattr(observed,field),getattr(expected,field))
+    _assert_sections(observed.final_state.to_sections(c),expected.final_state.to_sections(c))
+    zero=skip.simulate(current,modulator=torch.zeros_like(reward))
+    assert len(calls)==2
+    assert zero.final_state.plasticity.eligibility.abs().sum()>0
+    assert torch.equal(zero.final_state.plasticity.weights_nS,c.connectivity.weights_nS.expand(2,-1))
+
+
+def test_skip_preserves_invalid_zero_reward_intermediate_rejection(monkeypatch):
+    c=reward_config()
+    p=PreparedLearningCircuit(c)
+    r=torch.zeros(12,2,dtype=torch.float64)
+    original=p._learner._eligibility_update
+    calls=0
+    def invalid_once(state,delta,dt_ms):
+        nonlocal calls
+        calls+=1
+        if calls==2:
+            return torch.full_like(state.eligibility,float("inf"))
+        if calls==3:
+            return torch.zeros_like(state.eligibility) # conceal previous failure
+        return original(state,delta,dt_ms)
+    monkeypatch.setattr(p._learner,"_eligibility_update",invalid_once)
+    with pytest.raises(ValueError,match="chunk rejected"):
+        p.simulate(stimulus(),modulator=r)
+
+
+def test_unrepresentable_learning_rate_is_not_silently_bypassed():
+    base,drive,rewards,budget=learning_workload(32,16,torch.device("cpu"))
+    cfg,_=condition(base,rewards,budget,"reward")
+    cfg=replace(cfg,plasticity_parameters=replace(cfg.plasticity_parameters,learning_rate=1e100))
+    zero=torch.zeros_like(rewards)
+    with pytest.raises((RuntimeError,ValueError)):
+        PreparedLearningCircuit(cfg).simulate(drive,modulator=zero)
+    with pytest.raises((RuntimeError,ValueError)):
+        simulate_heterogeneous_circuit(cfg,drive,modulator=zero)
