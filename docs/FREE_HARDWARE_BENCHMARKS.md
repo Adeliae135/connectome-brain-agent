@@ -174,3 +174,48 @@ mismatches were zero; checkpoint continuation passed at all three sizes.
 The 64 simulated steps cover only 12.8 ms of model time; 264.88 ms wall
 time is not real-time simulation. These ratios compare paths within the
 same run, not different physical hosts or plasticity-enabled circuits.
+
+## Sparse local-learning runtime benchmark
+
+`python -m evaluation.heterogeneous_learning_benchmark --device cpu --output report.json`
+(and actual `mps` or `cuda` where available) compares fixed weights,
+arrival-timed pair-STDP, delayed three-factor reward, and three-factor
+with the incoming excitatory competition cap. Reuses the heterogeneous
+benchmark topology (16 directed edges/cell, 4 delays, 128/1024/4096 cells,
+float32, batch1, 64 steps at 0.2 ms and two substeps), with identical
+deterministic strong pulses across modes for a nontrivial learning load.
+The eight reward pulses alternate sign; competition budget equals the
+maximum initial target's incoming excitatory weight sum. This is a
+synthetic stress case, not biological firing-rate calibration.
+Each measured mode includes validation, allocation, trace and checkpoint
+creation. Unmeasured checkpoint roundtrip verifies full trace, spikes
+and complete restored state including weights/eligibility/history/pending
+events. An independent 32-neuron/16-step comparison checks actual
+accelerators against CPU without permitting fallback.
+
+Initial Dot cloud CPU measurements, 2026-12-23, two threads, 2 warmups
+and 3 measured repeats (median ms):
+
+| Neurons | Fixed | Pair-STDP | Three-factor | Competitive |
+|---:|---:|---:|---:|---:|
+| 128 | 66.69 | 105.42 | 98.09 | 114.20 |
+| 1024 | 168.84 | 269.45 | 362.03 | 409.23 |
+| 4096 | 871.90 | 782.47 | 920.43 | 1134.72 |
+
+At 4096 neurons/65,536 edges, competitive mode produced 30,038 spikes,
+updated 52,392 excitatory batch edges, processed about 231,021
+neuron-steps/s, and stored 819,200 bytes (0.78125 MiB) in plasticity
+checkpoint tensors, excluding neural state and metadata. Pair-STDP
+plasticity tensors took 557,056 bytes. Sampled process RSS ranged 298.2
+to 304.3 MiB across the four 4096-cell modes. All 12 mode/size checkpoint
+continuation checks passed, and all modes emitted the same spike counts
+in this particular externally driven case. The competitive circuit
+simulated only 12.8ms in 1.135s wall-clock; not real-time.
+The pair-mode median was lower than fixed at 4096 in this virtual-host
+run; the measurement is not a claim that learning is inherently faster.
+The separate CPU 32-neuron/16-step scalar profile counted 416 / 568 /
+798 / 896 `aten::item` calls (same counts for `aten::_local_scalar_dense`)
+for fixed / pair / reward / competitive. GPU synchronization stalls
+are not directly measured; this is a profiling lead for the learning
+runtime's next optimization. Prior fixed benchmark values use a
+different less-active input and should not be compared as speedups.

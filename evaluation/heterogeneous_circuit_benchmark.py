@@ -21,7 +21,7 @@ import torch
 
 from core.adaptive_dynamics import AdExParameters
 from core.heterogeneous_adex import HeterogeneousAdExConfiguration
-from core.heterogeneous_adex_circuit import HeterogeneousCircuitConfiguration, simulate_heterogeneous_circuit
+from core.heterogeneous_adex_circuit import HeterogeneousCircuitConfiguration, HeterogeneousCircuitState, simulate_heterogeneous_circuit
 from core.sparse_connectivity import SparseConnectivity
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from evaluation.matched_neural_step_benchmark import _metadata, _sync, run_benchmarks as matched_benchmarks
@@ -54,16 +54,33 @@ def workload(count: int, steps: int, device: torch.device):
     return config, drive.to(device)
 
 
-def _parity(config, drive, trace):
+def _assert_sections(actual, expected, *, rtol=1e-5, atol=1e-5):
+    if isinstance(expected, dict):
+        if actual.keys() != expected.keys():
+            raise AssertionError("checkpoint fields mismatch")
+        for key in expected:
+            _assert_sections(actual[key], expected[key], rtol=rtol, atol=atol)
+    elif torch.is_tensor(expected):
+        torch.testing.assert_close(actual.cpu(), expected.cpu(), rtol=rtol, atol=atol)
+    elif actual != expected:
+        raise AssertionError("checkpoint metadata mismatch")
+
+
+def _parity(config, drive, trace, modulator=None):
     # Compare checkpoint continuation for every workload on the same device.
     split = drive.shape[0] // 2
-    a = simulate_heterogeneous_circuit(config, drive[:split])
-    b = simulate_heterogeneous_circuit(config, drive[split:], initial_state=a.final_state)
+    a = simulate_heterogeneous_circuit(config, drive[:split],
+                                       modulator=None if modulator is None else modulator[:split])
+    restored = HeterogeneousCircuitState.from_sections(a.final_state.to_sections(config), config,
+                                                       expected_logical_step=split)
+    b = simulate_heterogeneous_circuit(config, drive[split:], initial_state=restored,
+                                       modulator=None if modulator is None else modulator[split:])
     for field in ("voltage_mV", "adaptation_pA", "excitatory_current_pA", "inhibitory_current_pA"):
         torch.testing.assert_close(torch.cat((getattr(a, field), getattr(b, field))),
                                    getattr(trace, field), rtol=1e-5, atol=1e-5)
     if not torch.equal(torch.cat((a.spikes, b.spikes)), trace.spikes):
         raise AssertionError("checkpoint continuation spike mismatch")
+    _assert_sections(b.final_state.to_sections(config), trace.final_state.to_sections(config))
 
 
 def _cpu_parity(device):
@@ -87,22 +104,33 @@ def _cpu_parity(device):
     return {"status": "passed", "max_abs_errors": errors, "spike_mismatches": mismatch}
 
 
-def _measure(config, drive, *, warmup: int, runs: int):
+def _measure(config, drive, *, warmup: int, runs: int, modulator=None):
     dev = drive.device
     # Correctness and warmup outside timing; all timed calls include state
     # allocation, integration, projection and trace/checkpoint materialization.
-    trace = simulate_heterogeneous_circuit(config, drive)
-    _parity(config, drive, trace)
+    trace = simulate_heterogeneous_circuit(config, drive, modulator=modulator)
+    _parity(config, drive, trace, modulator)
     spikes = int(trace.spikes.sum().item())
-    del trace
+    plastic = trace.final_state.plasticity
+    learning = None
+    if plastic is not None:
+        diff = (plastic.weights_nS - config.connectivity.weights_nS).abs()
+        if torch.any(diff[:, config.connectivity.is_inhibitory] != 0):
+            raise AssertionError("inhibitory weights changed")
+        learning = {"changed_batch_edges": int((diff > 0).sum()),
+                    "max_abs_change_nS": float(diff.max()) if diff.numel() else 0.,
+                    "plasticity_checkpoint_tensor_bytes": sum(t.numel() * t.element_size()
+                                                              for t in vars(plastic).values())}
+        del diff
+    del trace, plastic
     for _ in range(warmup):
-        simulate_heterogeneous_circuit(config, drive)
+        simulate_heterogeneous_circuit(config, drive, modulator=modulator)
         _sync(dev)
     samples = []
     for _ in range(runs):
         _sync(dev)
         start = time.perf_counter()
-        result = simulate_heterogeneous_circuit(config, drive)
+        result = simulate_heterogeneous_circuit(config, drive, modulator=modulator)
         _sync(dev)
         samples.append(time.perf_counter() - start)
         del result
@@ -122,7 +150,7 @@ def _measure(config, drive, *, warmup: int, runs: int):
     if proc is not None:
         worker.start()
     try:
-        result = simulate_heterogeneous_circuit(config, drive)
+        result = simulate_heterogeneous_circuit(config, drive, modulator=modulator)
         _sync(dev)
         if proc is not None:
             readings.append(proc.memory_info().rss)
@@ -144,6 +172,7 @@ def _measure(config, drive, *, warmup: int, runs: int):
         "host_rss_baseline_bytes": baseline, "host_rss_sampled_peak_bytes": max(readings) if readings else None,
         "cuda_peak_allocated_bytes": cuda_peak, "mps_live_allocated_bytes": mps_live,
         "checkpoint_continuation": "passed",
+        "learning": learning,
     }
 
 
