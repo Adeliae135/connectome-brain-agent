@@ -101,3 +101,16 @@ Total: 264 acquired, 88 Long Square, 61 depolarizing evaluated, 22 metadata-only
 ### Retrospective passive-property ablation
 
 Before adjusting spike dynamics further, isolate the effect of cell-specific passive properties. Reuse the pinned source fit and target cohort plus the pinned independent transfer report. Re-estimate only C, gL and EL from target hyperpolarizing **training current levels** using the existing passive estimator; no depolarizing target fitting. Substitute those same three values into the source default and candidate while keeping all other parameters frozen. Compare against the original zero-shot diagnostic using the exact same depolarizing sweep IDs. Report every cell including insufficient or invalid passive fits; no promotion, no parameter application. Because target responses have already been examined, **this is a retrospective ablation, not independent transfer or a fresh held-out validation**. The existing transfer workflow supports an explicit `passive_ablation` request to run this diagnostic only.
+
+### Passive-property ablation results
+
+[Run 51248213359](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51248213359), artifact 17627637148, ZIP SHA-256 `0a02154b5b8c16dd42962dee06d670323d8139e7618febe6d890881e54210f90`. No positive-current optimization or model application.
+
+| Target | Target C (pF) / gL (nS) / EL (mV) | Source default ordinal matches → target-passive default | Source candidate ordinal matches → target-passive candidate |
+|---|---|---|---|
+| 313862306 | 63.71 / 4.04 / -72.72 | 0 → 27 of 182 | 0 → 4 of 182 |
+| 475465708 | 98.52 / 6.08 / -72.66 | 0 → 15 of 201 | 0 → 0 of 201 |
+| 480171348 | insufficient training levels | not evaluated | not evaluated |
+| 502382506 | 83.42 / 5.32 / -72.69 | 1 → 73 of 235 | 0 → 14 of 235 |
+
+Passive estimates differ across cells despite matching line and layer. The source default improves with target passive calibration in every evaluable cell, but all still miss observed spiking sweeps; the transferred spike candidate matches fewer spikes than the target-passive default in all three. Retain heterogeneous cell-model capability as an engineering requirement rather than treating these candidate values as validated population parameters. No empirical fit is inserted into the runtime.

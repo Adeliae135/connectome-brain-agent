@@ -197,3 +197,11 @@ This is a data model and validation layer, not a circuit simulator or an
 empirical V1 reconstruction. Unknown biological attributes remain unknown.
 The next milestone is a deterministic builder that consumes an explicit
 specification and distinguishes synthetic topology from empirical edges.
+
+## Heterogeneous AdEx reference execution
+
+Independent Allen Sst transfer and passive ablation results show why matching a cell-line or laminar label is insufficient to justify identical neuron parameters. See [replication and independent transfer evidence](ALLEN_INDEPENDENT_VISp_REPLICATION_RESULTS.md). The `HeterogeneousAdExConfiguration` and `HeterogeneousAdExNeuron` in `core/heterogeneous_adex.py` provide ordered neuron identity and per-neuron fixed AdEx model parameters, vectorized over [batch, neuron] with the same explicit Euler and spike/reset substep contract as the scalar-parameter reference. The fingerprint includes ordered identities, parameters, timestep and substeps. Parameter vectors are materialized once per active device/dtype pair and never learned by this component.
+
+This is an explicit synthetic/reference execution capability; it does not promote Allen candidate parameters, estimate a cell-class distribution, attach unvalidated values to MICrONS/H01 neurons, or replace the connected population runtime. The next runtime integration must bind ordered identities to checkpoint state and verify numerical parity across heterogeneous connected circuits before enabling empirical profiles.
+
+An illustrative local CPU comparison (PyTorch 2.16.0+cpu, one torch thread, float32, 32 synthetic neurons, one batch, 300 steps at 0.2 ms, one substep, constant 350 pA; C=100+5i pF, gL=5+0.2i nS) matched all spike traces against 32 scalar runs. After one warmup, median of three wall times was 0.0164 s vectorized versus 0.6684 s separate scalar runs (~40.7×). This is a small-loop engineering check, not a benchmark against the existing homogeneous batched runtime, a connected-network speedup, a GPU result, or a biological validation. Hardware identity and repeatability are not established; benchmark separately on target NVIDIA and Apple Silicon machines.

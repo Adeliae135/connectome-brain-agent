@@ -55,6 +55,67 @@ class AdExTrace:
     final_state: AdExState
 
 
+def _integrate_adex_step(
+    current_pA: torch.Tensor,
+    state: AdExState,
+    p,
+    *,
+    dt_ms: float,
+    synaptic_current_pA: torch.Tensor,
+    substeps: int,
+) -> tuple[AdExState, torch.Tensor]:
+    """Shared scalar or broadcastable parameter Euler integration contract."""
+    voltage = state.voltage_mV
+    adaptation = state.adaptation_pA
+    spiked = torch.zeros_like(current_pA, dtype=torch.bool)
+    dt = dt_ms / substeps
+    reset_voltage = (
+        p.reset_potential_mV if torch.is_tensor(p.reset_potential_mV)
+        else voltage.new_full((), p.reset_potential_mV)
+    )
+
+    for _ in range(substeps):
+        exponent = torch.clamp(
+            (voltage - p.exponential_threshold_mV) / p.slope_factor_mV,
+            min=-50.0,
+            max=20.0,
+        )
+        exponential_current = (
+            p.leak_conductance_nS * p.slope_factor_mV * torch.exp(exponent)
+        )
+        dv = (
+            -p.leak_conductance_nS * (voltage - p.resting_potential_mV)
+            + exponential_current
+            - adaptation
+            + current_pA
+            + synaptic_current_pA
+        ) / p.capacitance_pF
+        dw = (
+            p.adaptation_coupling_nS * (voltage - p.resting_potential_mV)
+            - adaptation
+        ) / p.adaptation_time_constant_ms
+
+        candidate_voltage = voltage + dt * dv
+        adaptation = adaptation + dt * dw
+        crossing = (~spiked) & (candidate_voltage >= p.spike_cutoff_mV)
+        # Once a neuron spikes within this outer time step, hold it at reset
+        # for the remaining numerical substeps. This prevents the reset
+        # voltage from being integrated again before the next outer step.
+        voltage = torch.where(
+            spiked | crossing,
+            reset_voltage,
+            candidate_voltage,
+        )
+        adaptation = torch.where(
+            crossing,
+            adaptation + p.spike_adaptation_pA,
+            adaptation,
+        )
+        spiked = spiked | crossing
+
+    return AdExState(voltage, adaptation), spiked
+
+
 class AdExNeuron(nn.Module):
     """Vectorized adaptive exponential integrate-and-fire neuron.
 
@@ -123,53 +184,10 @@ class AdExNeuron(nn.Module):
         if synaptic_current_pA.device != current_pA.device or synaptic_current_pA.dtype != current_pA.dtype:
             raise ValueError("synaptic current must match current device and dtype")
 
-        p = self.config
-        voltage = state.voltage_mV
-        adaptation = state.adaptation_pA
-        spiked = torch.zeros_like(current_pA, dtype=torch.bool)
-        dt = dt_ms / substeps
-
-        for _ in range(substeps):
-            exponent = torch.clamp(
-                (voltage - p.exponential_threshold_mV) / p.slope_factor_mV,
-                min=-50.0,
-                max=20.0,
-            )
-            exponential_current = (
-                p.leak_conductance_nS * p.slope_factor_mV * torch.exp(exponent)
-            )
-            dv = (
-                -p.leak_conductance_nS * (voltage - p.resting_potential_mV)
-                + exponential_current
-                - adaptation
-                + current_pA
-                + synaptic_current_pA
-            ) / p.capacitance_pF
-            dw = (
-                p.adaptation_coupling_nS * (voltage - p.resting_potential_mV)
-                - adaptation
-            ) / p.adaptation_time_constant_ms
-
-            candidate_voltage = voltage + dt * dv
-            adaptation = adaptation + dt * dw
-            crossing = (~spiked) & (candidate_voltage >= p.spike_cutoff_mV)
-            reset_voltage = voltage.new_full((), p.reset_potential_mV)
-            # Once a neuron spikes within this outer time step, hold it at reset
-            # for the remaining numerical substeps. This prevents the reset
-            # voltage from being integrated again before the next outer step.
-            voltage = torch.where(
-                spiked | crossing,
-                reset_voltage,
-                candidate_voltage,
-            )
-            adaptation = torch.where(
-                crossing,
-                adaptation + p.spike_adaptation_pA,
-                adaptation,
-            )
-            spiked = spiked | crossing
-
-        return AdExState(voltage, adaptation), spiked
+        return _integrate_adex_step(
+            current_pA, state, self.config,
+            dt_ms=dt_ms, synaptic_current_pA=synaptic_current_pA, substeps=substeps,
+        )
 
     def simulate(
         self,
