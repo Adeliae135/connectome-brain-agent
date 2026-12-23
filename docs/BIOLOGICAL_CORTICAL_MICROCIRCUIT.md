@@ -365,3 +365,45 @@ for calibrated biological synapses. The measured reward-delay dependence
 applies only to this assumed time constant and task, not biological reward
 windows. No autonomous policy, matched backpropagation baseline,
 retention-duration result, or general cognitive competence follows.
+
+#### Sequential retention and conflicting labels
+
+`python -m evaluation.sequential_reward_retention --output report.json`
+extends the synthetic reward protocol to four cue edges sharing one
+response neuron. All conditions first learn A-positive/B-negative using
+the previous reward parameters, then continue the same runtime state
+through 200 ms of zero-input, zero-reward simulation. The second phase
+is duration-matched (800 ms): no input/reward, old cue/teacher exposure
+without reward, new C-positive/D-negative association on disjoint edges,
+or reversed reward for the old cues. Frozen tests use the same 32
+balanced held-out schedules (seed 20261225) before/after, separately
+for A/B and C/D, with no teacher or reward.
+
+Dot cloud CPU (2026-12-23, PyTorch 2.16.0+cpu, two threads):
+
+| Phase/condition | Old task accuracy | Disjoint task accuracy | Old backward transfer |
+|---|---:|---:|---:|
+| After first task | 100% | 50% | n/a |
+| Quiet second phase | 100% | 50% | 0 pp |
+| Zero-reward old cue exposure | 100% | 50% | 0 pp |
+| New disjoint task | 100% | 100% | 0 pp |
+| Conflicting old cue rewards | 0% | 50% | -100 pp |
+
+After the common 200 ms gap, the original weights were exactly unchanged
+and old-task accuracy remained 100%. The additional quiet and
+zero-reward exposure controls likewise preserved all weights exactly.
+Disjoint training changed the old edges by at most 1.70e-21 nS (floating
+point residual); the new edges learned 5.4006/0.0000134 nS, matching the
+original association. Conflicting training instead changed the old
+5.4006/0.0000134 nS weights to 0.5000/4.9007 nS and achieved 100%
+reversed-label accuracy. Near-zero weights are explicitly noted despite
+not exactly touching the lower bound.
+
+All predeclared controls passed. This confirms weight retention under
+the specified rule, not biological memory persistence. Disjoint edges
+share a response cell but not mutable synapses; no memory capacity or
+general transfer claim is established. The conflict deliberately gives
+incompatible labels for identical inputs: recovering both tasks requires
+context or another distinguishing input; this is not generalized
+catastrophic forgetting. A future overlapping but compatible task is
+needed to measure interference under genuine shared representations.
