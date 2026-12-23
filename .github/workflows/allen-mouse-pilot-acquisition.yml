@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       cohort:
-        description: Select the original pilot or independent VISp replication cohort
+        description: Select the original pilot, replication, or Sst transfer cohort
         type: choice
         required: true
-        default: replication-20261223
+        default: sst-transfer-20261223
         options:
           - original-20261221
           - replication-20261223
+          - sst-transfer-20261223
   push:
     branches: [main]
     paths:
@@ -41,7 +42,7 @@ jobs:
 
       - name: Acquire explicitly selected mouse specimens
         env:
-          COHORT: ${{ inputs.cohort || 'replication-20261223' }}
+          COHORT: ${{ inputs.cohort || 'sst-transfer-20261223' }}
         run: |
           case "$COHORT" in
             original-20261221)
@@ -49,6 +50,9 @@ jobs:
               ;;
             replication-20261223)
               specimens=(570946690 514907630 534141324 485835016)
+              ;;
+            sst-transfer-20261223)
+              specimens=(313862306 475465708 480171348 502382506)
               ;;
             *)
               echo "Unknown Allen cohort" >&2

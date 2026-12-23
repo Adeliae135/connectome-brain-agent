@@ -50,3 +50,31 @@ Preserve the original v1 objective for reproducibility; new fits use v2. The cou
 Candidate selection uses validation only; require observed spiking validation evidence, no completely missed observed spiking sweep, and no increase in false-spiking sweeps or decrease in ordinal matched spike coverage relative to the default, in addition to existing metric guards. Frozen replay uses the original report's objective version (legacy if absent).
 
 The same replication cohort has already been examined; the v2 repeat is a **retrospective diagnostic**, not a fresh held-out confirmation. No claimed biological generalization or model promotion is permitted based on this reanalysis. Evaluate on a new independent specimen or predeclared untouched split before any deployment.
+
+## V2 results and predeclared independent-cell transfer
+
+V2 [fit run 51243057292](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51243057292), artifact 17625482514, ZIP SHA-256 `5e652ff0fdadd3c7a5fb9cdef58848ae61e75cfe7024e07386cd08a7baa2384a`; JSON SHA-256 `1a8d8ac343ace1312b753b5a342779024bf3ee92dbe050326a54436d03c0d413`.
+
+| Specimen | V2 validation default → candidate | Relative improvement | Result |
+|---|---|---:|---|
+| Rbp4 | 6.406 → 2.087 | 67.43% | timing guard failed (98.17 ms); 21/24 observed spikes ordinal matched vs 0/24 default |
+| Vip | 9.960 → 9.943 | 0.18% | retain default; missed observed spiking sweep |
+| Sst | 7.242 → 1.839 | 74.60% | selected for diagnostics only; test still 0/2 observed spikes |
+| Pvalb | 2.046 → 1.692 | 17.31% | rejected by count, voltage and coverage guards |
+
+These objective values are within v2, not directly comparable to v1 scores. Neither the selected candidate nor the rejected candidates were applied.
+
+### Locked transfer protocol (before target traces are acquired)
+
+Freeze source specimen 534141324's exact v2 candidate and source passive-calibrated default from the SHA-pinned JSON. No target optimization, passive refitting, threshold fitting, or parameter selection. At 0.2 ms using the existing forward evaluator, use only measured stimulus current and pre-stimulus initial voltage as target inputs, with adaptation initialized as in the source evaluator. Evaluate all available Long Square sweeps above 20 pA, not a new train/validation/test split. Compare candidate vs default per target with the v2 objective, count error, voltage RMSE, timing MAE, and spike coverage. Report per-cell metrics, incomplete records and failures; no pooling or dropping unsuccessful cells. A transfer diagnostic meets the predefined comparative metrics only if each target has observed spiking sweeps, candidate improves >=1% on v2 objective, satisfies validation-style metric/coverage guards, and has no fully missed observed spiking sweeps. This is a small transfer experiment, not a live model acceptance gate or evidence of a population parameter.
+
+Select four new specimens from the provider RMA query (Mus musculus, Sst-IRES-Cre, VISp6a, 17 returned). Exclude both previously analyzed Sst specimens 322536988 and 534141324 and their donors; rank remaining IDs by SHA-256 of `20261223:sst-transfer:<id>` ascending. Select the first four, with unique donor IDs and recorded Long Square protocol availability. No target voltage, spike counts, or optimizer outcome used for selection. Record metadata count only, not biological response values.
+
+| Specimen | Donor | Long Square metadata rows |
+|---|---:|---:|
+| [313862306](https://celltypes.brain-map.org/experiment/electrophysiology/313862306) | 313401532 | 13 |
+| [475465708](https://celltypes.brain-map.org/experiment/electrophysiology/475465708) | 475196482 | 16 |
+| [480171348](https://celltypes.brain-map.org/experiment/electrophysiology/480171348) | 479695219 | 38 |
+| [502382506](https://celltypes.brain-map.org/experiment/electrophysiology/502382506) | 502077360 | 21 |
+
+All four are mouse VISp layer 6a with Sst-IRES-Cre line label; label matching is not proof of identical biological cell types. Acquire using the existing mouse-only workflow, preserving both earlier cohorts as selectable manual options. Evaluate only after source and target provenance are verified. Source and target remain noncommercial research data, not human H01.
