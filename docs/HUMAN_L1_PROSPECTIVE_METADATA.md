@@ -64,3 +64,43 @@ python -m data.empirical.human_patchseq.l1_prospective_inward --output artifacts
 ```
 
 No empirical claim until the independent raw experiment completes.
+
+## Actual prospective inward-current results
+
+[PR #344, workflow 51382124349](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51382124349),
+artifact 17684210721, verified all five pinned NWBs and 223,787,784 bytes.
+Twenty-four tests passed. Source pair accounting:
+
+| Asset prefix | Declared | Valid CC | Valid VC | Rejected | Square candidates |
+|---|---:|---:|---:|---:|---:|
+| 311e3b9c | 78 | 63 | 6 | 9 | 9 |
+| d2edf9af | 46 | 38 | 8 | 0 | 28 |
+| ea8d4b09 | 96 | 86 | 10 | 0 | 14 |
+| 9256b8ba | 115 | 104 | 11 | 0 | 18 |
+| 543e4c81 | 56 | 49 | 7 | 0 | 27 |
+| Total | 391 | 340 | 42 | 9 | 96 |
+
+The 382 valid pairs contribute 79,631,166 paired sample positions.
+Nine pairs failed invalid/oversized sweep-shape validation; 15 positive
+candidate responses triggered the narrow suspected zero-flatline
+signature (not a definitive diagnosis of recording failure). Four cells
+passed passive criteria; 311e3b9c lacked suitable observations after the
+locked split. Four cells underwent both active fits with 33 training
+and 11 heldout sweeps. None passed all active criteria with either model.
+
+| Asset prefix | Heldout sweeps | Voltage RMSE mV control → inward | Mean count error control → inward | Mean event F1 control → inward |
+|---|---:|---:|---:|---:|
+| d2edf9af | 5 | 9.831 → 6.677 | 2.5 → 1.5 | .394 → .398 |
+| ea8d4b09 | 2 | 13.097 → 11.618 | 5.5 → 4.0 | .100 → .000 |
+| 9256b8ba | 2 | 9.292 → 8.525 | .5 → .5 | .500 → .500 |
+| 543e4c81 | 2 | 7.289 → 7.289 | 4.5 → 4.5 | .000 → .000 |
+| Equal-cell mean (four cells) | 11 | 9.877 → 8.527 | 3.25 → 2.625 | .248 → .225 |
+
+The inward candidate reduced mean voltage RMSE by 13.67%, but did not
+improve event timing: all eight spiking heldout sweeps failed the event
+F1 requirement for both models. Two silent sweeps passed all per-sweep
+criteria in each model. Three inward fits hit a parameter bound, versus
+two controls. Three cells improved count error over both default baselines
+in each fit family. No parameter is promoted. Across all four raw human
+releases, the collected evidence now comprises 34 files, 1,804 valid pairs
+and 335,703,023 paired sample positions, not a census of distinct donors.
