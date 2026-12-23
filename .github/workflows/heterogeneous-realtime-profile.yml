@@ -1,0 +1,69 @@
+name: Heterogeneous Real-Time Bottleneck Profile
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "evaluation/heterogeneous_realtime_profile.py"
+      - "evaluation/realtime_metrics.py"
+      - "tests/test_heterogeneous_realtime_profile.py"
+      - "tests/test_realtime_metrics.py"
+      - ".github/workflows/heterogeneous-realtime-profile.yml"
+permissions:
+  contents: read
+jobs:
+  profile:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_realtime_metrics.py tests/test_heterogeneous_realtime_profile.py tests/test_brain_data_registry.py
+      - run: python -m evaluation.heterogeneous_realtime_profile --device ${{ matrix.device }} --output artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json
+      - name: Verify matched benchmark coverage and parity
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          d=json.load(open("artifacts/heterogeneous-realtime-profile-"+os.environ["DEVICE"]+".json"))
+          r=d["results"]
+          assert len(r)==32
+          assert {(x["neurons"],x["mode"],x["chunk"]) for x in r}=={(n,m,c) for n in (4096,65536) for m in ("fixed","pair","reward","competitive") for c in (1,4,8,16)}
+          assert d["config"]["dt_ms"]==.2 and d["config"]["batch"]==1 and d["config"]["steps"]==16
+          for x in r:
+              assert x["parity"]["spike_mismatches"]==0
+              assert x["parity"]["full_trace_and_final_checkpoint"]=="passed"
+              assert x["realtime"]["target_steps_per_second"]==5000
+              assert math.isfinite(x["realtime"]["steps_per_second"]) and x["realtime"]["steps_per_second"]>0
+              if x["chunk"]<16:
+                  assert x["parity"]["restored_continuation"]=="passed"
+              if x["chunk"]==8:
+                  assert x["instrumentation"]["operator_profile"]["status"] in ("measured_host_only","unavailable")
+          print("32 measured workloads, exact spike and checkpoint parity, no timing semantics altered.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heterogeneous-realtime-profile-${{ matrix.device }}
+          path: artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 14
