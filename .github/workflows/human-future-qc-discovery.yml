@@ -1,0 +1,42 @@
+name: Human Future QC And Discovery
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/future_recording_qc.py"
+      - "data/empirical/human_patchseq/discover_future_human_cohort.py"
+      - "tests/test_human_future_recording_qc.py"
+      - ".github/workflows/human-future-qc-discovery.yml"
+permissions:
+  contents: read
+jobs:
+  lock-metadata-only-cohort:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_future_recording_qc.py
+      - run: python -m data.empirical.human_patchseq.discover_future_human_cohort --output artifacts/human-future-cohort.json
+      - name: Verify metadata-only source scope
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-future-cohort.json"))
+          assert r["dataset_id"]=="001625" and r["license"]=="spdx:CC-BY-4.0"
+          assert r["raw_bytes_downloaded"]==0 and 3<=r["selected_groups"]<=6
+          assert len({a["asset_id"] for a in r["assets"]})==r["selected_groups"]
+          assert sum(a["bytes"] for a in r["assets"])==r["planned_bytes"]<=240_000_000
+          assert all(a["bytes"]<=80_000_000 for a in r["assets"])
+          print("Published human cohort selected before trace access; zero raw bytes downloaded.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-future-cohort-metadata
+          path: artifacts/human-future-cohort.json
+          if-no-files-found: error
+          retention-days: 14
