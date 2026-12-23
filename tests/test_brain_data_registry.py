@@ -80,3 +80,12 @@ def test_verified_human_pilot_not_claimed_as_integrated():
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
     assert records[0]["source_release"]=="0.260825.1705"
+
+
+def test_independent_human_acquisition_record_keeps_failed_transfer_visible():
+    records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
+    record=records[0]
+    independent=record["independent_acquisition"]
+    assert independent["selected_assets"]==3
+    assert independent["current_clamp_pairs"]+independent["voltage_clamp_pairs"]==142
+    assert independent["independent_criteria_passed"]==0

@@ -2374,6 +2374,18 @@
         "candidate_one_second_pulses": 116,
         "role": "exploratory protocol inspection only; no model integration"
       },
+      "independent_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/independent_cohort.json",
+        "verification_report": "docs/HUMAN_PATCHSEQ_INDEPENDENT_TRANSFER.md",
+        "selected_assets": 3,
+        "bytes": 64030346,
+        "current_clamp_pairs": 119,
+        "voltage_clamp_pairs": 23,
+        "paired_samples": 24270150,
+        "candidate_main_pulses": 54,
+        "independent_criteria_passed": 0,
+        "role": "predeclared independent zero-shot validation; no model integration"
+      },
       "priority": "critical",
       "limitations": [
         "Patch-seq cohorts are selected samples, not a representative human cell census.",
