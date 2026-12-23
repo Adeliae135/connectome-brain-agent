@@ -8,5 +8,8 @@
     475465708,
     480171348,
     502382506
-  ]
+  ],
+  "mode": "passive_ablation",
+  "prior_transfer_run_id": "51246573096",
+  "transfer_sha256": "f941d4e02abc1470519dde879f8618467cf26df4cc2baba95ba398b7d9bf4765"
 }
