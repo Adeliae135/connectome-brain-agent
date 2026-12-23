@@ -93,3 +93,20 @@ Competitive chunk16: 13.7x same-session CPU, about 35.4x slower than target of 5
 ## Active-row CSR projection experiment
 
 The existing prepared recurrent graph partitions stable edges by delay and polarity. Build one CSR outgoing index per group, derived from the same static graph owner. Opt-in `projection_mode="active_csr"` gets active presynaptic IDs once per batch row, expands only their outgoing rows, sorts selected group-local rows back to the original summation order, and reads weight at emission time before plasticity updates. Preserve dense delay ring and exact checkpoint schema, all existing numerical and integrity checks, local learning and update cadence. Default remains dense. This borrows the existing ActiveEventProjector CSR expansion idea without changing the standalone reference projector. Dynamic indices, sorting, and host synchronization are charged inside measured simulation. The candidate does not skip dense neuron or plasticity work. No promised speedup; benchmark 4096/65536, fixed/competitive, silent/sparse pulse/stress and chunks8/16 on free Linux CPU and actual Mac MPS, CUDA only when separately available. Each of 24 rows independently compares dense and candidate against the reference including exact spike counts and full state/restore. Save actual event fractions and preparation/memory/step rates. Keep mode experimental even if some device/input regimes regress.
+
+## #353 CSR measurements (opt-in only)
+
+[Workflow 51414915563](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51414915563), PR head `1b0adeacc5683c7a9952037f04dcb6b5c9eb759f`. CPU and actual MPS each 24 matched cases, both projection modes full trace/state and spike parity across all cases; all applicable internal restore checks passed. 65,536 neurons, 1,048,576 edges, 16 step chunks:
+
+| Device/mode | Silent dense→CSR | Sparse pulse dense→CSR | Stress dense→CSR |
+|---|---:|---:|---:|
+| CPU fixed |107.22→227.00|105.15→201.05|105.62→104.63|
+| CPU competitive |25.67→37.61|26.04→37.43|25.62→30.17|
+| MPS fixed |127.14→123.79|122.86→89.69|163.33→100.79|
+| MPS competitive |72.21→60.10|79.28→64.81|71.49→50.01|
+
+Rates are outer steps/s, with actual outgoing event fractions 0, 0.00387, 0.125 respectively. CPU 19/24 improved, geomean 1.262x; MPS 1/24 improved, geomean 0.661x. Dynamic selection/sorting and sync are plausible MPS overhead; no exclusive device-time attribution. Keep CSR opt-in, dense remains default on every device.
+
+## Fused dense group reduction experiment
+
+Opt-in `projection_mode="fused_dense"`: precompute one compact group-local flat target for each original edge. Each outer step gathers emitted presynaptic activity once, reads emission-time weights in original edge order, and uses one `index_add_` into a fresh [batch, group_count * neuron_count] tensor. Each delay/polarity group still adds its result into the already existing ring exactly once, in the same group order and slot, never accumulating edges directly into occupied slots. Empty or missing groups do not write slots. No roll or per-step edge matrix copies. Group count ≤ 2*ring slots, hence the fresh tensor is bounded by the existing pending-buffer element limit. Checkpoint format and fingerprint are unchanged, dense learning and checks unchanged; only projection scheduling is changed. No automatic adoption until actual parity and performance prove a benefit. The existing CSR benchmark CLI accepts `--projection-mode fused_dense` and preserves CSR schema by default. Compare same 24 workloads per CPU/MPS, verify reference/dense and candidate full parity and exact spikes. Include two-batch, empty, duplicate edges, mixed delay/polarity, signed zero untouched slots, learned weights and checkpoint restore tests.
