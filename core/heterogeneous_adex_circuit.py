@@ -28,6 +28,7 @@ class HeterogeneousCircuitConfiguration:
     dt_ms: float
     substeps: int = 4
     conductance: ConductanceSynapseParameters = ConductanceSynapseParameters()
+    provenance_fingerprint: str | None = None
 
     def __post_init__(self):
         self.neurons.fingerprint(dt_ms=self.dt_ms, substeps=self.substeps)
@@ -44,6 +45,12 @@ class HeterogeneousCircuitConfiguration:
             raise TypeError("expected ConductanceSynapseParameters")
         if not all(math.isfinite(v) for v in asdict(self.conductance).values()):
             raise ValueError("conductance parameters must be finite")
+        if self.provenance_fingerprint is not None and (
+            not isinstance(self.provenance_fingerprint, str)
+            or len(self.provenance_fingerprint) != 64
+            or any(c not in "0123456789abcdef" for c in self.provenance_fingerprint)
+        ):
+            raise ValueError("provenance_fingerprint must be a SHA-256 hex digest")
         object.__setattr__(self, "delay_steps", delays)
 
     @property
@@ -67,6 +74,9 @@ class HeterogeneousCircuitConfiguration:
             "weights_nS": graph.weights_nS.detach().cpu().tolist(),
             "delay_steps": self.delay_steps,
         }
+        # Preserve the existing fingerprint contract for unbound engineering circuits.
+        if self.provenance_fingerprint is not None:
+            payload["provenance_fingerprint"] = self.provenance_fingerprint
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                          allow_nan=False).encode()).hexdigest()
 

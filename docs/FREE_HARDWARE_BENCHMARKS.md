@@ -51,3 +51,28 @@ python -m evaluation.heterogeneous_circuit_benchmark --device mps --output bench
 Do not purchase compute or use an accelerator unless the runtime actually
 provides it under its free research terms. Colab and Kaggle GPU availability
 is quota-dependent and not asserted by this protocol.
+
+## Verified standard runner comparison
+
+[Workflow 51252955925](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51252955925)
+(PR #310, 2026-12-23) completed all four CPU runners and an actual MPS run.
+Same float32 4,096 neurons / 65,536 edges / 64 integration steps; three timing
+repeats after two warmups, two torch CPU threads:
+
+| Runner | 64 steps (ms) | Neuron-steps/s | Sampled process RSS (MiB) |
+|---|---:|---:|---:|
+| macOS ARM64 CPU | 288.49 | 908,688 | 296.7 |
+| Linux x86-64 CPU | 294.14 | 891,218 | 376.8 |
+| Linux ARM64 CPU | 398.54 | 657,754 | 364.3 |
+| Windows x64 CPU | 512.03 | 511,974 | 285.3 |
+| macOS ARM64 MPS | 2,570.85 | 101,968 | 415.6 |
+
+All three sizes (128/1024/4096) passed checkpoint continuation on all five
+device runs; all reported matching spike totals for those sizes. The separate
+32-neuron CPU/MPS comparison had zero reported voltage, adaptation, E/I
+current and spike error. MPS live memory was 6.75 MiB at the sampled boundary,
+not a peak. CUDA was not present on these runners. MPS was approximately 8.9x
+slower than CPU for the 4096-neuron reference API case. Repeated per-step host
+synchronization and validation are plausible contributors, not measured causes;
+profile and compare an optimized path against the same benchmark before making
+an accelerator recommendation. The M1 runner is virtualized and is not M1 Max.
