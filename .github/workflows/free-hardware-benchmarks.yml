@@ -12,6 +12,7 @@ on:
       - "core/delayed_pair_stdp.py"
       - "core/delayed_three_factor_stdp.py"
       - "tests/test_prepared_heterogeneous_circuit.py"
+      - "tests/test_prepared_learning_circuit.py"
       - "tests/test_heterogeneous_circuit_benchmark.py"
       - ".github/workflows/free-hardware-benchmarks.yml"
 
@@ -43,7 +44,7 @@ jobs:
       - name: Matched cross-platform CPU benchmarks
         run: python -m evaluation.heterogeneous_circuit_benchmark --device cpu --include-matched --compare-prepared --output artifacts/free-hardware-cpu.json
       - name: Matched CPU learning benchmarks
-        run: python -m evaluation.heterogeneous_learning_benchmark --device cpu --output artifacts/free-hardware-learning-cpu.json
+        run: python -m evaluation.heterogeneous_learning_benchmark --device cpu --compare-prepared-learning --output artifacts/free-hardware-learning-cpu.json
       - name: Apple MPS benchmark if exposed
         if: runner.os == 'macOS'
         env:
@@ -53,7 +54,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "0"
-        run: python -m evaluation.heterogeneous_learning_benchmark --device mps --output artifacts/free-hardware-learning-mps.json
+        run: python -m evaluation.heterogeneous_learning_benchmark --device mps --compare-prepared-learning --output artifacts/free-hardware-learning-mps.json
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

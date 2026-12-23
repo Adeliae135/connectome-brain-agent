@@ -23,3 +23,13 @@ def test_quick_learning_benchmark_reports_real_updates_and_complete_checkpoint()
         else:
             assert r["learning"]["changed_batch_edges"]>0
             assert r["learning"]["plasticity_checkpoint_tensor_bytes"]>0
+
+
+def test_prepared_comparison_reports_complete_parity():
+    report=run(torch.device("cpu"),warmup=0,runs=1,quick=True,compare_prepared=True)
+    for result in report["results"][1:]:
+        comparison=result["prepared_comparison"]
+        assert comparison["full_checkpoint_parity"]=="passed"
+        assert comparison["checkpoint_continuation"]=="passed"
+        assert comparison["spike_mismatches"]==0
+        assert comparison["cached_seconds"]>0 and comparison["cold_seconds"]>0

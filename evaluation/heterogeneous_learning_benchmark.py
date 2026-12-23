@@ -5,14 +5,17 @@ import argparse
 from dataclasses import replace
 import json
 from pathlib import Path
+import statistics
+import time
 
 import torch
 
 from core.eligibility_traces import ThreeFactorSTDPParameters
 from core.heterogeneous_adex_circuit import simulate_heterogeneous_circuit
 from core.synaptic_plasticity import PairSTDPParameters
+from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
 from evaluation.heterogeneous_circuit_benchmark import (
-    SIZES, DT_MS, SEED, workload, _measure, _assert_sections,
+    SIZES, DT_MS, SEED, workload, _measure, _assert_sections, _sync,
 )
 from evaluation.matched_neural_step_benchmark import _metadata
 
@@ -76,7 +79,53 @@ def _device_parity(device):
     return report
 
 
-def _profile_scalar_calls():
+def _check_prepared(reference, candidate, cfg):
+    errors={}
+    for field in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        a,b=getattr(candidate,field),getattr(reference,field)
+        torch.testing.assert_close(a,b,rtol=1e-4,atol=2e-3)
+        errors[field]=float((a-b).abs().max())
+    if not torch.equal(candidate.spikes,reference.spikes):
+        raise AssertionError("prepared learning spike mismatch")
+    _assert_sections(candidate.final_state.to_sections(cfg),reference.final_state.to_sections(cfg),rtol=1e-4,atol=2e-3)
+    return errors
+
+
+def _compare_prepared(cfg,drive,signal,*,warmup,runs,reference_seconds):
+    prepared=PreparedLearningCircuit(cfg)
+    ref=simulate_heterogeneous_circuit(cfg,drive,modulator=signal)
+    out=prepared.simulate(drive,modulator=signal)
+    errors=_check_prepared(ref,out,cfg)
+    split=drive.shape[0]//2
+    first=prepared.simulate(drive[:split],modulator=None if signal is None else signal[:split])
+    rest=prepared.simulate(drive[split:],modulator=None if signal is None else signal[split:],
+                           initial_state=first.final_state)
+    _assert_sections(rest.final_state.to_sections(cfg),out.final_state.to_sections(cfg),rtol=1e-4,atol=2e-3)
+    for field in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA","spikes"):
+        torch.testing.assert_close(torch.cat([getattr(first,field),getattr(rest,field)]),
+                                   getattr(out,field),rtol=1e-4,atol=2e-3)
+    del ref,out,first,rest
+    def measure(fn):
+        for _ in range(warmup):
+            fn()
+            _sync(drive.device)
+        times=[]
+        for _ in range(runs):
+            _sync(drive.device)
+            start=time.perf_counter()
+            result=fn()
+            _sync(drive.device)
+            times.append(time.perf_counter()-start)
+            del result
+        return statistics.median(times)
+    cold=measure(lambda:PreparedLearningCircuit(cfg).simulate(drive,modulator=signal))
+    cached=measure(lambda:prepared.simulate(drive,modulator=signal))
+    return {"cold_seconds":cold,"cached_seconds":cached,"cold_speedup":reference_seconds/cold,
+            "cached_speedup":reference_seconds/cached,"max_abs_trace_errors":errors,
+            "spike_mismatches":0,"full_checkpoint_parity":"passed","checkpoint_continuation":"passed"}
+
+
+def _profile_scalar_calls(compare_prepared=False):
     base,drive,reward,budget=learning_workload(32,16,torch.device("cpu"))
     counts={}
     for mode in MODES:
@@ -85,10 +134,18 @@ def _profile_scalar_calls():
             simulate_heterogeneous_circuit(cfg,drive,modulator=signal)
         events={x.key:x.count for x in prof.key_averages()}
         counts[mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense")}
+    if compare_prepared:
+        for mode in MODES[1:]:
+            cfg,signal=condition(base,reward,budget,mode)
+            prepared=PreparedLearningCircuit(cfg)
+            with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as prof:
+                prepared.simulate(drive,modulator=signal)
+            events={x.key:x.count for x in prof.key_averages()}
+            counts["prepared_"+mode]={key:events.get(key,0) for key in ("aten::item","aten::_local_scalar_dense")}
     return counts
 
 
-def run(device,*,warmup=2,runs=3,quick=False):
+def run(device,*,warmup=2,runs=3,quick=False,compare_prepared=False):
     if warmup<0 or runs<1:
         raise ValueError("invalid repetition counts")
     sizes=(32,) if quick else SIZES
@@ -118,9 +175,12 @@ def run(device,*,warmup=2,runs=3,quick=False):
             measured.update({"mode":mode,"relative_to_fixed":measured["median_seconds"]/fixed_seconds,
                              "excitatory_budget_nS":cfg.excitatory_budget_nS,
                              "reward_nonzero_steps":0 if signal is None else int(signal.count_nonzero())})
+            if compare_prepared and mode!="fixed":
+                measured["prepared_comparison"]=_compare_prepared(cfg,drive,signal,warmup=warmup,runs=runs,
+                                                                  reference_seconds=measured["median_seconds"])
             report["results"].append(measured)
     if device.type=="cpu" and not quick:
-        report["cpu_scalar_operator_profile"]=_profile_scalar_calls()
+        report["cpu_scalar_operator_profile"]=_profile_scalar_calls(compare_prepared)
     return report
 
 
@@ -131,6 +191,7 @@ def main():
     p.add_argument("--runs",type=int,default=3)
     p.add_argument("--threads",type=int,default=2)
     p.add_argument("--quick",action="store_true")
+    p.add_argument("--compare-prepared-learning",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     args=p.parse_args()
     torch.set_num_threads(args.threads)
@@ -139,7 +200,7 @@ def main():
             or (device.type=="mps" and not torch.backends.mps.is_available())):
         report={"status":"unavailable","environment":_metadata(device)}
     else:
-        report=run(device,warmup=args.warmup,runs=args.runs,quick=args.quick)
+        report=run(device,warmup=args.warmup,runs=args.runs,quick=args.quick,compare_prepared=args.compare_prepared_learning)
     output=json.dumps(report,indent=2,allow_nan=False)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(output+"\n",encoding="utf-8")
