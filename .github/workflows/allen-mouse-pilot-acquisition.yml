@@ -2,6 +2,15 @@ name: Allen Mouse Pilot Acquisition
 
 on:
   workflow_dispatch:
+    inputs:
+      cohort:
+        description: Select the original pilot or independent VISp replication cohort
+        type: choice
+        required: true
+        default: replication-20261223
+        options:
+          - original-20261221
+          - replication-20261223
   push:
     branches: [main]
     paths:
@@ -31,12 +40,27 @@ jobs:
         run: python -m pip install -r requirements-allen.txt
 
       - name: Acquire explicitly selected mouse specimens
+        env:
+          COHORT: ${{ inputs.cohort || 'replication-20261223' }}
         run: |
+          case "$COHORT" in
+            original-20261221)
+              specimens=(478058328 565191603 322536988 488380827)
+              ;;
+            replication-20261223)
+              specimens=(570946690 514907630 534141324 485835016)
+              ;;
+            *)
+              echo "Unknown Allen cohort" >&2
+              exit 2
+              ;;
+          esac
+          args=()
+          for specimen in "${specimens[@]}"; do
+            args+=(--specimen-id "$specimen")
+          done
           python -m data.empirical.allen_cell_types.acquire \
-            --specimen-id 478058328 \
-            --specimen-id 565191603 \
-            --specimen-id 322536988 \
-            --specimen-id 488380827 \
+            "${args[@]}" \
             --output-dir ./allen-mouse-pilot-output \
             --cache-manifest ./allen-cache/manifest.json \
             --acknowledge-noncommercial-terms
