@@ -43,3 +43,35 @@ statistical tests. No causal inference about intrinsic noise, no
 altered thresholds or model promotion. Use the result to decide if
 additional state/initialization or distributional predictions deserve
 prospective testing with fresh data.
+
+## Actual repeat variability results
+
+[PR #348, workflow 51398122219](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51398122219),
+artifacts 17689648021 and 17690880955, independently reproduced the
+complete seven-file accepted inventories (321,206,444 downloaded bytes)
+and all 27 pairs; each of the two jobs passed 25 tests.
+
+| Scope | Pairs | Count differed | Mean abs count difference | Mean event F1 |
+|---|---:|---:|---:|---:|
+| All nominally repeated pairs | 27 | 19 | 1.222 | .324 |
+| At least one trial spiking | 24 | 19 | 1.375 | .240 |
+| Near-matched initial input | 22 | 16 | 1.182 | .342 |
+| Near-matched, at least one spiking | 19 | 16 | 1.368 | .238 |
+| Exact reduced-model inputs | 1 | 0 | 0 | 1 |
+
+Holding-current differences were zero for all 27 pairs. Initial
+membrane voltage differences reached 4.75 mV. Eleven of fifteen groups
+had variable counts. The mean absolute first-event difference across
+20 pairs where both fired was 22.152 ms (26.82 ms for 15 near-matched
+both-fired pairs); the maximum was 303.02 ms for two 50 pA sweeps of
+16826259, with holding delta zero and initial voltage delta -0.219 mV.
+For the 80 pA repeated group in another cell, two 25-spike repeats had
+event F1 1.0 but other repeat pairs of almost the same counts had F1
+near .12. Only one pair had exact reduced-model inputs and it was silent
+in both, giving count MAE lower bound zero. No spiking exact-input pair
+supports an intrinsic noise floor. These overlapping-pair descriptive
+statistics do not establish an irreducible stochastic mechanism.
+
+Next: compare prospective training-only probabilistic count forecasts
+and deterministic/empirical controls using proper scores without
+changing any biological fit criterion.
