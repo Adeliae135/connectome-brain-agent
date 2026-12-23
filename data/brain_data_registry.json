@@ -2582,6 +2582,73 @@
         "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
         "Harmonize protocols before pooling across cohorts."
       ]
+    },
+    {
+      "dataset_id": "allen-human-l1-processed-patchseq-multimodal",
+      "display_name": "Allen Institute — published human L1 Patch-seq processed multimodal data",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex; author-defined strict cohort"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "processed single-cell transcriptomics",
+        "electrophysiology features",
+        "morphology features"
+      ],
+      "data_types": [
+        "FPKM gene-feature matrix",
+        "author-reported QC and transcriptomic classes",
+        "same-cell derived electrophysiology and morphology measurements"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Derived features only; no raw time-series acquired in this pilot."
+      },
+      "source_url": "https://github.com/AllenInstitute/patchseq_human_L1/tree/7777857c1b89b19735e45fd9c9bd7493cc1d805c",
+      "access_mode": "public author-published analysis files, exact Git commit",
+      "license": {
+        "status": "verified_for_release",
+        "label": "Allen Institute noncommercial research terms",
+        "notes": "Publication explicitly identifies public processed analysis data and distinguishes access-controlled human sequence data. Allen terms allow research/noncommercial use; repository license is for software, not interpreted as unconditional data license. No controlled sequencing, raw records or commercial/model-training permission asserted."
+      },
+      "simulator_roles": [
+        "same-cell multimodal validation",
+        "human cell-specific physiological parameter candidates"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "source_release": "7777857c1b89b19735e45fd9c9bd7493cc1d805c",
+      "multimodal_acquisition": {
+        "pin_manifest": "data/empirical/human_l1_multimodal/source_pins.json",
+        "verification_report": "docs/HUMAN_L1_MULTIMODAL_LINKAGE.md",
+        "source_bytes_verified": 13713231,
+        "strict_rows": 272,
+        "expression_samples": 404,
+        "gene_features": 50281,
+        "expression_values_verified": 20313524,
+        "exact_sample_and_specimen_matches": 250,
+        "matched_expression_values": 12570250,
+        "strict_unmatched": 22,
+        "expression_not_in_strict": 154,
+        "matched_source_t_types": 10,
+        "source_morphology_rows": 86,
+        "strict_morphology_exact_feature_matches": 78,
+        "matched_morphology_exact_feature_matches": 71,
+        "matched_qc_long_square_ephys": 194,
+        "matched_qc_ephys_and_morphology": 46,
+        "role": "exact same-cell linkage for public processed data only; no parameter or model integration"
+      },
+      "priority": "critical",
+      "limitations": [
+        "Source QC and t-types are author-reported; derived measures are not new raw-signal validation.",
+        "No controlled human sequence data, donor or clinical analysis, or public per-cell data output.",
+        "No donor independence or cross-study identity assumed.",
+        "FPKM marker detection does not determine synapse sign or cell-specific model parameters.",
+        "22 strict records absent from expression export; 154 expression columns outside strict list; no imputation."
+      ]
     }
   ],
   "discovery_metadata": {

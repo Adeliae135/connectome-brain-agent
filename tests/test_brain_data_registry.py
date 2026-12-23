@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -116,3 +116,12 @@ def test_morphology_pilot_keeps_archive_and_geometry_separate():
     assert r["species"]==["human"] and r["integration_status"]=="acquired_verified_not_integrated"
     pilot=r["morphology_acquisition"]
     assert pilot["nodes"]-pilot["files_verified"]==pilot["edges"]==47096
+
+def test_human_multimodal_linkage_counts_are_not_integration_claims():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="allen-human-l1-processed-patchseq-multimodal")
+    assert r["integration_status"]=="acquired_verified_not_integrated"
+    m=r["multimodal_acquisition"]
+    assert m["exact_sample_and_specimen_matches"]+m["strict_unmatched"]==m["strict_rows"]
+    assert m["exact_sample_and_specimen_matches"]+m["expression_not_in_strict"]==m["expression_samples"]
+    assert m["gene_features"]*m["exact_sample_and_specimen_matches"]==m["matched_expression_values"]
+    assert m["matched_qc_ephys_and_morphology"]==46
