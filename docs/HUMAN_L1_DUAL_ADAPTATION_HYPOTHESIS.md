@@ -68,3 +68,41 @@ The first raw validation occurs independently in standard public CI.
 python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
 python -m data.empirical.human_patchseq.l1_dual_adaptation_experiment --output artifacts/human-l1-dual-adaptation.json
 ```
+
+## Actual prospective dual-adaptation results
+
+[PR #347, workflow 51395255206](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51395255206),
+artifact 17688213319, verified all five pinned files (232,809,924 bytes);
+29 tests passed. The 411 declared pairs contain 345 CC and 39 VC valid
+pairs (384 total, 81,243,749 matched sample positions), 27 invalid/oversized
+shape rejections, 129 square pulse candidates and two suspected positive
+recording flatlines. Four cells passed passive criteria; one had
+insufficient quality in the locked negative split. Of the four, two
+lacked usable positive level coverage after locked QC or too few
+distinct levels. Two underwent both active fits (9 training and 4 heldout
+sweeps).
+
+| Asset prefix | Declared | Valid CC | Valid VC | Rejected | Square candidates |
+|---|---:|---:|---:|---:|---:|
+| 2d28a5c5 | 88 | 73 | 6 | 9 | 13 |
+| ace9396e | 90 | 72 | 9 | 9 | 16 |
+| 35f3bcc0 | 39 | 31 | 8 | 0 | 9 |
+| 16826259 | 79 | 64 | 6 | 9 | 11 |
+| 71aea146 | 115 | 105 | 10 | 0 | 80 |
+
+| Compared cell | Voltage RMSE control → dual (mV) | Mean count error | Mean event F1 |
+|---|---:|---:|---:|
+| 16826259 | 7.086 → 7.729 | 2.5 → 2.5 | 0 → 0 |
+| 71aea146 | 10.381 → 11.224 | 1 → 2 | .067 → .053 |
+| Equal-cell mean | 8.733 → 9.477 | 1.75 → 2.25 | .033 → .026 |
+
+Both cells failed the full active acceptance criteria with both models.
+All four heldout spiking sweeps failed event F1, latency and voltage.
+Both dual candidate fits touched at least one parameter bound, while
+one control did. The dual candidate worsened equal-cell voltage RMSE
+8.51%; no parameter promotion. This is a small, negative prospective
+result, not a general rejection of every multi-timescale model.
+Across the four acquired raw human releases, 39 NWBs,
+2,188 valid pairs and 416,946,772 paired positions are verified; no
+unique donor census claimed. Before adding more model states, quantify
+repeat-to-repeat observed variability with the existing disclosed data.

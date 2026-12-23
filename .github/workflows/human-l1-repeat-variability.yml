@@ -1,0 +1,55 @@
+name: Human L1 Repeat Variability
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_repeat_variability.py"
+      - "data/empirical/human_patchseq/l1_repeat_variability_pins.json"
+      - "tests/test_human_l1_repeat_variability.py"
+      - ".github/workflows/human-l1-repeat-variability.yml"
+permissions:
+  contents: read
+jobs:
+  repeat-observation:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        cohort: [inward, dual]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_repeat_variability.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.l1_repeat_variability --cohort "${{ matrix.cohort }}" --output artifacts/human-l1-repeat-variability-${{ matrix.cohort }}.json
+      - name: Verify complete repeated-observation inventory
+        env:
+          COHORT: ${{ matrix.cohort }}
+        run: |
+          python - <<'PY'
+          import json,os
+          cohort=os.environ["COHORT"]
+          r=json.load(open("artifacts/human-l1-repeat-variability-"+cohort+".json"))
+          s=r["summary"]
+          assert r["cohort"]==cohort and r["optimizer_executed"] is False and r["model_promotion"] is False
+          expected={"inward":(3,9,22,19,107354299),"dual":(4,6,13,8,213852145)}
+          assert (s["files_verified"],s["groups"],s["observations"],s["all_pairs"]["pairs"],s["replayed_bytes"])==expected[cohort]
+          for c in r["cells"]:
+              for g in c["groups"]:
+                  assert len(g["pairs"])==g["observations"]*(g["observations"]-1)//2
+                  for p in g["pairs"]:
+                      assert 0<=p["event_f1_5ms"]<=1
+                      if not p["exact_reduced_model_inputs"]:
+                          assert p["exact_input_pair_count_mae_lower_bound"] is None
+          print("All pinned repeat pairs retained, no refit or model promotion.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-repeat-variability-${{ matrix.cohort }}
+          path: artifacts/human-l1-repeat-variability-${{ matrix.cohort }}.json
+          if-no-files-found: error
+          retention-days: 14
