@@ -41,3 +41,16 @@ production model promotion from discovery.
 ```sh
 python -m data.empirical.human_patchseq.discover_000636 --output artifacts/human-000636-metadata.json
 ```
+
+## Actual metadata result
+
+[PR #342, workflow 51374863268](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51374863268),
+artifact 17679163204, reproduced the exact pinned author table (778 rows,
+1 eligible acute L1 and 52 L2) and DANDI release (706 unique assets,
+109 source groups; all paths conforming to the declared pattern).
+There were **zero** exact author specimen-to-session path matches,
+zero ambiguities and zero selected assets. Twenty-four tests passed.
+No raw data was accessed. This is a missing identity crosswalk, not
+evidence that the study lacks physiological data or that any model failed.
+Leave this release metadata-only; do not infer identity from numerical
+IDs, and require authoritative crosswalk evidence before selecting files.

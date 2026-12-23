@@ -1,0 +1,45 @@
+name: Human L1 Prospective Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/discover_l1_prospective.py"
+      - "tests/test_human_l1_prospective_discovery.py"
+      - ".github/workflows/human-l1-prospective-discovery.yml"
+permissions:
+  contents: read
+jobs:
+  discover-disjoint-metadata:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_human_l1_prospective_discovery.py
+      - run: python -m data.empirical.human_patchseq.discover_l1_prospective --output artifacts/human-l1-prospective-metadata.json
+      - name: Verify metadata-only scope
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-l1-prospective-metadata.json"))
+          assert r["dataset_id"]=="000630" and r["version"]=="0.230915.2257"
+          assert r["raw_bytes_downloaded"]==0 and r["source_files"]==210
+          assert r["excluded_prior_path_groups"]==12 and r["excluded_prior_assets_across_releases"]==29
+          assert r["selected_groups"]==len(r["assets"])<=6
+          assert sum(a["bytes"] for a in r["assets"])==r["planned_bytes"]<=240_000_000
+          assert all(a["bytes"]<=80_000_000 for a in r["assets"])
+          assert len({a["asset_id"] for a in r["assets"]})==len({a["sha256"] for a in r["assets"]})==len(r["assets"])
+          assert r["status"]==("metadata_pins_ready" if len(r["assets"])>=3 else "insufficient_disjoint_metadata")
+          assert r["ranked_candidates"]==len(r["assets"])+r["overlap_rejections"]
+          print("Verified prospective metadata-only acquisition scope.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-prospective-metadata
+          path: artifacts/human-l1-prospective-metadata.json
+          if-no-files-found: error
+          retention-days: 14
