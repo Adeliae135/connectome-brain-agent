@@ -1,0 +1,704 @@
+{
+  "role": "disclosed_repeat_variability_only",
+  "cohorts": {
+    "inward": {
+      "source_workflow_run": 51382124349,
+      "source_artifact_id": 17684210721,
+      "source_report_sha256": "d0ea5b43ebfda6bf61a73c90e6d35a590e2cfe3dc9aa7e84bc5e0739826d6f2a",
+      "manifest": "l1_prospective_inward_cohort.json",
+      "planned_replay_bytes": 107354299,
+      "cells": [
+        {
+          "asset_id": "311e3b9c-a6e1-4699-ad92-d543ed556429",
+          "bytes": 54365693,
+          "sha256": "2adfa0b140e30232b7540d6746565bf770adee8fba368fc1779152dbfd4a220c",
+          "accepted_groups": [
+            {
+              "step_pA": 10.0,
+              "observations": [
+                {
+                  "sweep_number": 10,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 20.0,
+              "observations": [
+                {
+                  "sweep_number": 11,
+                  "qualified_spikes": 8
+                }
+              ]
+            },
+            {
+              "step_pA": 60.0,
+              "observations": [
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 31
+                }
+              ]
+            },
+            {
+              "step_pA": 100.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 48
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "d2edf9af-605a-457d-b4af-fb4b3e5bfa64",
+          "bytes": 19085677,
+          "sha256": "26fb816545e2d2eebb454394ee7ea25aeb9cedbd6aeeb436e4abba5c879f8083",
+          "accepted_groups": [
+            {
+              "step_pA": 10.0,
+              "observations": [
+                {
+                  "sweep_number": 9,
+                  "qualified_spikes": 0
+                },
+                {
+                  "sweep_number": 31,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 30.0,
+              "observations": [
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 0
+                },
+                {
+                  "sweep_number": 32,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 0
+                },
+                {
+                  "sweep_number": 41,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 50.0,
+              "observations": [
+                {
+                  "sweep_number": 10,
+                  "qualified_spikes": 1
+                },
+                {
+                  "sweep_number": 14,
+                  "qualified_spikes": 2
+                },
+                {
+                  "sweep_number": 33,
+                  "qualified_spikes": 1
+                },
+                {
+                  "sweep_number": 42,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 60.0,
+              "observations": [
+                {
+                  "sweep_number": 43,
+                  "qualified_spikes": 1
+                }
+              ]
+            },
+            {
+              "step_pA": 70.0,
+              "observations": [
+                {
+                  "sweep_number": 34,
+                  "qualified_spikes": 5
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 11,
+                  "qualified_spikes": 13
+                },
+                {
+                  "sweep_number": 35,
+                  "qualified_spikes": 10
+                }
+              ]
+            },
+            {
+              "step_pA": 110.0,
+              "observations": [
+                {
+                  "sweep_number": 36,
+                  "qualified_spikes": 9
+                }
+              ]
+            },
+            {
+              "step_pA": 130.0,
+              "observations": [
+                {
+                  "sweep_number": 37,
+                  "qualified_spikes": 16
+                }
+              ]
+            },
+            {
+              "step_pA": 150.0,
+              "observations": [
+                {
+                  "sweep_number": 38,
+                  "qualified_spikes": 20
+                }
+              ]
+            },
+            {
+              "step_pA": 170.0,
+              "observations": [
+                {
+                  "sweep_number": 39,
+                  "qualified_spikes": 24
+                }
+              ]
+            },
+            {
+              "step_pA": 190.0,
+              "observations": [
+                {
+                  "sweep_number": 40,
+                  "qualified_spikes": 22
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "ea8d4b09-3633-474b-938f-031a44148351",
+          "bytes": 62067792,
+          "sha256": "9a54ad921bbed3260e9bca410cc660ac8b119e6ef0e52426ed9a7e0d7d126d67",
+          "accepted_groups": [
+            {
+              "step_pA": 20.0,
+              "observations": [
+                {
+                  "sweep_number": 19,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 30.0,
+              "observations": [
+                {
+                  "sweep_number": 18,
+                  "qualified_spikes": 3
+                }
+              ]
+            },
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 17,
+                  "qualified_spikes": 7
+                }
+              ]
+            },
+            {
+              "step_pA": 50.0,
+              "observations": [
+                {
+                  "sweep_number": 20,
+                  "qualified_spikes": 10
+                }
+              ]
+            },
+            {
+              "step_pA": 70.0,
+              "observations": [
+                {
+                  "sweep_number": 22,
+                  "qualified_spikes": 14
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 24,
+                  "qualified_spikes": 18
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "9256b8ba-ebe7-45b7-83d5-c6ff24a2bab3",
+          "bytes": 66244166,
+          "sha256": "b9fc75ef30faab6c3a6bfc25ede61278e4cdbba6704eb9e221ea7a65d0c64cd6",
+          "accepted_groups": [
+            {
+              "step_pA": 30.0,
+              "observations": [
+                {
+                  "sweep_number": 37,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 32.0,
+              "observations": [
+                {
+                  "sweep_number": 38,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 34.0,
+              "observations": [
+                {
+                  "sweep_number": 39,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 36.0,
+              "observations": [
+                {
+                  "sweep_number": 40,
+                  "qualified_spikes": 1
+                }
+              ]
+            },
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 36,
+                  "qualified_spikes": 1
+                }
+              ]
+            },
+            {
+              "step_pA": 66.0,
+              "observations": [
+                {
+                  "sweep_number": 41,
+                  "qualified_spikes": 7
+                }
+              ]
+            },
+            {
+              "step_pA": 86.0,
+              "observations": [
+                {
+                  "sweep_number": 42,
+                  "qualified_spikes": 12
+                }
+              ]
+            },
+            {
+              "step_pA": 106.0,
+              "observations": [
+                {
+                  "sweep_number": 43,
+                  "qualified_spikes": 18
+                },
+                {
+                  "sweep_number": 45,
+                  "qualified_spikes": 21
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "543e4c81-c652-4585-a096-30dc0c93795a",
+          "bytes": 22024456,
+          "sha256": "3b66a30ae32afc191c9275ed3db1edcb24061eeb9b05f1d0224f2e488f000743",
+          "accepted_groups": [
+            {
+              "step_pA": 10.0,
+              "observations": [
+                {
+                  "sweep_number": 18,
+                  "qualified_spikes": 3
+                },
+                {
+                  "sweep_number": 27,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 20.0,
+              "observations": [
+                {
+                  "sweep_number": 17,
+                  "qualified_spikes": 9
+                },
+                {
+                  "sweep_number": 26,
+                  "qualified_spikes": 6
+                }
+              ]
+            },
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 29,
+                  "qualified_spikes": 14
+                }
+              ]
+            },
+            {
+              "step_pA": 60.0,
+              "observations": [
+                {
+                  "sweep_number": 31,
+                  "qualified_spikes": 19
+                }
+              ]
+            },
+            {
+              "step_pA": 80.0,
+              "observations": [
+                {
+                  "sweep_number": 36,
+                  "qualified_spikes": 24
+                },
+                {
+                  "sweep_number": 38,
+                  "qualified_spikes": 25
+                },
+                {
+                  "sweep_number": 39,
+                  "qualified_spikes": 24
+                },
+                {
+                  "sweep_number": 41,
+                  "qualified_spikes": 25
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "dual": {
+      "source_workflow_run": 51395255206,
+      "source_artifact_id": 17688213319,
+      "source_report_sha256": "0977d31e360d96606bdf5c8fdcf6374c52b25769b8227850f3d0ea5cfca83ad7",
+      "manifest": "l1_dual_adaptation_cohort.json",
+      "planned_replay_bytes": 213852145,
+      "cells": [
+        {
+          "asset_id": "2d28a5c5-0b70-4c12-ae3c-67e50e227bb0",
+          "bytes": 56821628,
+          "sha256": "13a2967a08bf0230616b1eb18189d170ddcd72258cab861fd32e033a301f9f73",
+          "accepted_groups": [
+            {
+              "step_pA": 10.0,
+              "observations": [
+                {
+                  "sweep_number": 11,
+                  "qualified_spikes": 4
+                },
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 4
+                }
+              ]
+            },
+            {
+              "step_pA": 20.0,
+              "observations": [
+                {
+                  "sweep_number": 10,
+                  "qualified_spikes": 8
+                }
+              ]
+            },
+            {
+              "step_pA": 50.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 22
+                },
+                {
+                  "sweep_number": 14,
+                  "qualified_spikes": 20
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 15,
+                  "qualified_spikes": 40
+                },
+                {
+                  "sweep_number": 16,
+                  "qualified_spikes": 41
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "ace9396e-5647-46ce-9333-a7eb955e1d52",
+          "bytes": 58473436,
+          "sha256": "13676dc385250102f6a8a52ba97b45a8b5e551f5c5e18be046f9ea7df53f8cd9",
+          "accepted_groups": [
+            {
+              "step_pA": 70.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 80.0,
+              "observations": [
+                {
+                  "sweep_number": 14,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 15,
+                  "qualified_spikes": 3
+                },
+                {
+                  "sweep_number": 16,
+                  "qualified_spikes": 3
+                },
+                {
+                  "sweep_number": 17,
+                  "qualified_spikes": 6
+                }
+              ]
+            },
+            {
+              "step_pA": 100.0,
+              "observations": [
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 6
+                }
+              ]
+            },
+            {
+              "step_pA": 130.0,
+              "observations": [
+                {
+                  "sweep_number": 19,
+                  "qualified_spikes": 23
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "35f3bcc0-8a23-4c6b-9225-30aede27db4f",
+          "bytes": 18957779,
+          "sha256": "ca47c46403b87928956e24d2a75fe49cc0958b9e40aefff84e82ad5c911fe669",
+          "accepted_groups": [
+            {
+              "step_pA": 20.0,
+              "observations": [
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 7
+                }
+              ]
+            },
+            {
+              "step_pA": 60.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 20
+                }
+              ]
+            },
+            {
+              "step_pA": 100.0,
+              "observations": [
+                {
+                  "sweep_number": 14,
+                  "qualified_spikes": 36
+                }
+              ]
+            },
+            {
+              "step_pA": 180.0,
+              "observations": [
+                {
+                  "sweep_number": 15,
+                  "qualified_spikes": 71
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "16826259-443c-4a8e-9fd5-60049c7df207",
+          "bytes": 53891374,
+          "sha256": "9761cafd005593409463736c9d5aaebef8793631a8a05c4f164dbc248c2bad18",
+          "accepted_groups": [
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 12,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 50.0,
+              "observations": [
+                {
+                  "sweep_number": 10,
+                  "qualified_spikes": 3
+                },
+                {
+                  "sweep_number": 11,
+                  "qualified_spikes": 2
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 13,
+                  "qualified_spikes": 14
+                }
+              ]
+            },
+            {
+              "step_pA": 130.0,
+              "observations": [
+                {
+                  "sweep_number": 14,
+                  "qualified_spikes": 22
+                }
+              ]
+            },
+            {
+              "step_pA": 210.0,
+              "observations": [
+                {
+                  "sweep_number": 15,
+                  "qualified_spikes": 34
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "asset_id": "71aea146-ba0f-4154-b741-09d1eb39478a",
+          "bytes": 44665707,
+          "sha256": "51392aef72e2dbd32ffc0927577cff044e627a0bd78714b9525e8c4a9ffbe8e9",
+          "accepted_groups": [
+            {
+              "step_pA": 40.0,
+              "observations": [
+                {
+                  "sweep_number": 65,
+                  "qualified_spikes": 0
+                }
+              ]
+            },
+            {
+              "step_pA": 50.0,
+              "observations": [
+                {
+                  "sweep_number": 64,
+                  "qualified_spikes": 1
+                }
+              ]
+            },
+            {
+              "step_pA": 60.0,
+              "observations": [
+                {
+                  "sweep_number": 61,
+                  "qualified_spikes": 1
+                },
+                {
+                  "sweep_number": 63,
+                  "qualified_spikes": 2
+                }
+              ]
+            },
+            {
+              "step_pA": 70.0,
+              "observations": [
+                {
+                  "sweep_number": 66,
+                  "qualified_spikes": 5
+                }
+              ]
+            },
+            {
+              "step_pA": 90.0,
+              "observations": [
+                {
+                  "sweep_number": 67,
+                  "qualified_spikes": 8
+                }
+              ]
+            },
+            {
+              "step_pA": 110.0,
+              "observations": [
+                {
+                  "sweep_number": 68,
+                  "qualified_spikes": 13
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -198,3 +198,16 @@ def test_prospective_l1_inward_results_include_failures():
     assert a["persistent_inward_cell_mean_rmse_mV"]<a["voltage_adex_cell_mean_rmse_mV"]
     assert a["persistent_inward_cell_mean_event_f1"]<a["voltage_adex_cell_mean_event_f1"]
     assert a["model_promotion"] is False and r["integration_status"]=="acquired_verified_not_integrated"
+
+
+def test_dual_adaptation_actual_negative_result():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000630-human-l1-patchseq-raw")
+    a=r["dual_adaptation_comparison"]
+    assert a["current_clamp_pairs"]+a["voltage_clamp_pairs"]+a["rejected_pairs"]==a["clamp_pair_inventory"]==411
+    assert a["verified_assets"]==a["selected_assets"]==5
+    assert a["passive_cells_passing"]+a["passive_cells_insufficient"]==5
+    assert a["active_cells_compared"]+a["active_splits_insufficient"]==a["passive_cells_passing"]==4
+    assert a["voltage_adex_cells_passing"]==a["dual_adaptation_cells_passing"]==0
+    assert a["dual_adaptation_cell_mean_rmse_mV"]>a["voltage_adex_cell_mean_rmse_mV"]
+    assert a["dual_adaptation_cell_mean_count_error"]>a["voltage_adex_cell_mean_count_error"]
+    assert a["model_promotion"] is False and r["integration_status"]=="acquired_verified_not_integrated"
