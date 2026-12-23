@@ -1,0 +1,77 @@
+name: Allen Fixed AdEx Candidate Replay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/empirical/allen_cell_types/replay_request.json"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Resolve pinned replay request
+        id: request
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          request = json.loads(Path("data/empirical/allen_cell_types/replay_request.json").read_text())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for key in ("acquisition_run_id", "fit_run_id"):
+                  value = request[key]
+                  if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]{0,19}", value):
+                      raise SystemExit(f"invalid {key}")
+                  print(f"{key}={value}", file=out)
+          PY
+      - name: Install existing project dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download pinned acquisition
+        uses: actions/download-artifact@v4
+        with:
+          name: allen-mouse-pilot-derived-data
+          run-id: ${{ steps.request.outputs.acquisition_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./allen-mouse-pilot-output
+      - name: Download frozen fit
+        uses: actions/download-artifact@v4
+        with:
+          name: allen-adex-staged-parameter-fit
+          run-id: ${{ steps.request.outputs.fit_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./allen-fit-evidence
+      - name: Download verified provenance
+        uses: actions/download-artifact@v4
+        with:
+          name: allen-mouse-current-clamp-characterization
+          run-id: ${{ steps.request.outputs.fit_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ./allen-fit-evidence
+      - name: Replay frozen candidate and default without optimization
+        run: |
+          python -m evaluation.allen_adex_fixed_candidate_replay \
+            --input-dir ./allen-mouse-pilot-output \
+            --fit-report ./allen-fit-evidence/allen-adex-parameter-fit.json \
+            --provenance ./allen-fit-evidence/allen-input-provenance.json \
+            --request ./data/empirical/allen_cell_types/replay_request.json \
+            --output ./allen-fixed-adex-replay.json
+      - name: Upload diagnostics only
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-fixed-adex-replay
+          path: allen-fixed-adex-replay.json
+          retention-days: 14
+          if-no-files-found: error

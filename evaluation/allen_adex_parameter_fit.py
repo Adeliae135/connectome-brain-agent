@@ -249,7 +249,10 @@ def _evaluate_dataset(
     parameters: dict[str, float],
     *,
     include_adaptation_terms: bool = True,
+    fit_interval_ms: float = FIT_INTERVAL_MS,
 ) -> dict[str, Any]:
+    if not np.isfinite(fit_interval_ms) or fit_interval_ms <= 0:
+        raise ValueError("fit_interval_ms must be finite and positive")
     if not dataset:
         return {"sweep_count": 0, "objective": None, "sweeps": []}
     step_count = min(item.actual_voltage_mV.size for item in dataset)
@@ -265,20 +268,20 @@ def _evaluate_dataset(
     predicted_voltage, predicted_spikes = simulate_adex_batch(
         currents,
         baselines,
-        dt_ms=FIT_INTERVAL_MS,
+        dt_ms=fit_interval_ms,
         parameters=parameters,
         step_count=step_count,
     )
     sample_times = (
         np.arange(step_count, dtype=np.float64) + 1.0
-    ) * FIT_INTERVAL_MS
+    ) * fit_interval_ms
     rows = []
     objective_values = []
     for index, item in enumerate(dataset):
         actual_times = item.actual_spike_times_ms
         predicted_times = (
             np.flatnonzero(predicted_spikes[:, index]).astype(np.float64) + 1.0
-        ) * FIT_INTERVAL_MS
+        ) * fit_interval_ms
         actual_stats = _spike_statistics(actual_times)
         predicted_stats = _spike_statistics(predicted_times)
         count_error = abs(

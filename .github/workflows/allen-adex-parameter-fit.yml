@@ -72,7 +72,7 @@ jobs:
               ids = []
           else:
               raise SystemExit("unsupported event")
-          for key, minimum, maximum in (("acquisition_run_id", 1, 10**20), ("maxiter", 1, 100), ("popsize", 1, 20)):
+          for key, minimum, maximum in (("acquisition_run_id", 1, 10**20), ("maxiter", 1, 100), ("popsize", 4, 20)):
               value = request[key]
               if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,20}", value) or not minimum <= int(value) <= maximum:
                   raise SystemExit(f"invalid {key}")
