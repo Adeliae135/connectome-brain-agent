@@ -1,0 +1,49 @@
+name: Human 000337 Passive Calibration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/additional_passive.py"
+      - "tests/test_human_patchseq_additional_passive.py"
+      - ".github/workflows/human-337-passive.yml"
+permissions:
+  contents: read
+jobs:
+  verify-human-passive:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_patchseq_additional_passive.py tests/test_human_patchseq_passive.py
+      - run: python -m data.empirical.human_patchseq.additional_passive --output artifacts/human-337-passive.json
+      - name: Compare locked scientific outcomes (including failed fit)
+        run: |
+          python - <<'PY'
+          import json, math
+          r=json.load(open("artifacts/human-337-passive.json"))
+          cells={c["asset_id"][:8]:c for c in r["cells"]}
+          outcomes={"1412229e":"exploratory_criteria_pass","14a5bb03":"insufficient_distinct_negative_levels","608ca70b":"exploratory_criteria_fail","a68df04e":"exploratory_criteria_fail"}
+          assert {k:c["status"] for k,c in cells.items()}==outcomes
+          expected={"1412229e":(35.89726024302858,2.422674641494566),
+                    "608ca70b":(10.795137235134662,20.607350501705405),
+                    "a68df04e":(20.17648639174328,4.158053520371971)}
+          for k,(baseline,fit) in expected.items():
+              assert math.isclose(cells[k]["heldout_default"]["level_balanced_mean_rmse_mV"],baseline,abs_tol=1e-5,rel_tol=0)
+              assert math.isclose(cells[k]["heldout_fitted"]["level_balanced_mean_rmse_mV"],fit,abs_tol=1e-5,rel_tol=0)
+          assert sum(c["negative_sweep_count"] for c in cells.values())==36
+          assert sum(sum(c["quality_rejection_counts"].values()) for c in cells.values())==14
+          assert sum(c.get("heldout_sweeps",0) for c in cells.values())==8
+          assert sum(len(c["positive_sweep_characterization"]) for c in cells.values())==71
+          print("Verified all locked calibration outcomes and metrics.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-337-passive-calibration
+          path: artifacts/human-337-passive.json
+          if-no-files-found: error
+          retention-days: 14
