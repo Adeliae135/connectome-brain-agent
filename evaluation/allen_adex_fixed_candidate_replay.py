@@ -12,6 +12,7 @@ import numpy as np
 from data.empirical.allen_cell_types.characterize import load_specimen
 from evaluation.allen_adex_parameter_fit import (
     FIT_INTERVAL_MS,
+    LEGACY_OBJECTIVE,
     _evaluate_dataset,
     extract_depolarizing_sweeps,
 )
@@ -48,6 +49,7 @@ def replay_fixed(manifest: dict, sweeps: dict, fit: dict) -> dict:
             selection["selected_parameters"] != fit["candidate_parameters"]):
         raise ValueError("only a validation-selected, unapplied frozen candidate is eligible")
     parameters = {"default": fit["baseline_default_parameters"], "candidate": fit["candidate_parameters"]}
+    objective_version = fit.get("optimizer", {}).get("objective_version", LEGACY_OBJECTIVE)
     runs = []
     for interval in INTERVALS_MS:
         dataset = extract_depolarizing_sweeps(manifest, sweeps, fit_interval_ms=interval)
@@ -62,7 +64,7 @@ def replay_fixed(manifest: dict, sweeps: dict, fit: dict) -> dict:
                 raise ValueError(f"unequal sweep lengths would truncate replay: {split}")
             conditions = {}
             for label, config in parameters.items():
-                report = _evaluate_dataset(items, config, fit_interval_ms=interval)
+                report = _evaluate_dataset(items, config, fit_interval_ms=interval, objective_version=objective_version)
                 previous = original[label]["sweeps"]
                 if [r["actual"]["spike_count"] for r in report["sweeps"]] != [r["actual"]["spike_count"] for r in previous]:
                     raise ValueError(f"measured spike counts changed: {split}/{label}")
@@ -78,6 +80,7 @@ def replay_fixed(manifest: dict, sweeps: dict, fit: dict) -> dict:
         "specimen_id": specimen_id,
         "parameters_applied": False,
         "optimization_performed": False,
+        "objective_version": objective_version,
         "parameters": parameters,
         "runs": runs,
     }

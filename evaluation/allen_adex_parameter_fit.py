@@ -24,6 +24,8 @@ from evaluation.allen_passive_calibration import (
 )
 
 FIT_INTERVAL_MS = 0.2
+LEGACY_OBJECTIVE = "v1_legacy"
+COVERAGE_OBJECTIVE = "v2_spike_coverage"
 SPIKE_THRESHOLD_MV = -20.0
 MINIMUM_SPIKE_INTERVAL_MS = 1.0
 SPIKE_MASK_HALF_WIDTH_MS = 2.0
@@ -244,13 +246,34 @@ def _spike_statistics(times_ms: np.ndarray) -> dict[str, Any]:
     }
 
 
+def spike_coverage_penalty(actual_count: int, predicted_count: int, duration_ms: float) -> float:
+    """Charge unmatched spike counts and undefined timing of one-sided events."""
+    unmatched_fraction = abs(actual_count - predicted_count) / max(actual_count, predicted_count, 1)
+    one_sided = (actual_count == 0) != (predicted_count == 0)
+    return float(unmatched_fraction + (0.5 * min(duration_ms / 100.0, 10.0) if one_sided else 0.0))
+
+
+def spike_coverage_metrics(rows: list[dict[str, Any]]) -> dict[str, int]:
+    counts = [(row["actual"]["spike_count"], row["predicted"]["spike_count"]) for row in rows]
+    return {
+        "observed_spikes": sum(a for a, _ in counts),
+        "ordinal_matched_spikes": sum(min(a, p) for a, p in counts),
+        "observed_spiking_sweeps": sum(a > 0 for a, _ in counts),
+        "missed_spiking_sweeps": sum(a > 0 and p == 0 for a, p in counts),
+        "false_spiking_sweeps": sum(a == 0 and p > 0 for a, p in counts),
+    }
+
+
 def _evaluate_dataset(
     dataset: list[DepolarizingSweep],
     parameters: dict[str, float],
     *,
     include_adaptation_terms: bool = True,
     fit_interval_ms: float = FIT_INTERVAL_MS,
+    objective_version: str = LEGACY_OBJECTIVE,
 ) -> dict[str, Any]:
+    if objective_version not in (LEGACY_OBJECTIVE, COVERAGE_OBJECTIVE):
+        raise ValueError("unknown objective version")
     if not np.isfinite(fit_interval_ms) or fit_interval_ms <= 0:
         raise ValueError("fit_interval_ms must be finite and positive")
     if not dataset:
@@ -311,6 +334,11 @@ def _evaluate_dataset(
             0.5 * (latency_error / 100.0) if latency_error is not None else 0.0,
             0.5 * (subthreshold_rmse / 10.0) if subthreshold_rmse is not None else 0.0,
         ]
+        coverage_penalty = spike_coverage_penalty(
+            actual_stats["spike_count"], predicted_stats["spike_count"], item.duration_ms
+        ) if objective_version == COVERAGE_OBJECTIVE else 0.0
+        if objective_version == COVERAGE_OBJECTIVE:
+            terms.append(coverage_penalty)
         if include_adaptation_terms:
             actual_cv = actual_stats["isi_cv"]
             predicted_cv = predicted_stats["isi_cv"]
@@ -332,11 +360,14 @@ def _evaluate_dataset(
             "matched_spike_time_mae_ms": spike_time_mae,
             "first_spike_latency_absolute_error_ms": latency_error,
             "subthreshold_voltage_rmse_mV": subthreshold_rmse,
+            "spike_coverage_penalty": coverage_penalty,
             "objective": float(np.sum(terms)),
         })
     return {
         "sweep_count": len(rows),
         "objective": float(np.mean(objective_values)),
+        "objective_version": objective_version,
+        "spike_coverage": spike_coverage_metrics(rows),
         "mean_spike_count_absolute_error": float(np.mean([
             row["spike_count_absolute_error"] for row in rows
         ])),
@@ -388,6 +419,7 @@ def select_by_validation(
     spike_time_absolute_tolerance_ms: float = 1.0,
     maximum_unmatched_spike_time_mae_ms: float = 50.0,
     minimum_count_error_improvement_without_baseline_timing: float = 0.10,
+    require_spike_coverage: bool = False,
 ) -> dict[str, Any]:
     """Select a candidate only when the objective and key validation metrics agree.
 
@@ -471,6 +503,20 @@ def select_by_validation(
         "subthreshold_voltage_error_not_regressed": bool(voltage_guard),
         "spike_timing_not_regressed": bool(timing_guard),
     }
+    if require_spike_coverage:
+        base_coverage = default_result.get("spike_coverage", {})
+        candidate_coverage = candidate_result.get("spike_coverage", {})
+        observed = base_coverage.get("observed_spiking_sweeps", 0)
+        guards["spike_coverage_not_regressed"] = bool(
+            observed > 0
+            and candidate_coverage.get("observed_spiking_sweeps") == observed
+            and candidate_coverage.get("observed_spikes") == base_coverage.get("observed_spikes")
+            and candidate_coverage.get("missed_spiking_sweeps") == 0
+            and candidate_coverage.get("false_spiking_sweeps", float("inf"))
+                <= base_coverage.get("false_spiking_sweeps", -1)
+            and candidate_coverage.get("ordinal_matched_spikes", -1)
+                >= base_coverage.get("ordinal_matched_spikes", float("inf"))
+        )
     objective_improved = relative_improvement >= minimum_relative_improvement
     selected = objective_improved and all(guards.values())
     if selected:
@@ -547,7 +593,7 @@ def fit_adex_specimen(
         "spike_adaptation_pA": 20.0,
     }
     default_parameters = _parameter_dict(passive, **defaults)
-    baseline_train = _evaluate_dataset(train, default_parameters)
+    baseline_train = _evaluate_dataset(train, default_parameters, objective_version=COVERAGE_OBJECTIVE)
     chosen_seed = specimen_id if seed is None else int(seed)
 
     def threshold_objective(values: np.ndarray) -> float:
@@ -562,7 +608,7 @@ def fit_adex_specimen(
             spike_adaptation_pA=0.0,
         )
         result = _evaluate_dataset(
-            train, params, include_adaptation_terms=False
+            train, params, include_adaptation_terms=False, objective_version=COVERAGE_OBJECTIVE
         )
         return float(result["objective"])
 
@@ -592,7 +638,7 @@ def fit_adex_specimen(
             adaptation_tau_ms=tau_w,
             spike_adaptation_pA=spike_adaptation,
         )
-        result = _evaluate_dataset(train, params, include_adaptation_terms=True)
+        result = _evaluate_dataset(train, params, include_adaptation_terms=True, objective_version=COVERAGE_OBJECTIVE)
         return float(result["objective"])
 
     adaptation_result = differential_evolution(
@@ -624,18 +670,19 @@ def fit_adex_specimen(
             return {"sweep_count": 0, "default": None, "candidate": None}
         return {
             "sweep_count": len(items),
-            "default": _evaluate_dataset(items, default_parameters),
-            "candidate": _evaluate_dataset(items, fitted_parameters),
+            "default": _evaluate_dataset(items, default_parameters, objective_version=COVERAGE_OBJECTIVE),
+            "candidate": _evaluate_dataset(items, fitted_parameters, objective_version=COVERAGE_OBJECTIVE),
         }
 
     validation_report = evaluate_partition(validation)
-    test_report = evaluate_partition(test)
     model_selection = select_by_validation(
         validation_report,
         default_parameters,
         fitted_parameters,
         minimum_relative_improvement=0.01,
+        require_spike_coverage=True,
     )
+    test_report = evaluate_partition(test)
 
     return {
         "specimen_id": specimen_id,
@@ -648,6 +695,7 @@ def fit_adex_specimen(
             "method": "scipy differential_evolution",
             "uses_autograd_or_backpropagation": False,
             "fit_interval_ms": FIT_INTERVAL_MS,
+            "objective_version": COVERAGE_OBJECTIVE,
             "maxiter_per_stage": maxiter,
             "popsize": popsize,
             "seed": chosen_seed,
@@ -668,7 +716,7 @@ def fit_adex_specimen(
         },
         "training": {
             "default": baseline_train,
-            "candidate": _evaluate_dataset(train, fitted_parameters),
+            "candidate": _evaluate_dataset(train, fitted_parameters, objective_version=COVERAGE_OBJECTIVE),
         },
         "validation": validation_report,
         "test": test_report,
@@ -679,7 +727,7 @@ def fit_adex_specimen(
             "current_level_holdouts_within_same_cell": True,
             "limitations": [
                 "The optimizer fits one recorded specimen at a time and does not establish cell-class parameters.",
-                "The objective combines spike counts, spike timing, subthreshold voltage, ISI CV, and adaptation index; weights are engineering choices.",
+                "The objective combines spike counts, spike timing, unmatched spike coverage, subthreshold voltage, ISI CV, and adaptation index; weights are engineering choices.",
                 "Action-potential waveform shape is not fitted by this point-neuron model.",
                 "Current-level holdouts are within-cell, not independent-cell validation.",
                 "Differential evolution is stochastic but seeded for reproducibility; candidate fit quality must be judged on validation/test, not optimizer success alone.",
