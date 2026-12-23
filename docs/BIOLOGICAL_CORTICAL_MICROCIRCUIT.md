@@ -407,3 +407,46 @@ incompatible labels for identical inputs: recovering both tasks requires
 context or another distinguishing input; this is not generalized
 catastrophic forgetting. A future overlapping but compatible task is
 needed to measure interference under genuine shared representations.
+
+#### Compatible overlap and budget-matched rehearsal
+
+`python -m evaluation.overlapping_reward_rehearsal --output report.json`
+tests two distinct composite-cue tasks on the same four trainable input
+edges. Task 1 pairs AB-positive/CD-negative, task 2 AC-positive/BD-negative.
+Both admit a common solution (A alone predicts positive): a frozen
+[5.5, 0, 0, 0] nS witness classified both held-out sets at 100%.
+Thus forgetting need not occur because labels are incompatible.
+
+After four old-task pairs and a common 200 ms quiet gap, the second
+phase compares four new-task pairs with zero reward, four new-task pairs
+with signed reward, and two old / two new pairs interleaved with signed
+reward. The latter two have the same eight reward events, duration,
+teacher stimulation, and total cue exposures, but rehearsal allocates
+half the pairs to old data. Each task has the same held-out 32 balanced
+jitter/amplitude schedules (seed 20261226) with no teacher, reward or
+plasticity during testing.
+
+Dot cloud CPU, 2026-12-23, PyTorch 2.16.0+cpu, two threads:
+
+| Condition | Old accuracy | New accuracy | Mean |
+|---|---:|---:|---:|
+| Untrained | 50% | 50% | 50% |
+| After old training | 100% | 50% | 75% |
+| New exposure, zero reward | 100% | 50% | 75% |
+| New-only reward training | 50% | 100% | 75% |
+| Mixed old/new rehearsal | 100% | 50% | 75% |
+| Feasible hand-set witness (not learned) | 100% | 100% | 100% |
+
+Quiet gap and zero-reward control preserved weights exactly. New-only
+training changed old-task accuracy by -50 percentage points and achieved
+new-task 100%; mixed rehearsal prevented that loss but did not learn the
+new task, resulting in no mean accuracy improvement. The respective
+weights were [8, 0.5000, 4.9006, 0.0000134] and
+[8, 5.4006, 1.2252, 0.0000134] nS; both hit the upper A bound and
+nearly zero D bound. In both conditions, an irrelevant-to-that-task
+feature can still be strong enough to cause false responses. This is a
+genuine shared-edge interference example, not an efficacy claim for
+rehearsal or sleep; the protocol checks passed, but the learned joint
+solution did not match the feasible witness. Next controls should
+measure normalized/competitive plasticity, longer and counterbalanced
+training, and matched gradient learning prior to larger networks.
