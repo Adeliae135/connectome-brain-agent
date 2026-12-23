@@ -1,0 +1,54 @@
+{
+  "source": "NeuroMorpho.Org",
+  "release_observed": "8.8 (2026-11-20)",
+  "retrieval_date": "2026-12-23",
+  "license": "CC-BY-4.0",
+  "cohort_role": "noncommercial_morphology_inspection_only",
+  "selection": "first four public API human results, page=0 size=4; fixed IDs before reading coordinates",
+  "assets": [
+    {
+      "neuron_id": 102399,
+      "archive": "Allen Cell Types",
+      "species": "human",
+      "reference_doi": [
+        "10.1016/j.neuron.2016.10.019"
+      ],
+      "bytes": 58208,
+      "sha256": "589228e76b55babcc7fc0b5aea1721b52241f13ef6bc341e3fe5f5dd5154f762",
+      "physical_integrity": "Dendrites Complete, Axon Incomplete"
+    },
+    {
+      "neuron_id": 102400,
+      "archive": "Allen Cell Types",
+      "species": "human",
+      "reference_doi": [
+        "10.1016/j.neuron.2016.10.019"
+      ],
+      "bytes": 423890,
+      "sha256": "9d37a39af1d4afcc6de48e299b9a5c42a0c89e61db9522fb755b60d58242e6a4",
+      "physical_integrity": "Dendrites Complete, Axon Incomplete"
+    },
+    {
+      "neuron_id": 102401,
+      "archive": "Allen Cell Types",
+      "species": "human",
+      "reference_doi": [
+        "10.1016/j.neuron.2016.10.019"
+      ],
+      "bytes": 739435,
+      "sha256": "1e36f7934bc2a80573dc92b468c8de9cb12c2654f3ec43e52a6c0534aa0afe65",
+      "physical_integrity": "Dendrites & Axon Moderate"
+    },
+    {
+      "neuron_id": 102402,
+      "archive": "Allen Cell Types",
+      "species": "human",
+      "reference_doi": [
+        "10.1016/j.neuron.2016.10.019"
+      ],
+      "bytes": 709528,
+      "sha256": "9f442724112db02e640311b1a94e8133cbc8d194229e03862ce390f3be575894",
+      "physical_integrity": "Dendrites & Axon Moderate"
+    }
+  ]
+}

@@ -345,6 +345,64 @@
       ]
     },
     {
+      "dataset_id": "neuromorpho-human-allen-cng-pilot",
+      "display_name": "NeuroMorpho.Org — human cortical Allen Cell Types CNG pilot",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortex (source annotations)"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "neuronal morphology reconstruction"
+      ],
+      "data_types": [
+        "standardized SWC geometry",
+        "explicit axonal and dendritic parent-child tracing"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static reconstructed geometry."
+      },
+      "source_url": "https://neuromorpho.org/",
+      "access_mode": "public documented NeuroMorpho API and direct CNG SWC",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "NeuroMorpho.Org terms report CC-BY-4.0; Allen Cell Types source terms also reviewed. Restricted here to noncommercial research and attribution. No model training or raw SWC redistribution; reassess further use."
+      },
+      "simulator_roles": [
+        "compartmental morphology constraints",
+        "neurite topology inspection"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "source_release": "NeuroMorpho.Org 8.8 (2026-11-20), observed 2026-12-23; exact local SHA-256 pins",
+      "morphology_acquisition": {
+        "cohort_manifest": "data/empirical/human_morphology/nmo_cohort.json",
+        "verification_report": "docs/HUMAN_MORPHOLOGY_PILOT.md",
+        "files_verified": 4,
+        "bytes": 1931061,
+        "nodes": 47100,
+        "edges": 47096,
+        "neurite_terminal_nodes": 335,
+        "neurite_branch_nodes": 309,
+        "zero_length_edges": 0,
+        "neurite_type_transitions": 0,
+        "neurite_length_um": 56641.665164,
+        "role": "noncommercial research, standardized morphology geometry only"
+      },
+      "priority": "high",
+      "limitations": [
+        "Small convenience sample of four distinct reconstruction IDs; donor independence not established.",
+        "Standardized CNG files are not original coordinates or fully reconstructed axons; provider labels incomplete or moderate.",
+        "Tracing edges are within individual neurons, not synapses or between-neuron connectivity.",
+        "No physiological or transcriptomic assignment inferred; no model integration.",
+        "File SHA-256 pins are locally computed rather than provider-issued checksums."
+      ]
+    },
+    {
       "dataset_id": "allen-brain-cell-atlas-mouse-whole-brain",
       "display_name": "Allen Brain Cell Atlas — mouse whole-brain transcriptomic and spatial atlas",
       "source_kind": "dataset_portal",
