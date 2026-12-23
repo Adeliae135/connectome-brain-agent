@@ -1,0 +1,920 @@
+{
+  "dataset_id": "DANDI:000288",
+  "version": "0.260825.1705",
+  "doi": "10.48324/dandi.000288/0.260825.1705",
+  "license": "spdx:CC-BY-4.0",
+  "citation": "Mei, Nicholas; Chartrand, Thomas; Kalmbach, Brian; Molnar, Gabor; Tamas, Gabor; Lein, Ed (2026) 20220630_AIBS_Patchseq_human (Version 0.260825.1705) [Data set]. DANDI Archive. https://doi.org/10.48324/dandi.000288/0.260825.1705",
+  "experiment_role": "exploratory within-cell current-level split; no untouched donor or model promotion",
+  "split_rule": "ordered distinct negative milli-pA levels, interior ranks 1,4,... held out; >0 reserved; no reassignment after quality rejection",
+  "engineering_acceptance": {
+    "min_relative_rmse_gain_each_heldout_level": 0.1,
+    "max_rmse_mV_each_heldout_level": 5.0,
+    "all_heldout_levels_present": true,
+    "optimizer_bound_touched": false
+  },
+  "cells": [
+    {
+      "asset_id": "118ba028-5c43-4d2d-a727-2de57322efea",
+      "split_levels_pA": {
+        "train": [],
+        "heldout": [],
+        "unassigned": [
+          -30.0
+        ]
+      },
+      "negative_sweep_count": 61,
+      "positive_sweep_characterization": [
+        {
+          "sweep_number": 70,
+          "step_pA": 10.0,
+          "threshold_crossings": 2,
+          "first_crossing_ms": 205.24
+        },
+        {
+          "sweep_number": 71,
+          "step_pA": 10.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 138.68
+        },
+        {
+          "sweep_number": 72,
+          "step_pA": 10.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 179.32
+        },
+        {
+          "sweep_number": 73,
+          "step_pA": 10.0,
+          "threshold_crossings": 2,
+          "first_crossing_ms": 120.9
+        },
+        {
+          "sweep_number": 74,
+          "step_pA": 10.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 118.9
+        }
+      ],
+      "quality_rejection_counts": {
+        "suprathreshold_voltage_in_passive_window": 59,
+        "unstable_voltage_baseline": 1
+      },
+      "excluded_sweeps": [
+        {
+          "sweep_number": 5,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 6,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 7,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 8,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 9,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 10,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 11,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 12,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 13,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 14,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 15,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 16,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 17,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 18,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 19,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 20,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 21,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 22,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 23,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 24,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 25,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 26,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 27,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 28,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 29,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 30,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 31,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 32,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 33,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 34,
+          "step_pA": -30.0,
+          "reason": "unstable_voltage_baseline"
+        },
+        {
+          "sweep_number": 35,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 36,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 37,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 38,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 39,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 40,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 41,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 42,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 43,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 44,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 45,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 46,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 47,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 48,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 49,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 50,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 51,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 52,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 53,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 54,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 56,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 57,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 58,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 59,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 60,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 61,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 62,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 63,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 64,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 65,
+          "step_pA": -30.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        }
+      ],
+      "status": "insufficient_distinct_negative_levels"
+    },
+    {
+      "asset_id": "eb4ca84b-fb35-498a-b0ac-0fb04fdbff28",
+      "split_levels_pA": {
+        "train": [
+          -90.0,
+          -30.0
+        ],
+        "heldout": [
+          -70.0
+        ],
+        "unassigned": []
+      },
+      "negative_sweep_count": 3,
+      "positive_sweep_characterization": [
+        {
+          "sweep_number": 8,
+          "step_pA": 30.0,
+          "threshold_crossings": 10,
+          "first_crossing_ms": 49.02
+        },
+        {
+          "sweep_number": 9,
+          "step_pA": 10.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 10,
+          "step_pA": 20.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 11,
+          "step_pA": 30.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 79.02
+        },
+        {
+          "sweep_number": 12,
+          "step_pA": 70.0,
+          "threshold_crossings": 27,
+          "first_crossing_ms": 18.48
+        },
+        {
+          "sweep_number": 13,
+          "step_pA": 110.0,
+          "threshold_crossings": 47,
+          "first_crossing_ms": 10.28
+        }
+      ],
+      "quality_rejection_counts": {},
+      "excluded_sweeps": [],
+      "train_sweeps": 2,
+      "heldout_sweeps": 1,
+      "heldout_missing_levels_pA": [],
+      "status": "exploratory_criteria_pass",
+      "fit": {
+        "capacitance_pF": 37.90212804045081,
+        "leak_conductance_nS": 3.500382459518081,
+        "resting_potential_mV": -58.512163494018125,
+        "tau_ms": 10.827996220067059,
+        "optimizer_success": true,
+        "optimizer_evaluations": 9,
+        "bound_touched": false
+      },
+      "train_score": {
+        "levels": [
+          {
+            "step_pA": -90.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 1.0046628742721593,
+            "mean_baseline_error_mV": 1.0434107643989705,
+            "sweeps": [
+              {
+                "sweep_number": 4,
+                "rmse_mV": 1.0046628742721593,
+                "baseline_equilibrium_abs_error_mV": 1.0434107643989705,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -30.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 1.1813670473430933,
+            "mean_baseline_error_mV": 0.3246607302601774,
+            "sweeps": [
+              {
+                "sweep_number": 6,
+                "rmse_mV": 1.1813670473430933,
+                "baseline_equilibrium_abs_error_mV": 0.3246607302601774,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 1.0930149608076263
+      },
+      "heldout_default": {
+        "levels": [
+          {
+            "step_pA": -70.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 7.479131783544102,
+            "mean_baseline_error_mV": 7.312497259990778,
+            "sweeps": [
+              {
+                "sweep_number": 5,
+                "rmse_mV": 7.479131783544102,
+                "baseline_equilibrium_abs_error_mV": 7.312497259990778,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 7.479131783544102
+      },
+      "heldout_fitted": {
+        "levels": [
+          {
+            "step_pA": -70.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 1.1938578939310527,
+            "mean_baseline_error_mV": 0.824660754008903,
+            "sweeps": [
+              {
+                "sweep_number": 5,
+                "rmse_mV": 1.1938578939310527,
+                "baseline_equilibrium_abs_error_mV": 0.824660754008903,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 1.1938578939310527
+      },
+      "heldout_checks": [
+        {
+          "step_pA": -70.0,
+          "relative_improvement": 0.840374801717249,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "asset_id": "14ec2338-66c6-4cfb-83ef-a1f9e911ab62",
+      "split_levels_pA": {
+        "train": [
+          -110.0,
+          -70.0,
+          -50.0,
+          -10.0
+        ],
+        "heldout": [
+          -90.0,
+          -30.0
+        ],
+        "unassigned": []
+      },
+      "negative_sweep_count": 9,
+      "positive_sweep_characterization": [
+        {
+          "sweep_number": 7,
+          "step_pA": 10.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 8,
+          "step_pA": 50.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 9,
+          "step_pA": 90.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 36.1
+        },
+        {
+          "sweep_number": 10,
+          "step_pA": 60.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 11,
+          "step_pA": 70.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 12,
+          "step_pA": 80.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 13,
+          "step_pA": 90.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 46.62
+        },
+        {
+          "sweep_number": 39,
+          "step_pA": 10.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 40,
+          "step_pA": 30.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 41,
+          "step_pA": 50.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 42,
+          "step_pA": 70.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 43,
+          "step_pA": 90.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 44,
+          "step_pA": 110.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 45,
+          "step_pA": 130.0,
+          "threshold_crossings": 0,
+          "first_crossing_ms": null
+        },
+        {
+          "sweep_number": 46,
+          "step_pA": 150.0,
+          "threshold_crossings": 1,
+          "first_crossing_ms": 38.0
+        },
+        {
+          "sweep_number": 47,
+          "step_pA": 170.0,
+          "threshold_crossings": 4,
+          "first_crossing_ms": 20.2
+        },
+        {
+          "sweep_number": 48,
+          "step_pA": 190.0,
+          "threshold_crossings": 5,
+          "first_crossing_ms": 18.64
+        },
+        {
+          "sweep_number": 49,
+          "step_pA": 210.0,
+          "threshold_crossings": 9,
+          "first_crossing_ms": 12.64
+        },
+        {
+          "sweep_number": 50,
+          "step_pA": 230.0,
+          "threshold_crossings": 15,
+          "first_crossing_ms": 10.02
+        },
+        {
+          "sweep_number": 51,
+          "step_pA": 250.0,
+          "threshold_crossings": 20,
+          "first_crossing_ms": 8.14
+        },
+        {
+          "sweep_number": 52,
+          "step_pA": 270.0,
+          "threshold_crossings": 23,
+          "first_crossing_ms": 7.9
+        },
+        {
+          "sweep_number": 53,
+          "step_pA": 290.0,
+          "threshold_crossings": 31,
+          "first_crossing_ms": 6.48
+        }
+      ],
+      "quality_rejection_counts": {},
+      "excluded_sweeps": [],
+      "train_sweeps": 6,
+      "heldout_sweeps": 3,
+      "heldout_missing_levels_pA": [],
+      "status": "exploratory_criteria_pass",
+      "fit": {
+        "capacitance_pF": 37.50207988901008,
+        "leak_conductance_nS": 6.333925570692338,
+        "resting_potential_mV": -65.67944237214081,
+        "tau_ms": 5.920827371659637,
+        "optimizer_success": true,
+        "optimizer_evaluations": 7,
+        "bound_touched": false
+      },
+      "train_score": {
+        "levels": [
+          {
+            "step_pA": -110.0,
+            "sweep_count": 2,
+            "mean_rmse_mV": 1.6357499362600918,
+            "mean_baseline_error_mV": 0.3513142692213762,
+            "sweeps": [
+              {
+                "sweep_number": 4,
+                "rmse_mV": 1.600410266996609,
+                "baseline_equilibrium_abs_error_mV": 0.3669392699635239,
+                "samples": 55000
+              },
+              {
+                "sweep_number": 33,
+                "rmse_mV": 1.6710896055235744,
+                "baseline_equilibrium_abs_error_mV": 0.33568926847922853,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -70.0,
+            "sweep_count": 2,
+            "mean_rmse_mV": 1.235330192242574,
+            "mean_baseline_error_mV": 0.8356892922279542,
+            "sweeps": [
+              {
+                "sweep_number": 5,
+                "rmse_mV": 1.3898443347730032,
+                "baseline_equilibrium_abs_error_mV": 0.7731892892593635,
+                "samples": 55000
+              },
+              {
+                "sweep_number": 35,
+                "rmse_mV": 1.0808160497121446,
+                "baseline_equilibrium_abs_error_mV": 0.8981892951965449,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -50.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 0.80960574767621,
+            "mean_baseline_error_mV": 0.945560792376881,
+            "sweeps": [
+              {
+                "sweep_number": 36,
+                "rmse_mV": 0.80960574767621,
+                "baseline_equilibrium_abs_error_mV": 0.945560792376881,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -10.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 0.582949078847095,
+            "mean_baseline_error_mV": 0.5393107730810414,
+            "sweeps": [
+              {
+                "sweep_number": 38,
+                "rmse_mV": 0.582949078847095,
+                "baseline_equilibrium_abs_error_mV": 0.5393107730810414,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 1.0659087387564927
+      },
+      "heldout_default": {
+        "levels": [
+          {
+            "step_pA": -90.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 5.562300277327862,
+            "mean_baseline_error_mV": 1.5937531630333979,
+            "sweeps": [
+              {
+                "sweep_number": 34,
+                "rmse_mV": 5.562300277327862,
+                "baseline_equilibrium_abs_error_mV": 1.5937531630333979,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -30.0,
+            "sweep_count": 2,
+            "mean_rmse_mV": 3.359559882594128,
+            "mean_baseline_error_mV": 1.343753151159035,
+            "sweeps": [
+              {
+                "sweep_number": 6,
+                "rmse_mV": 3.5258979472094865,
+                "baseline_equilibrium_abs_error_mV": 0.4375031081144698,
+                "samples": 55000
+              },
+              {
+                "sweep_number": 37,
+                "rmse_mV": 3.1932218179787695,
+                "baseline_equilibrium_abs_error_mV": 2.2500031942036003,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 4.4609300799609946
+      },
+      "heldout_fitted": {
+        "levels": [
+          {
+            "step_pA": -90.0,
+            "sweep_count": 1,
+            "mean_rmse_mV": 0.5882287597992917,
+            "mean_baseline_error_mV": 0.9143107908925856,
+            "sweeps": [
+              {
+                "sweep_number": 34,
+                "rmse_mV": 0.5882287597992917,
+                "baseline_equilibrium_abs_error_mV": 0.9143107908925856,
+                "samples": 55000
+              }
+            ]
+          },
+          {
+            "step_pA": -30.0,
+            "sweep_count": 2,
+            "mean_rmse_mV": 1.1207247860834573,
+            "mean_baseline_error_mV": 0.9062500430445652,
+            "sweeps": [
+              {
+                "sweep_number": 6,
+                "rmse_mV": 1.245935424363974,
+                "baseline_equilibrium_abs_error_mV": 0.24193926402634247,
+                "samples": 55000
+              },
+              {
+                "sweep_number": 37,
+                "rmse_mV": 0.9955141478029407,
+                "baseline_equilibrium_abs_error_mV": 1.570560822062788,
+                "samples": 55000
+              }
+            ]
+          }
+        ],
+        "level_balanced_mean_rmse_mV": 0.8544767729413745
+      },
+      "heldout_checks": [
+        {
+          "step_pA": -90.0,
+          "relative_improvement": 0.8942472123993497,
+          "pass": true
+        },
+        {
+          "step_pA": -30.0,
+          "relative_improvement": 0.6664072601027503,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "asset_id": "6ffde7c8-11de-44c7-a1fb-f8fff95cee14",
+      "split_levels_pA": {
+        "train": [
+          -110.0,
+          -70.0,
+          -50.0,
+          -30.0
+        ],
+        "heldout": [
+          -90.0
+        ],
+        "unassigned": []
+      },
+      "negative_sweep_count": 5,
+      "positive_sweep_characterization": [
+        {
+          "sweep_number": 10,
+          "step_pA": 30.0,
+          "threshold_crossings": 29,
+          "first_crossing_ms": 27.04
+        },
+        {
+          "sweep_number": 11,
+          "step_pA": 10.0,
+          "threshold_crossings": 5,
+          "first_crossing_ms": 131.34
+        },
+        {
+          "sweep_number": 12,
+          "step_pA": 50.0,
+          "threshold_crossings": 41,
+          "first_crossing_ms": 16.58
+        },
+        {
+          "sweep_number": 13,
+          "step_pA": 90.0,
+          "threshold_crossings": 57,
+          "first_crossing_ms": 9.18
+        },
+        {
+          "sweep_number": 14,
+          "step_pA": 170.0,
+          "threshold_crossings": 3,
+          "first_crossing_ms": 4.82
+        }
+      ],
+      "quality_rejection_counts": {
+        "suprathreshold_voltage_in_passive_window": 4
+      },
+      "excluded_sweeps": [
+        {
+          "sweep_number": 4,
+          "step_pA": -110.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 5,
+          "step_pA": -90.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 6,
+          "step_pA": -70.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        },
+        {
+          "sweep_number": 7,
+          "step_pA": -50.0,
+          "reason": "suprathreshold_voltage_in_passive_window"
+        }
+      ],
+      "train_sweeps": 1,
+      "heldout_sweeps": 0,
+      "heldout_missing_levels_pA": [
+        -90.0
+      ],
+      "status": "insufficient_quality_after_locked_split"
+    }
+  ]
+}
