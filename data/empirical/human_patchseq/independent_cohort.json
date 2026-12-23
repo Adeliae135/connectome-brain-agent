@@ -1,0 +1,55 @@
+{
+  "dataset_id": "000288",
+  "version": "0.260825.1705",
+  "doi": "10.48324/dandi.000288/0.260825.1705",
+  "license": "spdx:CC-BY-4.0",
+  "cohort_role": "independent_donor_groups_predeclared_before_response_acquisition",
+  "selection_policy": "Exclude all four exploratory subject path groups; SHA256-ranked remaining groups by seed:<group>, smallest NWB <=40MB per group, total <=128MB, up to four groups. Only three remaining groups meet the asset cap; no larger files substituted. Only asset metadata inspected.",
+  "selection_seed": "20261223-human-independent-passive",
+  "max_asset_bytes": 40000000,
+  "max_total_bytes": 128000000,
+  "excluded_exploratory_asset_ids": [
+    "118ba028-5c43-4d2d-a727-2de57322efea",
+    "eb4ca84b-fb35-498a-b0ac-0fb04fdbff28",
+    "14ec2338-66c6-4cfb-83ef-a1f9e911ab62",
+    "6ffde7c8-11de-44c7-a1fb-f8fff95cee14"
+  ],
+  "assets": [
+    {
+      "asset_id": "d53fdde8-d06d-4459-be46-56f69d69ef08",
+      "bytes": 20366497,
+      "sha256": "24f22e4394bbac5c06af9777d83057475acf20c1eb63ee64a160cbe56e057067"
+    },
+    {
+      "asset_id": "f78bc98d-ca3a-4398-a60a-f579734de177",
+      "bytes": 19135794,
+      "sha256": "a850ad3d292a6f3cb4c005c0354021ba1bb2a6f0c18023ee629899bf1627a7a5"
+    },
+    {
+      "asset_id": "a7cb9b96-84ab-499d-b2fd-cb64b2124eff",
+      "bytes": 24528055,
+      "sha256": "b93d4b9ef28f4d1f2dc651e88354eae633533de2c49f208f487df8beedb6577c"
+    }
+  ],
+  "frozen_source_estimates": [
+    {
+      "asset_id": "eb4ca84b-fb35-498a-b0ac-0fb04fdbff28",
+      "capacitance_pF": 37.90212804045081,
+      "leak_conductance_nS": 3.500382459518081,
+      "resting_potential_mV": -58.512163494018125
+    },
+    {
+      "asset_id": "14ec2338-66c6-4cfb-83ef-a1f9e911ab62",
+      "capacitance_pF": 37.50207988901008,
+      "leak_conductance_nS": 6.333925570692338,
+      "resting_potential_mV": -65.67944237214081
+    }
+  ],
+  "source_exploratory_report_sha256": "aa2f250818adb1f069d059e6a1cc456c49a641bc5f133b0311443f26502caa61",
+  "predeclared_transfer_candidate": {
+    "capacitance_pF": 37.70210396473045,
+    "leak_conductance_nS": 4.9171540151052096,
+    "resting_potential_mV": -62.09580293307947
+  },
+  "transfer_protocol": "Zero-shot frozen arithmetic mean of two exploratory passing cell estimates, both source estimates separately and existing engineering default C=200 pF,gL=10 nS,EL=-65 mV. On every qualified negative-step response in untouched donor groups: same quality criteria and exact analytic model with measured holding current/initial voltage, native main+100ms recovery RMSE; report all donors including insufficient recordings, no target refitting or selection, pass only if every donor has >=3 eligible distinct negative levels and candidate improves each level >=10% over default with RMSE <=5mV. Source fits are exploratory and average is an engineering diagnostic, not a validated cell class prior. No automatic model promotion."
+}
