@@ -45,7 +45,7 @@ def test_flat_reduction_preserves_untouched_ring_slots_and_existing_sums():
     exc=torch.full(shape,-0.,dtype=torch.float64)
     inh=torch.full(shape,-0.,dtype=torch.float64)
     exc[1].fill_(3.)
-    inh[3].fill_(2.)
+    inh[3 % shape[0]].fill_(2.)
     a,b=exc.clone(),inh.clone()
     emitted=torch.tensor([[True,False,False],[True,True,False]])
     current=torch.zeros((batch,count),dtype=torch.float64)
@@ -53,7 +53,7 @@ def test_flat_reduction_preserves_untouched_ring_slots_and_existing_sums():
     for delay, pol,rows,pre,post,weights in dense._groups:
         out=current.new_zeros((batch,count))
         out.index_add_(1,post,emitted.index_select(1,pre).to(weights.dtype)*weights)
-        (b if pol else a)[delay].add_(out)
+        (b if pol else a)[delay % shape[0]].add_(out)
     p._project_fused_dense(current,emitted,None,0,exc,inh)
     assert torch.equal(exc,a) and torch.equal(inh,b)
     assert torch.equal(torch.signbit(exc),torch.signbit(a))
