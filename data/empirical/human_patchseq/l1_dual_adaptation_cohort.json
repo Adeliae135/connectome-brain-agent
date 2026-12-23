@@ -1,0 +1,58 @@
+{
+  "dataset_id": "000630",
+  "version": "0.230915.2257",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-l1-000630-dual-adaptation-unseen",
+  "source_files": 210,
+  "source_subject_groups": 53,
+  "excluded_prior_cohorts": [
+    "l1_raw_cohort.json",
+    "l1_voltage_cohort.json",
+    "l1_prospective_inward_cohort.json"
+  ],
+  "excluded_prior_path_groups": 17,
+  "excluded_prior_assets_across_releases": 34,
+  "eligible_unused_bounded_path_groups": 36,
+  "ranked_candidates": 5,
+  "overlap_rejections": 0,
+  "selected_groups": 5,
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "planned_bytes": 232809924,
+  "assets": [
+    {
+      "asset_id": "2d28a5c5-0b70-4c12-ae3c-67e50e227bb0",
+      "bytes": 56821628,
+      "sha256": "13a2967a08bf0230616b1eb18189d170ddcd72258cab861fd32e033a301f9f73"
+    },
+    {
+      "asset_id": "ace9396e-5647-46ce-9333-a7eb955e1d52",
+      "bytes": 58473436,
+      "sha256": "13676dc385250102f6a8a52ba97b45a8b5e551f5c5e18be046f9ea7df53f8cd9"
+    },
+    {
+      "asset_id": "35f3bcc0-8a23-4c6b-9225-30aede27db4f",
+      "bytes": 18957779,
+      "sha256": "ca47c46403b87928956e24d2a75fe49cc0958b9e40aefff84e82ad5c911fe669"
+    },
+    {
+      "asset_id": "16826259-443c-4a8e-9fd5-60049c7df207",
+      "bytes": 53891374,
+      "sha256": "9761cafd005593409463736c9d5aaebef8793631a8a05c4f164dbc248c2bad18"
+    },
+    {
+      "asset_id": "71aea146-ba0f-4154-b741-09d1eb39478a",
+      "bytes": 44665707,
+      "sha256": "51392aef72e2dbd32ffc0927577cff044e627a0bd78714b9525e8c4a9ffbe8e9"
+    }
+  ],
+  "status": "metadata_pins_ready",
+  "raw_bytes_downloaded": 0,
+  "role": "metadata_only_before_trace_access",
+  "limitations": [
+    "Distinct path groups from all three prior 000630 cohorts; no cross-release donor identity claim.",
+    "Size proxy only; positive and negative waveform eligibility untested.",
+    "No raw data, private subject data, fitted parameters or model promotion."
+  ]
+}

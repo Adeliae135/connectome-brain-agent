@@ -42,3 +42,29 @@ separation does not establish cross-release donor identity.
 Only metadata acquisition in this step; commit immutable pins before
 raw access in a separate prospective PR. Synthetic testing does not
 establish biological performance.
+
+## Actual metadata pin and frozen raw experiment
+
+[PR #346, workflow 51392381457](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51392381457),
+artifact 17686049342, verified all 210 unique source files in the
+published release, 53 source groups and 17 prior groups excluded.
+Of 36 unused bounded source groups, five were selected at the fixed
+budget, totaling 232,809,924 bytes, with no overlap against all 34
+previous asset IDs and hashes; zero raw waveform bytes read.
+Seventeen tests passed. The entire metadata report is now committed
+as `data/empirical/human_patchseq/l1_dual_adaptation_cohort.json`.
+
+Reproduce the entire pinned metadata report before any raw acquisition.
+Use shared earlier source inspection, prospective QC, negative-level
+passive fit and positive-level preflight. Fit voltage-aware AdEx and
+dual-adaptation AdEx only to identical training levels, then compare
+each against identical heldout levels and both default AdEx and frozen
+passive LIF. Preserve all source errors and insufficient fit states.
+No changes to acceptance, numerical step, optimizer budgets, previous
+model or parameters. No promotion or generalization claim.
+The first raw validation occurs independently in standard public CI.
+
+```sh
+python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
+python -m data.empirical.human_patchseq.l1_dual_adaptation_experiment --output artifacts/human-l1-dual-adaptation.json
+```
