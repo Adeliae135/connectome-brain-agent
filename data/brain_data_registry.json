@@ -2285,6 +2285,20 @@
         "cells_failing": 2,
         "cells_insufficient": 1,
         "role": "within-cell exploratory fit only; not independent donor generalization or promotion"
+      },
+      "exploratory_active_preflight": {
+        "verification_report": "docs/HUMAN_000337_ACTIVE_CALIBRATION.md",
+        "eligible_passive_cells": 1,
+        "positive_candidates": 10,
+        "out_of_range": 1,
+        "locked_train_levels": 6,
+        "locked_heldout_levels": 3,
+        "accepted_train_levels": 3,
+        "accepted_heldout_levels": 2,
+        "quality_rejected": 4,
+        "optimizer_executed": false,
+        "status": "insufficient_quality_after_locked_split",
+        "role": "no fit or model promotion; locked response quality preserved"
       }
     },
     {

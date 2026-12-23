@@ -1,0 +1,45 @@
+name: Human 000337 Active Preflight
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/additional_active.py"
+      - "tests/test_human_patchseq_additional_active.py"
+      - ".github/workflows/human-337-active.yml"
+permissions:
+  contents: read
+jobs:
+  verify-active-preflight:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_patchseq_additional_active.py
+      - run: python -m data.empirical.human_patchseq.additional_active --output artifacts/human-337-active.json
+      - name: Verify locked insufficient-data outcome, no optimization
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-337-active.json"))
+          assert r["status"]=="insufficient_quality_after_locked_split"
+          assert "parameters" not in r and "training_loss" not in r
+          assert r["accepted_train_levels_pA"]==[25.,100.,150.]
+          assert r["accepted_heldout_levels_pA"]==[50.,125.]
+          assert r["missing_train_levels_pA"]==[75.,175.,225.]
+          assert r["missing_heldout_levels_pA"]==[200.]
+          assert [x["observed_qualified_spikes"] for x in r["accepted_sweeps"]]==[1,11,8,7,10]
+          assert [x["reason"] for x in r["quality_rejected"]]==["unstable_voltage_baseline","unstable_voltage_baseline","ambiguous_spike_crossing","ambiguous_spike_crossing"]
+          assert [x["step_pA"] for x in r["excluded_out_of_range"]]==[3000.]
+          print("Reproduced locked insufficient-data result without optimization.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-337-active-preflight
+          path: artifacts/human-337-active.json
+          if-no-files-found: error
+          retention-days: 14
