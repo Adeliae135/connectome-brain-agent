@@ -11,7 +11,7 @@ from dataclasses import replace
 import torch
 
 from core.adaptive_dynamics import (
-    ConductanceState, _integrate_adex_step, _integrate_conductance_step,
+    AdExState, ConductanceState, SynapticCurrent, _integrate_adex_step, _integrate_conductance_step,
 )
 from core.heterogeneous_adex import HeterogeneousAdExNeuron
 from core.heterogeneous_adex_runtime_state import HeterogeneousAdExRuntimeState
@@ -20,6 +20,7 @@ from core.heterogeneous_adex_circuit import (
 )
 from core.sparse_connectivity import SparseConnectivity
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
+from core.compiled_dynamics import CompiledDynamics, make_dynamics_step
 
 
 def _copy(t):
@@ -64,17 +65,21 @@ class PreparedFixedCircuit:
     Set recheck_configuration=True for a full rehash diagnostic.
     No caller tensor is changed on failure. The experimental active_csr mode
     selects only emitted outgoing rows, preserves group-local order, and
-    leaves all learning and integrity checks enabled. Experimental fused_dense
+    leaves all learning and integrity checks enabled. Opt-in compiled dynamics
+    uses the shared numerical kernel only, preserving all caller-side checks.
+    Experimental fused_dense
     uses one flat reduction and the same group-to-ring additions. Dense remains default.
     """
 
-    def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense'):
+    def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense', dynamics_mode='eager'):
         if config.plasticity_parameters is not None:
             raise ValueError("prepared circuit supports fixed weights only")
-        self._prepare(config, recheck_configuration, projection_mode)
+        self._prepare(config, recheck_configuration, projection_mode, dynamics_mode)
         self._learner = None
 
-    def _prepare(self, config, recheck_configuration, projection_mode):
+    def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
+        if dynamics_mode not in ('eager','compiled'):
+            raise ValueError('dynamics_mode must be eager or compiled')
         if projection_mode not in ('dense', 'active_csr', 'fused_dense'):
             raise ValueError('projection_mode must be dense, active_csr or fused_dense')
         self._projection_mode = projection_mode
@@ -106,6 +111,11 @@ class PreparedFixedCircuit:
         p = config.conductance
         self._decay_exc = torch.exp(graph.weights_nS.new_tensor(-config.dt_ms / p.excitatory_decay_ms))
         self._decay_inh = torch.exp(graph.weights_nS.new_tensor(-config.dt_ms / p.inhibitory_decay_ms))
+        self._compiled_dynamics = None
+        if dynamics_mode == 'compiled':
+            self._compiled_dynamics = CompiledDynamics(make_dynamics_step(
+                self._parameters, config.conductance, self._decay_exc, self._decay_inh,
+                dt_ms=config.dt_ms, substeps=config.substeps))
         # Partition once from the original stable edge order. No Boolean
         # advanced indexing or torch.any calls inside the projection loop.
         groups = {}
@@ -246,7 +256,17 @@ class PreparedFixedCircuit:
                  initial_state: HeterogeneousCircuitState | None = None) -> HeterogeneousCircuitTrace:
         return self._simulate(current_pA, initial_state=initial_state)
 
+    @property
+    def dynamics_backend_compile_calls(self):
+        return 0 if self._compiled_dynamics is None else self._compiled_dynamics.backend_compile_calls
+
     def _simulate(self, current_pA, *, initial_state=None, modulator=None):
+        if self._compiled_dynamics is not None:
+            with self._compiled_dynamics.guard():
+                return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
+        return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
+
+    def _simulate_body(self, current_pA, *, initial_state=None, modulator=None):
         self._check_static_graph()
         config = self._config
         graph = config.connectivity
@@ -297,17 +317,29 @@ class PreparedFixedCircuit:
         for offset, current in enumerate(current_pA.unbind(0)):
             step = start + offset
             slot = step % max_delay
-            synaptic = _integrate_conductance_step(
-                neural.voltage_mV, syn, pending_exc[slot], pending_inh[slot],
-                config.conductance, self._decay_exc, self._decay_inh,
-            )
-            pending_exc[slot].zero_()
-            pending_inh[slot].zero_()
-            syn = synaptic.state
-            neural, emitted = _integrate_adex_step(
-                current, neural, self._parameters, dt_ms=config.dt_ms,
-                synaptic_current_pA=synaptic.total_pA, substeps=config.substeps,
-            )
+            if self._compiled_dynamics is None:
+                synaptic = _integrate_conductance_step(
+                    neural.voltage_mV, syn, pending_exc[slot], pending_inh[slot],
+                    config.conductance, self._decay_exc, self._decay_inh,
+                )
+                pending_exc[slot].zero_()
+                pending_inh[slot].zero_()
+                syn = synaptic.state
+                neural, emitted = _integrate_adex_step(
+                    current, neural, self._parameters, dt_ms=config.dt_ms,
+                    synaptic_current_pA=synaptic.total_pA, substeps=config.substeps,
+                )
+            else:
+                v_step,w_step,g_exc,g_inh,emitted,exc_current,inh_current,total = self._compiled_dynamics(
+                    current, neural.voltage_mV, neural.adaptation_pA, syn.excitatory_nS, syn.inhibitory_nS,
+                    pending_exc[slot], pending_inh[slot])
+                # The pure kernel consumed the old slot and produced fresh
+                # state/current tensors; only now clear the due events.
+                pending_exc[slot].zero_()
+                pending_inh[slot].zero_()
+                neural = AdExState(v_step,w_step)
+                syn = ConductanceState(g_exc,g_inh)
+                synaptic = SynapticCurrent(total,exc_current,inh_current,syn)
             if self._projection_mode == 'fused_dense':
                 self._project_fused_dense(current, emitted, plasticity, step, pending_exc, pending_inh)
             else:
@@ -398,7 +430,7 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     the full-rehash diagnostic and exact graph guards.
     """
 
-    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference'):
+    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager'):
         if validation_mode not in ('reference','range'):
             raise ValueError('validation_mode must be reference or range')
         self._validation_mode = validation_mode
