@@ -110,3 +110,20 @@ Rates are outer steps/s, with actual outgoing event fractions 0, 0.00387, 0.125 
 ## Fused dense group reduction experiment
 
 Opt-in `projection_mode="fused_dense"`: precompute one compact group-local flat target for each original edge. Each outer step gathers emitted presynaptic activity once, reads emission-time weights in original edge order, and uses one `index_add_` into a fresh [batch, group_count * neuron_count] tensor. Each delay/polarity group still adds its result into the already existing ring exactly once, in the same group order and slot, never accumulating edges directly into occupied slots. Empty or missing groups do not write slots. No roll or per-step edge matrix copies. Group count ≤ 2*ring slots, hence the fresh tensor is bounded by the existing pending-buffer element limit. Checkpoint format and fingerprint are unchanged, dense learning and checks unchanged; only projection scheduling is changed. No automatic adoption until actual parity and performance prove a benefit. The existing CSR benchmark CLI accepts `--projection-mode fused_dense` and preserves CSR schema by default. Compare same 24 workloads per CPU/MPS, verify reference/dense and candidate full parity and exact spikes. Include two-batch, empty, duplicate edges, mixed delay/polarity, signed zero untouched slots, learned weights and checkpoint restore tests.
+
+## #354 fused dense measurement
+
+[Workflow 51421494264](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51421494264), exact corrected head `86d3c0c1896dfcb7d1dda8fdd39e3ba6ad08801d`. All 48 matched cases passed reference full trace/state and exact spike comparisons; all applicable restore tests passed. 65,536 neurons, 1,048,576 edges, chunk16, outer steps/s:
+
+| Device/mode | Silent dense→fused | Sparse dense→fused | Stress dense→fused |
+|---|---:|---:|---:|
+| CPU fixed |81.87→175.85|80.23→160.16|82.27→97.74|
+| CPU competitive |21.55→27.81|26.40→27.72|26.21→27.58|
+| MPS fixed |171.16→139.44|148.96→39.97|147.65→81.58|
+| MPS competitive |69.15→74.55|71.66→67.57|75.36→75.27|
+
+CPU 22/24 improved (geomean 1.218x); MPS 8/24 improved (geomean 0.762x). Fused stays opt-in; no default switch and no claim of GPU-wide improvement.
+
+## Intermediate learning range validation experiment
+
+Opt-in `validation_mode="range"` for PreparedLearningCircuit minimizes repeated device predicates, without changing the default/reference or any state update. Finite signed values satisfy abs(x) ≤ largest finite value; finite nonnegative values also satisfy x ≥ 0, and NaN/±Inf are explicitly rejected by these comparisons. Representable finite weight bounds exclude nonfinite values; fixed inhibitory equality is against static finite graph strengths; retain original predicate for unrepresentable bounds rather than changing scalar conversion behavior. Eligibility inhibition, budget subtraction/tolerance, every intermediate delta/conductance validity, zero-reward inherited weight validation, final trace/checkpoint and static graph validation remain. Tests compare scalar extreme values and corruptions to reference, including NaN, infinities, negative zeros, tiny and maximum finite values, oversized bounds, empty states, and injected corruption repaired at a later step that must still cause atomic rejection. Measure actual reference vs candidate in same-runner pairs for 4096/65536 neurons, pair/reward/competitive, chunks8/16, synthetic stress, 12 rows/device, separate host-only profiling at chunk8. No claim of speed improvement until measured.

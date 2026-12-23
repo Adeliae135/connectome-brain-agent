@@ -26,6 +26,33 @@ def _copy(t):
     return t.detach().clone().contiguous()
 
 
+def _range_finite(t):
+    # torch comparisons with NaN are false; abs(infinity) exceeds the
+    # largest finite value. Works for signed zero, subnormals and empty tensors.
+    return (t.abs() <= torch.finfo(t.dtype).max).all()
+
+
+def _range_nonnegative(t):
+    # Positive infinity fails the upper bound, negatives fail the lower
+    # bound, NaN fails both. No intermediate numerical check is deferred.
+    return ((t >= 0) & (t <= torch.finfo(t.dtype).max)).all()
+
+
+def _range_weight_valid(weights, original, inhibitory, minimum, maximum):
+    # A finite Python bound can overflow on conversion to a narrower dtype.
+    # Retain the original exact predicate for such configurations instead of
+    # changing its conversion/error behavior. Normal representable bounds
+    # exclude NaN and either infinity without another full finite scan.
+    limit = torch.finfo(weights.dtype).max
+    if abs(minimum) > limit or abs(maximum) > limit:
+        return torch.isfinite(weights).all() & torch.where(
+            inhibitory, weights == original, (weights >= minimum) & (weights <= maximum)).all()
+    inside = (weights >= minimum) & (weights <= maximum)
+    # Original inhibitory strengths are finite by static graph validation.
+    return torch.where(inhibitory, weights == original, inside).all()
+
+
+
 class PreparedFixedCircuit:
     """Run identical fixed-weight dynamics with no per-step host validation.
 
@@ -323,10 +350,14 @@ class PreparedFixedCircuit:
                     plasticity = learner._pair_update(plasticity, arrival, post, delta, history)
                 # Accumulate all intermediate learner-state validity on device.
                 # In-flight numerical errors cannot disappear after later clipping.
-                valid = valid & torch.isfinite(delta).all() & self._plasticity_valid(
-                    plasticity, weights_changed=weights_changed)
-                valid = valid & torch.isfinite(syn.excitatory_nS).all() & torch.isfinite(syn.inhibitory_nS).all()
-                valid = valid & (syn.excitatory_nS >= 0).all() & (syn.inhibitory_nS >= 0).all()
+                if self._validation_mode == 'range':
+                    valid = valid & _range_finite(delta)
+                    valid = valid & _range_nonnegative(syn.excitatory_nS) & _range_nonnegative(syn.inhibitory_nS)
+                else:
+                    valid = valid & torch.isfinite(delta).all()
+                    valid = valid & torch.isfinite(syn.excitatory_nS).all() & torch.isfinite(syn.inhibitory_nS).all()
+                    valid = valid & (syn.excitatory_nS >= 0).all() & (syn.inhibitory_nS >= 0).all()
+                valid = valid & self._plasticity_valid(plasticity, weights_changed=weights_changed)
             voltages.append(neural.voltage_mV)
             adaptations.append(neural.adaptation_pA)
             spikes.append(emitted)
@@ -361,11 +392,16 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     For proven all-zero reward rows, eligibility still evolves while weight
     updates and budget sums are skipped. The last checked weights are
     unchanged. Disable skipping for a same-kernel diagnostic ablation.
+    Experimental range validation uses mathematically equivalent dtype limits
+    without skipping intermediate fields. Reference predicates remain default.
     Static configuration binding follows PreparedFixedCircuit, including
     the full-rehash diagnostic and exact graph guards.
     """
 
-    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense'):
+    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference'):
+        if validation_mode not in ('reference','range'):
+            raise ValueError('validation_mode must be reference or range')
+        self._validation_mode = validation_mode
         if type(skip_zero_reward) is not bool:
             raise TypeError("skip_zero_reward must be boolean")
         self._skip_zero_reward = skip_zero_reward
@@ -377,6 +413,8 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     def _plasticity_valid(self, state, *, weights_changed=True):
         g, learner = self._config.connectivity, self._learner
         p = learner.config
+        if self._validation_mode == 'range':
+            return self._plasticity_valid_range(state, weights_changed=weights_changed)
         valid = (torch.isfinite(state.arrival_trace).all()
                  & (state.arrival_trace >= 0).all()
                  & torch.isfinite(state.post_trace).all()
@@ -393,6 +431,22 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
                 totals = learner._incoming(state.weights_nS)
                 tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
                 valid = valid & torch.isfinite(totals).all() & (totals - learner.budget <= tolerance).all()
+        return valid
+
+    def _plasticity_valid_range(self, state, *, weights_changed=True):
+        g, learner = self._config.connectivity, self._learner
+        p = learner.config
+        valid = _range_nonnegative(state.arrival_trace) & _range_nonnegative(state.post_trace)
+        if weights_changed:
+            valid = valid & _range_weight_valid(state.weights_nS, g.weights_nS, g.is_inhibitory,
+                                                p.weight_min, p.weight_max)
+        if isinstance(learner, DelayedThreeFactorSTDP):
+            valid = valid & _range_finite(state.eligibility)
+            valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
+            if learner.budget is not None and weights_changed:
+                totals = learner._incoming(state.weights_nS)
+                tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
+                valid = valid & _range_finite(totals) & (totals - learner.budget <= tolerance).all()
         return valid
 
     @torch.no_grad()
