@@ -297,3 +297,33 @@ parameter optimality, long-term biological retention, robust generalization,
 task-level credit assignment, or cognitive capability. Evaluation deliberately
 resets dynamic state and transfers the trained weights only, with no
 post-training teacher or test-time updates. No existing model was changed.
+
+### Arrival-timed reward modulation of heterogeneous AdEx circuits
+
+The heterogeneous reference circuit accepts the existing
+`ThreeFactorSTDPParameters` in its opt-in `plasticity_parameters` field.
+Unlike immediate pair-STDP, each excitatory edge accumulates a signed
+eligibility from its own delayed arrival trace and target's post-spike
+trace. For an outer step t, the local pair increment uses decayed prior
+traces (simultaneous events do not pair); eligibility is then
+`e[t] = exp(-dt/tau_eligibility) * e[t-1] + pair_delta[t]`.
+The caller must supply a finite, signed `modulator[time,batch]` aligned to
+the chunk's logical steps, with the graph dtype/device. The same-step
+update is `w[t+1] = clip(w[t] + learning_rate * modulator[t] * e[t])`.
+A zero signal freezes weights while eligibility continues to evolve;
+reward does not erase eligibility. Positive reward reinforces signed
+eligibility and negative reward reverses that change. Inhibitory weights
+and their eligibility remain fixed and zero, respectively. In-flight
+events retain their emission weights; updates affect future emissions.
+No reward inference, automatic scheduling, gradient training or empirical
+parameter promotion is implied.
+
+The circuit checkpoint binds a distinct learning-rule fingerprint and
+includes per-edge eligibility alongside arrival/post traces, learned
+weights, spike history and pending conductance events. Fixed and pair
+checkpoint formats and fingerprints remain unchanged. Missing or invalid
+eligibility, wrong rule, and a modulator supplied to a nonreward circuit
+are errors. The prepared fixed-weight optimization does not support this
+mode. Delayed reward is a controlled engineering contract; actual
+reward-learning and timing-control efficacy require a separate held-out
+experiment.

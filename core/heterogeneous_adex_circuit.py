@@ -15,6 +15,8 @@ from core.heterogeneous_adex_runtime_state import HeterogeneousAdExRuntimeState
 from core.sparse_connectivity import SparseConnectivity, SparseEventProjector
 from core.delayed_pair_stdp import DelayedPairSTDP, DelayedPairSTDPState
 from core.synaptic_plasticity import PairSTDPParameters
+from core.eligibility_traces import ThreeFactorSTDPParameters
+from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP, DelayedThreeFactorSTDPState
 
 SECTION = "heterogeneous_adex_circuit"
 SCHEMA = 1
@@ -31,7 +33,7 @@ class HeterogeneousCircuitConfiguration:
     substeps: int = 4
     conductance: ConductanceSynapseParameters = ConductanceSynapseParameters()
     provenance_fingerprint: str | None = None
-    plasticity_parameters: PairSTDPParameters | None = None
+    plasticity_parameters: PairSTDPParameters | ThreeFactorSTDPParameters | None = None
 
     def __post_init__(self):
         self.neurons.fingerprint(dt_ms=self.dt_ms, substeps=self.substeps)
@@ -56,7 +58,14 @@ class HeterogeneousCircuitConfiguration:
             raise ValueError("provenance_fingerprint must be a SHA-256 hex digest")
         object.__setattr__(self, "delay_steps", delays)
         if self.plasticity_parameters is not None:
-            DelayedPairSTDP(graph, delays, self.plasticity_parameters)
+            self.learner()
+
+    def learner(self):
+        p = self.plasticity_parameters
+        if p is None:
+            return None
+        cls = DelayedThreeFactorSTDP if isinstance(p, ThreeFactorSTDPParameters) else DelayedPairSTDP
+        return cls(self.connectivity, self.delay_steps, p)
 
     @property
     def max_delay(self) -> int:
@@ -83,8 +92,11 @@ class HeterogeneousCircuitConfiguration:
         if self.provenance_fingerprint is not None:
             payload["provenance_fingerprint"] = self.provenance_fingerprint
         if self.plasticity_parameters is not None:
-            DelayedPairSTDP(graph, self.delay_steps, self.plasticity_parameters)
-            payload["plasticity"] = {"rule": "arrival-pair-stdp-excitatory-v1",
+            self.learner()
+            rule = ("arrival-three-factor-stdp-excitatory-v1"
+                    if isinstance(self.plasticity_parameters, ThreeFactorSTDPParameters)
+                    else "arrival-pair-stdp-excitatory-v1")
+            payload["plasticity"] = {"rule": rule,
                                      "parameters": asdict(self.plasticity_parameters)}
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                                          allow_nan=False).encode()).hexdigest()
@@ -132,8 +144,10 @@ class HeterogeneousCircuitState:
         else:
             if self.plasticity is None:
                 raise ValueError("plastic circuit checkpoint missing plasticity state")
-            DelayedPairSTDP(graph, config.delay_steps, config.plasticity_parameters).validate(
-                self.plasticity, v.shape[0], self.neuron.logical_step)
+            learner = config.learner()
+            if isinstance(self.plasticity, DelayedThreeFactorSTDPState) != isinstance(learner, DelayedThreeFactorSTDP):
+                raise ValueError("checkpoint plasticity rule mismatch")
+            learner.validate(self.plasticity, v.shape[0], self.neuron.logical_step)
 
     def to_sections(self, config: HeterogeneousCircuitConfiguration) -> dict[str, Any]:
         self.validate(config)
@@ -150,6 +164,8 @@ class HeterogeneousCircuitState:
         if self.plasticity is not None:
             sections[SECTION]["plasticity"] = {name: _copy(getattr(self.plasticity, name))
                 for name in ("arrival_trace", "post_trace", "weights_nS", "spike_history")}
+            if isinstance(self.plasticity, DelayedThreeFactorSTDPState):
+                sections[SECTION]["plasticity"]["eligibility"] = _copy(self.plasticity.eligibility)
         return sections
 
     @classmethod
@@ -184,12 +200,16 @@ class HeterogeneousCircuitState:
                     if not torch.is_tensor(value) or value.dtype != dtype:
                         raise ValueError("plasticity checkpoint tensor dtype mismatch")
                     return _copy(value, device=config.connectivity.device)
-                plasticity = DelayedPairSTDPState(
+                fields = (
                     learning_tensor("arrival_trace", config.connectivity.dtype),
                     learning_tensor("post_trace", config.connectivity.dtype),
                     learning_tensor("weights_nS", config.connectivity.dtype),
                     learning_tensor("spike_history", torch.bool),
                 )
+                if "eligibility" in raw:
+                    plasticity = DelayedThreeFactorSTDPState(*fields, learning_tensor("eligibility", config.connectivity.dtype))
+                else:
+                    plasticity = DelayedPairSTDPState(*fields)
             state = cls(neuron, ConductanceState(tensor("excitatory_nS"), tensor("inhibitory_nS")),
                         tensor("pending_excitatory_nS"), tensor("pending_inhibitory_nS"), fingerprint, plasticity)
         except (KeyError, TypeError) as exc:
@@ -226,13 +246,16 @@ def _projectors(config: HeterogeneousCircuitConfiguration):
 def simulate_heterogeneous_circuit(
     config: HeterogeneousCircuitConfiguration, current_pA: torch.Tensor, *,
     initial_state: HeterogeneousCircuitState | None = None,
+    modulator: torch.Tensor | None = None,
 ) -> HeterogeneousCircuitTrace:
     """Integrate fixed or opt-in learned weights; spikes arrive at t+delay_steps.
 
     Conductance current uses the pre-step voltage and is held for the neuron
     substeps. This is an explicit reference approximation, not a fitted
     biological network. Pair-STDP, if explicitly enabled, uses arrival timing
-    and updates only future emissions; no empirical parameter promotion.
+    and updates only future emissions. Three-factor mode requires explicit
+    finite [time, batch] signed modulation; zero freezes weights, not traces.
+    No empirical parameter promotion.
     """
     graph = config.connectivity
     fingerprint = config.fingerprint()
@@ -246,8 +269,15 @@ def simulate_heterogeneous_circuit(
     neuron = HeterogeneousAdExNeuron(config.neurons)
     synapses = ConductanceSynapses(config.conductance)
     projectors = tuple(_projectors(config))
-    learner = (DelayedPairSTDP(graph, config.delay_steps, config.plasticity_parameters)
-               if config.plasticity_parameters is not None else None)
+    learner = config.learner()
+    reward_mode = isinstance(learner, DelayedThreeFactorSTDP)
+    if reward_mode:
+        if (not torch.is_tensor(modulator) or modulator.shape != (steps, batch)
+                or modulator.device != graph.device or modulator.dtype != graph.dtype
+                or not torch.isfinite(modulator).all()):
+            raise ValueError("three-factor circuit requires finite [time, batch] modulator")
+    elif modulator is not None:
+        raise ValueError("modulator is only valid for three-factor circuit")
     if initial_state is None:
         neural = neuron.initial_state(batch, device=graph.device, dtype=graph.dtype)
         zero = current_pA.new_zeros((batch, count))
@@ -289,7 +319,10 @@ def simulate_heterogeneous_circuit(
             arrival = (step + delay) % max_delay
             pending_exc[arrival].add_(events.excitatory_nS)
             pending_inh[arrival].add_(events.inhibitory_nS)
-        if learner is not None:
+        if reward_mode:
+            plasticity = learner.step(emitted, plasticity, logical_step=step, dt_ms=config.dt_ms,
+                                      modulator=modulator[offset])
+        elif learner is not None:
             plasticity = learner.step(emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
         voltages.append(neural.voltage_mV)
         adaptations.append(neural.adaptation_pA)

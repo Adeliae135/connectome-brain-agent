@@ -139,3 +139,38 @@ preparation, a 95.2% reduction. This is a controlled engineering comparison,
 not proof of GPU acceleration: the same comparison is included in the
 free standard-runner CPU/MPS workflow; CUDA may be run with
 `--device cuda --compare-prepared` on a legitimately allocated accelerator.
+
+### Verified prepared path, standard runners and Colab
+
+[Workflow 51259225785](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51259225785)
+(PR #314) completed all four CPU runners and actual MPS. On the identical
+4096-neuron / 65536-edge / 64-step workload:
+
+| Device | Reference ms | Prepared cold ms | Prepared cached ms | Cached speedup |
+|---|---:|---:|---:|---:|
+| macOS ARM64 CPU | 470.03 | 293.72 | 174.62 | 2.69x |
+| macOS ARM64 MPS | 3786.21 | 438.47 | 194.63 | 19.45x |
+| Linux x86-64 CPU | 417.07 | 309.07 | 186.88 | 2.23x |
+| Linux ARM64 CPU | 407.03 | 292.96 | 180.69 | 2.25x |
+| Windows x64 CPU | 520.22 | 353.90 | 218.84 | 2.38x |
+
+All three sizes passed checkpoint continuation and had zero trace error or
+spike mismatches. The 32-neuron CPU profile counted 416 to 20 scalar
+materializations on all four CPU runners.
+
+Colab free Tesla T4 was retested at merged commit
+`5b0fca67336d11eb3092d784155f1fcb3e4b0b20`, Python 3.13.18, PyTorch
+2.14.1+cu130, same two CPU threads and timing protocol:
+
+| Neurons | CPU reference / cold / cached (ms) | T4 reference / cold / cached (ms) |
+|---:|---:|---:|
+| 128 | 112.83 / 70.17 / 53.69 | 280.19 / 116.12 / 105.75 |
+| 1,024 | 244.66 / 147.70 / 124.90 | 395.92 / 183.60 / 226.92 |
+| 4,096 | 833.26 / 447.26 / 306.95 | 555.77 / 431.75 / 264.88 |
+
+At 4096 cells cached T4 execution is 2.10x faster than its reference and
+1.16x faster than its host cached CPU. All reported trace errors and spike
+mismatches were zero; checkpoint continuation passed at all three sizes.
+The 64 simulated steps cover only 12.8 ms of model time; 264.88 ms wall
+time is not real-time simulation. These ratios compare paths within the
+same run, not different physical hosts or plasticity-enabled circuits.
