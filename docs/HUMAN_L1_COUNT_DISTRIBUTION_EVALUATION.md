@@ -46,3 +46,31 @@ locked positive-level split, unaltered voltage-aware optimizer and
 original timing metrics in parallel; no optimizer when insufficient
 data. Distinguish absence of repeated heldout observations from
 biological model failure.
+
+## Actual metadata pin and independent raw experiment
+
+[PR #349, workflow 51400405840](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51400405840),
+artifact 17691740481, verified the immutable release inventory (210
+files, 53 source path groups) and 31 remaining bounded groups after
+excluding all 22 prior L1 groups. Six files, 235,846,113 bytes, selected
+at the fixed-seed budget, no ID/hash overlap with all 39 previously
+acquired human files and no raw waveform access. Ten tests passed.
+
+The full exact source report is now frozen at
+`data/empirical/human_patchseq/l1_count_distribution_cohort.json`.
+Require exact metadata reproduction before downloading raw files.
+Reuse the prior source inspection, prospective flatline QC,
+negative-level passive fit, locked positive train/heldout commands
+and existing voltage-aware optimizer. The simulator receives stripped
+command, holding and initial-voltage inputs for count predictions;
+all heldout forecasts are constructed before any heldout count score.
+Retain original deterministic AdEx/LIF comparisons and unchanged
+acceptance criteria in parallel. No promotion, no new stochastic neuron
+mechanism. Group-level means and explicit repeated-level subset
+will be reported even if it is empty. Independent public CI is the first
+raw experiment.
+
+```sh
+python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
+python -m data.empirical.human_patchseq.l1_count_distribution_experiment --output artifacts/human-l1-count-distribution.json
+```
