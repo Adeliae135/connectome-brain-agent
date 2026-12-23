@@ -1,0 +1,44 @@
+# Prospective dual-timescale adaptation hypothesis
+
+The [frozen timing diagnosis](HUMAN_L1_PROSPECTIVE_TIMING_DIAGNOSIS.md)
+showed early excess firing and overly long sustained intervals in
+some conditions, with heterogeneous signed onset errors. This motivates
+testing separation of rapid spike feedback and longer accumulation.
+Multi-timescale adaptation has experimental precedent in cortical
+neurons (e.g. [Pozzorini et al., 2013](https://doi.org/10.1038/nn.3431)
+and [La Camera et al., 2006](https://doi.org/10.1152/jn.00453.2006)).
+Those studies are not validation of this specific human L1 model.
+
+Engineering hypothesis, frozen before access to new traces: keep the
+existing six-dimensional voltage-aware AdEx control and split its
+spike-triggered increment b between slow and fast adaptation state:
+- slow state retains the existing voltage-coupled term and learned
+  tau_w in [20,400] ms, increment (1-f)b;
+- fast state decays at fixed 10 ms, increment f b;
+- the membrane equation subtracts both states, initially zero.
+- f in [0,1] is the only additional learned parameter. Total increment
+  remains b, no other ranges or equations changed.
+
+At f=0 the original AdEx is numerically nested exactly, including spikes.
+A stronger short feedback fraction with less long accumulation may correct
+early vs sustained firing, but this is not guaranteed; 10 ms is a fixed
+engineering choice, not an identified physiological time constant.
+Use the existing 0.1 ms Euler step, same training voltage-mask and
+count/latency objective, same 256 global and 128 refinement draws for
+first six parameters plus independent fraction RNG. Control and candidate
+each use the same search count. All prior heldout grouping, prospective
+flatline QC, passive fit, accepted spike criteria and no-bound-touch
+rules stay unchanged. No model promotion.
+
+Metadata-only fresh source scope: use immutable DANDI 000630 version
+0.230915.2257. Exclude all 17 prior L1 path groups across three cohorts
+and all 34 acquired human asset IDs and SHA-256 hashes. Among remaining
+groups choose the largest NWB within 80 MB, fixed seed
+`20261223-human-l1-000630-dual-adaptation-unseen`, max six files and
+240 MB total, min three corroborated pins for next stage. Verify
+provider path, format, open access and digest. No waveform-dependent or
+outcome-dependent selection, no fallback to disclosed data. Source path
+separation does not establish cross-release donor identity.
+Only metadata acquisition in this step; commit immutable pins before
+raw access in a separate prospective PR. Synthetic testing does not
+establish biological performance.
