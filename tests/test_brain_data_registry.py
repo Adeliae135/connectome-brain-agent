@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -169,3 +169,18 @@ def test_disjoint_l1_voltage_comparison_keeps_failures_visible():
     assert v["count_only_cells_passing"]==v["voltage_aware_cells_passing"]==0
     assert v["model_promotion"] is False
     assert r["integration_status"]=="acquired_verified_not_integrated"
+
+
+def test_prospective_acquisition_and_metadata_only_scope():
+    records = {r["dataset_id"]: r for r in load_registry()["datasets"]}
+    r = records["dandi-001625-human-patchseq"]
+    a, c = r["pilot_acquisition"], r["prospective_calibration"]
+    assert r["source_release"] == "0.251020.1639"
+    assert a["current_clamp_pairs"] + a["voltage_clamp_pairs"] + a["rejected_pairs"] == a["clamp_pair_inventory"] == 530
+    assert a["negative_candidates"] + a["positive_candidates"] == a["candidate_one_second_pulses"] == 20
+    assert c["cells_passive_insufficient"] == a["verified_assets"] == 6
+    assert c["cells_active_compared"] == 0 and c["optimizer_executed"] is False
+    assert c["model_promotion"] is False
+    next_source = records["dandi-000636-human-acute-interneuron-patchseq"]
+    assert next_source["integration_status"] == "metadata_registered"
+    assert "pilot_acquisition" not in next_source
