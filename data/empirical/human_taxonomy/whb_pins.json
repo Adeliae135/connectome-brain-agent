@@ -1,0 +1,29 @@
+{
+  "release": "20261201",
+  "taxonomy_version": "20240330",
+  "license": "CC-BY-NC-4.0",
+  "manifest_size": 515241,
+  "manifest_sha256": "06a99f49fdbba5b244b16770374f5841c86a3193c204f037a939f0b4bb830dfd",
+  "files": {
+    "cluster": {
+      "size": 84820,
+      "md5": "c5648d1c646f64c590ff9c9dac53e17b",
+      "sha256": "c76549049633c7c3595be311a882c546f750b6fb9a36978318eb3022215523af"
+    },
+    "cluster_annotation_term": {
+      "size": 546616,
+      "md5": "2533ac1498b35a1ce386a3d97137e9c3",
+      "sha256": "98e8a8d5e004154d3ed084311f7d2b3e40a5453e07ad7ac9364fcb3b8dcd3caf"
+    },
+    "cluster_annotation_term_set": {
+      "size": 1330,
+      "md5": "89d131f4afabf925019e4d405c2a150d",
+      "sha256": "4e33086864300f696b1eec00e1ce8ba720a0f045b9fe934c32341a563d1f256b"
+    },
+    "cluster_to_cluster_annotation_membership": {
+      "size": 1018425,
+      "md5": "ae0850e319e8a3162d72bdcc971106e1",
+      "sha256": "06b45a467e4c5c2d5d50a2bc3a24d59ad5e3f711dc8241c9296ebc1da81d1f3b"
+    }
+  }
+}
