@@ -6,7 +6,7 @@ on:
       acquisition_run_id:
         description: GitHub Actions run ID that produced allen-mouse-pilot-derived-data
         required: true
-        default: "50823836282"
+        default: "51237373193"
         type: string
       maxiter:
         description: Differential-evolution generations per fitting stage
@@ -18,6 +18,11 @@ on:
         required: true
         default: "5"
         type: string
+
+  push:
+    branches: [main]
+    paths:
+      - "data/empirical/allen_cell_types/fit_request.json"
 
 permissions:
   actions: read
@@ -43,37 +48,112 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Resolve explicit fit request
+        id: request
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ inputs.acquisition_run_id }}
+          MAXITER: ${{ inputs.maxiter }}
+          POPSIZE: ${{ inputs.popsize }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          if os.environ["EVENT"] == "push":
+              request = json.loads(Path("data/empirical/allen_cell_types/fit_request.json").read_text())
+              ids = request["specimen_ids"]
+              if not isinstance(ids, list) or len(ids) != 4 or any(type(i) is not int or i <= 0 for i in ids) or len(set(ids)) != 4:
+                  raise SystemExit("expected four distinct positive specimen IDs")
+          elif os.environ["EVENT"] == "workflow_dispatch":
+              request = {"acquisition_run_id": os.environ["RUN_ID"], "maxiter": os.environ["MAXITER"], "popsize": os.environ["POPSIZE"]}
+              ids = []
+          else:
+              raise SystemExit("unsupported event")
+          for key, minimum, maximum in (("acquisition_run_id", 1, 10**20), ("maxiter", 1, 100), ("popsize", 1, 20)):
+              value = request[key]
+              if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,20}", value) or not minimum <= int(value) <= maximum:
+                  raise SystemExit(f"invalid {key}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              for key in ("acquisition_run_id", "maxiter", "popsize"):
+                  print(f"{key}={request[key]}", file=out)
+              print("specimen_ids=" + ",".join(map(str, sorted(ids))), file=out)
+          PY
+
       - name: Download derived Allen pilot artifact
         uses: actions/download-artifact@v4
         with:
           name: allen-mouse-pilot-derived-data
-          run-id: ${{ inputs.acquisition_run_id }}
+          run-id: ${{ steps.request.outputs.acquisition_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./allen-mouse-pilot-output
 
       - name: Validate derived input files
+        env:
+          EXPECTED_IDS: ${{ steps.request.outputs.specimen_ids }}
         run: |
           python - <<'PY'
+          import json
+          import os
           from pathlib import Path
           root = Path("allen-mouse-pilot-output")
           manifests = sorted(root.glob("specimen_*_manifest.json"))
           if len(manifests) != 4:
               raise SystemExit(f"expected 4 specimen manifests, found {len(manifests)}")
+          actual_ids = set()
+          provenance = []
           for manifest in manifests:
               specimen = manifest.name.removeprefix("specimen_").removesuffix("_manifest.json")
+              data = json.loads(manifest.read_text())
+              if str(data["specimen_id"]) != specimen:
+                  raise SystemExit("manifest specimen ID does not match filename")
+              actual_ids.add(specimen)
               npz = root / f"specimen_{specimen}_derived_sweeps.npz"
               if not npz.is_file():
                   raise SystemExit(f"missing derived sweep array: {npz}")
+              provenance.append({
+                  "specimen_id": int(specimen),
+                  "acquired_sweeps": len(data["sweeps"]),
+                  "acquisition_counts": data.get("sweep_acquisition_counts"),
+                  "derived_sha256": data["derived_artifact"]["sha256"],
+                  "source_nwb_status": data.get("source_nwb", {}).get("status"),
+                  "source_nwb_sha256": data.get("source_nwb", {}).get("sha256"),
+              })
+          expected_ids = os.environ["EXPECTED_IDS"]
+          if expected_ids and actual_ids != set(expected_ids.split(",")):
+              raise SystemExit("download does not match requested cohort")
+          Path("allen-input-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
           print(f"validated {len(manifests)} specimen manifest/NPZ pairs")
           PY
 
+      - name: Verify sweep integrity and characterize Long Square recordings
+        run: |
+          python -m data.empirical.allen_cell_types.characterize \
+            --input-dir ./allen-mouse-pilot-output \
+            --output ./allen-current-clamp-report.json
+
+      - name: Upload verified characterization report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allen-mouse-current-clamp-characterization
+          path: |
+            allen-current-clamp-report.json
+            allen-input-provenance.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Fit staged AdEx parameters
+        env:
+          MAXITER: ${{ steps.request.outputs.maxiter }}
+          POPSIZE: ${{ steps.request.outputs.popsize }}
         run: |
           python -m evaluation.allen_adex_parameter_fit \
             --input-dir ./allen-mouse-pilot-output \
             --output ./allen-adex-parameter-fit.json \
-            --maxiter "${{ inputs.maxiter }}" \
-            --popsize "${{ inputs.popsize }}"
+            --maxiter "$MAXITER" \
+            --popsize "$POPSIZE"
 
       - name: Upload derived calibration report only
         uses: actions/upload-artifact@v4
