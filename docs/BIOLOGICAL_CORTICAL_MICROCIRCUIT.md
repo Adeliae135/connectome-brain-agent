@@ -234,3 +234,34 @@ fingerprints remain unchanged. This is a sampled engineering circuit, not a
 reconstruction of measured cells or a biological validation. Allen fitted
 candidates are not automatically promoted; empirical mapping and held-out
 physiological validation remain explicit separate milestones.
+
+### Delayed, opt-in local learning
+
+The reference circuit now supports an optional `PairSTDPParameters` setting
+(`plasticity_parameters`, default absent). No backpropagation or optimizer is
+involved. The rule in `core/delayed_pair_stdp.py` uses an edge's arrival time,
+not merely its presynaptic emission time: presynaptic arrival traces are per
+edge, postsynaptic traces are per neuron, and the spike-history ring retains
+activity for all explicit delays. Earlier arrival plus current postsynaptic
+spike potentiates; earlier postsynaptic spike plus current arrival depresses.
+Simultaneous events use only prior traces, matching the existing pair-STDP
+convention. The conductance already scheduled at emission is not rewritten by
+later weight changes. Only excitatory conductance weights are learned using
+bounded additive pair STDP; inhibitory weights remain unchanged, and initial
+excitatory weights outside the declared bounds are rejected rather than
+silently clipped. The default fixed-weight circuit and its prior fingerprint
+format are unchanged.
+
+An enabled circuit fingerprint binds the rule and parameters. Checkpoints
+retain per-edge arrival traces, post traces, current learned weights and the
+boolean delayed spike-history ring in addition to neuron, conductance, and
+pending-event state. Bounds, dtypes, shapes, finite values, unchanged
+inhibitory weights and impossible future history are validated before
+restoration; dynamic state never alters the original anatomical graph.
+Synthetic tests distinguish two differently delayed edges from the same source,
+verify potentiation/depression and simultaneous-event convention, check
+emission-time transmission weights, confirm fixed-weight parity with zero
+learning, and demonstrate exact disk-backed continuation and isolation between
+batches. This is an engineering reference of local plasticity, not evidence of
+biological fitting or task learning. Independent task-feedback, retention and
+sample-efficiency comparisons remain necessary before claiming cognitive gain.
