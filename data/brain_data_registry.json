@@ -2131,7 +2131,7 @@
     },
     {
       "dataset_id": "dandi-000337-human-neocortical-patchseq",
-      "display_name": "Human Neocortical Patch-seq — Mansvelder Lab",
+      "display_name": "Human Neocortical Patch-seq — Chartrand, Kalmbach, Mansvelder, Lein",
       "source_kind": "dataset",
       "species": [
         "human"
@@ -2156,25 +2156,42 @@
         "available": true,
         "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
       },
-      "source_url": "https://dandiarchive.org/dandiset/dandi-000337-human-neocortical-patchseq",
+      "source_url": "https://dandiarchive.org/dandiset/000337/0.260917.2218",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published release 0.260917.2218 reports CC-BY-4.0 and OpenAccess. Public electrophysiology research only; attribution and consent boundaries apply. No raw recordings redistributed."
       },
       "simulator_roles": [
         "human cortical neuron dynamics",
         "cell-type and physiology association",
         "AdEx parameter candidate calibration"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
       "priority": "critical",
       "limitations": [
         "Small, selected cohort; not a representative human cell census.",
-        "Maintain cell-level linkage between RNA and patch-clamp traces."
+        "Maintain cell-level linkage between RNA and patch-clamp traces.",
+        "Cross-release subject or cell independence has not been established.",
+        "134 clamp pairs fail strict finite/shape/length validation and are excluded.",
+        "No molecular or morphology data acquired in this pilot."
       ],
-      "discovery_notes": "DANDI page reports CC-BY-4.0 and OpenAccess."
+      "discovery_notes": "Exact published release verified and bounded actual NWB assets acquired; see the validation report.",
+      "source_release": "0.260917.2218",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/additional_cohort.json",
+        "verification_report": "docs/HUMAN_PATCHSEQ_ADDITIONAL_RELEASE.md",
+        "selected_assets": 4,
+        "bytes": 170132259,
+        "clamp_pair_inventory": 393,
+        "current_clamp_pairs": 189,
+        "voltage_clamp_pairs": 70,
+        "rejected_pairs": 134,
+        "paired_samples": 57706925,
+        "candidate_one_second_pulses": 107,
+        "role": "additional release protocol and data quality inspection only; no cross-release donor independence or integration claimed"
+      }
     },
     {
       "dataset_id": "dandi-000142-human-patchseq",

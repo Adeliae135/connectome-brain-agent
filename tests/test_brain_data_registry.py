@@ -76,7 +76,8 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert [x["dataset_id"] for x in records]==["dandi-000288-human-patchseq"]
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq"}
+    records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
     assert records[0]["source_release"]=="0.260825.1705"
@@ -84,8 +85,16 @@ def test_verified_human_pilot_not_claimed_as_integrated():
 
 def test_independent_human_acquisition_record_keeps_failed_transfer_visible():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    record=records[0]
+    record=next(x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq")
     independent=record["independent_acquisition"]
     assert independent["selected_assets"]==3
     assert independent["current_clamp_pairs"]+independent["voltage_clamp_pairs"]==142
     assert independent["independent_criteria_passed"]==0
+
+def test_additional_human_release_preserves_rejections():
+    records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
+    record=next(x for x in records if x["dataset_id"]=="dandi-000337-human-neocortical-patchseq")
+    pilot=record["pilot_acquisition"]
+    assert record["source_release"]=="0.260917.2218"
+    assert pilot["current_clamp_pairs"]+pilot["voltage_clamp_pairs"]+pilot["rejected_pairs"]==pilot["clamp_pair_inventory"]==393
+    assert pilot["candidate_one_second_pulses"]==107
