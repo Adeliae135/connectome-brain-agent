@@ -1,0 +1,23 @@
+{
+  "repository": "AllenInstitute/patchseq_human_L1",
+  "commit": "7777857c1b89b19735e45fd9c9bd7493cc1d805c",
+  "paper_doi": "10.1126/science.adf0805",
+  "data_scope": "noncommercial_public_processed_analysis_only",
+  "files": {
+    "data/human_l1_dataset_strict.csv": {
+      "bytes": 1142487,
+      "git_blob_sha1": "796ec3113f7a07c4e65f49df8866ccff64876f34",
+      "sha256": "506e860b2301081edc2276c3c709f7b4566008225004babca92da99e11083cca"
+    },
+    "data/RawFeatureWide_human+derivatives.csv": {
+      "bytes": 50249,
+      "git_blob_sha1": "84d565c3fcfd58678e085e0ff8e9171c62a5b94d",
+      "sha256": "f2a9db64c19de7fbd26ccfe28a2ffa003f2581650ea0ca5f155f7306cb0139d7"
+    },
+    "data/ps_human.RData": {
+      "bytes": 12520495,
+      "git_blob_sha1": "f2f8a6de0db52b48f06383533c35758a72bbd6ef",
+      "sha256": "e1da2c32e40665f046c93753c9453e780a043ae740720f4127dfadf3339fa28d"
+    }
+  }
+}

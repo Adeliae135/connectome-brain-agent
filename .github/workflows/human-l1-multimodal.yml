@@ -1,0 +1,46 @@
+name: Human L1 Multimodal Linkage Verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_l1_multimodal/**"
+      - "requirements-human-l1-linkage.txt"
+      - "tests/test_human_l1_multimodal.py"
+      - ".github/workflows/human-l1-multimodal.yml"
+permissions:
+  contents: read
+jobs:
+  verify-linkage:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-l1-linkage.txt pytest
+      - run: python -m pytest -q tests/test_human_l1_multimodal.py
+      - run: python -m data.empirical.human_l1_multimodal.verify_linkage --noncommercial-research --output artifacts/human-l1-linkage.json
+      - name: Compare pinned aggregate linkage and scientific checks
+        run: |
+          python - <<'PY'
+          import json
+          report=json.load(open("artifacts/human-l1-linkage.json"))
+          registry=json.load(open("data/brain_data_registry.json"))
+          pinned=next(r["multimodal_acquisition"] for r in registry["datasets"] if r["dataset_id"]=="allen-human-l1-processed-patchseq-multimodal")
+          for k,v in pinned.items():
+              if isinstance(v,int):
+                  assert report[k]==v,k
+          expected={"GAD1":249,"GAD2":240,"SLC32A1":183,"SLC17A7":51,"LAMP5":143,"VIP":33,"PAX6":73,"MC4R":43,"SST":167}
+          assert {k:v["detected_fpkm_gt_zero"] for k,v in report["marker_summary"].items()}==expected
+          assert report["ephys_feature_summary"]["input_resistance"]["missing"]==1
+          assert report["tri_morphology_feature_summary"]["axon_total_length"]["present"]==46
+          print("Verified exact pinned L1 multimodal aggregate results.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-multimodal-linkage
+          path: artifacts/human-l1-linkage.json
+          if-no-files-found: error
+          retention-days: 14
