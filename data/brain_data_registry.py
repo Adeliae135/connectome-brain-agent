@@ -16,6 +16,7 @@ VALID_PRIORITIES = {"critical", "high", "medium", "low"}
 VALID_INTEGRATION_STATES = {
     "planned",
     "metadata_registered",
+    "acquired_verified_not_integrated",
     "catalog_registered_no_dataset_selected",
     "ingested_for_connectome_pipeline",
     "partially_integrated",

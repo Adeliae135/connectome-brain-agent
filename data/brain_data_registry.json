@@ -2349,19 +2349,31 @@
         "available": true,
         "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
       },
-      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "source_url": "https://dandiarchive.org/dandiset/000288/0.260825.1705",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published version 0.260825.1705 reports CC-BY-4.0 and OpenAccess; pilot is public research use of electrophysiology only. Preserve attribution and consent boundaries; reassess any new release or use."
       },
       "simulator_roles": [
         "human neuronal dynamics",
         "molecular-to-physiological cell mapping",
         "cross-cohort independent cell-level validation"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
+      "source_release": "0.260825.1705",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/cohort.json",
+        "verification_report": "docs/HUMAN_PATCHSEQ_PILOT.md",
+        "selected_assets": 4,
+        "bytes": 68471663,
+        "current_clamp_pairs": 167,
+        "voltage_clamp_pairs": 27,
+        "paired_samples": 39230850,
+        "candidate_one_second_pulses": 116,
+        "role": "exploratory protocol inspection only; no model integration"
+      },
       "priority": "critical",
       "limitations": [
         "Patch-seq cohorts are selected samples, not a representative human cell census.",

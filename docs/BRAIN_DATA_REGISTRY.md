@@ -95,3 +95,11 @@ Use a different registry file with `--registry path/to/registry.json`.
 
 The registry intentionally does not automate bulk downloads. Each acquisition
 should be reviewed for size, terms, provenance, schema, and compatibility first.
+
+### Verified acquisition without simulator integration
+
+The `acquired_verified_not_integrated` status distinguishes a SHA-verified
+research pilot with an executable acquisition/validation procedure from a
+metadata-only record or a model-integrated dataset. The separate [human
+Patch-seq pilot](HUMAN_PATCHSEQ_PILOT.md) is the first such record; only four
+selected source assets have been checked, not the complete release.

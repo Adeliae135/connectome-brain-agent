@@ -1,0 +1,16 @@
+{
+  "dataset_id": "000288",
+  "version": "0.260825.1705",
+  "doi": "10.48324/dandi.000288/0.260825.1705",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-patchseq",
+  "max_asset_bytes": 40000000,
+  "max_total_bytes": 128000000,
+  "cohort_role": "exploratory_protocol_inspection_only",
+  "assets": [
+    {"asset_id":"118ba028-5c43-4d2d-a727-2de57322efea","bytes":21865694,"sha256":"7927c08f736c63bdeb5b03cf3dac71f0c1877c0c45b245e85005732d74b5ca31"},
+    {"asset_id":"eb4ca84b-fb35-498a-b0ac-0fb04fdbff28","bytes":13180927,"sha256":"86fb98d82e2aadd860cf2de14ad1fcad332e590a96019182bfd86b2d4af5ce5b"},
+    {"asset_id":"14ec2338-66c6-4cfb-83ef-a1f9e911ab62","bytes":20063870,"sha256":"892bed4353bbf1975c40a67432937d32c793848d751fd8443656258fec237dc3"},
+    {"asset_id":"6ffde7c8-11de-44c7-a1fb-f8fff95cee14","bytes":13361172,"sha256":"95eb494a76bb0204dda50e828ebd7033c82df72532c886cf1c4a914584eca7f2"}
+  ]
+}

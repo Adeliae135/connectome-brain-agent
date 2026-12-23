@@ -514,3 +514,40 @@ The existing free hardware workflow runs the large competitive case
 on Linux x64 CPU and actual MPS only when the scale benchmark changes
 or on a manual run; ordinary core changes retain the smaller matrix.
 Actual accelerator results require the corresponding successful runs.
+
+#### Cross-platform verification of bound configuration performance
+
+[Workflow 51286807771](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51286807771)
+(PR #325) passed the four standard runner jobs and the actual large
+65,536-cell / 1,048,576-edge competitive two-chunk workload.
+One sample, same guarded kernel:
+
+| Device | Reference (s) | Rehash (s) | Bound (s) | Rehash/Bound | One-time prep (s) |
+|---|---:|---:|---:|---:|---:|
+| Linux x64 CPU | 9.364 | 5.997 | 0.6345 | 9.45x | 2.915 |
+| Mac ARM64 MPS | 9.523 | 6.690 | 0.3126 | 21.40x | 2.920 |
+
+The Mac MPS path measured 3.354M neuron-steps/s, live MPS allocation
+129,937,152 bytes (not peak), sampled process RSS 599,277,568 bytes.
+Linux CPU measured 1.653M neuron-steps/s and sampled RSS 713,052,160 bytes.
+Both had zero trace error, zero spike mismatch, complete checkpoint
+and restore/full-rehash parity, 131,072 spikes and 816,030 changed
+excitatory edges. Bound profile zero circuit/neuron fingerprint calls
+after preparation vs 3/8 in diagnostic. 3.2 ms model time in 312.6 ms
+wall time is not real-time. No CUDA scale result asserted here.
+
+For the standard 4096-cell, 64-step learning benchmark, milliseconds
+reference / cold / cached:
+
+| Device | Pair | Reward | Competitive |
+|---|---:|---:|---:|
+| Linux x64 CPU | 456.56 / 341.30 / 135.17 | 569.70 / 315.33 / 135.77 | 608.79 / 324.54 / 138.34 |
+| Linux ARM64 CPU | 576.37 / 392.59 / 188.06 | 709.49 / 397.26 / 189.65 | 802.24 / 402.30 / 194.43 |
+| Windows CPU | 555.17 / 373.61 / 193.54 | 734.89 / 388.01 / 184.75 | 778.54 / 388.88 / 176.22 |
+| Mac CPU | 472.34 / 286.84 / 137.04 | 584.59 / 281.47 / 139.62 | 675.34 / 304.49 / 164.22 |
+| Mac MPS | 2096.30 / 277.50 / 109.89 | 2969.07 / 304.56 / 132.29 | 4448.75 / 391.38 / 210.27 |
+
+All standard size/mode prepared comparisons, checkpoint continuation
+and zero-reward ablations passed, zero spike mismatch; MPS competitive
+4096 rounding max 7.63e-6 mV and 3.05e-4 pA excitatory current.
+Fixed-mode comparison exact on every runner and actual MPS.

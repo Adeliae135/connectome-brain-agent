@@ -1,0 +1,37 @@
+name: Human Patch-seq Pilot Verification
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/**"
+      - "tests/test_human_patchseq_acquire.py"
+      - "requirements-human-patchseq.txt"
+      - ".github/workflows/human-patchseq-verification.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-human-pilot:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install optional NWB dependencies
+        run: python -m pip install -r requirements-human-patchseq.txt pytest
+      - name: Offline contract tests
+        run: python -m pytest -q tests/test_human_patchseq_acquire.py
+      - name: Verify only pinned public human pilot assets
+        run: python -m data.empirical.human_patchseq.acquire --output artifacts/human-patchseq-report.json
+      - name: Upload aggregate verification report, not raw human recordings
+        uses: actions/upload-artifact@v4
+        with:
+          name: human-patchseq-verification
+          path: artifacts/human-patchseq-report.json
+          retention-days: 14
+          if-no-files-found: error
