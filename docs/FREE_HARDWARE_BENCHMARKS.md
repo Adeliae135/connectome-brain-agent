@@ -219,3 +219,86 @@ for fixed / pair / reward / competitive. GPU synchronization stalls
 are not directly measured; this is a profiling lead for the learning
 runtime's next optimization. Prior fixed benchmark values use a
 different less-active input and should not be compared as speedups.
+
+### Verified standard runner and Colab learning results
+
+[Workflow 51270770876](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51270770876)
+(PR #321) passed the four standard CPU runners and an actual MPS run.
+Same 4096 neurons / 65,536 edges / 64 steps (12.8ms simulated):
+
+| Device | Fixed ms | Pair ms | Reward ms | Competitive ms |
+|---|---:|---:|---:|---:|
+| Windows x64 CPU | 281.84 | 357.22 | 479.39 | 517.51 |
+| Linux x64 CPU | 324.02 | 446.75 | 552.37 | 591.06 |
+| Linux ARM64 CPU | 408.27 | 564.57 | 699.22 | 761.05 |
+| Mac ARM64 CPU | 416.88 | 662.34 | 909.62 | 885.33 |
+| Mac ARM64 MPS | 2462.56 | 3124.97 | 4122.36 | 4187.85 |
+
+All three sizes and four modes passed complete checkpoint continuation
+on each device; MPS had zero reported trace errors and spike mismatches
+on the independent 32-cell/16-step CPU comparison. All 4096 workloads
+emitted 30,038 spikes and learning updated 52,392 edges. CPU scalar
+profile counts 416/568/798/896 reproduced across all four CPU runners.
+Standard runners are virtualized; differences are not hardware-only.
+
+Measured on a legitimately allocated free Colab Tesla T4 runtime at
+merged commit `587abd6a1bc18344b9626a2231b2606e3c1371ef`, Python
+3.13.18, PyTorch 2.14.1+cu130, CUDA 13.0, two CPU threads, same protocol:
+
+| Neurons | CPU fixed/pair/reward/competitive (ms) | CUDA fixed/pair/reward/competitive (ms) |
+|---:|---:|---:|
+| 128 | 115.89 / 154.88 / 188.42 / 239.89 | 262.94 / 349.91 / 456.78 / 638.11 |
+| 1024 | 244.68 / 375.27 / 479.02 / 550.58 | 333.08 / 423.05 / 697.61 / 588.84 |
+| 4096 | 646.62 / 1022.52 / 1327.38 / 1414.18 | 543.36 / 639.81 / 1004.14 / 831.87 |
+
+Competitive T4 at 4096 processed 315,126 neuron-steps/s (1.70x its
+host CPU), with 15,107,072 bytes peak CUDA allocation (14.41 MiB).
+Every size/mode passed checkpoint continuation on both devices; the
+independent 32-cell CPU/CUDA comparison had zero spike mismatches,
+max voltage error 7.63e-6 mV, max excitatory-current error 2.14e-4 pA
+and full checkpoint parity within declared tolerances. All 4096
+workloads matched spike totals and learning edge changes. Runtime
+was released after the benchmark. Neither 832ms nor 4,188ms MPS
+is real-time for 12.8ms of simulated dynamics.
+
+### Prepared learning runtime
+
+`--compare-prepared-learning` adds a matched comparison of the opt-in
+`PreparedLearningCircuit` for pair-STDP, three-factor reward and
+competition. It reuses the same arrival/weight-update and neural
+integration kernels, owns a detached graph and caches delay/polarity
+partitions and neuron vectors. Every intermediate learning state is
+checked on device for finite traces, signed eligibility, inhibitory
+immutability, weight bounds and the optional excitatory budget; invalid
+updates (including overflow later concealed by clamping) accumulate a
+device validity flag and cause rejection of the complete chunk. Input
+and boundary checkpoints, all outer traces and currents are validated
+before returning, with no caller state mutation on failure. Fixed-only
+preparation remains a separate API.
+
+Dot CPU comparison, 2026-12-23, same pulsed workload, 2 warmups/3 repeats,
+median milliseconds:
+
+| Neurons | Mode | Reference | Prepared cold | Prepared cached | Cached speedup |
+|---:|---|---:|---:|---:|---:|
+| 128 | Pair | 80.89 | 52.62 | 46.23 | 1.75x |
+| 128 | Reward | 103.59 | 59.79 | 57.49 | 1.80x |
+| 128 | Competitive | 120.93 | 76.74 | 68.57 | 1.76x |
+| 1024 | Pair | 320.19 | 179.07 | 132.83 | 2.41x |
+| 1024 | Reward | 395.18 | 236.42 | 172.32 | 2.29x |
+| 1024 | Competitive | 443.42 | 256.67 | 281.26 | 1.58x |
+| 4096 | Pair | 1000.08 | 554.86 | 524.86 | 1.91x |
+| 4096 | Reward | 985.00 | 919.78 | 525.36 | 1.87x |
+| 4096 | Competitive | 1091.35 | 1226.48 | 993.89 | 1.10x |
+
+All nine optimized cases matched every reported trace with zero error
+and zero spike mismatches and passed complete checkpoint parity and
+continuation. The CPU 32-neuron/16-step profile counted pair 568→34,
+reward 798→37, and competitive 896→47 scalar materializations
+(`aten::item` and `aten::_local_scalar_dense` counts agree).
+This reduces host materializations by about 94%, 95%, and 95%;
+it does not directly measure accelerator stalls. Cached competitive
+CPU gain at 4096 was modest and cold preparation slower than reference;
+the variable shared-host results do not establish uniform speedups.
+Actual accelerator speedup and workload scaling require the matching
+hardware workflow and CUDA measurement.

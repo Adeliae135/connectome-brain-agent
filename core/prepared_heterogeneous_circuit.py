@@ -1,8 +1,8 @@
-"""Prepared fixed-weight AdEx circuit with transactional chunk validation.
+"""Prepared AdEx circuits with transactional chunk validation.
 
 This opt-in reference optimization owns a detached graph copy, prepartitions
 delay/polarity indexes and caches immutable neuron parameters and synaptic
-decays. It does not change event semantics or support mutable plastic weights.
+decays. Separate fixed and learning entry points preserve event semantics.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from core.heterogeneous_adex_circuit import (
     HeterogeneousCircuitConfiguration, HeterogeneousCircuitState, HeterogeneousCircuitTrace,
 )
 from core.sparse_connectivity import SparseConnectivity
+from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
 
 
 def _copy(t):
@@ -36,6 +37,10 @@ class PreparedFixedCircuit:
     def __init__(self, config: HeterogeneousCircuitConfiguration):
         if config.plasticity_parameters is not None:
             raise ValueError("prepared circuit supports fixed weights only")
+        self._prepare(config)
+        self._learner = None
+
+    def _prepare(self, config):
         g = config.connectivity
         graph = SparseConnectivity(_copy(g.pre_indices), _copy(g.post_indices),
                                    _copy(g.weights_nS), _copy(g.is_inhibitory), g.n_pre, g.n_post)
@@ -55,7 +60,7 @@ class PreparedFixedCircuit:
         self._groups = []
         for (delay, inhibitory), rows in sorted(groups.items()):
             index = torch.tensor(rows, dtype=torch.int64, device=graph.device)
-            self._groups.append((delay, inhibitory, graph.pre_indices[index],
+            self._groups.append((delay, inhibitory, index, graph.pre_indices[index],
                                  graph.post_indices[index], graph.weights_nS[index]))
 
     @property
@@ -65,13 +70,25 @@ class PreparedFixedCircuit:
     @torch.no_grad()
     def simulate(self, current_pA: torch.Tensor, *,
                  initial_state: HeterogeneousCircuitState | None = None) -> HeterogeneousCircuitTrace:
+        return self._simulate(current_pA, initial_state=initial_state)
+
+    def _simulate(self, current_pA, *, initial_state=None, modulator=None):
         config = self._config
         graph = config.connectivity
+        learner = self._learner
+        reward_mode = isinstance(learner, DelayedThreeFactorSTDP)
         if current_pA.ndim != 3 or min(current_pA.shape) < 1 or current_pA.shape[2] != graph.n_pre:
             raise ValueError("current must be [time, batch, ordered neuron]")
         if current_pA.device != graph.device or current_pA.dtype != graph.dtype or not torch.isfinite(current_pA).all():
             raise ValueError("current must be finite and match graph device and dtype")
         steps, batch, count = current_pA.shape
+        if reward_mode:
+            if (not torch.is_tensor(modulator) or modulator.shape != (steps, batch)
+                    or modulator.device != graph.device or modulator.dtype != graph.dtype
+                    or not torch.isfinite(modulator).all()):
+                raise ValueError("three-factor circuit requires finite [time, batch] modulator")
+        elif modulator is not None:
+            raise ValueError("modulator is only valid for three-factor circuit")
         queue_shape = config.pending_shape(batch)
         max_delay = queue_shape[0]
         if initial_state is None:
@@ -80,6 +97,7 @@ class PreparedFixedCircuit:
             pending_exc = current_pA.new_zeros(queue_shape)
             pending_inh = torch.zeros_like(pending_exc)
             start = 0
+            plasticity = learner.initial_state(batch) if learner is not None else None
         else:
             initial_state.validate(config)
             neural = initial_state.neuron.neuron
@@ -89,7 +107,9 @@ class PreparedFixedCircuit:
             pending_exc = _copy(initial_state.pending_excitatory_nS)
             pending_inh = _copy(initial_state.pending_inhibitory_nS)
             start = initial_state.neuron.logical_step
+            plasticity = initial_state.plasticity
 
+        valid = torch.ones((), dtype=torch.bool, device=graph.device)
         voltages, adaptations, spikes, excitatory, inhibitory = [], [], [], [], []
         for offset, current in enumerate(current_pA.unbind(0)):
             step = start + offset
@@ -105,16 +125,35 @@ class PreparedFixedCircuit:
                 current, neural, self._parameters, dt_ms=config.dt_ms,
                 synaptic_current_pA=synaptic.total_pA, substeps=config.substeps,
             )
-            for delay, inh, pre, post, weights in self._groups:
+            for delay, inh, rows, pre, post, weights in self._groups:
                 arrival = (step + delay) % max_delay
                 target = pending_inh if inh else pending_exc
                 # Match reference sum order within each delay group. The
                 # reference sums into an empty buffer first, then adds it to
                 # the pending ring, avoiding a different rounding order.
+                if plasticity is not None:
+                    weights = plasticity.weights_nS.index_select(1, rows)
                 increments = emitted.index_select(1, pre).to(graph.dtype) * weights
                 projected = current.new_zeros((batch, count))
                 projected.index_add_(1, post, increments)
                 target[arrival].add_(projected)
+            if learner is not None:
+                arrival, post, delta, history = learner._local_step_unchecked(
+                    emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
+                if reward_mode:
+                    plasticity, finite_change, finite_budget = learner._reward_update(
+                        plasticity, arrival, post, delta, history,
+                        dt_ms=config.dt_ms, modulator=modulator[offset])
+                    valid = valid & finite_change
+                    if finite_budget is not None:
+                        valid = valid & finite_budget
+                else:
+                    plasticity = learner._pair_update(plasticity, arrival, post, delta, history)
+                # Accumulate all intermediate learner-state validity on device.
+                # In-flight numerical errors cannot disappear after later clipping.
+                valid = valid & torch.isfinite(delta).all() & self._plasticity_valid(plasticity)
+                valid = valid & torch.isfinite(syn.excitatory_nS).all() & torch.isfinite(syn.inhibitory_nS).all()
+                valid = valid & (syn.excitatory_nS >= 0).all() & (syn.inhibitory_nS >= 0).all()
             voltages.append(neural.voltage_mV)
             adaptations.append(neural.adaptation_pA)
             spikes.append(emitted)
@@ -126,14 +165,55 @@ class PreparedFixedCircuit:
         # before exposing any result. Reductions stay on device until one
         # scalar decision at the chunk boundary. Output may not partially commit.
         finite = torch.stack(tuple(torch.isfinite(t).all() for t in (v, w, exc, inh, exc + inh))).all()
-        if not finite:
-            raise ValueError("non-finite prepared circuit trace; chunk rejected")
+        if not (finite & valid):
+            raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
         state = HeterogeneousCircuitState(
             HeterogeneousAdExRuntimeState.capture(neural, configuration=config.neurons,
                                                   logical_step=start + steps,
                                                   dt_ms=config.dt_ms, substeps=config.substeps),
             ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
-            pending_exc, pending_inh, self._fingerprint,
+            pending_exc, pending_inh, self._fingerprint, plasticity,
         )
         state.validate(config)
         return HeterogeneousCircuitTrace(v, w, s, exc, inh, state)
+
+
+class PreparedLearningCircuit(PreparedFixedCircuit):
+    """Prepared local learning with full intermediate device-side validation.
+
+    The static graph, indexes, neuron vectors and learner belong to this
+    preparation. Every step checks finite signed eligibility, nonnegative
+    arrival/post traces, individual bounds, fixed inhibition and (if enabled)
+    the target budget using device reductions. One chunk-boundary decision
+    rejects any invalid intermediate result, even if a later step hides it.
+    """
+
+    def __init__(self, config):
+        if config.plasticity_parameters is None:
+            raise ValueError("prepared learning circuit requires plasticity")
+        self._prepare(config)
+        self._learner = self._config.learner()
+
+    def _plasticity_valid(self, state):
+        g, learner = self._config.connectivity, self._learner
+        p = learner.config
+        valid = (torch.isfinite(state.arrival_trace).all()
+                 & (state.arrival_trace >= 0).all()
+                 & torch.isfinite(state.post_trace).all()
+                 & (state.post_trace >= 0).all()
+                 & torch.isfinite(state.weights_nS).all()
+                 & torch.where(g.is_inhibitory, state.weights_nS == g.weights_nS,
+                               (state.weights_nS >= p.weight_min)
+                               & (state.weights_nS <= p.weight_max)).all())
+        if isinstance(learner, DelayedThreeFactorSTDP):
+            valid = valid & torch.isfinite(state.eligibility).all()
+            valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
+            if learner.budget is not None:
+                totals = learner._incoming(state.weights_nS)
+                tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
+                valid = valid & torch.isfinite(totals).all() & (totals - learner.budget <= tolerance).all()
+        return valid
+
+    @torch.no_grad()
+    def simulate(self, current_pA, *, initial_state=None, modulator=None):
+        return self._simulate(current_pA, initial_state=initial_state, modulator=modulator)

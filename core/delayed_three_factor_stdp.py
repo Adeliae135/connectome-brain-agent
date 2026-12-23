@@ -65,16 +65,15 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
         if not torch.isfinite(totals).all() or torch.any(totals - self.budget > tolerance):
             raise ValueError("incoming excitatory weights exceed budget")
 
-    def _apply_budget(self, weights, modulator):
+    def _apply_budget_unchecked(self, weights, modulator):
         g = self.graph
         totals = self._incoming(weights)
-        if not torch.isfinite(totals).all():
-            raise ValueError("incoming excitatory sum overflow")
+        finite = torch.isfinite(totals).all()
         safe = torch.where(totals > 0, totals, 1.)
         factors = torch.where((totals > self.budget) & (modulator[:, None] != 0),
                               self.budget / safe, 1.)
         return torch.where(g.is_inhibitory, weights,
-                           weights * factors.index_select(1, g.post_indices))
+                           weights * factors.index_select(1, g.post_indices)), finite
 
     def _shapes(self, batch):
         shapes = super()._shapes(batch)
@@ -110,15 +109,25 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
                 or not torch.isfinite(modulator).all()):
             raise ValueError("modulator must be finite [batch] on graph device and dtype")
         arrival, post, delta, history = self._local_step(emitted, state, logical_step=logical_step, dt_ms=dt_ms)
+        result, finite_change, finite_budget = self._reward_update(
+            state, arrival, post, delta, history, dt_ms=dt_ms, modulator=modulator)
+        if not finite_change:
+            raise ValueError("three-factor weight update overflow")
+        if finite_budget is not None and not finite_budget:
+            raise ValueError("incoming excitatory sum overflow")
+        self.validate(result, emitted.shape[0], logical_step + 1)
+        return result
+
+    def _reward_update(self, state, arrival, post, delta, history, *, dt_ms, modulator):
+        g, p = self.graph, self.reward_parameters
         eligibility = torch.where(g.is_inhibitory, 0., state.eligibility *
                                   math.exp(-dt_ms / p.tau_eligibility_ms) + delta)
         change = p.learning_rate * modulator.unsqueeze(1) * eligibility
-        if not torch.isfinite(change).all():
-            raise ValueError("three-factor weight update overflow")
+        finite_change = torch.isfinite(change).all()
         weights = torch.where(g.is_inhibitory, state.weights_nS,
                               (state.weights_nS + change).clamp(p.weight_min, p.weight_max))
+        finite_budget = None
         if self.budget is not None:
-            weights = self._apply_budget(weights, modulator)
+            weights, finite_budget = self._apply_budget_unchecked(weights, modulator)
         result = DelayedThreeFactorSTDPState(arrival, post, weights, history, eligibility)
-        self.validate(result, emitted.shape[0], logical_step + 1)
-        return result
+        return result, finite_change, finite_budget

@@ -95,6 +95,10 @@ class DelayedPairSTDP:
         if not math.isfinite(dt_ms) or dt_ms <= 0:
             raise ValueError("dt_ms must be positive and finite")
         self.validate(state, emitted.shape[0], logical_step)
+        return self._local_step_unchecked(emitted, state, logical_step=logical_step, dt_ms=dt_ms)
+
+    def _local_step_unchecked(self, emitted, state, *, logical_step, dt_ms):
+        # Internal shared kernel. Caller validates the input and outputs.
         g, p = self.graph, self.config
         if self._delay_tensor is None:
             self._delay_tensor = torch.tensor(self.delays, device=g.device, dtype=torch.int64)
@@ -113,6 +117,9 @@ class DelayedPairSTDP:
     def step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,
              dt_ms: float) -> DelayedPairSTDPState:
         arrival, post, delta, history = self._local_step(emitted, state, logical_step=logical_step, dt_ms=dt_ms)
+        return self._pair_update(state, arrival, post, delta, history)
+
+    def _pair_update(self, state, arrival, post, delta, history):
         p = self.config
         weights = torch.where(self.graph.is_inhibitory, state.weights_nS,
                               (state.weights_nS + delta).clamp(p.weight_min, p.weight_max))
