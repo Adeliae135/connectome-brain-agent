@@ -74,3 +74,45 @@ raw experiment.
 python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1
 python -m data.empirical.human_patchseq.l1_count_distribution_experiment --output artifacts/human-l1-count-distribution.json
 ```
+
+## Actual prospective count-distribution evaluation
+
+[PR #350, workflow 51402708772](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51402708772),
+artifact 17691363544, verified all six pinned files (235,846,113 bytes).
+Thirty tests passed. The 588 declared pairs include 397 valid CC and
+58 valid VC pairs (455 total, 101,796,269 paired sample positions),
+133 rejected pairs (117 nonfinite and 16 invalid/oversized shapes),
+228 candidate square pulses and six narrow suspected flatline flags.
+
+| Asset prefix | Declared | Valid CC | Valid VC | Rejected | Square candidates |
+|---|---:|---:|---:|---:|---:|
+| 9c71d6fc | 41 | 27 | 14 | 0 | 20 |
+| a8cf2b9c | 101 | 82 | 19 | 0 | 49 |
+| ebd9047f | 86 | 70 | 7 | 9 | 16 |
+| be32773a | 104 | 98 | 6 | 0 | 72 |
+| 2cd7c3e3 | 110 | 103 | 7 | 0 | 70 |
+| c8e7636e | 146 | 17 | 5 | 124 | 1 |
+
+Three passed passive criteria, one failed and two lacked eligible
+negative conditions. Two of the three passive-qualified cells had
+locked positive groups missing after QC. Only a8cf2b9c could fit (five
+training, three heldout sweeps; all three heldout at 30 pA).
+Actual counts were 4, 3 and 2. Both deterministic and nearest-command
+empirical forecasts predicted zero. Training residual forecast mass
+was equal on counts 0, 5, 13 and 17, mean 8.75 and any-event p=.75.
+
+| Method | Count CRPS | Any-event Brier | Mean-count MAE |
+|---|---:|---:|---:|
+| Deterministic | 3.0 | 1.0 | 3.0 |
+| Training residual | 3.5625 | .0625 | 5.75 |
+| Nearest command | 3.0 | 1.0 | 3.0 |
+
+Improvement in the binary event score did not translate to a better
+count distribution. The deterministic timing F1 was zero and voltage
+RMSE 6.754 mV; it failed the existing full acceptance criteria.
+One repeated level in one cell is insufficient to establish calibrated
+or superior probability predictions. No model promotion. The complete
+verified raw evidence from four human releases now totals 45 files,
+2,643 valid pairs and 518,743,041 sample positions, not a donor census.
+Persist this negative/mixed result; investigate execution efficiency
+without weakening biological criteria.

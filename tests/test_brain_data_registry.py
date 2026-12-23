@@ -211,3 +211,16 @@ def test_dual_adaptation_actual_negative_result():
     assert a["dual_adaptation_cell_mean_rmse_mV"]>a["voltage_adex_cell_mean_rmse_mV"]
     assert a["dual_adaptation_cell_mean_count_error"]>a["voltage_adex_cell_mean_count_error"]
     assert a["model_promotion"] is False and r["integration_status"]=="acquired_verified_not_integrated"
+
+
+def test_count_distribution_comparison_preserves_small_sample_limits():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000630-human-l1-patchseq-raw")
+    a=r["count_distribution_comparison"]
+    assert a["current_clamp_pairs"]+a["voltage_clamp_pairs"]+a["rejected_pairs"]==a["clamp_pair_inventory"]==588
+    assert a["verified_assets"]==a["selected_assets"]==6
+    assert a["passive_cells_passing"]+a["passive_cells_failing"]+a["passive_cells_insufficient"]==6
+    assert a["active_cells_compared"]+a["active_splits_insufficient"]==a["passive_cells_passing"]==3
+    assert a["active_cells_compared"]==a["repeated_heldout_levels"]==1
+    assert a["training_residual_any_spike_brier"]<a["deterministic_any_spike_brier"]
+    assert a["training_residual_count_crps"]>a["deterministic_count_crps"]
+    assert a["model_promotion"] is False
