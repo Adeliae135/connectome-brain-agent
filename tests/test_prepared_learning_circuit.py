@@ -166,3 +166,61 @@ def test_unrepresentable_learning_rate_is_not_silently_bypassed():
         PreparedLearningCircuit(cfg).simulate(drive,modulator=zero)
     with pytest.raises((RuntimeError,ValueError)):
         simulate_heterogeneous_circuit(cfg,drive,modulator=zero)
+
+
+@pytest.mark.parametrize("mode", ["fixed", "pair", "reward", "competitive"])
+def test_bound_fingerprint_matches_rehash_and_rejects_corrupt_checkpoints(mode, monkeypatch):
+    from core.heterogeneous_adex import HeterogeneousAdExConfiguration
+    from core.heterogeneous_adex_circuit import HeterogeneousCircuitConfiguration
+    base, drive, rewards, budget = learning_workload(32,16,torch.device("cpu"))
+    cfg, signal = condition(base,rewards,budget,mode)
+    factory = PreparedFixedCircuit if mode == "fixed" else PreparedLearningCircuit
+    bound, rehash = factory(cfg), factory(cfg,recheck_configuration=True)
+
+    def simulate(runtime, x, r, state=None):
+        kwargs = {} if mode == "fixed" else {"modulator": r}
+        return runtime.simulate(x,initial_state=state,**kwargs)
+
+    ref = simulate(rehash,drive,signal)
+    expected = ref.final_state.to_sections(cfg)
+    calls = {"circuit": 0, "neuron": 0}
+
+    def counted(cls, key):
+        original = cls.fingerprint
+        def wrapper(self,*args,**kwargs):
+            calls[key]+=1
+            return original(self,*args,**kwargs)
+        monkeypatch.setattr(cls,"fingerprint",wrapper)
+    counted(HeterogeneousCircuitConfiguration,"circuit")
+    counted(HeterogeneousAdExConfiguration,"neuron")
+    a = simulate(bound,drive[:7],None if signal is None else signal[:7])
+    b = simulate(bound,drive[7:],None if signal is None else signal[7:],a.final_state)
+    assert calls == {"circuit":0,"neuron":0}
+    _assert_sections(b.final_state.to_sections(cfg),expected)
+    for field in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA","spikes"):
+        assert torch.equal(torch.cat((getattr(a,field),getattr(b,field))),getattr(ref,field))
+    state = a.final_state
+    before = state.to_sections(cfg)
+    for corrupt in (replace(state,config_fingerprint="0"*64),
+                    replace(state,neuron=replace(state.neuron, config_fingerprint="0"*64)),
+                    replace(state,neuron=replace(state.neuron,logical_step=-1)),
+                    replace(state,pending_excitatory_nS=torch.full_like(state.pending_excitatory_nS,float("nan")))):
+        with pytest.raises(ValueError):
+            simulate(bound,drive[7:],None if signal is None else signal[7:],corrupt)
+    if mode!="fixed":
+        corrupt=replace(state,plasticity=replace(state.plasticity,weights_nS=torch.full_like(state.plasticity.weights_nS,2.)))
+        with pytest.raises(ValueError):
+            simulate(bound,drive[7:],None if signal is None else signal[7:],corrupt)
+    _assert_sections(state.to_sections(cfg),before)
+
+
+def test_prepared_private_tensor_guard_detects_data_writes():
+    c=reward_config()
+    p=PreparedLearningCircuit(c)
+    r=torch.zeros(12,2,dtype=torch.float64)
+    first=p.simulate(stimulus()[:3],modulator=r[:3])
+    saved=first.final_state.to_sections(c)
+    p._config.connectivity.weights_nS.data.add_(0.1)
+    with pytest.raises(ValueError,match="static graph changed"):
+        p.simulate(stimulus()[3:],initial_state=first.final_state,modulator=r[3:])
+    _assert_sections(first.final_state.to_sections(c),saved)

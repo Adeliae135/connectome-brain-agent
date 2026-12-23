@@ -6,6 +6,7 @@ on:
     paths:
       - "evaluation/heterogeneous_circuit_benchmark.py"
       - "evaluation/heterogeneous_learning_benchmark.py"
+      - "evaluation/heterogeneous_learning_scaling.py"
       - "tests/test_heterogeneous_learning_benchmark.py"
       - "core/prepared_heterogeneous_circuit.py"
       - "core/heterogeneous_adex_circuit.py"
@@ -30,6 +31,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -55,6 +58,24 @@ jobs:
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "0"
         run: python -m evaluation.heterogeneous_learning_benchmark --device mps --compare-prepared-learning --output artifacts/free-hardware-learning-mps.json
+      - name: Bounded one-million-edge streaming scale
+        if: matrix.os == 'ubuntu-latest' || matrix.os == 'macos-15'
+        shell: bash
+        env:
+          PYTORCH_ENABLE_MPS_FALLBACK: "0"
+        run: |
+          # Large case only on explicit scale-benchmark changes or manual run.
+          # Default checkout is the PR merge commit, with its base parent.
+          if [ "${{ github.event_name }}" = "pull_request" ] && git diff --quiet HEAD^1 HEAD -- evaluation/heterogeneous_learning_scaling.py; then
+            echo "Scale benchmark unchanged; skipping large case"
+            exit 0
+          fi
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            device=mps
+          else
+            device=cpu
+          fi
+          python -m evaluation.heterogeneous_learning_scaling --device "$device" --sizes 65536 --modes competitive --steps 16 --chunk-steps 8 --runs 1 --compare-rehash --output "artifacts/free-hardware-scale-$device.json"
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

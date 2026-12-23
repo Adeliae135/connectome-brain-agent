@@ -50,18 +50,28 @@ class HeterogeneousAdExRuntimeState:
     @classmethod
     def capture(cls, neuron: AdExState, *, configuration: HeterogeneousAdExConfiguration,
                 logical_step: int, dt_ms: float, substeps: int = 4) -> "HeterogeneousAdExRuntimeState":
+        return cls._capture_bound(
+            neuron, logical_step=logical_step, neuron_ids=configuration.neuron_ids,
+            fingerprint=configuration.fingerprint(dt_ms=dt_ms, substeps=substeps),
+        )
+
+    @classmethod
+    def _capture_bound(cls, neuron, *, logical_step, neuron_ids, fingerprint):
+        # Internal prepared configuration binding; not a public restore API.
         _validate_step(logical_step)
-        _validate_state(neuron, len(configuration.neuron_ids))
-        return cls(_copy_state(neuron), logical_step,
-                   configuration.fingerprint(dt_ms=dt_ms, substeps=substeps),
-                   configuration.neuron_ids)
+        _validate_state(neuron, len(neuron_ids))
+        return cls(_copy_state(neuron), logical_step, fingerprint, neuron_ids)
 
     def validate(self, *, configuration: HeterogeneousAdExConfiguration,
                  dt_ms: float, substeps: int = 4) -> None:
+        self._validate_bound(configuration.neuron_ids,
+                             configuration.fingerprint(dt_ms=dt_ms, substeps=substeps))
+
+    def _validate_bound(self, neuron_ids, fingerprint):
         _validate_step(self.logical_step)
-        if self.neuron_ids != configuration.neuron_ids or self.config_fingerprint != configuration.fingerprint(dt_ms=dt_ms, substeps=substeps):
+        if self.neuron_ids != neuron_ids or self.config_fingerprint != fingerprint:
             raise ValueError("heterogeneous AdEx checkpoint configuration does not match requested model")
-        _validate_state(self.neuron, len(configuration.neuron_ids))
+        _validate_state(self.neuron, len(neuron_ids))
 
     def to_sections(self) -> dict[str, Any]:
         _validate_step(self.logical_step)
