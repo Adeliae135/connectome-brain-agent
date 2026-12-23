@@ -1,0 +1,64 @@
+{
+  "dataset_id": "000630",
+  "version": "0.230915.2257",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-l1-000630-count-distribution-unseen",
+  "source_files": 210,
+  "source_subject_groups": 53,
+  "excluded_prior_cohorts": [
+    "l1_raw_cohort.json",
+    "l1_voltage_cohort.json",
+    "l1_prospective_inward_cohort.json",
+    "l1_dual_adaptation_cohort.json"
+  ],
+  "excluded_prior_path_groups": 22,
+  "excluded_prior_assets_across_releases": 39,
+  "eligible_unused_bounded_path_groups": 31,
+  "ranked_candidates": 6,
+  "overlap_rejections": 0,
+  "selected_groups": 6,
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "planned_bytes": 235846113,
+  "assets": [
+    {
+      "asset_id": "9c71d6fc-1fea-47a5-b9a5-e3561730cdfd",
+      "bytes": 23865680,
+      "sha256": "3681626f01617a59ac036c1421721d463228ff2a418c20a0d2b7cf4ce7c078c4"
+    },
+    {
+      "asset_id": "a8cf2b9c-cf3f-4193-b04f-181933ca03f3",
+      "bytes": 40689355,
+      "sha256": "1fa20d664dc2adeaceaeff61d08963613951beb3e33e35998b78455e76e680fd"
+    },
+    {
+      "asset_id": "ebd9047f-d4fc-470f-b0be-be926507f268",
+      "bytes": 56970970,
+      "sha256": "4fa8c5cdb111e3188ab4b38eb0138a1f8b311a44cff025e711f9ed0d52d65483"
+    },
+    {
+      "asset_id": "be32773a-b3a7-4658-b137-2648097556cd",
+      "bytes": 29584740,
+      "sha256": "ff5ecd0fc6fed575cc6895446d1fcb38ca759a59dbf2070b551fa7b86ae16cc7"
+    },
+    {
+      "asset_id": "2cd7c3e3-af74-46d4-8eb1-05765622f7d7",
+      "bytes": 35676772,
+      "sha256": "56cfdabbcf5976bdd7b4692af72749a2d60eef1067e774824055d7085ec33828"
+    },
+    {
+      "asset_id": "c8e7636e-e9e3-4c3f-9b9b-5b43f874121d",
+      "bytes": 49058596,
+      "sha256": "51b213f1837980e8b160955cce85ad37e46648e5af64320dec786adde347f618"
+    }
+  ],
+  "status": "metadata_pins_ready",
+  "raw_bytes_downloaded": 0,
+  "role": "metadata_only_before_trace_access",
+  "limitations": [
+    "Distinct path groups from all four prior 000630 cohorts; no cross-release donor identity claim.",
+    "Size proxy only; positive and negative waveform eligibility untested.",
+    "No raw data, private subject data, fitted parameters or model promotion."
+  ]
+}
