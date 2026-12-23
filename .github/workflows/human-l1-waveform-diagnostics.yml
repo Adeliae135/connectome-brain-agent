@@ -1,0 +1,69 @@
+name: Human L1 Waveform Diagnostics
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_waveform_diagnostics.py"
+      - "tests/test_human_l1_waveform_diagnostics.py"
+      - ".github/workflows/human-l1-waveform-diagnostics.yml"
+permissions:
+  contents: read
+jobs:
+  diagnose-prior-fits:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_waveform_diagnostics.py
+      - run: python -m data.empirical.human_patchseq.l1_waveform_diagnostics --output artifacts/human-l1-waveform-diagnostics.json
+      - name: Verify prior frozen replay and all original roles
+        run: |
+          python - <<'PY'
+          import json,math
+          r=json.load(open("artifacts/human-l1-waveform-diagnostics.json"))
+          assert r["totals"]=={"assets":7,"bytes":169594858,"train_sweeps":35,"heldout_sweeps":12}
+          expected={
+              "21709aac":([0,2,35],[0,1,36],None),
+              "08c455ea":([5],[1],None),
+              "1c443fec":([5,39],[0,41],None),
+              "0f28edea":([1],[0],None),
+              "e140f25f":([2,4],[6,6],[0,0]),
+              "c8557b91":([1,14],[0,15],[0,9]),
+              "a8da4540":([5],[2],[0])}
+          old_rmse={
+              "21709aac":[5.336698888146207,7.885219588693825,9.592823823348837],
+              "08c455ea":[11.768673187088645],
+              "1c443fec":[10.983475164294394,19.846221393205248],
+              "0f28edea":[7.464691074466854],
+              "e140f25f":[61.37575224606822,20.253278926242224],
+              "c8557b91":[10.364818701588945,20.03062719823222],
+              "a8da4540":[12.242377831855023]}
+          assert len(r["cells"])==len(expected)
+          for c in r["cells"]:
+              k=c["asset_id"][:8]
+              held=[x for x in c["sweeps"] if x["role"]=="heldout"]
+              actual,old,new=expected[k]
+              assert [x["qualified_spikes"] for x in held]==actual
+              assert [x["frozen_replays"]["original_count_only"]["predicted_spike_count"] for x in held]==old
+              for x,w in zip(held,old_rmse[k]):
+                  assert math.isclose(x["frozen_replays"]["original_count_only"]["subthreshold_rmse_mV"],w,abs_tol=1e-5,rel_tol=0)
+              if new is not None:
+                  assert [x["frozen_replays"]["original_voltage_aware"]["predicted_spike_count"] for x in held]==new
+              for x in c["sweeps"]:
+                  assert x["command_flat_max_deviation_pA"]<=1.0000001
+                  assert abs(x["command_step_from_measured_holding_pA"]-x["step_pA"])<=1.0000001
+                  assert 0<x["observed_only_mask_coverage"]<=1
+                  assert x["role"] in ("train","heldout")
+          print("Reproduced all twelve original heldout counts and frozen replay RMSE; seven-cell diagnosis with no fitting.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-waveform-diagnostics
+          path: artifacts/human-l1-waveform-diagnostics.json
+          if-no-files-found: error
+          retention-days: 14
