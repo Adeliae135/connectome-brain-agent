@@ -88,3 +88,8 @@ python -m data.empirical.human_patchseq.l1_raw_calibration --output artifacts/hu
 The targeted public CI reacquires only the six exact assets,
 reproduces acquisition counts, passive outcomes and active eligibility
 including insufficient cells, and uploads only derived metrics.
+
+The subsequent [training-only active calibration](HUMAN_L1_ACTIVE_CALIBRATION.md)
+uses the four previously eligible cells, preserving all six source outcomes
+and the frozen passive/current-level split. The acquisition-only command
+above remains available; the targeted CI now reproduces both stages jointly.

@@ -2743,16 +2743,31 @@
         "retained_heldout_sweeps": 4,
         "active_preflight_eligible_cells": 4,
         "active_preflight_eligible_positive_sweeps": 27,
-        "active_fit_executed": false,
+        "active_fit_executed": true,
         "role": "locked grouped within-cell tests and separate active preflight, not independent donor validation"
       },
       "priority": "critical",
       "limitations": [
         "Six distinct selected subject-path groups within release; overlap across releases and donor independence unverified.",
         "Paper-level link to published L1 processed cohort is not per-cell linkage.",
-        "Invalid pair or voltage QC is not repaired; two passive cells insufficient; four eligible only for later active fit.",
+        "Invalid pair or voltage QC is not repaired; two passive cells insufficient; four active fits failed the locked holdout criteria.",
         "No transcriptomic or morphology data in these six NWBs used; no model promotion."
-      ]
+      ],
+      "exploratory_active_calibration": {
+        "verification_report": "docs/HUMAN_L1_ACTIVE_CALIBRATION.md",
+        "active_cells_fitted": 4,
+        "active_cells_passing": 0,
+        "active_cells_failing": 4,
+        "passive_ineligible_cells": 2,
+        "train_positive_levels": 18,
+        "train_positive_sweeps": 20,
+        "heldout_positive_levels": 7,
+        "heldout_positive_sweeps": 7,
+        "cells_with_count_gain_vs_both_baselines": 3,
+        "heldout_sweeps_passing_all_criteria": 0,
+        "model_promotion": false,
+        "role": "training-only active fit, fixed passive parameters and current groups; no independent donor transfer"
+      }
     }
   ],
   "discovery_metadata": {

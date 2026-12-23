@@ -5,6 +5,9 @@ on:
     paths:
       - "data/empirical/human_patchseq/l1_raw_calibration.py"
       - "data/empirical/human_patchseq/l1_raw_cohort.json"
+      - "data/empirical/human_patchseq/l1_active_calibration.py"
+      - "data/empirical/human_patchseq/additional_active.py"
+      - "tests/test_human_l1_active_calibration.py"
       - "tests/test_human_l1_raw_calibration.py"
       - ".github/workflows/human-l1-raw-calibration.yml"
 permissions:
@@ -13,15 +16,15 @@ jobs:
   verify-raw-l1:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
-      - run: python -m pytest -q tests/test_human_l1_raw_calibration.py tests/test_human_patchseq_passive.py
-      - run: python -m data.empirical.human_patchseq.l1_raw_calibration --output artifacts/human-l1-raw.json
+      - run: python -m pytest -q tests/test_human_l1_raw_calibration.py tests/test_human_patchseq_passive.py tests/test_human_l1_active_calibration.py
+      - run: python -m data.empirical.human_patchseq.l1_active_calibration --output artifacts/human-l1-raw.json
       - name: Compare locked cohort outcomes and heldout RMSE
         run: |
           python - <<'PY'
@@ -42,7 +45,29 @@ jobs:
           for k in ("12ffcf17","e100481a"):
               assert cells[k]["passive"]["status"]=="insufficient_quality_after_locked_split"
               assert cells[k]["active_preflight"]["status"]=="not_eligible_passive_criteria"
-          print("Reproduced six-cell acquisition, four passive passes and four active-eligible preflights.")
+          # Reproduce scientific failures as well as training gains. Do not
+          # treat lack of scientific fit as a failing infrastructure run.
+          active_expected={
+              "21709aac": (0.2979350951374207, 0.6666666666666666, 0.4553990610328638, 7.604914100062956, False, True, [0, 1, 36]),
+              "08c455ea": (0.3275438596491228, 4.0, 0.0, 11.768673187088645, False, True, [1]),
+              "1c443fec": (0.06764705882352941, 3.5, 0.1625, 15.41484827874982, True, True, [0, 41]),
+              "0f28edea": (0.44930000000000003, 1.0, 0.0, 7.464691074466854, False, False, [0]),
+          }
+          for k,(loss,count,f1,voltage,bound,gain,pred) in active_expected.items():
+              f=cells[k]["active_fit"]
+              assert f["status"]=="exploratory_active_fail" and f["parameters_optimized"]
+              assert f["bound_touched"]==bound
+              assert f["count_error_improves_vs_both_baselines"]==gain
+              assert not any(x["pass"] for x in f["criteria"])
+              assert [x["predicted_spike_count"] for x in f["heldout_comparisons"]["fitted"]]==pred
+              for got,want in zip((f["training_loss"],f["heldout_means"]["fitted"]["mean_count_error"],
+                  f["heldout_means"]["fitted"]["mean_event_f1"],f["heldout_means"]["fitted"]["mean_subthreshold_rmse_mV"]),(loss,count,f1,voltage)):
+                  assert math.isclose(got,want,abs_tol=1e-5,rel_tol=0)
+          for k in ("12ffcf17","e100481a"):
+              assert cells[k]["active_fit"]=={"status":"not_eligible_passive_criteria","parameters_optimized":False}
+          assert sum(c["active_fit"].get("train_sweeps",0) for c in r["cells"])==20
+          assert sum(c["active_fit"].get("heldout_sweeps",0) for c in r["cells"])==7
+          print("Reproduced all four actual active-fit failures, three count gains, two ineligible cells.")
           PY
       - uses: actions/upload-artifact@v4
         with:

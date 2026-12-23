@@ -84,12 +84,12 @@ def detect_spikes(voltage, rate):
     return np.asarray(accepted,dtype=np.float64),ambiguous
 
 
-def read_observation(v,i,rate,pulse,number):
+def read_observation(v,i,rate,pulse,number,*,allowed_levels=(*TRAIN,*HOLD)):
     a,b=pulse["start_sample"],pulse["end_sample_exclusive"]
     quiet=math.ceil(.1*rate)
     _require(a>=quiet and b+quiet<=len(v),"missing pre/post windows")
     key=current_key(pulse["step_pA"])
-    _require(key in TRAIN or key in HOLD,"unassigned active level")
+    _require(key in allowed_levels,"unassigned active level")
     _require(abs((b-a)*1000/rate-DURATION_MS)<1e-6,"unexpected main-step duration")
     pre=v[a-quiet:a]
     drift=abs(float(np.median(pre[:quiet//2]))-float(np.median(pre[quiet//2:])))
@@ -159,7 +159,7 @@ def load_observations(path,asset):
     return accepted,rejected,excluded
 
 
-def simulate(parameters,rows,*,lif=False,record=False):
+def simulate(parameters,rows,*,lif=False,record=False,passive=PASSIVE):
     """Batched float64 reference matching core's single-step Euler equation.
 
     Main square pulse plus measured holding current. Initial adaptation zero
@@ -172,7 +172,8 @@ def simulate(parameters,rows,*,lif=False,record=False):
     vt,delta,reset,a,tauw,b=(p[:,k,None] for k in range(len(NAMES)))
     _require((delta>0).all() and (tauw>0).all() and (a>=0).all() and (b>=0).all(),
              "invalid active parameters")
-    c,g,el=PASSIVE
+    c,g,el=passive
+    _require(np.isfinite(passive).all() and c>0 and g>0,"invalid passive parameters")
     cur=np.array([o.holding_pA+o.level_key/1000 for o in rows])[None,:]
     voltage=np.broadcast_to(np.array([o.initial_mV for o in rows]),(len(p),len(rows))).copy()
     w=np.zeros_like(voltage)
@@ -205,9 +206,18 @@ def simulate(parameters,rows,*,lif=False,record=False):
     return counts,first,bins,trace,events
 
 
-def training_loss(parameters,rows,*,lif=False):
-    _require(rows and all(o.level_key in TRAIN for o in rows),"heldout response in optimizer")
-    counts,first,bins,_,_=simulate(parameters,rows,lif=lif)
+def level_balanced_mean(values,levels):
+    """Equal weight to each current level, including repeated sweeps."""
+    values=np.asarray(values,dtype=float)
+    levels=np.asarray(levels)
+    _require(levels.ndim==1 and len(levels)>0 and values.shape[-1]==len(levels),
+             "invalid grouped values")
+    return np.stack([values[...,levels==k].mean(axis=-1) for k in np.unique(levels)],axis=-1).mean(axis=-1)
+
+
+def training_loss(parameters,rows,*,lif=False,train_levels=TRAIN,passive=PASSIVE):
+    _require(rows and all(o.level_key in train_levels for o in rows),"heldout response in optimizer")
+    counts,first,bins,_,_=simulate(parameters,rows,lif=lif,passive=passive)
     true_counts=np.array([len(o.spikes_ms) for o in rows])
     true_first=np.array([o.spikes_ms[0] if len(o.spikes_ms) else np.nan for o in rows])
     true_bins=np.stack([np.histogram(o.spikes_ms,bins=np.linspace(0,1000,11))[0] for o in rows],axis=1)
@@ -218,21 +228,21 @@ def training_loss(parameters,rows,*,lif=False):
     first_error=np.where(both,np.minimum(np.abs(first-true_first)/50.,2.),
                          np.where(np.isfinite(first)==np.isfinite(true_first),0.,2.))
     per_level=count_error+.5*bin_error+.5*first_error
-    return per_level.mean(axis=1)
+    return level_balanced_mean(per_level,[o.level_key for o in rows])
 
 
-def fit_train(rows):
-    _require(tuple(sorted(o.level_key for o in rows))==TRAIN,
+def fit_train(rows,*,train_levels=TRAIN,passive=PASSIVE):
+    _require(tuple(sorted({o.level_key for o in rows}))==tuple(train_levels),
              "missing training level; no reassignment")
     rng=np.random.default_rng(SEED)
     candidates=np.vstack([DEFAULT,rng.uniform(LOW,HIGH,(SEARCH_COUNT,len(NAMES)))])
-    loss=training_loss(candidates,rows)
+    loss=training_loss(candidates,rows,train_levels=train_levels,passive=passive)
     best=candidates[int(np.argmin(loss))]
     # One predefined bounded refinement around the training-only winner.
     noise=rng.uniform(-.15,.15,(REFINE_COUNT,len(NAMES)))*(HIGH-LOW)
     local=np.clip(best+noise,LOW+1e-8,HIGH-1e-8)
     more=np.vstack([best,local])
-    scores=training_loss(more,rows)
+    scores=training_loss(more,rows,train_levels=train_levels,passive=passive)
     chosen=more[int(np.argmin(scores))]
     return chosen,float(np.min(scores)),float(loss[0])
 
@@ -250,13 +260,13 @@ def event_f1(real,pred,window_ms=5.):
     return 2*tp/(len(real)+len(pred)) if len(real)+len(pred) else 1.
 
 
-def compare(parameters,rows,*,lif=False):
-    _,_,_,trace,events=simulate(np.asarray(parameters)[None,:],rows,lif=lif,record=True)
+def compare(parameters,rows,*,lif=False,passive=PASSIVE):
+    _,_,_,trace,events=simulate(np.asarray(parameters)[None,:],rows,lif=lif,record=True,passive=passive)
     results=[]
     for j,o in enumerate(rows):
         actual=o.spikes_ms
         predicted=(np.flatnonzero(events[:,0,j])+1)*DT_MS
-        first_error=abs(actual[0]-predicted[0]) if len(actual) and len(predicted) else None
+        first_error=float(abs(actual[0]-predicted[0])) if len(actual) and len(predicted) else None
         mask=np.ones(len(o.sample_times_ms),dtype=bool)
         for t in np.concatenate([actual,predicted]):
             mask&=np.abs(o.sample_times_ms-t)>SPIKE_MASK_MS

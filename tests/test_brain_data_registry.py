@@ -148,5 +148,12 @@ def test_human_l1_raw_pilot_distinguishes_active_eligibility_from_fit():
     a=r["pilot_acquisition"];c=r["exploratory_calibration"]
     assert a["current_clamp_pairs"]+a["voltage_clamp_pairs"]+a["rejected_pairs"]==295
     assert c["passive_cells_passing"]==4 and c["passive_cells_insufficient"]==2
-    assert c["active_preflight_eligible_cells"]==4 and c["active_fit_executed"] is False
+    assert c["active_preflight_eligible_cells"]==4 and c["active_fit_executed"] is True
+    f=r["exploratory_active_calibration"]
+    assert f["active_cells_fitted"]==c["active_preflight_eligible_cells"]==4
+    assert f["active_cells_passing"]==0 and f["active_cells_failing"]==4
+    assert f["passive_ineligible_cells"]==2
+    assert f["train_positive_sweeps"]+f["heldout_positive_sweeps"]==27
+    assert f["cells_with_count_gain_vs_both_baselines"]==3
+    assert f["heldout_sweeps_passing_all_criteria"]==0 and f["model_promotion"] is False
     assert r["integration_status"]=="acquired_verified_not_integrated"
