@@ -88,8 +88,8 @@ class DelayedPairSTDP:
         if torch.any(exc_weights < self.config.weight_min) or torch.any(exc_weights > self.config.weight_max):
             raise ValueError("learned excitatory weights outside explicit bounds")
 
-    def step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,
-             dt_ms: float) -> DelayedPairSTDPState:
+    def _local_step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,
+                    dt_ms: float):
         if emitted.ndim != 2 or emitted.shape[1] != self.graph.n_pre or emitted.dtype != torch.bool or emitted.device != self.graph.device:
             raise ValueError("emitted spikes must match ordered [batch, neuron] boolean state")
         if not math.isfinite(dt_ms) or dt_ms <= 0:
@@ -106,8 +106,14 @@ class DelayedPairSTDP:
         post_trace = state.post_trace * math.exp(-dt_ms / p.tau_minus_ms)
         delta = (p.a_plus * arrival_trace * post.index_select(1, g.post_indices)
                  - p.a_minus * post_trace.index_select(1, g.post_indices) * event)
-        weights = torch.where(g.is_inhibitory, state.weights_nS,
-                              (state.weights_nS + delta).clamp(p.weight_min, p.weight_max))
         history = state.spike_history.clone()
         history[logical_step % self.max_delay] = emitted
-        return DelayedPairSTDPState(arrival_trace + event, post_trace + post, weights, history)
+        return arrival_trace + event, post_trace + post, delta, history
+
+    def step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,
+             dt_ms: float) -> DelayedPairSTDPState:
+        arrival, post, delta, history = self._local_step(emitted, state, logical_step=logical_step, dt_ms=dt_ms)
+        p = self.config
+        weights = torch.where(self.graph.is_inhibitory, state.weights_nS,
+                              (state.weights_nS + delta).clamp(p.weight_min, p.weight_max))
+        return DelayedPairSTDPState(arrival, post, weights, history)
