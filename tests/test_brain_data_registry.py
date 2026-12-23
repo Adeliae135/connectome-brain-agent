@@ -72,3 +72,11 @@ def test_filter_can_find_unselected_dandi_catalog():
         integration_status="catalog_registered_no_dataset_selected",
     )
     assert [item["dataset_id"] for item in records] == ["dandi-archive-catalog"]
+
+
+def test_verified_human_pilot_not_claimed_as_integrated():
+    records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
+    assert [x["dataset_id"] for x in records]==["dandi-000288-human-patchseq"]
+    assert records[0]["species"]==["human"]
+    assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
+    assert records[0]["source_release"]=="0.260825.1705"
