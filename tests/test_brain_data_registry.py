@@ -134,3 +134,11 @@ def test_additional_human_passive_calibration_keeps_negative_results():
     assert cal["negative_candidates"]-cal["negative_quality_rejections"]==cal["eligible_negative_sweeps"]==22
     assert cal["train_sweeps"]+cal["heldout_sweeps"]==22
     assert cal["heldout_levels_passing"]==4 < cal["heldout_levels_observed"]==6 < cal["heldout_levels_predeclared"]==7
+
+def test_additional_human_active_preflight_does_not_claim_fitting():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000337-human-neocortical-patchseq")
+    a=r["exploratory_active_preflight"]
+    assert a["optimizer_executed"] is False
+    assert a["status"]=="insufficient_quality_after_locked_split"
+    assert a["positive_candidates"]==a["out_of_range"]+a["quality_rejected"]+a["accepted_train_levels"]+a["accepted_heldout_levels"]
+    assert r["integration_status"]=="acquired_verified_not_integrated"
