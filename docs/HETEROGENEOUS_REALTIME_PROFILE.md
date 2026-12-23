@@ -135,3 +135,20 @@ Opt-in `validation_mode="range"` for PreparedLearningCircuit minimizes repeated 
 ## Compiled pure tensor dynamics probe
 
 This probe invokes exactly the existing shared AdEx and conductance integration kernels inside one tensor-in/tensor-out wrapper. It explicitly requests TorchInductor (fullgraph=True, dynamic=False, suppress_errors=False), counts actual backend invocation, and separates first call including compilation/cache loading from warm repeated execution. Compare eager against compiler trajectory and near-threshold current perturbations (exact spikes, finite/nonnegative conductance, existing numerical tolerances). Report a typed compiler error or rejected parity without substituting eager as a measured compiled result. If compiler recompiles during warm timing, no speed claim. Run 4096 and 65536 neurons for 16 steps dt 0.2 ms/substeps2, batch1, matched synthetic drive and conductance events. It does not measure recurrent projection, local plasticity, checkpoint overhead, or whole-brain cognition, and makes no production changes. Only a passed backend and numerical probe can become a candidate for subsequent full circuit verification. See [PyTorch fullgraph guidance](https://docs.pytorch.org/docs/stable/user_guide/torch_compiler/compile/programming_model.fullgraph_true.html).
+
+## #356 actual compiled pure-kernel probe
+
+[Workflow 51430030939](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51430030939), PR head `49631ea44544c7698285b8f404c1543d22d6504c`. Linux CPU and actual Apple MPS PyTorch 2.16.0, one backend compilation per case and no timed recompilation. All seven numeric trace fields exactly matched (zero max absolute error), zero spike mismatches both trajectory and deliberately near-threshold probe (4096: 8192/1820 spikes, 65536: 131072/29126 spikes).
+
+| Device | Neurons | Eager 16-step ms | Warm compiled ms | Kernel-only ratio | Cold first call s |
+|---|---:|---:|---:|---:|---:|
+| Linux CPU |4096|3.326|1.133|2.935x|11.333|
+| Linux CPU |65536|12.778|8.982|1.423x|1.410|
+| MPS |4096|14.001|1.812|7.728x|3.509|
+| MPS |65536|17.358|2.442|7.109x|0.397|
+
+MPS 65536 pure neuron/conductance kernel reaches about 429.46 million neuron-steps/s (~6553 outer steps/s), over the numerical 5000-step target for this isolated operation only. **Does not include recurrent projection, learning, trace materialization or checkpoint validation.** No whole circuit real-time or cognitive claim.
+
+## Integrating compiled dynamics into prepared recurrent circuit
+
+Opt-in `dynamics_mode="compiled"` for prepared fixed/learning runtime. Reuse the same shared pure tensor wrapper in core and probe. Inductor fullgraph, explicit backend invocation count, suppress_errors=False, no CPU fallback in actual MPS workflow; errors propagate, never silently select eager. Normal eager default unchanged. Compiled operation consumes old pending event slot and returns fresh neural/conductance/current tensors before clearing due events. All surrounding recurrent projection, emission-time learning and local plasticity, accumulated finite/state checks, static graph and checkpoint validation stay intact. No schema/fingerprint or trace interface change. Test actual two-batch all four modes, checkpoint cross-mode and invalid checkpoint rejection; dedicated benchmark workflow sets explicit compile test flag, ordinary tests continue testing default/invalid mode. Independent reference, exact spikes, all trace/state and restored continuation parity before timing. Same-runner CPU/MPS 16 conditions/device, 4096/65536, fixed/pair/reward/competitive, chunk8/16. Cold one-step call includes compiler and normal runtime checks; warm full prepared timing includes all checks and no timed recompilation. Do not extrapolate these ratios to whole human connectome or cognition.

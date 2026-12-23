@@ -11,7 +11,7 @@ from pathlib import Path
 import statistics
 import time
 import torch
-from core.adaptive_dynamics import AdExState, ConductanceState, _integrate_adex_step, _integrate_conductance_step
+from core.compiled_dynamics import make_dynamics_step
 from core.heterogeneous_adex import HeterogeneousAdExNeuron
 from evaluation.heterogeneous_learning_benchmark import learning_workload
 from evaluation.heterogeneous_circuit_benchmark import _sync
@@ -26,13 +26,7 @@ def make_step(cfg):
     p=HeterogeneousAdExNeuron(cfg.neurons)._vectors(cfg.connectivity.device,cfg.connectivity.dtype)
     decay_exc=torch.exp(cfg.connectivity.weights_nS.new_tensor(-cfg.dt_ms/cfg.conductance.excitatory_decay_ms))
     decay_inh=torch.exp(cfg.connectivity.weights_nS.new_tensor(-cfg.dt_ms/cfg.conductance.inhibitory_decay_ms))
-    def step(current,voltage,adaptation,g_exc,g_inh,exc_events,inh_events):
-        syn=_integrate_conductance_step(voltage,ConductanceState(g_exc,g_inh),exc_events,inh_events,
-                                       cfg.conductance,decay_exc,decay_inh)
-        neuron,spikes=_integrate_adex_step(current,AdExState(voltage,adaptation),p,dt_ms=cfg.dt_ms,
-                                         synaptic_current_pA=syn.total_pA,substeps=cfg.substeps)
-        return (neuron.voltage_mV,neuron.adaptation_pA,syn.state.excitatory_nS,syn.state.inhibitory_nS,
-                spikes,syn.excitatory_pA,syn.inhibitory_pA,syn.total_pA)
+    step=make_dynamics_step(p,cfg.conductance,decay_exc,decay_inh,dt_ms=cfg.dt_ms,substeps=cfg.substeps)
     return step,p
 
 
