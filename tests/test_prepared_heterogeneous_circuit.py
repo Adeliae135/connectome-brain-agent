@@ -110,3 +110,23 @@ def test_rejects_intermediate_overflow_atomically():
 def test_cpu_benchmark_workload_matches_prepared():
     c, x = workload(128, 64, torch.device("cpu"))
     equal(simulate_heterogeneous_circuit(c, x), PreparedFixedCircuit(c).simulate(x))
+
+
+def test_public_checkpoint_validation_still_rehashes_mutable_graph():
+    c=config()
+    p=PreparedFixedCircuit(c)
+    state=p.simulate(drive()[:2]).final_state
+    c.connectivity.weights_nS.add_(0.1)
+    with pytest.raises(ValueError,match="configuration"):
+        state.validate(c)
+    # Prepared owns the original graph; the same checkpoint is still valid there.
+    p.simulate(drive()[2:3],initial_state=state)
+
+
+def test_private_graph_guard_distinguishes_signed_zero():
+    c=config()
+    c.connectivity.weights_nS[0]=0.
+    p=PreparedFixedCircuit(c)
+    p._config.connectivity.weights_nS[0]=-0.
+    with pytest.raises(ValueError,match="static graph changed"):
+        p.simulate(drive()[:1])

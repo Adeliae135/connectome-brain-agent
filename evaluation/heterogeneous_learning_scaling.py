@@ -12,11 +12,13 @@ from pathlib import Path
 import statistics
 import threading
 import time
+from unittest.mock import patch
 
 import torch
 
+from core.heterogeneous_adex import HeterogeneousAdExConfiguration
 from core.heterogeneous_adex_circuit import (
-    HeterogeneousCircuitState, simulate_heterogeneous_circuit,
+    HeterogeneousCircuitConfiguration, HeterogeneousCircuitState, simulate_heterogeneous_circuit,
 )
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit, PreparedLearningCircuit
 from evaluation.heterogeneous_circuit_benchmark import DT_MS, SEED, _assert_sections, _sync, psutil
@@ -59,10 +61,10 @@ def _ref(cfg):
     return call
 
 
-def _prepare(cfg):
+def _prepare(cfg, *, recheck_configuration=False):
     if cfg.plasticity_parameters is not None:
-        return PreparedLearningCircuit(cfg).simulate
-    prepared = PreparedFixedCircuit(cfg)
+        return PreparedLearningCircuit(cfg,recheck_configuration=recheck_configuration).simulate
+    prepared = PreparedFixedCircuit(cfg,recheck_configuration=recheck_configuration)
 
     def call(current, *, initial_state=None, modulator=None):
         return prepared.simulate(current, initial_state=initial_state)
@@ -167,8 +169,34 @@ def _measure(call, drive, signal, chunk_steps, runs):
             "cuda_peak_allocated_bytes": cuda, "mps_live_allocated_bytes": mps}
 
 
+def _profile_fingerprints(call, drive, signal, chunk_steps):
+    # Separate instrumented run. Circuit timer includes nested neuron calls,
+    # so the categories are not additive.
+    stats = {key: {"calls": 0, "inclusive_seconds": 0.} for key in ("circuit", "neuron")}
+    def wrap(original, key):
+        def measured(self, *args, **kwargs):
+            start = time.perf_counter()
+            try:
+                return original(self, *args, **kwargs)
+            finally:
+                stats[key]["calls"] += 1
+                stats[key]["inclusive_seconds"] += time.perf_counter()-start
+        return measured
+    with patch.object(HeterogeneousCircuitConfiguration,"fingerprint",
+                      wrap(HeterogeneousCircuitConfiguration.fingerprint,"circuit")), patch.object(
+                          HeterogeneousAdExConfiguration,"fingerprint",
+                          wrap(HeterogeneousAdExConfiguration.fingerprint,"neuron")):
+        _sync(drive.device)
+        start = time.perf_counter()
+        state = _stream(call,drive,signal,chunk_steps)
+        _sync(drive.device)
+        elapsed = time.perf_counter()-start
+        del state
+    return {"stream_seconds": elapsed, **stats}
+
+
 def run(device, *, sizes=SCALE_SIZES, steps=16, chunk_steps=8, runs=1,
-        modes=("fixed", "competitive")):
+        modes=("fixed", "competitive"), compare_rehash=False):
     _bounds(sizes, steps, chunk_steps, runs, modes)
     report = {"benchmark_kind": "heterogeneous_adex_streaming_scaling_v1",
               "environment": _metadata(device),
@@ -203,14 +231,26 @@ def run(device, *, sizes=SCALE_SIZES, steps=16, chunk_steps=8, runs=1,
             parity = _check(cfg, drive, signal, chunk_steps, ref, prepared)
             reference = _measure(ref, drive, signal, chunk_steps, runs)
             cached = _measure(prepared, drive, signal, chunk_steps, runs)
-            report["results"].append({
+            row = {
                 "neurons": count, "edges": cfg.connectivity.edge_count, "mode": mode,
                 "workload_seconds": workload_seconds, "configuration_fingerprint": fingerprint,
                 "single_fingerprint_seconds": fingerprint_seconds,
                 "preparation_seconds": preparation_seconds,
                 "chunks": (steps+chunk_steps-1)//chunk_steps,
                 "reference": reference, "prepared": cached,
-                "cached_speedup": reference["median_seconds"]/cached["median_seconds"], **parity})
+                "cached_speedup": reference["median_seconds"]/cached["median_seconds"], **parity}
+            if compare_rehash:
+                rehash = _prepare(cfg,recheck_configuration=True)
+                _check(cfg,drive,signal,chunk_steps,rehash,prepared)
+                full = _measure(rehash,drive,signal,chunk_steps,runs)
+                row["full_rehash_comparison"] = {
+                    "full_rehash": full,
+                    "speedup": full["median_seconds"]/cached["median_seconds"],
+                    "complete_parity": "passed",
+                    "rehash_fingerprint_profile": _profile_fingerprints(rehash,drive,signal,chunk_steps),
+                    "bound_fingerprint_profile": _profile_fingerprints(prepared,drive,signal,chunk_steps)}
+                del rehash
+            report["results"].append(row)
             del prepared, ref, cfg
     return report
 
@@ -223,6 +263,8 @@ def main():
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--chunk-steps", type=int, default=8)
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--compare-rehash", action="store_true",
+                        help="same guarded prepared kernel with complete configuration rehash at boundaries")
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -234,7 +276,7 @@ def main():
             or (device.type == "mps" and not torch.backends.mps.is_available())):
         raise RuntimeError(f"requested device {device} unavailable; no CPU fallback")
     report = run(device, sizes=args.sizes, steps=args.steps, chunk_steps=args.chunk_steps,
-                 runs=args.runs, modes=args.modes)
+                 runs=args.runs, modes=args.modes, compare_rehash=args.compare_rehash)
     output = json.dumps(report, indent=2, allow_nan=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(output+"\n", encoding="utf-8")

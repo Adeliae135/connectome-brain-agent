@@ -456,3 +456,61 @@ attribution of stream time). Preserve the original fingerprint contract,
 private prepared graph ownership, independent validation and checkpoint
 rejection of mismatches. Larger-case accelerator latency and memory
 are not yet measured.
+
+#### Bound prepared configuration validation
+
+The prepared runtime now takes its own detached graph and copies the
+immutable parameter records, binds the original circuit and neuron
+fingerprints once at preparation, and checks supplied boundary checkpoint
+fingerprints against those exact values. Every state shape, device, dtype,
+logical step, neuron order, finite/bounds, inhibition, eligibility,
+budget and pending-event check remains. Exact graph tensor guards at the
+start and end of the chunk additionally reject changes to the private
+graph, including writes bypassing tensor version counters and signed-zero
+changes. Public configuration fingerprint calculation, serialization,
+restore and reference validation still recompute the full digest.
+This is ownership-based optimization, not a security sandbox against
+arbitrary in-process modification of private internals. The independent
+`recheck_configuration=True` diagnostic keeps the identical graph guards
+and numerical kernels but recomputes full configuration digests and
+learner checks at the boundaries. No checkpoint schema or hash format
+changes.
+
+`python -m evaluation.heterogeneous_learning_scaling --sizes 4096 16384 65536 --modes competitive --runs 2 --compare-rehash --output artifacts/scale-rehash.json`
+
+Dot cloud x86_64 CPU, 2026-12-23, Python 3.12.16, PyTorch 2.16.0+cpu,
+two threads. Two eight-step chunks, same #324 workload (16 steps,
+two signed reward pulses). Two measured runs per condition following
+parity warmup; memory and fingerprint profiling in separate passes.
+
+| Neurons | Preparation seconds | Reference seconds | Full rehash seconds | Bound seconds | Same-kernel speedup |
+|---:|---:|---:|---:|---:|---:|
+| 4,096 | 0.248 | 1.158 | 0.850 | 0.130 | 6.55x |
+| 16,384 | 1.505 | 4.332 | 2.827 | 0.271 | 10.41x |
+| 65,536 | 4.927 | 16.748 | 10.513 | 1.263 | 8.32x |
+
+For the 65,536-cell case, one instrumented full-rehash stream took
+10.657 s, including 3 circuit-fingerprint calls totaling 5.782 s and
+8 neuron-fingerprint calls totaling 5.756 s. The circuit time includes
+nested neuron calls; do not add the two durations. The bound stream
+made zero calls to either fingerprint calculation after preparation
+and took 1.031 s in that separate profile. The measured median bound
+throughput was about 830,142 neuron-steps/s; 3.2 ms simulated time in
+1.263 s wall time is not real-time operation. Preparation is slower
+than the previous uncached static snapshot, so cold end-to-end latency
+must include the 4.927 s one-time cost. At this scale, sampled RSS
+for the bound stream was 607.3 MiB including runtime and Python/allocator
+memory; this is not a hardware-independent memory guarantee. A separate
+full-rehash memory measurement keeps both instances alive and is not a
+fair memory comparison.
+
+All three sizes matched the reference and full-rehash prepared path at
+every checkpoint, including restored continuation; exact CPU trace errors
+zero and zero spike mismatch. Changes at 65,536: 816,030 excitatory
+synapses and 131,072 spikes, matching #324. Tests also reject altered
+circuit/neuron fingerprints, nonfinite pending events, invalid step,
+out-of-bound weights, private graph writes and signed-zero changes.
+The existing free hardware workflow runs the large competitive case
+on Linux x64 CPU and actual MPS only when the scale benchmark changes
+or on a manual run; ordinary core changes retain the smaller matrix.
+Actual accelerator results require the corresponding successful runs.

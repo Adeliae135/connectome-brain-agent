@@ -45,3 +45,15 @@ def test_streaming_uneven_chunk_state_matches_uninterrupted_reference():
     full = _ref(cfg)(drive, modulator=signal)
     state = _stream(_prepare(cfg), drive, signal, 7)
     _assert_sections(state.to_sections(cfg), full.final_state.to_sections(cfg))
+
+
+def test_bound_validation_ablation_profiles_fingerprints():
+    report = run(torch.device("cpu"), sizes=(32,), steps=16, chunk_steps=8,
+                 modes=("competitive",), compare_rehash=True)
+    ablation = report["results"][0]["full_rehash_comparison"]
+    assert ablation["complete_parity"] == "passed"
+    old = ablation["rehash_fingerprint_profile"]
+    new = ablation["bound_fingerprint_profile"]
+    assert old["circuit"]["calls"] == 3
+    assert old["neuron"]["calls"] == 8
+    assert new["circuit"]["calls"] == new["neuron"]["calls"] == 0

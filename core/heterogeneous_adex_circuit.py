@@ -131,7 +131,15 @@ class HeterogeneousCircuitState:
 
     def validate(self, config: HeterogeneousCircuitConfiguration) -> None:
         self.neuron.validate(configuration=config.neurons, dt_ms=config.dt_ms, substeps=config.substeps)
-        if self.config_fingerprint != config.fingerprint():
+        self._validate_circuit_bound(config, config.fingerprint(), config.learner())
+
+    def _validate_prepared(self, config, fingerprint, neuron_fingerprint, learner):
+        # Only an owning prepared runtime may supply its checked static binding.
+        self.neuron._validate_bound(config.neurons.neuron_ids, neuron_fingerprint)
+        self._validate_circuit_bound(config, fingerprint, learner)
+
+    def _validate_circuit_bound(self, config, fingerprint, learner):
+        if self.config_fingerprint != fingerprint:
             raise ValueError("circuit checkpoint configuration does not match")
         v = self.neuron.neuron.voltage_mV
         graph = config.connectivity
@@ -152,7 +160,6 @@ class HeterogeneousCircuitState:
         else:
             if self.plasticity is None:
                 raise ValueError("plastic circuit checkpoint missing plasticity state")
-            learner = config.learner()
             if isinstance(self.plasticity, DelayedThreeFactorSTDPState) != isinstance(learner, DelayedThreeFactorSTDP):
                 raise ValueError("checkpoint plasticity rule mismatch")
             learner.validate(self.plasticity, v.shape[0], self.neuron.logical_step)

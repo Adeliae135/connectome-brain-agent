@@ -6,6 +6,7 @@ decays. Separate fixed and learning entry points preserve event semantics.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import replace
 import torch
 
@@ -31,21 +32,42 @@ class PreparedFixedCircuit:
     Static configuration is copied, validated and bound at preparation.
     Current/checkpoint are validated before execution, and all returned trace
     states/currents and the full boundary checkpoint are validated before
-    publishing a chunk result. No caller tensor is changed on failure.
+    publishing a chunk result. Static digests bind the privately owned
+    snapshot once; exact graph guards and all checkpoint state checks remain.
+    Set recheck_configuration=True for a full rehash diagnostic.
+    No caller tensor is changed on failure.
     """
 
-    def __init__(self, config: HeterogeneousCircuitConfiguration):
+    def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False):
         if config.plasticity_parameters is not None:
             raise ValueError("prepared circuit supports fixed weights only")
-        self._prepare(config)
+        self._prepare(config, recheck_configuration)
         self._learner = None
 
-    def _prepare(self, config):
+    def _prepare(self, config, recheck_configuration):
+        if type(recheck_configuration) is not bool:
+            raise TypeError("recheck_configuration must be boolean")
+        self._recheck_configuration = recheck_configuration
         g = config.connectivity
         graph = SparseConnectivity(_copy(g.pre_indices), _copy(g.post_indices),
                                    _copy(g.weights_nS), _copy(g.is_inhibitory), g.n_pre, g.n_post)
-        self._config = replace(config, connectivity=graph)
-        self._fingerprint = self._config.fingerprint()
+        # Own the static records as well as the graph tensors. Never use a
+        # cached digest for caller-owned mutable configuration.
+        self._config = config = replace(
+            config, connectivity=graph, neurons=deepcopy(config.neurons),
+            conductance=deepcopy(config.conductance),
+            plasticity_parameters=deepcopy(config.plasticity_parameters))
+        self._bound_config = config
+        self._bound_dimensions = (graph.n_pre, graph.n_post)
+        self._fingerprint = config.fingerprint()
+        self._neuron_fingerprint = config.neurons.fingerprint(
+            dt_ms=config.dt_ms, substeps=config.substeps)
+        # Exact tensor guard catches even value changes not reflected by
+        # PyTorch's version counter (e.g. private .data writes). Graph values
+        # are finite; distinguish signed zero in weights for digest identity.
+        self._graph_guard = tuple(_copy(getattr(graph, name)) for name in
+                                  ("pre_indices", "post_indices", "weights_nS", "is_inhibitory"))
+        self._weight_sign_guard = torch.signbit(graph.weights_nS)
         self._model = HeterogeneousAdExNeuron(config.neurons)
         self._parameters = self._model._vectors(graph.device, graph.dtype)
         p = config.conductance
@@ -63,6 +85,38 @@ class PreparedFixedCircuit:
             self._groups.append((delay, inhibitory, index, graph.pre_indices[index],
                                  graph.post_indices[index], graph.weights_nS[index]))
 
+    def _check_static_graph(self):
+        if self._config is not self._bound_config:
+            raise ValueError("prepared static configuration changed; reprepare circuit")
+        graph = self._config.connectivity
+        if (graph.n_pre, graph.n_post) != self._bound_dimensions:
+            raise ValueError("prepared static graph changed; reprepare circuit")
+        for name, original in zip(("pre_indices", "post_indices", "weights_nS", "is_inhibitory"),
+                                  self._graph_guard):
+            value = getattr(graph, name)
+            if (value.shape != original.shape or value.dtype != original.dtype
+                    or value.device != original.device or not torch.equal(value, original)):
+                raise ValueError("prepared static graph changed; reprepare circuit")
+        if not torch.equal(torch.signbit(graph.weights_nS), self._weight_sign_guard):
+            raise ValueError("prepared static graph changed; reprepare circuit")
+
+    def _validate_checkpoint(self, state):
+        if self._recheck_configuration:
+            state.validate(self._config)
+        else:
+            state._validate_prepared(self._config, self._fingerprint,
+                                     self._neuron_fingerprint, self._learner)
+
+    def _capture_neuron(self, neural, step):
+        config = self._config
+        if self._recheck_configuration:
+            return HeterogeneousAdExRuntimeState.capture(
+                neural, configuration=config.neurons, logical_step=step,
+                dt_ms=config.dt_ms, substeps=config.substeps)
+        return HeterogeneousAdExRuntimeState._capture_bound(
+            neural, logical_step=step, neuron_ids=config.neurons.neuron_ids,
+            fingerprint=self._neuron_fingerprint)
+
     @property
     def config_fingerprint(self):
         return self._fingerprint
@@ -73,6 +127,7 @@ class PreparedFixedCircuit:
         return self._simulate(current_pA, initial_state=initial_state)
 
     def _simulate(self, current_pA, *, initial_state=None, modulator=None):
+        self._check_static_graph()
         config = self._config
         graph = config.connectivity
         learner = self._learner
@@ -107,7 +162,7 @@ class PreparedFixedCircuit:
             start = 0
             plasticity = learner.initial_state(batch) if learner is not None else None
         else:
-            initial_state.validate(config)
+            self._validate_checkpoint(initial_state)
             neural = initial_state.neuron.neuron
             if neural.voltage_mV.shape != (batch, count):
                 raise ValueError("checkpoint batch does not match request")
@@ -184,13 +239,12 @@ class PreparedFixedCircuit:
         if not (finite & valid):
             raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
         state = HeterogeneousCircuitState(
-            HeterogeneousAdExRuntimeState.capture(neural, configuration=config.neurons,
-                                                  logical_step=start + steps,
-                                                  dt_ms=config.dt_ms, substeps=config.substeps),
+            self._capture_neuron(neural, start + steps),
             ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
             pending_exc, pending_inh, self._fingerprint, plasticity,
         )
-        state.validate(config)
+        self._check_static_graph()
+        self._validate_checkpoint(state)
         return HeterogeneousCircuitTrace(v, w, s, exc, inh, state)
 
 
@@ -205,15 +259,17 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     For proven all-zero reward rows, eligibility still evolves while weight
     updates and budget sums are skipped. The last checked weights are
     unchanged. Disable skipping for a same-kernel diagnostic ablation.
+    Static configuration binding follows PreparedFixedCircuit, including
+    the full-rehash diagnostic and exact graph guards.
     """
 
-    def __init__(self, config, *, skip_zero_reward: bool = True):
+    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False):
         if type(skip_zero_reward) is not bool:
             raise TypeError("skip_zero_reward must be boolean")
         self._skip_zero_reward = skip_zero_reward
         if config.plasticity_parameters is None:
             raise ValueError("prepared learning circuit requires plasticity")
-        self._prepare(config)
+        self._prepare(config, recheck_configuration)
         self._learner = self._config.learner()
 
     def _plasticity_valid(self, state, *, weights_changed=True):
