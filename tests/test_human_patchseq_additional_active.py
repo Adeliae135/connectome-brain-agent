@@ -70,7 +70,8 @@ def test_bounded_search_training_only_and_repeatable(monkeypatch):
     # Keep deterministic search policy test inexpensive; real simulator
     # tested above, no holdout row enters the synthetic objective.
     calls=[]
-    def objective(batch,rows):
+    def objective(batch,rows,*,train_levels,passive):
+        assert train_levels==a.TRAIN and passive==a.PASSIVE
         assert tuple(o.level_key for o in rows)==a.TRAIN
         calls.append(len(batch))
         return np.sum((batch-a.DEFAULT)**2,axis=1)

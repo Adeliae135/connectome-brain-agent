@@ -24,7 +24,7 @@ from .acquire import (API, HUMAN_SPECIES_ID, _file_digest, _is_open, _read_json,
 from .additional_release import RESPONSE, STIMULUS, clamp_inventory
 from .calibrate_passive import (BASELINE_DRIFT_MAX_MV, current_key, evaluate_cell,
                                 inspect_observation, positive_crossings)
-from .additional_active import detect_spikes, THRESHOLD_MV
+from .additional_active import detect_spikes, read_observation, THRESHOLD_MV
 
 COHORT = Path(__file__).with_name("l1_raw_cohort.json")
 SEED = "20261223-human-l1-000630"
@@ -119,7 +119,7 @@ def positive_quality(voltage,rate,pulse):
     return int(len(times)),"accepted"
 
 
-def inspect_nwb(nwb):
+def inspect_nwb(nwb,*,active_observations=None):
     # This older source uses capitalization variants of the human species
     # name. The pinned provider species identifier is independently human.
     _require(nwb.subject is not None and isinstance(nwb.subject.species,str)
@@ -157,6 +157,11 @@ def inspect_nwb(nwb):
                 spikes,status=None,"predeclared_current_range"
             else:
                 spikes,status=positive_quality(v,rate,pulse)
+            if active_observations is not None and status=="accepted":
+                obs,obs_status=read_observation(v,i,rate,pulse,number,allowed_levels=(key,))
+                _require(obs_status=="accepted" and len(obs.spikes_ms)==spikes,
+                         "active observation differs from preflight")
+                active_observations.append(obs)
             active.append({"sweep_number":number,"step_pA":key/1000,
                            "status":status,"observed_qualified_spikes":spikes})
     inventory={"clamp_pair_inventory":len(responses),"current_clamp_pairs":counts["CurrentClampSeries"],
@@ -193,12 +198,12 @@ def active_preflight(rows,passive_status):
             "positive_sweeps":rows}
 
 
-def evaluate_file(path,asset):
+def evaluate_file(path,asset,*,active_observations=None):
     from pynwb import NWBHDF5IO
     _require(path.stat().st_size==asset["bytes"] and _file_digest(path)==asset["sha256"],
              "pinned file integrity differs")
     with NWBHDF5IO(str(path),"r",load_namespaces=True) as io:
-        inv,negative,positive,active=inspect_nwb(io.read())
+        inv,negative,positive,active=inspect_nwb(io.read(),active_observations=active_observations)
     passive=evaluate_cell(asset,negative,positive)
     return {**asset,"source_inventory":inv,"passive":passive,
             "active_preflight":active_preflight(active,passive["status"])}
