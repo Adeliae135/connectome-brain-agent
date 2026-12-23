@@ -73,3 +73,18 @@ still a deterministic metadata sample, not a probability sample. Inspect
 protocol counts and current-step coverage before acquisition; a minimum total
 sweep count alone does not guarantee sufficient hyperpolarizing and
 depolarizing levels.
+
+## Independent VISp replication cohort (2026-12-23)
+
+The [expanded discovery, attempt 3](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51169849693) completed 100 of 100 selected mouse candidates, with zero failed specimens. Artifact ID `17622337857`, ZIP SHA-256 `ed8284981a141cd665b9b3f0ac76a5382bf6742ba9457ed246ef949966ce222d`. These are metadata, not traces.
+
+Select one additional specimen per original pilot line, matching VISp layer and excluding the original donors. Candidate line, region, layer and donor IDs were cross-checked against the Allen RMA ApiCellTypesSpecimenDetail endpoint; EphysSweep metadata confirms negative and positive Long Square amplitudes. The following four are deliberately bounded and not selected by the fitted model's performance:
+
+| Allen specimen | Line label | Area/layer | Donor ID | Long Square metadata rows |
+|---|---|---|---:|---:|
+| [570946690](https://celltypes.brain-map.org/experiment/electrophysiology/570946690) | Pvalb-IRES-Cre | VISp 6a | 569964901 | 36 |
+| [514907630](https://celltypes.brain-map.org/experiment/electrophysiology/514907630) | Vip-IRES-Cre | VISp 4 | 514081103 | 22 |
+| [534141324](https://celltypes.brain-map.org/experiment/electrophysiology/534141324) | Sst-IRES-Cre | VISp 6a | 531017852 | 29 |
+| [485835016](https://celltypes.brain-map.org/experiment/electrophysiology/485835016) | Rbp4-Cre_KL100 | VISp 5 | 485673559 | 29 |
+
+Source: Allen Institute for Brain Science, [Allen Cell Types Database](https://celltypes.brain-map.org/), [Terms of Use](https://alleninstitute.org/legal/terms-of-use), and [Citation Policy](https://alleninstitute.org/legal/citation-policy), reviewed 2026-12-23; noncommercial research only. The raw NWB recordings remain outside Git. The acquisition workflow accepts the explicit `original-20261221` cohort for reproducing the original four or `replication-20261223` for the second four; push-triggered runs select only the replication cohort. Run IDs distinguish artifacts. Do not pool the two cohorts as a single training set before testing independent-cell transfer; check actual sweep quality, hashes, and protocol coverage after download. Matching layer and line does not establish identical cell type or population representativeness.
