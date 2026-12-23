@@ -157,3 +157,15 @@ def test_human_l1_raw_pilot_distinguishes_active_eligibility_from_fit():
     assert f["cells_with_count_gain_vs_both_baselines"]==3
     assert f["heldout_sweeps_passing_all_criteria"]==0 and f["model_promotion"] is False
     assert r["integration_status"]=="acquired_verified_not_integrated"
+
+
+def test_disjoint_l1_voltage_comparison_keeps_failures_visible():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000630-human-l1-patchseq-raw")
+    v=r["disjoint_voltage_comparison"]
+    assert v["current_clamp_pairs"]+v["voltage_clamp_pairs"]+v["rejected_pairs"]==v["clamp_pair_inventory"]==292
+    assert v["passive_cells_passing"]+v["passive_cells_insufficient"]==v["selected_assets"]==6
+    assert v["active_cells_compared"]+v["active_splits_insufficient"]==v["passive_cells_passing"]==4
+    assert v["cells_with_lower_voltage_rmse_vs_count_only"]==3
+    assert v["count_only_cells_passing"]==v["voltage_aware_cells_passing"]==0
+    assert v["model_promotion"] is False
+    assert r["integration_status"]=="acquired_verified_not_integrated"

@@ -1,0 +1,83 @@
+name: Human L1 Voltage Calibration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_voltage_calibration.py"
+      - "data/empirical/human_patchseq/l1_voltage_cohort.json"
+      - "data/empirical/human_patchseq/l1_active_calibration.py"
+      - "data/empirical/human_patchseq/l1_raw_calibration.py"
+      - "data/empirical/human_patchseq/additional_active.py"
+      - "tests/test_human_l1_voltage_calibration.py"
+      - ".github/workflows/human-l1-voltage-calibration.yml"
+permissions:
+  contents: read
+jobs:
+  compare-voltage-objectives:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_voltage_calibration.py
+      - run: python -m data.empirical.human_patchseq.l1_voltage_calibration --output artifacts/human-l1-voltage.json
+      - name: Reproduce both locked models and all source outcomes
+        run: |
+          python - <<'PY'
+          import json,math
+          r=json.load(open("artifacts/human-l1-voltage.json"))
+          assert r["totals"]=={'bytes': 146304821, 'clamp_pair_inventory': 292, 'current_clamp_pairs': 212, 'voltage_clamp_pairs': 66, 'paired_samples': 56825650, 'candidate_count': 79, 'rejected_pairs': 14}
+          expected={
+              'e140f25f': {'passive': 'exploratory_criteria_pass', 'active': 'compared', 'inventory': [41, 34, 7, 7110150, 13], 'train_sweeps': 6, 'heldout_sweeps': 2, 'fits': {'count_only': {'status': 'exploratory_active_fail', 'bound': False, 'gain': False, 'loss': 0.6283651274651274, 'metrics': [3.0, 0.0, 40.814515586155224], 'pred': [6, 6]}, 'voltage_aware': {'status': 'exploratory_active_fail', 'bound': False, 'gain': False, 'loss': 2.603355804930771, 'metrics': [3.0, 0.0, 35.08880560134064], 'pred': [0, 0]}}},
+              'c8557b91': {'passive': 'exploratory_criteria_pass', 'active': 'compared', 'inventory': [78, 43, 35, 16807600, 12], 'train_sweeps': 5, 'heldout_sweeps': 2, 'fits': {'count_only': {'status': 'exploratory_active_fail', 'bound': True, 'gain': True, 'loss': 0.4349666666666666, 'metrics': [1.0, 0.034482758620689655, 15.197722949910583], 'pred': [0, 15]}, 'voltage_aware': {'status': 'exploratory_active_fail', 'bound': False, 'gain': True, 'loss': 2.616607957156285, 'metrics': [3.0, 0.08695652173913043, 10.71159339947815], 'pred': [0, 9]}}},
+              'a8da4540': {'passive': 'exploratory_criteria_pass', 'active': 'compared', 'inventory': [45, 39, 6, 7456600, 16], 'train_sweeps': 4, 'heldout_sweeps': 1, 'fits': {'count_only': {'status': 'exploratory_active_fail', 'bound': False, 'gain': True, 'loss': 0.40085119047619044, 'metrics': [3.0, 0.0, 12.242377831855023], 'pred': [2]}, 'voltage_aware': {'status': 'exploratory_active_fail', 'bound': False, 'gain': False, 'loss': 1.117450557106665, 'metrics': [5.0, 0.0, 9.089763362436827], 'pred': [0]}}},
+              '67b6d81d': {'passive': 'insufficient_quality_after_locked_split', 'active': 'not_eligible_passive_criteria', 'inventory': [34, 27, 6, 7531350, 10]},
+              '48b78ecb': {'passive': 'exploratory_criteria_pass', 'active': 'insufficient_quality_after_locked_split', 'inventory': [48, 29, 6, 9333500, 10]},
+              'b60796ec': {'passive': 'insufficient_quality_after_locked_split', 'active': 'not_eligible_passive_criteria', 'inventory': [46, 40, 6, 8586450, 18]},
+          }
+          pins={
+              'e140f25f': {'passive': [39.68948326053347, 4.067227278322312, -67.56473625088952], 'fits': {'count_only': {'params': [-60.38807767558893, 1.398942106171426, -62.67471611632911, 1.9209721570762015, 54.08331945113238, 99.41984379327586], 'timing': [103.66, 79.46000000000001], 'coverage': [0.96792, 0.95984]}, 'voltage_aware': {'params': [-53.041156053825276, 2.6933150528576366, -58.800571416097604, 2.558233955272743, 308.7426130997071, 8.062138314683029], 'timing': [None, None], 'coverage': [0.99196, 0.98392]}}},
+              'c8557b91': {'passive': [37.28736741935814, 2.788350808406226, -64.7605727999569], 'fits': {'count_only': {'params': [-54.571435356466914, 3.99999999, -71.58949517361451, 1.3706214019682785, 37.33271363316786, 93.49801193577159], 'timing': [None, 11.260000000000002], 'coverage': [0.99598, 0.88596]}, 'voltage_aware': {'params': [-53.9789367993976, 2.9607123609210255, -54.190669695057906, 3.489837995420599, 200.78069249010423, 5.571030970739246], 'timing': [None, 11.360000000000001], 'coverage': [0.99598, 0.90944]}}},
+              'a8da4540': {'passive': [25.17847249847688, 2.8130188163795578, -62.444916292540796], 'fits': {'count_only': {'params': [-52.687535799087556, 3.0304001329002084, -57.89702534573072, 3.132013295770145, 236.12698778064083, 3.3540347024728954], 'timing': [45.25999999999999], 'coverage': [0.9719]}, 'voltage_aware': {'params': [-48.27397125899738, 3.1310615243739686, -55.497747675567986, 0.773113237395465, 170.61058780207264, 6.230898568115465], 'timing': [None], 'coverage': [0.9799]}}},
+          }
+          assert len(r["cells"])==len(expected)==6
+          for c in r["cells"]:
+              x=expected[c["asset_id"][:8]]
+              assert c["passive"]["status"]==x["passive"]
+              assert [c["source_inventory"][k] for k in ("clamp_pair_inventory","current_clamp_pairs","voltage_clamp_pairs","paired_samples","candidate_count")]==x["inventory"]
+              a=c["active_comparison"]
+              assert a["status"]==x["active"]
+              if "fits" not in x:
+                  assert not a["parameters_optimized"] and "fits" not in a
+                  continue
+              assert a["parameters_optimized"] and a["train_sweeps"]==x["train_sweeps"] and a["heldout_sweeps"]==x["heldout_sweeps"]
+              pin=pins[c["asset_id"][:8]]
+              assert all(math.isclose(g,w,abs_tol=1e-5,rel_tol=0) for g,w in zip(a["frozen_passive"].values(),pin["passive"]))
+              for k,f in x["fits"].items():
+                  got=a["fits"][k]
+                  assert (got["status"],got["bound_touched"],got["count_error_improves_vs_both_baselines"])==(f["status"],f["bound"],f["gain"])
+                  assert not any(q["pass"] for q in got["criteria"])
+                  assert [z["predicted_spike_count"] for z in a["heldout_comparisons"][k]]==f["pred"]
+                  # Passive optimizer roundoff changes a training trajectory at
+                  # a discrete reset. Candidate parameters, all test event
+                  # timings/counts, and scientific criteria must still agree.
+                  assert math.isclose(got["training_loss"],f["loss"],abs_tol=5e-4 if k=="voltage_aware" else 1e-5,rel_tol=0)
+                  q=pin["fits"][k]
+                  assert list(got["parameters"].values())==q["params"]
+                  assert [z["first_spike_abs_error_ms"] for z in a["heldout_comparisons"][k]]==q["timing"]
+                  assert [z["subthreshold_coverage"] for z in a["heldout_comparisons"][k]]==q["coverage"]
+                  for g,w in zip(a["heldout_means"][k].values(),f["metrics"]):
+                      assert math.isclose(g,w,abs_tol=1e-5,rel_tol=0)
+              assert a["heldout_means"]["voltage_aware"]["mean_subthreshold_rmse_mV"]<a["heldout_means"]["count_only"]["mean_subthreshold_rmse_mV"]
+          print("Reproduced 6 disjoint cohort cells, 3 paired active fits, lower voltage RMSE in all 3, zero full passes.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-voltage-calibration
+          path: artifacts/human-l1-voltage.json
+          if-no-files-found: error
+          retention-days: 14
