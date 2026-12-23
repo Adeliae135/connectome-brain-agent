@@ -492,3 +492,45 @@ specific compatible synthetic task; this does not establish general
 continual learning, autonomous replay, physiological homeostasis, or
 biological fidelity. Additional training schedules, cap sensitivity,
 and a matched gradient baseline remain to be tested.
+
+#### Competition sensitivity and a static gradient baseline
+
+Run `python -m evaluation.competitive_reward_robustness --output report.json`
+to report every predeclared cap and schedule (no selection on held-out
+performance). Each learner has four initial 0.5 weights and identical
+episode labels/order: eight old-task episodes followed by eight mixed
+episodes, two balanced old pairs and two balanced new pairs in four
+orders (OONN, ONON, NONO, NNOO). Pair polarity order alternates and is
+counterbalanced by schedule. Two fresh held-out seeds (20261227 and
+20261228), eight balanced pairs per task per seed, generate eight
+order/seed cases per condition. Caps are none, 4, 6 (prior setting) and
+8 nS; no empirical fit is made.
+
+The static gradient comparison uses four non-negative scalar feature
+weights, fixed threshold 3.25 (midpoint of untrained 1 and previously
+feasible 5.5), one binary-cross-entropy gradient step with rate 1 per
+training reward label, and matching bounds/cap. It reads the same cue
+identities and labels but not spike timing, teacher currents, or
+temporal dynamics. Consequently it is a parameter/exposure-matched
+supervised control, not compute-matched backpropagation through the
+spiking circuit and not a replacement of any live learning path.
+
+Dot cloud CPU, 2026-12-23, PyTorch 2.16.0+cpu, two threads:
+
+| Cap | Local mean (min–max) | Local joint-perfect cases | Static gradient mean (min–max) | Gradient joint-perfect cases |
+|---|---:|---:|---:|---:|
+| None | 75% (75–75%) | 0/8 | 100% (100–100%) | 8/8 |
+| 4 nS | 68.75% (50–75%) | 0/8 | 62.5% (50–75%) | 0/8 |
+| 6 nS | 100% (100–100%) | 8/8 | 100% (100–100%) | 8/8 |
+| 8 nS | 100% (100–100%) | 8/8 | 100% (100–100%) | 8/8 |
+
+Means average old and new task accuracy per case, then cases equally.
+Both methods fail for a too-tight cap. The previously selected 6 nS
+local rule reproduced the joint learning result on every tested order
+and fresh test seed; the 8 nS sensitivity condition did too. The
+gradient control solved the compatible task even without a cap, so
+the local-rule improvement does not establish superiority. All local
+quiet-gap weights remained exactly unchanged. Four schedules and two
+synthetic seeds are not independent biological replication or evidence
+of general cognitive ability. Gradient control has no temporal
+simulation, so these results do not justify hardware or energy claims.
