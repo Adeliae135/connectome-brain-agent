@@ -215,3 +215,22 @@ An illustrative local CPU comparison (PyTorch 2.16.0+cpu, one torch thread, floa
 `core/heterogeneous_adex_circuit.py` composes the ordered heterogeneous AdEx model, sparse event projector and existing excitatory/inhibitory conductance kernel. Every edge has an explicit positive integer delay in outer integration steps (no implicit rounding of empirical milliseconds); a spike at step t arrives at t+delay. Conductance current uses the pre-step voltage and is held through numerical substeps. The initial implementation uses fixed non-negative edge weights and bounded dense delay-ring buffers; it is not the production sparse-delay backend or a replacement for the existing recurrent LIF/STDP runtime. It supports float32/float64 where supported by the execution device.
 
 The versioned checkpoint stores voltage and adaptation, separate excitatory/inhibitory conductances, pending delayed events and logical time. The fingerprint binds neuron identities and parameters, edge order, topology, polarity, fixed weights, delays, conductance settings, timestep, substeps and dtype. Synthetic tests verify arrival timing and polarity, independent batch behavior, empty-graph parity, disk-backed exact continuation across in-flight events, rejection of changed configuration and malformed state, and bounded allocation. Plasticity, empirical delays and physiological parameter assignment remain separate validation milestones; no candidate fitted parameters are promoted.
+
+### Explicit sampled-circuit binding to AdEx
+
+`core/biological_adex_adapter.py` connects the existing biological population
+compiler to the heterogeneous fixed-weight reference. Each referenced
+population must have an explicitly ordered tuple of engineering neuron
+identities, electrical parameters and same-species (or unknown-species)
+model-assumption evidence. The adapter derives graph column order from the
+compiler's canonical population offsets, preserves edge evidence and topology
+kind, and rejects duplicate/missing identities, unsupported evidence or
+mismatched species. Declared source delays must be positive and exact integer
+multiples of the outer timestep as decimal values; no implicit rounding or
+minimum-delay substitution is performed. A provenance digest binds the source
+specification, sampling seed, ordered assignments, parameter assumptions and
+delay policy into the runtime checkpoint fingerprint. Unbound circuit
+fingerprints remain unchanged. This is a sampled engineering circuit, not a
+reconstruction of measured cells or a biological validation. Allen fitted
+candidates are not automatically promoted; empirical mapping and held-out
+physiological validation remain explicit separate milestones.
