@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -107,3 +107,12 @@ def test_human_taxonomy_scope_is_bounded():
     assert taxonomy["membership_rows"]==4*taxonomy["subclusters"]
     assert taxonomy["term_rows"]==sum(taxonomy[x] for x in ("superclusters","clusters","subclusters","neurotransmitter_terms"))
     assert taxonomy["source_assigned_nuclei"]==3369219
+
+def test_morphology_pilot_keeps_archive_and_geometry_separate():
+    registry=load_registry()
+    records={x["dataset_id"]:x for x in registry["datasets"]}
+    assert records["neuromorpho-archive"]["integration_status"]=="metadata_registered"
+    r=records["neuromorpho-human-allen-cng-pilot"]
+    assert r["species"]==["human"] and r["integration_status"]=="acquired_verified_not_integrated"
+    pilot=r["morphology_acquisition"]
+    assert pilot["nodes"]-pilot["files_verified"]==pilot["edges"]==47096

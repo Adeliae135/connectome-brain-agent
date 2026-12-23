@@ -1,0 +1,42 @@
+name: Human Morphology Verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_morphology/**"
+      - "tests/test_human_morphology.py"
+      - ".github/workflows/human-morphology-verification.yml"
+permissions:
+  contents: read
+jobs:
+  verify-human-morphology:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_human_morphology.py
+      - run: python -m data.empirical.human_morphology.verify_swc --noncommercial-research --output artifacts/human-morphology.json
+      - name: Compare independently verified morphology totals
+        run: |
+          python - <<'PY'
+          import json, math
+          report=json.load(open("artifacts/human-morphology.json"))
+          registry=json.load(open("data/brain_data_registry.json"))
+          pinned=next(x["morphology_acquisition"] for x in registry["datasets"] if x["dataset_id"]=="neuromorpho-human-allen-cng-pilot")
+          assert report["files_verified"]==pinned["files_verified"]
+          for key in ("bytes","nodes","edges","neurite_terminal_nodes","neurite_branch_nodes","zero_length_edges","neurite_type_transitions"):
+              assert report["totals"][key]==pinned[key], key
+          assert math.isclose(report["totals"]["neurite_length_um"],pinned["neurite_length_um"],abs_tol=0.00001,rel_tol=0)
+          print("Verified exact pinned human morphology aggregate results.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-morphology-verification
+          path: artifacts/human-morphology.json
+          if-no-files-found: error
+          retention-days: 14
