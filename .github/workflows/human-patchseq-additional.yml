@@ -1,0 +1,43 @@
+name: Human Patch-seq Additional Release
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/additional_release.py"
+      - "data/empirical/human_patchseq/additional_cohort.json"
+      - "tests/test_human_patchseq_additional.py"
+      - ".github/workflows/human-patchseq-additional.yml"
+permissions:
+  contents: read
+jobs:
+  verify-additional-human:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt pytest
+      - run: python -m pytest -q tests/test_human_patchseq_additional.py
+      - run: python -m data.empirical.human_patchseq.additional_release --output artifacts/human-patchseq-additional.json
+      - name: Verify totals independently against published registry
+        run: |
+          python - <<'PY'
+          import json
+          report=json.load(open("artifacts/human-patchseq-additional.json"))
+          registry=json.load(open("data/brain_data_registry.json"))
+          pinned=next(x["pilot_acquisition"] for x in registry["datasets"] if x["dataset_id"]=="dandi-000337-human-neocortical-patchseq")
+          for key in ("bytes","clamp_pair_inventory","current_clamp_pairs","voltage_clamp_pairs","paired_samples"):
+              assert report["totals"][key]==pinned[key], key
+          assert report["totals"]["candidate_count"]==pinned["candidate_one_second_pulses"]
+          assert sum(sum(f["rejected_pair_counts"].values()) for f in report["files"])==pinned["rejected_pairs"]
+          print("Verified pinned aggregate totals.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-patchseq-additional
+          path: artifacts/human-patchseq-additional.json
+          retention-days: 14
+          if-no-files-found: error

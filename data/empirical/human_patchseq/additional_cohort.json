@@ -1,0 +1,31 @@
+{
+  "dataset_id": "000337",
+  "version": "0.260917.2218",
+  "doi": "10.48324/dandi.000337/0.260917.2218",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-000337",
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "assets": [
+    {
+      "asset_id": "1412229e-ca1c-43b7-8a89-89c503698fab",
+      "bytes": 15020083,
+      "sha256": "d6e493d062100f7061522ac3985582e9d6e9e7b2c3068885949bf297b3c23b30"
+    },
+    {
+      "asset_id": "14a5bb03-94ad-4adc-aaa5-bf8c63f80326",
+      "bytes": 57495097,
+      "sha256": "a0b5c456f6865938eba0fd3449bb181009284d36e2ae2d1a95a36ebf9950fece"
+    },
+    {
+      "asset_id": "608ca70b-1b3e-4b09-9b18-a9e41330c456",
+      "bytes": 31954512,
+      "sha256": "3818eee049e629e0b69bec9c8264b8d44926073ebbccbb7090af26ed0ab11065"
+    },
+    {
+      "asset_id": "a68df04e-72dc-4baa-94e6-7a9489804855",
+      "bytes": 65662567,
+      "sha256": "58c56721819a6713e5d878eeabb384750cc9299238051ed74d3670722d500f54"
+    }
+  ]
+}
