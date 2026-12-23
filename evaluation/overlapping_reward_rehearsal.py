@@ -62,9 +62,9 @@ def _test(base, weights, template, labels, task):
     }
 
 
-def run(*, quick=False):
+def run(*, quick=False, excitatory_budget_nS=None):
     base = circuit()
-    learned = replace(base, plasticity_parameters=PARAMETERS)
+    learned = replace(base, plasticity_parameters=PARAMETERS, excitatory_budget_nS=excitatory_budget_nS)
     pairs = 2 if quick else TRAIN_PAIRS
     a, r1, b, r2 = phases(pairs)
     s1 = simulate_heterogeneous_circuit(learned, a, modulator=r1).final_state
@@ -109,7 +109,8 @@ def run(*, quick=False):
             "quick": quick, "feature_patterns": PATTERNS, "training_pairs_per_stage": pairs,
             "stage2_steps": b.shape[0], "gap_ms": GAP_STEPS * base.dt_ms,
             "heldout_seed": TEST_SEED, "heldout_patterns": patterns,
-            "parameters": vars(PARAMETERS), "test_teacher": False, "test_reward": False,
+            "parameters": vars(PARAMETERS), "excitatory_budget_nS": excitatory_budget_nS,
+            "test_teacher": False, "test_reward": False,
             "mixed_budget": "same total pairs and reward events, half new task exposure",
         },
         "untrained": initial, "before_stage2": before, "initial_trained_weights_nS": w1[0].tolist(),
@@ -131,10 +132,11 @@ def run(*, quick=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--excitatory-budget-ns", type=float)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(2)
-    report = json.dumps(run(quick=args.quick), indent=2, allow_nan=False)
+    report = json.dumps(run(quick=args.quick, excitatory_budget_nS=args.excitatory_budget_ns), indent=2, allow_nan=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report + "\n", encoding="utf-8")
     print(report)
