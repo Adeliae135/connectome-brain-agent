@@ -2268,6 +2268,23 @@
         "paired_samples": 57706925,
         "candidate_one_second_pulses": 107,
         "role": "additional release protocol and data quality inspection only; no cross-release donor independence or integration claimed"
+      },
+      "exploratory_passive_calibration": {
+        "verification_report": "docs/HUMAN_000337_PASSIVE_CALIBRATION.md",
+        "assets_evaluated": 4,
+        "negative_candidates": 36,
+        "positive_candidates_reserved": 71,
+        "negative_quality_rejections": 14,
+        "eligible_negative_sweeps": 22,
+        "train_sweeps": 14,
+        "heldout_sweeps": 8,
+        "heldout_levels_predeclared": 7,
+        "heldout_levels_observed": 6,
+        "heldout_levels_passing": 4,
+        "cells_passing": 1,
+        "cells_failing": 2,
+        "cells_insufficient": 1,
+        "role": "within-cell exploratory fit only; not independent donor generalization or promotion"
       }
     },
     {

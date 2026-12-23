@@ -125,3 +125,12 @@ def test_human_multimodal_linkage_counts_are_not_integration_claims():
     assert m["exact_sample_and_specimen_matches"]+m["expression_not_in_strict"]==m["expression_samples"]
     assert m["gene_features"]*m["exact_sample_and_specimen_matches"]==m["matched_expression_values"]
     assert m["matched_qc_ephys_and_morphology"]==46
+
+def test_additional_human_passive_calibration_keeps_negative_results():
+    record=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000337-human-neocortical-patchseq")
+    cal=record["exploratory_passive_calibration"]
+    assert record["integration_status"]=="acquired_verified_not_integrated"
+    assert cal["cells_passing"]+cal["cells_failing"]+cal["cells_insufficient"]==4
+    assert cal["negative_candidates"]-cal["negative_quality_rejections"]==cal["eligible_negative_sweeps"]==22
+    assert cal["train_sweeps"]+cal["heldout_sweeps"]==22
+    assert cal["heldout_levels_passing"]==4 < cal["heldout_levels_observed"]==6 < cal["heldout_levels_predeclared"]==7
