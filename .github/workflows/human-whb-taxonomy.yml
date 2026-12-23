@@ -1,0 +1,45 @@
+name: Human WHB Taxonomy Verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_taxonomy/**"
+      - "tests/test_human_whb_taxonomy.py"
+      - ".github/workflows/human-whb-taxonomy.yml"
+permissions:
+  contents: read
+jobs:
+  validate-taxonomy:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_human_whb_taxonomy.py
+      - run: python -m data.empirical.human_taxonomy.verify_whb --noncommercial-research --output artifacts/human-whb-taxonomy.json
+      - name: Compare verified aggregate data with registry
+        run: |
+          python - <<'PY'
+          import json
+          report=json.load(open("artifacts/human-whb-taxonomy.json"))
+          registry=json.load(open("data/brain_data_registry.json"))
+          pinned=next(r["taxonomy_acquisition"] for r in registry["datasets"] if r["dataset_id"]=="allen-brain-cell-atlas-human-whole-brain")
+          for key in ("files_verified","taxonomy_bytes","term_rows","membership_rows","validated_hierarchy_edges"):
+              assert report[key]==pinned[key], key
+          assert report["leaf_cell_count"]==pinned["source_assigned_nuclei"]
+          for name,key in (("supercluster","superclusters"),("cluster","clusters"),("subcluster","subclusters"),("neurotransmitter","neurotransmitter_terms")):
+              assert report["annotation_levels"][name]==pinned[key]
+              assert report["level_population_totals"][name]==pinned["source_assigned_nuclei"]
+          assert report["validated_population_rollups"]==pinned["term_rows"]
+          print("Verified exact human WHB aggregate taxonomy totals.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-whb-taxonomy
+          path: artifacts/human-whb-taxonomy.json
+          if-no-files-found: error
+          retention-days: 14

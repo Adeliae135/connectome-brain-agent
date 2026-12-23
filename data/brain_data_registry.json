@@ -415,26 +415,45 @@
         "available": false,
         "description": "Static postmortem molecular data."
       },
-      "source_url": "https://alleninstitute.github.io/abc_atlas_access/intro.html",
+      "source_url": "https://alleninstitute.github.io/abc_atlas_access/descriptions/WHB-taxonomy.html",
       "access_mode": "public_aws_s3_no_login",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+        "status": "verified_for_release",
+        "label": "CC-BY-NC-4.0",
+        "notes": "Only WHB-taxonomy 20240330 in manifest 20261201 verified; noncommercial research only. No raw taxonomy redistributed, no model training or commercial use authorized by this verification. Other atlas components require separate review."
       },
       "simulator_roles": [
         "human cell taxonomy",
         "region-specific molecular priors",
         "cross-species cell-type comparison"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
       "priority": "high",
       "limitations": [
         "Postmortem transcriptomes do not measure neural firing.",
         "Human and mouse taxonomies must remain separate; cross-species mappings require explicit evidence.",
-        "Donor and region sampling are not a complete census."
+        "Donor and region sampling are not a complete census.",
+        "Only cluster-level taxonomy CSVs acquired; no individual nuclei expression profiles or donor records.",
+        "Source counts are sampled nuclei, not anatomical abundance estimates.",
+        "Neurotransmitter labels reflect source gene-expression annotation, not measured physiological sign or synaptic type.",
+        "CC-BY-NC-4.0 limits use to noncommercial research; do not use for a general-purpose/commercial model without separate authorization."
       ],
-      "source_release": "Fall 2026 public beta (resolve exact current manifest before acquisition)"
+      "source_release": "20261201 (WHB-taxonomy tables 20240330)",
+      "taxonomy_acquisition": {
+        "pin_manifest": "data/empirical/human_taxonomy/whb_pins.json",
+        "verification_report": "docs/HUMAN_WHB_TAXONOMY.md",
+        "files_verified": 4,
+        "taxonomy_bytes": 1651191,
+        "superclusters": 31,
+        "clusters": 461,
+        "subclusters": 3313,
+        "neurotransmitter_terms": 20,
+        "term_rows": 3825,
+        "membership_rows": 13252,
+        "source_assigned_nuclei": 3369219,
+        "validated_hierarchy_edges": 3774,
+        "role": "noncommercial research taxonomy integrity only; not individual gene expression or model integration"
+      }
     },
     {
       "dataset_id": "ibl-brain-wide-map-2025",
