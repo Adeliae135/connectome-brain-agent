@@ -383,3 +383,76 @@ zero trace error or spike mismatch with complete checkpoint parity
 and continuation; dense vs skipped reward/competitive parity also passed.
 The sequential timing and shared-runner variation prevent a claim of
 uniform speedup. Actual MPS/CUDA speedup needs device measurements.
+
+#### Verified zero-reward ablation on standard runners
+
+[Workflow 51279629986](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51279629986)
+(PR #323) succeeded on all four CPU runners and actual MPS.
+For 4096 cells, 65,536 edges, 64 steps including eight reward pulses,
+the same-run all-step cached / skipped cached times (ms) were:
+
+| Device | Reward | Competitive |
+|---|---:|---:|
+| Linux x64 CPU | 273.91 / 248.17 | 311.04 / 253.63 |
+| Linux ARM64 CPU | 329.39 / 297.86 | 368.62 / 304.21 |
+| Windows x64 CPU | 518.80 / 471.19 | 595.72 / 489.69 |
+| Mac ARM64 CPU | 340.53 / 278.23 | 384.23 / 320.28 |
+| Mac ARM64 MPS | 206.98 / 214.93 | 252.85 / 212.94 |
+
+Competitive incremental speedup was 1.20–1.23x CPU, 1.19x MPS;
+uncapped reward on MPS was slightly slower (0.96x). MPS competitive
+reference-to-cached was 2906.65 / 212.94 ms (~1.23M neuron-steps/s,
+13.65x); this is not real time (12.8 ms simulated time). All size/mode
+checkpoint, continuation, full trace and skip ablation checks passed,
+zero spike mismatches; MPS competitive 4096 rounding error at most
+7.63e-6 mV and 3.66e-4 pA excitatory current. Every runner recorded
+30,038 spikes and 52,392 changed excitatory edges at 4096.
+No new CUDA measurement for this small change.
+
+### Bounded streaming learning scale
+
+`python -m evaluation.heterogeneous_learning_scaling --device cpu --sizes 4096 16384 65536 --steps 16 --chunk-steps 8 --runs 1 --output artifacts/scale.json`
+
+This separate benchmark deliberately uses shorter traces and two sequential
+chunks, not the 64-step workloads above. Each mode uses the same deterministic
+16 edges/cell and pulsed drive, with two signed reward events for competitive
+learning. Each chunk returns the checkpoint for the next; all trace fields
+and the complete checkpoint are checked against the independent reference
+at each boundary. A prepared checkpoint is serialized to sections and
+restored after the first chunk before verifying the continuation. Timings
+exclude parity/serialization but include the ordinary runtime checks.
+Input drive is pre-generated, and the timed stream retains no earlier
+trace. Memory is sampled in a separate pass. A single sample is exploratory,
+not a robust hardware ranking.
+
+Dot cloud CPU, 2026-12-23, x86_64, Python 3.12.16, PyTorch 2.16.0+cpu,
+float32, batch 1, two threads. All times seconds, sampled process RSS MiB:
+
+| Neurons / edges | Rule | Preparation | One fingerprint | Reference stream | Prepared stream | Speedup | Prepared RSS |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 4096 / 65,536 | Fixed | 0.164 | 0.338 | 0.734 | 0.383 | 1.92x | 295.7 |
+| 4096 / 65,536 | Competitive | 0.143 | 0.101 | 0.956 | 0.430 | 2.22x | 298.4 |
+| 16384 / 262,144 | Fixed | 0.783 | 0.417 | 3.164 | 1.892 | 1.67x | 349.5 |
+| 16384 / 262,144 | Competitive | 0.885 | 0.417 | 4.496 | 2.678 | 1.68x | 366.5 |
+| 65536 / 1,048,576 | Fixed | 3.301 | 1.571 | 12.796 | 8.742 | 1.46x | 592.3 |
+| 65536 / 1,048,576 | Competitive | 3.220 | 1.601 | 16.322 | 9.851 | 1.66x | 638.5 |
+
+All six cases had exact CPU trace parity (max absolute error zero),
+zero spike mismatches, matching complete checkpoint at every boundary
+and successful restored continuation. Competitive changed edges were
+50,910 / 203,812 / 816,030; spike fraction 0.125 in each case.
+At 65,536 neurons, total competitive checkpoint tensors were
+16,252,928 bytes (15.50 MiB), one retained 8-step trace 8,912,896 bytes
+(8.5 MiB); reference RSS 679.8 MiB and prepared RSS 638.5 MiB.
+The prepared path processed ~106,441 neuron-steps/s at this scale,
+3.2 ms simulated time in 9.851 s wall-clock. RSS includes runtime,
+allocator and Python overhead; it is not a model tensor-size estimate.
+
+The isolated configuration fingerprint takes about 1.6 seconds at
+1M edges. The prepared path still verifies the configuration fingerprint
+repeatedly at checkpoint boundaries: this is a concrete candidate for
+the next profile/optimization (separately measured, not an exclusive
+attribution of stream time). Preserve the original fingerprint contract,
+private prepared graph ownership, independent validation and checkpoint
+rejection of mismatches. Larger-case accelerator latency and memory
+are not yet measured.
