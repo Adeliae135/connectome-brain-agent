@@ -2680,6 +2680,79 @@
         "FPKM marker detection does not determine synapse sign or cell-specific model parameters.",
         "22 strict records absent from expression export; 154 expression columns outside strict list; no imputation."
       ]
+    },
+    {
+      "dataset_id": "dandi-000630-human-l1-patchseq-raw",
+      "display_name": "Human L1 Patch-seq electrophysiology — paper-cited raw NWBs",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "neocortical layer 1 (study description)"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electrophysiology",
+        "current clamp",
+        "voltage clamp"
+      ],
+      "data_types": [
+        "raw NWB recordings",
+        "paired stimulus/response traces"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Native NWB sampling rates and aligned current/voltage arrays."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000630/0.230915.2257",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Release 0.230915.2257 public OpenAccess, human taxonomy identifier, source study and attribution verified. Research use of raw electrophysiology only; no raw/clinical redistribution."
+      },
+      "simulator_roles": [
+        "cell-specific passive and active waveform calibration",
+        "human L1 activity model validation"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "source_release": "0.230915.2257",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/l1_raw_cohort.json",
+        "verification_report": "docs/HUMAN_L1_RAW_CALIBRATION.md",
+        "selected_assets": 6,
+        "bytes": 132214663,
+        "clamp_pair_inventory": 295,
+        "current_clamp_pairs": 247,
+        "voltage_clamp_pairs": 39,
+        "rejected_pairs": 9,
+        "paired_samples": 60279200,
+        "candidate_main_pulses": 96,
+        "negative_candidates": 51,
+        "positive_candidates": 45,
+        "role": "source verification and exploratory within-cell calibration; no cross-source subject/cell linkage or integration"
+      },
+      "exploratory_calibration": {
+        "passive_cells_passing": 4,
+        "passive_cells_insufficient": 2,
+        "passive_cells_failing": 0,
+        "negative_quality_rejections": 24,
+        "eligible_negative_sweeps": 27,
+        "retained_training_sweeps": 23,
+        "retained_heldout_sweeps": 4,
+        "active_preflight_eligible_cells": 4,
+        "active_preflight_eligible_positive_sweeps": 27,
+        "active_fit_executed": false,
+        "role": "locked grouped within-cell tests and separate active preflight, not independent donor validation"
+      },
+      "priority": "critical",
+      "limitations": [
+        "Six distinct selected subject-path groups within release; overlap across releases and donor independence unverified.",
+        "Paper-level link to published L1 processed cohort is not per-cell linkage.",
+        "Invalid pair or voltage QC is not repaired; two passive cells insufficient; four eligible only for later active fit.",
+        "No transcriptomic or morphology data in these six NWBs used; no model promotion."
+      ]
     }
   ],
   "discovery_metadata": {

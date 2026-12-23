@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -141,4 +141,12 @@ def test_additional_human_active_preflight_does_not_claim_fitting():
     assert a["optimizer_executed"] is False
     assert a["status"]=="insufficient_quality_after_locked_split"
     assert a["positive_candidates"]==a["out_of_range"]+a["quality_rejected"]+a["accepted_train_levels"]+a["accepted_heldout_levels"]
+    assert r["integration_status"]=="acquired_verified_not_integrated"
+
+def test_human_l1_raw_pilot_distinguishes_active_eligibility_from_fit():
+    r=next(x for x in load_registry()["datasets"] if x["dataset_id"]=="dandi-000630-human-l1-patchseq-raw")
+    a=r["pilot_acquisition"];c=r["exploratory_calibration"]
+    assert a["current_clamp_pairs"]+a["voltage_clamp_pairs"]+a["rejected_pairs"]==295
+    assert c["passive_cells_passing"]==4 and c["passive_cells_insufficient"]==2
+    assert c["active_preflight_eligible_cells"]==4 and c["active_fit_executed"] is False
     assert r["integration_status"]=="acquired_verified_not_integrated"
