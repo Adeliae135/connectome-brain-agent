@@ -23,6 +23,7 @@ from core.adaptive_dynamics import AdExParameters
 from core.heterogeneous_adex import HeterogeneousAdExConfiguration
 from core.heterogeneous_adex_circuit import HeterogeneousCircuitConfiguration, simulate_heterogeneous_circuit
 from core.sparse_connectivity import SparseConnectivity
+from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from evaluation.matched_neural_step_benchmark import _metadata, _sync, run_benchmarks as matched_benchmarks
 
 SEED = 20261223
@@ -146,7 +147,79 @@ def _measure(config, drive, *, warmup: int, runs: int):
     }
 
 
-def run(device: torch.device, *, warmup=2, runs=3, quick=False, include_matched=False):
+def _assert_prepared_equal(reference, candidate):
+    errors = {}
+    for field in ("voltage_mV", "adaptation_pA", "excitatory_current_pA", "inhibitory_current_pA"):
+        actual, expected = getattr(candidate, field), getattr(reference, field)
+        torch.testing.assert_close(actual, expected, rtol=1e-4, atol=2e-3)
+        errors[field] = (actual - expected).abs().max().item()
+    if not torch.equal(candidate.spikes, reference.spikes):
+        raise AssertionError("prepared circuit spike mismatch")
+    for field in ("pending_excitatory_nS", "pending_inhibitory_nS"):
+        torch.testing.assert_close(getattr(candidate.final_state, field), getattr(reference.final_state, field),
+                                   rtol=1e-4, atol=2e-3)
+    if candidate.final_state.config_fingerprint != reference.final_state.config_fingerprint:
+        raise AssertionError("prepared checkpoint fingerprint mismatch")
+    if candidate.final_state.neuron.logical_step != reference.final_state.neuron.logical_step:
+        raise AssertionError("prepared logical step mismatch")
+    return errors
+
+
+def _compare_prepared(config, drive, *, warmup, runs, reference_seconds):
+    device = drive.device
+    prepared = PreparedFixedCircuit(config)
+    reference = simulate_heterogeneous_circuit(config, drive)
+    candidate = prepared.simulate(drive)
+    errors = _assert_prepared_equal(reference, candidate)
+    split = drive.shape[0] // 2
+    first = prepared.simulate(drive[:split])
+    rest = prepared.simulate(drive[split:], initial_state=first.final_state)
+    for field in ("voltage_mV", "adaptation_pA", "excitatory_current_pA", "inhibitory_current_pA"):
+        torch.testing.assert_close(torch.cat((getattr(first, field), getattr(rest, field))),
+                                   getattr(candidate, field), rtol=1e-4, atol=2e-3)
+    if not torch.equal(torch.cat((first.spikes, rest.spikes)), candidate.spikes):
+        raise AssertionError("prepared checkpoint spike mismatch")
+    del reference, candidate, first, rest
+
+    def measure(fn):
+        for _ in range(warmup):
+            fn()
+            _sync(device)
+        samples = []
+        for _ in range(runs):
+            _sync(device)
+            start = time.perf_counter()
+            result = fn()
+            _sync(device)
+            samples.append(time.perf_counter() - start)
+            del result
+        return statistics.median(samples), samples
+
+    cold, cold_samples = measure(lambda: PreparedFixedCircuit(config).simulate(drive))
+    cached, cached_samples = measure(lambda: prepared.simulate(drive))
+    return {"neurons": drive.shape[-1], "reference_seconds": reference_seconds,
+            "prepared_cold_seconds": cold, "prepared_cached_seconds": cached,
+            "prepared_cold_samples_seconds": cold_samples, "prepared_cached_samples_seconds": cached_samples,
+            "cold_speedup": reference_seconds / cold, "cached_speedup": reference_seconds / cached,
+            "max_abs_trace_errors": errors, "spike_mismatches": 0, "checkpoint_continuation": "passed"}
+
+
+def _profile_scalar_calls():
+    # CPU-side operator counts (not an accelerator timing or a direct stall
+    # measurement). A scalar materialization on a device may require a sync.
+    cfg, drive = workload(32, 16, torch.device("cpu"))
+    prepared = PreparedFixedCircuit(cfg)
+    counts = {}
+    for name, fn in (("reference", lambda: simulate_heterogeneous_circuit(cfg, drive)),
+                     ("prepared_cached", lambda: prepared.simulate(drive))):
+        with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU]) as prof:
+            fn()
+        events = {x.key: x.count for x in prof.key_averages()}
+        counts[name] = {key: events.get(key, 0) for key in ("aten::item", "aten::_local_scalar_dense")}
+    return counts
+
+
+def run(device: torch.device, *, warmup=2, runs=3, quick=False, include_matched=False, compare_prepared=False):
     if runs < 1 or warmup < 0:
         raise ValueError("invalid benchmark repetition counts")
     sizes = (32,) if quick else SIZES
@@ -170,7 +243,14 @@ def run(device: torch.device, *, warmup=2, runs=3, quick=False, include_matched=
         report["environment"]["cuda_device_name"] = torch.cuda.get_device_name(device)
     for count in sizes:
         cfg, drive = workload(count, steps, device)
-        report["results"].append(_measure(cfg, drive, warmup=warmup, runs=runs))
+        measured = _measure(cfg, drive, warmup=warmup, runs=runs)
+        report["results"].append(measured)
+        if compare_prepared:
+            report.setdefault("prepared_comparison", []).append(
+                _compare_prepared(cfg, drive, warmup=warmup, runs=runs,
+                                  reference_seconds=measured["median_seconds"]))
+    if compare_prepared and device.type == "cpu":
+        report["cpu_scalar_operator_profile"] = _profile_scalar_calls()
     if include_matched:
         report["matched_dense_sparse"] = matched_benchmarks(device=device, warmup=warmup, runs=runs, quick=quick)
     return report
@@ -184,6 +264,7 @@ def main():
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--include-matched", action="store_true")
+    parser.add_argument("--compare-prepared", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(args.threads)
@@ -194,7 +275,7 @@ def main():
         report = {"status": "unavailable", "environment": _metadata(device)}
     else:
         report = run(device, warmup=args.warmup, runs=args.runs,
-                     quick=args.quick, include_matched=args.include_matched)
+                     quick=args.quick, include_matched=args.include_matched, compare_prepared=args.compare_prepared)
     output = json.dumps(report, indent=2, allow_nan=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(output + "\n", encoding="utf-8")
