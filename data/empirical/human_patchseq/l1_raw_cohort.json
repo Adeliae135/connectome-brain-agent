@@ -1,0 +1,41 @@
+{
+  "dataset_id": "000630",
+  "version": "0.230915.2257",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261223-human-l1-000630",
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "assets": [
+    {
+      "asset_id": "21709aac-59ac-49f1-bd67-e7f26984364b",
+      "bytes": 28818231,
+      "sha256": "13806a277600889f0936ba3f00a2ad646f2dcc9d9508db6e870aeea598096efa"
+    },
+    {
+      "asset_id": "08c455ea-3154-45b8-b9cc-658db105e334",
+      "bytes": 18964960,
+      "sha256": "8fd485b158b03d188cc9fdbbe145b4b67dcacfb449f48ea127f5a5023e49b001"
+    },
+    {
+      "asset_id": "12ffcf17-0a76-43e2-b45d-ce96a5e6c34a",
+      "bytes": 19407389,
+      "sha256": "5f98fe797c76e4aa8513229973208e5674fc20cca90318e267f2dd2cbad1a5a3"
+    },
+    {
+      "asset_id": "1c443fec-afbf-46fb-93ab-79c125fdd216",
+      "bytes": 28055695,
+      "sha256": "85485fc368f54b9a45afda1e4a8a554deddaa682095f5bd6397a5c22ddae074f"
+    },
+    {
+      "asset_id": "0f28edea-b0b3-46de-bef6-bd061b6b564f",
+      "bytes": 15151172,
+      "sha256": "51201ccba6f72e7adc28e3b99ee52f37e76b20823bd98da87aaf156ed7b04fda"
+    },
+    {
+      "asset_id": "e100481a-da3f-4592-912e-4f94ce752030",
+      "bytes": 21817216,
+      "sha256": "eca1c8c32d9ba143eaa976b2f73cbe0f55884a0d471e4dd57a5209dcbde8d90c"
+    }
+  ]
+}

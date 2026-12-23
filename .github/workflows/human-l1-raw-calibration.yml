@@ -1,0 +1,52 @@
+name: Human L1 Raw Calibration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/l1_raw_calibration.py"
+      - "data/empirical/human_patchseq/l1_raw_cohort.json"
+      - "tests/test_human_l1_raw_calibration.py"
+      - ".github/workflows/human-l1-raw-calibration.yml"
+permissions:
+  contents: read
+jobs:
+  verify-raw-l1:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_l1_raw_calibration.py tests/test_human_patchseq_passive.py
+      - run: python -m data.empirical.human_patchseq.l1_raw_calibration --output artifacts/human-l1-raw.json
+      - name: Compare locked cohort outcomes and heldout RMSE
+        run: |
+          python - <<'PY'
+          import json,math
+          r=json.load(open("artifacts/human-l1-raw.json"))
+          assert r["totals"]=={"bytes":132214663,"clamp_pair_inventory":295,"current_clamp_pairs":247,"voltage_clamp_pairs":39,"paired_samples":60279200,"candidate_count":96,"rejected_pairs":9}
+          cells={c["asset_id"][:8]:c for c in r["cells"]}
+          expected={"21709aac":(19.116014728096815,3.9617559472593666),
+                    "08c455ea":(6.021129107540287,0.8757322852941496),
+                    "1c443fec":(16.032488554622585,0.8337744197554117),
+                    "0f28edea":(10.98970177014356,1.925110756473772)}
+          for k,(default,fit) in expected.items():
+              c=cells[k]
+              assert c["passive"]["status"]=="exploratory_criteria_pass"
+              assert c["active_preflight"]["status"]=="eligible_for_separate_active_fit_not_fitted"
+              assert math.isclose(c["passive"]["heldout_default"]["level_balanced_mean_rmse_mV"],default,abs_tol=1e-5,rel_tol=0)
+              assert math.isclose(c["passive"]["heldout_fitted"]["level_balanced_mean_rmse_mV"],fit,abs_tol=1e-5,rel_tol=0)
+          for k in ("12ffcf17","e100481a"):
+              assert cells[k]["passive"]["status"]=="insufficient_quality_after_locked_split"
+              assert cells[k]["active_preflight"]["status"]=="not_eligible_passive_criteria"
+          print("Reproduced six-cell acquisition, four passive passes and four active-eligible preflights.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-l1-raw-calibration
+          path: artifacts/human-l1-raw.json
+          if-no-files-found: error
+          retention-days: 14
