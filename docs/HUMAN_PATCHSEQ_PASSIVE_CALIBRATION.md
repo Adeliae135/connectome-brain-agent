@@ -111,3 +111,7 @@ A repeat run on the cached source bytes produced the identical report
 hash. Independent validation must consume the frozen estimates from
 the predeclared manifest after checking this source report hash, not
 reselect better estimates from a later fit.
+
+The [predeclared independent donor evaluation](HUMAN_PATCHSEQ_INDEPENDENT_TRANSFER.md)
+was subsequently executed without target fitting. Its negative results
+are recorded separately and do not modify these frozen source estimates.

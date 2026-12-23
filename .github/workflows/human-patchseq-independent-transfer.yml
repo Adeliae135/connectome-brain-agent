@@ -1,0 +1,38 @@
+name: Human Patch-seq Independent Transfer
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/independent_transfer.py"
+      - "data/empirical/human_patchseq/independent_cohort.json"
+      - "data/empirical/human_patchseq/exploratory_passive_report.json"
+      - "tests/test_human_patchseq_independent_transfer.py"
+      - ".github/workflows/human-patchseq-independent-transfer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate-independent-human:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install optional NWB dependencies
+        run: python -m pip install -r requirements-human-patchseq.txt pytest
+      - name: Offline independent transfer contract tests
+        run: python -m pytest -q tests/test_human_patchseq_independent_transfer.py
+      - name: Evaluate held-out human donor groups without refit
+        run: python -m data.empirical.human_patchseq.independent_transfer --output artifacts/human-patchseq-independent-report.json
+      - name: Upload aggregate independent report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: human-patchseq-independent-transfer
+          path: artifacts/human-patchseq-independent-report.json
+          if-no-files-found: error
+          retention-days: 14
