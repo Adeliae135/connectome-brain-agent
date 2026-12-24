@@ -1,7 +1,6 @@
 import json
 from unittest.mock import patch
 
-import h5py
 import numpy as np
 import pytest
 
@@ -44,6 +43,7 @@ def test_invalid_trial_order_and_task_load():
 
 
 def test_allowlist_no_private_or_external_link_read(tmp_path):
+    h5py = pytest.importorskip("h5py")
     with h5py.File(tmp_path / "a.h5", "w") as f:
         f.create_dataset("general/subject/age", data=[30])
         f.create_dataset("units/spike_times", data=[.5])

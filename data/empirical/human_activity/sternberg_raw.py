@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import tempfile
 
-import h5py
 import numpy as np
 
 from . import discover_sources as discovery
@@ -60,6 +59,8 @@ def source_task(asset):
 
 
 def read_numeric(h5, path, max_count, kinds):
+    import h5py
+
     _require(path in ALLOWED, "path outside neural/time allowlist")
     node = h5
     for name in path.strip("/").split("/"):
@@ -174,6 +175,8 @@ def inspect_hdf5(h5, task):
 
 
 def inspect_file(path, asset, task):
+    import h5py
+
     _require(path.stat().st_size == asset["bytes"] and _file_digest(path) == asset["sha256"],
              "pinned file integrity differs")
     fields = {k: asset[k] for k in ("asset_id", "bytes", "sha256")}
