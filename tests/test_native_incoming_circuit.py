@@ -1,0 +1,76 @@
+"""Native CPU/CUDA precision and delayed checkpoint conformance."""
+from dataclasses import replace
+import os
+
+import pytest
+import torch
+from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
+from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
+from evaluation.heterogeneous_circuit_benchmark import workload,_assert_sections
+from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,CPP_SOURCE,CUDA_SOURCE
+from evaluation.metal_incoming_benchmark import threshold_check
+
+
+def test_native_source_contains_explicit_bound_checks():
+    for source in (CPP_SOURCE,CUDA_SOURCE):
+        assert "native incoming tensor contract violated" in source
+        assert "end>s.e" in source
+        assert "source>=s.n" in source
+
+
+@pytest.fixture(params=["cpu","cuda"])
+def device(request):
+    name=request.param
+    if os.environ.get("CONNECTOME_NATIVE_COMPILE_TESTS")!="1":
+        pytest.skip("native JIT compilation runs in dedicated hardware verification")
+    selected=os.environ.get("CONNECTOME_NATIVE_TEST_DEVICE")
+    if selected and selected!=name:
+        pytest.skip("different explicit native hardware job")
+    if name=="cuda" and not torch.cuda.is_available():
+        pytest.skip("actual CUDA unavailable")
+    return torch.device(name)
+
+
+def assert_trace(cfg,a,b):
+    assert torch.equal(a.spikes,b.spikes)
+    for k in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        torch.testing.assert_close(getattr(a,k),getattr(b,k),rtol=1e-4,atol=2e-3)
+    _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=1e-4,atol=2e-3)
+
+
+@pytest.mark.parametrize('layout',['csr','sell'])
+def test_native_threshold(device,layout):
+    cfg,_=workload(64,4,device)
+    result=threshold_check(cfg,NativeIncomingFixedCircuit(cfg,layout=layout),PreparedFixedCircuit(cfg))
+    assert result["spike_mismatches"]==0 and result["outside_voltage_tolerance"]==0
+
+
+@pytest.mark.parametrize('layout',['csr','sell'])
+def test_native_nonuniform_delays_and_restore(device,layout):
+    cfg,drive=workload(64,16,device)
+    cfg=replace(cfg,connectivity=replace(cfg.connectivity,
+        weights_nS=torch.linspace(.125,.625,cfg.connectivity.edge_count,device=device)))
+    drive.fill_(50.)
+    drive[0,0,7]=100000.;drive[3,0,18]=-200.;drive[9,0,5]=100000.
+    dense=PreparedFixedCircuit(cfg);native=NativeIncomingFixedCircuit(cfg,layout=layout)
+    assert_trace(cfg,dense.simulate(drive),native.simulate(drive))
+    assert native.last_native_host_calls==1 and native.last_native_dispatches==17
+    first=dense.simulate(drive[:3]).final_state
+    restored=HeterogeneousCircuitState.from_sections(first.to_sections(cfg),cfg,expected_logical_step=3)
+    assert_trace(cfg,dense.simulate(drive[3:],initial_state=first),
+                 native.simulate(drive[3:],initial_state=restored))
+    # A chunk shorter than the maximum delay preserves unconsumed seeds.
+    assert_trace(cfg,dense.simulate(drive[3:5],initial_state=first),
+                 native.simulate(drive[3:5],initial_state=restored))
+
+
+@pytest.mark.parametrize('layout',['csr','sell'])
+def test_empty_graph_and_batch_rejection(device,layout):
+    cfg,drive=workload(16,4,device)
+    g=cfg.connectivity
+    cfg=replace(cfg,connectivity=replace(g,pre_indices=g.pre_indices[:0],post_indices=g.post_indices[:0],
+                 weights_nS=g.weights_nS[:0],is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
+    dense=PreparedFixedCircuit(cfg);native=NativeIncomingFixedCircuit(cfg)
+    assert_trace(cfg,dense.simulate(drive),native.simulate(drive))
+    with pytest.raises(ValueError,match="batch one"):
+        native.simulate(drive.expand(-1,2,-1).clone())
