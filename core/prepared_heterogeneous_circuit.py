@@ -25,7 +25,7 @@ from core.compiled_dynamics import CompiledDynamics, make_dynamics_step
 from core.compiled_group_projection import make_group_projection
 from core.compiled_plasticity import (
     CompiledPlasticity, _range_finite, _range_nonnegative, _range_weight_valid,
-    plasticity_valid,
+    plasticity_valid, pack, unpack,
 )
 
 
@@ -333,6 +333,9 @@ class PreparedFixedCircuit:
         layout = None if self._compiled_learning is None else self._compiled_learning.arrival_layout
         if layout is not None:
             plasticity = layout.compress(plasticity)
+        eligibility_layout = None if self._compiled_learning is None else self._compiled_learning.eligibility_layout
+        if eligibility_layout is not None:
+            plasticity = pack(eligibility_layout.compress(unpack(plasticity)), 'reward')
         (v, w, s, exc, inh, neural, syn, pending_exc, pending_inh,
          plasticity, valid) = self._run_tensor_chunk(
             current_pA, neural, syn, pending_exc, pending_inh, plasticity,
@@ -341,6 +344,8 @@ class PreparedFixedCircuit:
             raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
         if layout is not None:
             plasticity = layout.expand(plasticity)
+        if eligibility_layout is not None:
+            plasticity = pack(eligibility_layout.expand(unpack(plasticity)), 'reward')
         state = HeterogeneousCircuitState(
             self._capture_neuron(neural, start + steps),
             ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
@@ -491,13 +496,15 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     per-step predicates remain; non-factorable valid checkpoints reject.
     Opt-in compiled_validated returns a scalar intermediate validity flag
     instead of a full edge delta; native checkpoints and all checks remain.
+    Opt-in compiled_compact_eligibility keeps only excitatory eligibility
+    in the numerical chunk and preserves the native validated checkpoint.
     Static configuration binding follows PreparedFixedCircuit, including
     the full-rehash diagnostic and exact graph guards.
     """
 
     def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager', learning_mode='eager'):
-        if learning_mode not in ('eager','compiled_whole','compiled_factored','compiled_validated'):
-            raise ValueError('learning_mode must be eager, compiled_whole, compiled_factored or compiled_validated')
+        if learning_mode not in ('eager','compiled_whole','compiled_factored','compiled_validated','compiled_compact_eligibility'):
+            raise ValueError('learning_mode must be eager, compiled_whole, compiled_factored, compiled_validated or compiled_compact_eligibility')
         if learning_mode != 'eager' and dynamics_mode == 'compiled':
             raise ValueError('compiled learning requires eager or compiled_precise dynamics')
         if validation_mode not in ('reference','range'):
@@ -513,7 +520,8 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
         if learning_mode != 'eager':
             self._compiled_learning = CompiledPlasticity(self._learner,self._config.dt_ms,
                 factor_arrival=learning_mode=='compiled_factored',
-                fused_validation=validation_mode if learning_mode=='compiled_validated' else None)
+                fused_validation=validation_mode if learning_mode in ('compiled_validated','compiled_compact_eligibility') else None,
+                compact_eligibility=learning_mode=='compiled_compact_eligibility')
 
     def _plasticity_valid(self, state, *, weights_changed=True):
         if self._validation_mode == 'range':

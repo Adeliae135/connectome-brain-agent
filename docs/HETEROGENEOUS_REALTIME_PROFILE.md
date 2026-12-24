@@ -660,3 +660,33 @@ including conversion, same dense eager and actual precise compiler
 baselines; report compact eligibility and index bytes separately.
 No default change; no claim of total memory decrease or throughput until
 measured.
+
+
+### Actual compact eligibility diagnostic (PR #372)
+
+Exact merged `01518bda8f8400acd6dd7ccbbb166e0c5bf92607`.
+Each CPU/MPS job passed 12 tests and all 16 eager/compiled isolated
+trajectory cases within the existing tolerance with actual compiler and
+no warm recompilation. CPU all bit-sign exact; MPS 14/16 eager and
+15/16 compiled exact (all eight large cases exact). The 65,536-neuron
+graph had 839,325 excitatory of 1,048,576 edges; eligibility bytes
+4,194,304 → 3,357,300 (−19.96%), with 8,388,608 layout index bytes.
+CPU eager geo 0.90373, compiled 1.04389; MPS eager 0.87029, compiled
+1.13845. Large competitive active compiled speedup CPU
+0.89676/0.98613 versus MPS 1.48300/1.46224 (period 256/8).
+These are isolated learning rates, not full circuit performance.
+
+### Opt-in complete recurrent compact eligibility
+
+Reuse the validated compact numerical kernel and static layout in core.
+`compiled_compact_eligibility` requires three-factor reward or competitive
+learning and the same precise compiled reference/range validation;
+fixed and pair are not candidates. Full delta finite, exact inhibited
+factor-times-zero overflow, state and unchanged target budget checks are
+inside the same compiled kernel, with exact native boundary conversion
+after input validation and before output validation. Full graph weights,
+trace/history and emission order unchanged; native checkpoints with
+nonrepresentable inhibited negative zero reject. Compare against
+`compiled_validated` in 8 full matched workloads per CPU/MPS, 2 sizes,
+2 modes, 2 chunks; retain original regression and existing compact
+kernel unit tests. Default unchanged.
