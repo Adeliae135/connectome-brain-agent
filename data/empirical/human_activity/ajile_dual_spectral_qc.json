@@ -1,0 +1,329 @@
+{
+  "dataset_id": "DANDI:000055",
+  "version": "0.261123.1703",
+  "assets": [
+    {
+      "dataset_id": "DANDI:000055",
+      "version": "0.261123.1703",
+      "doi": "10.48324/dandi.000055/0.261123.1703",
+      "asset_id": "32de40d1-8396-46ad-8842-1513e2a12284",
+      "source_file_bytes": 14686312402,
+      "provider_sha256_metadata": "170e30c7490363f97be3f0976e7529d710e8b394d08d1148615083bd251fafe5",
+      "access": "partial_neural_windows",
+      "range_accounting": {
+        "reserved_transfer_bytes": 19617746,
+        "http_range_requests": 75,
+        "max_transfer_bytes": 33554432,
+        "max_requests": 128,
+        "range_ledger_sha256": "c324877a2c8d90565117b2ea750aa197b3a37b5ef505b6bc6f9976c13da23201",
+        "whole_file_sha256_verified": false
+      },
+      "neural": {
+        "sampling_rate_hz": 500,
+        "source_shape": [
+          43200000,
+          92
+        ],
+        "sampled_windows": [
+          {
+            "start_sample": 10799875,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 4000,
+            "nan_positions": 0,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": -0.0000014523979547470814,
+            "rms_volts": 0.000026591120076221813,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 8,
+              "excluded_nonfinite_channels": 0,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": 6.92291329559718e-10,
+              "mean_band_power_1_to_200Hz_v2": 6.917487313958055e-10,
+              "mean_power_outside_1_to_200Hz_v2": 5.425981639126554e-13,
+              "max_parseval_error_v2": 2.0679515313825692e-25,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": 4.30985173250801e-10,
+                "4_8Hz_exclusive_upper": 8.774657114426646e-11,
+                "8_13Hz_exclusive_upper": 5.095342781666997e-11,
+                "13_30Hz_exclusive_upper": 8.018967830829155e-11,
+                "30_80Hz_exclusive_upper": 3.4526114526348066e-11,
+                "80_150Hz_exclusive_upper": 6.058367681998615e-12,
+                "150_201Hz_exclusive_upper": 1.289398667429711e-12
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": 0.6230371718660941,
+                "4_8Hz_exclusive_upper": 0.12684746232524644,
+                "8_13Hz_exclusive_upper": 0.07365886701932436,
+                "13_30Hz_exclusive_upper": 0.11592313027663298,
+                "30_80Hz_exclusive_upper": 0.04991135214181243,
+                "80_150Hz_exclusive_upper": 0.008758046682317848,
+                "150_201Hz_exclusive_upper": 0.0018639696885717043
+              }
+            }
+          },
+          {
+            "start_sample": 21599750,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 4000,
+            "nan_positions": 0,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": -6.779652036093178e-7,
+            "rms_volts": 0.000037418974642709516,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 8,
+              "excluded_nonfinite_channels": 0,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": 1.3946209424896897e-9,
+              "mean_band_power_1_to_200Hz_v2": 1.3941816516380965e-9,
+              "mean_power_outside_1_to_200Hz_v2": 4.3929085159323077e-13,
+              "max_parseval_error_v2": 8.271806125530277e-25,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": 8.602314391265484e-10,
+                "4_8Hz_exclusive_upper": 2.120865305095544e-10,
+                "8_13Hz_exclusive_upper": 1.4395811481179094e-10,
+                "13_30Hz_exclusive_upper": 1.2826807927977187e-10,
+                "30_80Hz_exclusive_upper": 4.221500977885506e-11,
+                "80_150Hz_exclusive_upper": 6.297845087414092e-12,
+                "150_201Hz_exclusive_upper": 1.1246330441617218e-12
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": 0.6170153208628285,
+                "4_8Hz_exclusive_upper": 0.15212259482855978,
+                "8_13Hz_exclusive_upper": 0.1032563544661824,
+                "13_30Hz_exclusive_upper": 0.09200241527283265,
+                "30_80Hz_exclusive_upper": 0.03027941856016714,
+                "80_150Hz_exclusive_upper": 0.004517234235592203,
+                "150_201Hz_exclusive_upper": 0.0008066617738372413
+              }
+            }
+          },
+          {
+            "start_sample": 32399625,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 4000,
+            "nan_positions": 0,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": 0.000003970641906656326,
+            "rms_volts": 0.00004253892250989142,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 8,
+              "excluded_nonfinite_channels": 0,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": 1.7819517240806458e-9,
+              "mean_band_power_1_to_200Hz_v2": 1.781425821843763e-9,
+              "mean_power_outside_1_to_200Hz_v2": 5.259022368827921e-13,
+              "max_parseval_error_v2": 8.271806125530277e-25,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": 7.350248130867766e-10,
+                "4_8Hz_exclusive_upper": 3.930999522971329e-10,
+                "8_13Hz_exclusive_upper": 3.6808324528045534e-10,
+                "13_30Hz_exclusive_upper": 2.3950463867702986e-10,
+                "30_80Hz_exclusive_upper": 3.6254389312182084e-11,
+                "80_150Hz_exclusive_upper": 8.046153478294522e-12,
+                "150_201Hz_exclusive_upper": 1.4126297118917392e-12
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": 0.41260478212111645,
+                "4_8Hz_exclusive_upper": 0.22066591124758553,
+                "8_13Hz_exclusive_upper": 0.20662283030089448,
+                "13_30Hz_exclusive_upper": 0.13444547381105337,
+                "30_80Hz_exclusive_upper": 0.020351332549260484,
+                "80_150Hz_exclusive_upper": 0.004516692965619422,
+                "150_201Hz_exclusive_upper": 0.0007929770044703166
+              }
+            }
+          }
+        ],
+        "finite_positions": 12000,
+        "sample_positions": 12000
+      },
+      "model_fitted": false,
+      "model_promotion": false,
+      "limitations": [
+        "Three deterministic one-second windows from the first eight source channels; not full recording.",
+        "Source channel identity/location unknown; no behavior, pose, clinical data or time-of-day accessed.",
+        "HDF5 metadata/block traffic is bounded; only allowlisted neural array values decoded.",
+        "Whole file SHA-256 remains provider metadata, not independently verified full bytes.",
+        "Descriptive voltage/availability statistics only, not cognition or clinical interpretation."
+      ]
+    },
+    {
+      "dataset_id": "DANDI:000055",
+      "version": "0.261123.1703",
+      "doi": "10.48324/dandi.000055/0.261123.1703",
+      "asset_id": "e18a1868-0852-4f34-9a99-16402ab5fdea",
+      "source_file_bytes": 12766262411,
+      "provider_sha256_metadata": "976572c8078874dc18f91ca06e8f2e73350da2699b5ec79fd51020a48252c124",
+      "access": "partial_neural_windows",
+      "range_accounting": {
+        "reserved_transfer_bytes": 18612224,
+        "http_range_requests": 71,
+        "max_transfer_bytes": 33554432,
+        "max_requests": 128,
+        "range_ledger_sha256": "4f906e965b02f3784130de6dab8110ee7724ea7da5187f6a64d45c07a368b0ec",
+        "whole_file_sha256_verified": false
+      },
+      "neural": {
+        "sampling_rate_hz": 500,
+        "source_shape": [
+          43200000,
+          96
+        ],
+        "sampled_windows": [
+          {
+            "start_sample": 10799875,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 4000,
+            "nan_positions": 0,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": 0.000005544014934830368,
+            "rms_volts": 0.00007008348664234595,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 8,
+              "excluded_nonfinite_channels": 0,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": 4.833332198274896e-9,
+              "mean_band_power_1_to_200Hz_v2": 4.8324746713402355e-9,
+              "mean_power_outside_1_to_200Hz_v2": 8.575269346601093e-13,
+              "max_parseval_error_v2": 3.308722450212111e-24,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": 3.381868035244937e-9,
+                "4_8Hz_exclusive_upper": 8.481210131886538e-10,
+                "8_13Hz_exclusive_upper": 3.1339900937429914e-10,
+                "13_30Hz_exclusive_upper": 2.253699556016177e-10,
+                "30_80Hz_exclusive_upper": 5.449584411803e-11,
+                "80_150Hz_exclusive_upper": 7.679649890627335e-12,
+                "150_201Hz_exclusive_upper": 1.5411639220715941e-12
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": 0.6998211610505993,
+                "4_8Hz_exclusive_upper": 0.1755044921846298,
+                "8_13Hz_exclusive_upper": 0.06485269570743167,
+                "13_30Hz_exclusive_upper": 0.04663655185576249,
+                "30_80Hz_exclusive_upper": 0.011277005638793376,
+                "80_150Hz_exclusive_upper": 0.0015891754045132876,
+                "150_201Hz_exclusive_upper": 0.00031891815827027786
+              }
+            }
+          },
+          {
+            "start_sample": 21599750,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 0,
+            "nan_positions": 4000,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": null,
+            "rms_volts": null,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 0,
+              "excluded_nonfinite_channels": 8,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": null,
+              "mean_band_power_1_to_200Hz_v2": null,
+              "mean_power_outside_1_to_200Hz_v2": null,
+              "max_parseval_error_v2": null,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": null,
+                "4_8Hz_exclusive_upper": null,
+                "8_13Hz_exclusive_upper": null,
+                "13_30Hz_exclusive_upper": null,
+                "30_80Hz_exclusive_upper": null,
+                "80_150Hz_exclusive_upper": null,
+                "150_201Hz_exclusive_upper": null
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": null,
+                "4_8Hz_exclusive_upper": null,
+                "8_13Hz_exclusive_upper": null,
+                "13_30Hz_exclusive_upper": null,
+                "30_80Hz_exclusive_upper": null,
+                "80_150Hz_exclusive_upper": null,
+                "150_201Hz_exclusive_upper": null
+              }
+            }
+          },
+          {
+            "start_sample": 32399625,
+            "samples": 500,
+            "channels": 8,
+            "sample_positions": 4000,
+            "finite_positions": 4000,
+            "nan_positions": 0,
+            "inf_positions": 0,
+            "zero_positions": 0,
+            "mean_volts": 0.0000022572947597727178,
+            "rms_volts": 0.00004013336390990307,
+            "spectral": {
+              "frequency_resolution_hz": 1,
+              "finite_channels": 8,
+              "excluded_nonfinite_channels": 0,
+              "zero_power_channels": 0,
+              "mean_demeaned_variance_v2": 1.5741579158796993e-9,
+              "mean_band_power_1_to_200Hz_v2": 1.5735616566494318e-9,
+              "mean_power_outside_1_to_200Hz_v2": 5.962592302678079e-13,
+              "max_parseval_error_v2": 8.271806125530277e-25,
+              "band_power_v2": {
+                "1_4Hz_exclusive_upper": 3.87259862109482e-10,
+                "4_8Hz_exclusive_upper": 3.9508991667556627e-10,
+                "8_13Hz_exclusive_upper": 4.32495053756498e-10,
+                "13_30Hz_exclusive_upper": 2.9650947635581027e-10,
+                "30_80Hz_exclusive_upper": 5.035547643688168e-11,
+                "80_150Hz_exclusive_upper": 1.0326049130479727e-11,
+                "150_201Hz_exclusive_upper": 1.5258221847138211e-12
+              },
+              "band_fractions": {
+                "1_4Hz_exclusive_upper": 0.2461040280646329,
+                "4_8Hz_exclusive_upper": 0.2510800355397748,
+                "8_13Hz_exclusive_upper": 0.27485103740860406,
+                "13_30Hz_exclusive_upper": 0.18843206753471914,
+                "30_80Hz_exclusive_upper": 0.03200095542751281,
+                "80_150Hz_exclusive_upper": 0.0065622145067177565,
+                "150_201Hz_exclusive_upper": 0.0009696615180384722
+              }
+            }
+          }
+        ],
+        "finite_positions": 8000,
+        "sample_positions": 12000
+      },
+      "model_fitted": false,
+      "model_promotion": false,
+      "limitations": [
+        "Three deterministic one-second windows from the first eight source channels; not full recording.",
+        "Source channel identity/location unknown; no behavior, pose, clinical data or time-of-day accessed.",
+        "HDF5 metadata/block traffic is bounded; only allowlisted neural array values decoded.",
+        "Whole file SHA-256 remains provider metadata, not independently verified full bytes.",
+        "Descriptive voltage/availability statistics only, not cognition or clinical interpretation."
+      ]
+    }
+  ],
+  "first_basic_statistics_reproduced": true,
+  "model_promotion": false,
+  "limitations": [
+    "Two distinct source path groups, not population generalization.",
+    "Three one-second windows/eight channels per source, uncorrected rectangular spectral leakage.",
+    "Nonfinite channels excluded entirely, no interpolation or behavioral/clinical interpretation.",
+    "Voltage spectra are descriptive; the current spiking simulator has no validated ECoG observation model.",
+    "No whole-file verification or model fit; separate per-source byte budgets preserved."
+  ]
+}

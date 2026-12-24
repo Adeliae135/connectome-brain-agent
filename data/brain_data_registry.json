@@ -827,7 +827,8 @@
         "Human subject data may have additional access and privacy restrictions; inspect exact release terms.",
         "Do not assume unrestricted redistribution or training permission.",
         "All full files exceed bounded budget; only range-limited neural array access may be considered.",
-        "Three bounded neural-only windows verified with range checks; whole source SHA-256 not independently verified and no electrode identity or behavior decoded."
+        "Three bounded neural-only windows verified with range checks; whole source SHA-256 not independently verified and no electrode identity or behavior decoded.",
+        "Second distinct source confirmed; one full sampled window is NaN and excluded from spectral analysis. Five valid short windows do not establish a population-wide ECoG spectrum or simulator correspondence."
       ],
       "catalog_id": "DANDI:000055",
       "source_release": "0.261123.1703",
@@ -841,21 +842,30 @@
       },
       "partial_acquisition": {
         "report": "data/empirical/human_activity/ajile_first_range_qc.json",
-        "source_assets_partially_read": 1,
-        "source_file_bytes": 14686312402,
-        "transferred_range_bytes": 19617746,
-        "http_range_requests": 75,
-        "source_shape": [
-          43200000,
-          92
-        ],
+        "source_assets_partially_read": 2,
+        "transferred_range_bytes": 38229970,
+        "http_range_requests": 146,
         "sampling_rate_hz": 500,
-        "windows": 3,
+        "windows": 6,
         "samples_per_window": 500,
         "sampled_channels": 8,
-        "finite_sample_positions": 12000,
+        "finite_sample_positions": 20000,
         "whole_file_sha256_verified": false,
-        "model_promotion": false
+        "model_promotion": false,
+        "missing_sample_positions": 4000,
+        "sample_positions": 24000,
+        "spectral_report": "data/empirical/human_activity/ajile_dual_spectral_qc.json",
+        "first_report": "data/empirical/human_activity/ajile_first_range_qc.json",
+        "source_shapes": [
+          [
+            43200000,
+            92
+          ],
+          [
+            43200000,
+            96
+          ]
+        ]
       }
     },
     {

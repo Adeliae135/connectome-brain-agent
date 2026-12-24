@@ -263,6 +263,8 @@ def test_ajile_partial_acquisition_does_not_claim_full_file():
     r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "human-intracranial-ajile12-dandi-000055")
     p = r["partial_acquisition"]
     assert r["integration_status"] == "metadata_registered"
-    assert p["source_assets_partially_read"] == 1 and p["transferred_range_bytes"] == 19617746
-    assert p["windows"] * p["samples_per_window"] * p["sampled_channels"] == p["finite_sample_positions"] == 12000
+    assert p["source_assets_partially_read"] == 2 and p["transferred_range_bytes"] == 38229970
+    assert p["windows"] * p["samples_per_window"] * p["sampled_channels"] == p["sample_positions"] == 24000
+    assert p["finite_sample_positions"] + p["missing_sample_positions"] == p["sample_positions"]
+    assert p["finite_sample_positions"] == 20000 and p["missing_sample_positions"] == 4000
     assert p["whole_file_sha256_verified"] is p["model_promotion"] is False

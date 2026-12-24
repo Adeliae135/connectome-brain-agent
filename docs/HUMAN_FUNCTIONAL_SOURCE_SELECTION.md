@@ -169,3 +169,49 @@ sample support preclude general conclusions about neural rhythms. No
 behavioral, clinical or anatomical interpretation, and no model match:
 the simulator has not established a validated ECoG observation model.
 No whole-file download or raw signal publication.
+
+
+## Actual dual partial ECoG spectra (PR #384)
+
+[Workflow 51577051733](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51577051733)
+passed 32 tests. Exact first source basic statistics and range-ledger
+digest reproduced. Second pinned object: 71 exact ranges,
+18,612,224 reserved bytes, actual 43,200,000 × 96 at 500 Hz; first
+and last 500×8 windows fully finite, middle 4,000 values all NaN.
+No interpolation or replacement. Two partial sources total 38,229,970
+reserved transfer bytes, 146 ranges, 24,000 sample positions, 20,000
+finite and 4,000 missing. Five valid spectral windows, one fully
+missing. Neither whole file was verified. Full aggregate report
+`data/empirical/human_activity/ajile_dual_spectral_qc.json`.
+
+| Asset prefix | Valid windows | RMS (µV) first/mid/last | 1–3 Hz fraction first/mid/last |
+|---|---:|---:|---:|
+| 32de40d1 | 3/3 | 26.59 / 37.42 / 42.54 | .623 / .617 / .413 |
+| e18a1868 | 2/3 | 70.08 / — / 40.13 | .700 / — / .246 |
+
+Parseval maximum error 3.31×10⁻²⁴ V² across finite windows. Very
+short, unmatched source windows and unidentified channels do not
+establish a generalizable spectrum or model observation correspondence.
+
+## Predeclared Sternberg held-out count controls
+
+Use the two pinned and independently byte-verified Sternberg files.
+Reproduce exact prior neural and trial QC before experimental extraction,
+using the same strict HDF5 allowlist. Use the first fixed 1 s of each
+valid maintenance interval, with trial order split before observations:
+first two-thirds of original trial indices train, remaining indices
+held out. Preserve missing or invalid trials; require at least three
+train and one heldout trial per load. Use all strictly valid units,
+without selecting them by outcomes.
+
+Two simple Poisson controls trained independently per recorded unit:
+pooled firing rate from training counts (fixed one count/one second prior),
+and load-conditioned rate shrunk toward the pooled rate with five
+fixed pseudo-trials. Freeze all predictions before counting heldout
+spikes, then score count NLL, event Brier and count MAE, per load and
+overall. All predictions have fixed one-second duration; known nominal
+task load is an input, not a predicted cognitive state. This is a
+within-session statistical baseline, not memory task performance or
+biologically faithful circuit learning. No outcome-based tuning,
+demographics, individual spike arrays, responses or stimuli read or
+published; no model promotion.
