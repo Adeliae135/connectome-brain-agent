@@ -316,8 +316,20 @@ def single_pass_source(source):
     return source.replace(SINGLE_PASS_OLD,SINGLE_PASS_NEW)
 
 
-@lru_cache(maxsize=8)
-def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False):
+def cuda_block_source(source):
+    """Add a validated host-only launch block size to the existing CUDA kernel."""
+    old="void native_cuda("+ARGS+"){"
+    new="void native_cuda("+ARGS+",int64_t block_size){"
+    if source.count(old)!=1 or source.count("    int threads=128;")!=1:
+        raise RuntimeError("verified native CUDA launch anchors changed")
+    return source.replace(old,new).replace(
+        "    int threads=128;",
+        "    TORCH_CHECK(block_size==64||block_size==128||block_size==256,\"unsupported native CUDA block size\");\n    int threads=int(block_size);"
+    )
+
+
+@lru_cache(maxsize=9)
+def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -325,6 +337,8 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if tuned and (not cuda or not single_pass):
+        raise ValueError("block tuning requires CUDA single-pass SELL")
     if single_pass and not skip_inactive:
         raise ValueError("single pass requires skip-inactive byte history")
     if skip_inactive and not byte_history:
@@ -341,10 +355,12 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
             cuda_source=single_pass_source(cuda_source)
     functions=["native_cpu"]
     if cuda:
-        source+="\nvoid native_cuda("+ARGS+");\n"
+        if tuned:
+            cuda_source=cuda_block_source(cuda_source)
+        source+="\nvoid native_cuda("+ARGS+(",int64_t block_size" if tuned else "")+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -436,3 +452,27 @@ class NativeSinglePassSellCircuit(NativeSkipInactiveFixedCircuit):
     @staticmethod
     def _build_native(cuda):
         return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True)
+
+
+class NativeCudaBlockTunedSellCircuit(NativeSinglePassSellCircuit):
+    """Optional CUDA launch tuning, identical full-step arithmetic."""
+    def __init__(self,config,*,block_size=128):
+        self._validate_block_size(block_size)
+        if config.connectivity.device.type!="cuda":
+            raise ValueError("block tuning requires actual CUDA")
+        super().__init__(config)
+        self.set_block_size(block_size)
+
+    @staticmethod
+    def _validate_block_size(block_size):
+        if type(block_size) is not int or block_size not in (64,128,256):
+            raise ValueError("unsupported native CUDA block size")
+
+    def set_block_size(self,block_size):
+        self._validate_block_size(block_size)
+        native_call=self._native.native_cuda
+        self._native_call=lambda *args: native_call(*args,block_size)
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True,tuned=True)

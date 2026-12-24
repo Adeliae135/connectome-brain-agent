@@ -7,7 +7,7 @@ import torch
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
 from evaluation.heterogeneous_circuit_benchmark import workload,_assert_sections
-from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,NativeByteIncomingFixedCircuit,NativeSkipInactiveFixedCircuit,NativeSinglePassSellCircuit,CPP_SOURCE,CUDA_SOURCE,byte_history_source,skip_inactive_source,single_pass_source,SINGLE_PASS_OLD,SINGLE_PASS_NEW
+from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,NativeByteIncomingFixedCircuit,NativeSkipInactiveFixedCircuit,NativeSinglePassSellCircuit,NativeCudaBlockTunedSellCircuit,CPP_SOURCE,CUDA_SOURCE,byte_history_source,skip_inactive_source,single_pass_source,SINGLE_PASS_OLD,SINGLE_PASS_NEW,cuda_block_source,ARGS
 from evaluation.metal_incoming_benchmark import threshold_check
 
 
@@ -188,3 +188,35 @@ def test_single_pass_exact_or_empty(device,empty):
     from evaluation.metal_byte_sell_benchmark import check_streaming
     r=check_streaming(cfg,dense,new,drive,16,reference_chunk=4)
     assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
+
+
+def test_block_tuning_only_changes_host_launch():
+    old=single_pass_source(skip_inactive_source(byte_history_source(CUDA_SOURCE)))
+    new=cuda_block_source(old)
+    block='    TORCH_CHECK(block_size==64||block_size==128||block_size==256,"unsupported native CUDA block size");\n    int threads=int(block_size);'
+    assert new.count(block)==1
+    assert new.replace(block,"    int threads=128;").replace(
+        "void native_cuda("+ARGS+",int64_t block_size){","void native_cuda("+ARGS+"){")==old
+    for v in (0,32,129,True,128.0):
+        with pytest.raises(ValueError,match="block size"):
+            NativeCudaBlockTunedSellCircuit._validate_block_size(v)
+
+
+def test_actual_cuda_block_size_parity(device):
+    if device.type!="cuda":
+        pytest.skip("actual CUDA required")
+    cfg,drive=workload(65,32,device)
+    ref=NativeSinglePassSellCircuit(cfg)
+    candidate=NativeCudaBlockTunedSellCircuit(cfg)
+    a=ref.simulate(drive)
+    for block in (64,128,256):
+        candidate.set_block_size(block)
+        b=candidate.simulate(drive)
+        assert torch.equal(a.spikes,b.spikes)
+        for k in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+            torch.testing.assert_close(getattr(a,k),getattr(b,k),rtol=0,atol=0)
+        _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)
+        from evaluation.metal_byte_sell_benchmark import check_streaming
+        r=check_streaming(cfg,ref,candidate,drive,16,reference_chunk=4)
+        assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
+        assert all(v==0 for v in r["max_abs_trace_errors"].values())
