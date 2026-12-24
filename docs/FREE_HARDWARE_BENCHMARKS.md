@@ -599,3 +599,34 @@ passes. Job 1m32s, workflow 1m45s; total account free credit usage
 323/30,000 (16 initial diagnostic, 307 for the benchmark); 29,677
 remaining when checked. No incremental paid cost. No repeat allocation
 for marginal unrelated changes.
+
+
+### CircleCI M4 Pro virtual: exact #376 comparison
+
+[Pipeline 11](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/11/details?useNewPipelines=true&workflowId=6341284c-30c0-4977-83c0-3705898f9a91)
+succeeded; job `158a7675-bbe6-4385-9ee3-15d0a1ed507f`, config commit
+`a4208eff1f1ac315d4b48c5bd9b9af68f7c099fe` on the isolated hardware branch.
+Actual exact source baseline `8192e73ffadb46ffbc065fba5bf98273eb028932`
+and merged candidate `730beba95654de2ecda17df1e3abd48d02337b8c`,
+both checked and asserted in the job. macOS 15.3.2, arm64 Apple M4 Pro
+(Virtual), 6 vCPUs, 28 GiB, Python 3.13.3, PyTorch 2.16.0; actual Apple
+Paravirtual Metal device, GPU tensor execution, fallback disabled.
+65,536 neurons, 1,048,576 synapses, competitive learning, 16 outer
+steps at 0.2 ms, chunk eight, three timing samples, two CPU threads.
+
+| Device | Reference before/after (s) | Prepared before/after (s) | Steps/s before/after | Speed ratio |
+|---|---:|---:|---:|---:|
+| CPU | 5.53755 / 5.28418 | .376593 / .341266 | 42.486 / 46.884 | 1.1035x |
+| MPS | 5.39461 / 5.30873 | .135238 / .127261 | 118.310 / 125.726 | 1.0627x |
+
+MPS candidate 8,239,598 neuron-steps/s, 25.145 simulated ms/wall s,
+about 39.77x short of 5,000 outer steps/s. All four actual artifacts:
+identical configuration fingerprint, zero trace errors/spike mismatch,
+complete checkpoint and restored continuation parity, 131,072 spikes,
+816,030 changed edges. CPU sampled RSS 979,484,672→870,645,760 bytes,
+MPS 712,556,544→733,200,384; live MPS allocation 129,937,152 bytes
+unchanged (not peak). This is virtualized hardware, not a retail
+physical M4 Pro result, and not language/cognitive competence.
+Job 2m52s, workflow 3m, free account usage 897/30,000 credits total
+(574 for this comparison), 29,103 remaining at inspection; no
+additional paid cost. No repeated allocation for marginal changes.
