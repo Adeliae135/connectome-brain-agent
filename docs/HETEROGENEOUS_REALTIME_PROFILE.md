@@ -1160,3 +1160,37 @@ learning with complete state checks on externally generated spikes.
 This is isolated plasticity, not whole recurrent learning or a new
 production checkpoint. Any unsupported or over-budget condition stays
 unmeasured; no limit override or promotion.
+
+### Actual 262k sharded packed learning (#408)
+
+[Workflow 51639180096](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51639180096),
+CPU artifact 17789766513 (9 passed/5 skips), MPS artifact 17788199924
+(14 passed). CPU 262,144 neurons, 4,194,304 edges, exactly
+9,910,050 packed elements (native 13,893,632 above its unchanged guard),
+36,494,472 mutable bytes, 3,566,292 extra static index bytes and
+13,425,800 decoded temporary bytes. Native reference shards
+7,603,460 and 7,600,892 elements; all isolated traces, deltas, weights,
+eligibility and tensor boundary restore exact. Sparse/high activity
+changed 10,405/3,356,450 excitatory edges; 4.392/4.380 isolated CPU
+steps/s. MPS 262k explicitly skipped (host available 3,493,249,024
+below planning 3,670,016,000); 65k both devices direct and shard checks
+passed, CPU exact and MPS max error 5.96e-8. Exact reports in
+evaluation/results/sharded_packed_{cpu,mps}_{65536,262144}.json.
+This is actual isolated learning, not a full recurrent 262k
+model or production checkpoint, no new default.
+
+### Historical peak regression check
+
+Recent 65k/131k/262k diagnostic conditions differ from the historical
+205.14 steps/s MPS fixed result (#352: 65k, original stress, chunk16).
+Reproduce the exact #352 main merge 12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7
+and current pre-check main efd923cd5680d6f34add9689894744f889315d80
+on the same free CPU and MPS runners with the original identical
+profile/workload source, 65k/1.05M, fixed and competitive, chunks8/16,
+16 outer steps, dt0.2ms, two substeps, three warm samples, order
+old/current/current/old. Verify immutable SHA, source blob matches,
+same software/hardware/session configuration, reference/restore checks
+and identical activity, and report per-pair ratios and six-sample
+medians. No claim that a different chunk or projection mode's speed is
+a regression; prioritize fixing a consistent measured loss before
+further active-circuit work. No CUDA allocation, no production change.
