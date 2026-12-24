@@ -1319,3 +1319,27 @@ Separate actual free Tesla T4 (PyTorch 2.14.1+cu130, CUDA 13.0), exact source he
 ### Byte spike history and extended fixed-weight native Metal chunks (candidate)
 
 A spike history entry is binary, so a physical uint8/Metal uchar is sufficient. Only the stored spike representation changes from int32 to byte; firing, conversion to canonical Boolean trace, delayed delivery, original equations and validation are identical. Keep original SELL int32 and stock compiled-precise baselines; measure actual history bytes and native dispatches. Compare 256 outer steps with 64/128/256-step chunks, dt/substeps unchanged, full trace/checkpoint still retained. Boundary frequency decreases while memory and observation latency increase. A capped 32-step streaming dense reference checks every full candidate trace field, spikes, final native checkpoint at each chunk boundary and actual restored continuation across boundaries without holding a full dense 256-step reference. Conservative host/MPS headroom estimate before larger chunks; report explicit insufficient-memory skips, do not invent unmeasured speeds. Near-threshold parity required. No default or learning changes; separate event-only output mode would be a different observable contract and must be benchmarked separately.
+
+
+### Native Metal byte spike history and extended chunks (#417)
+
+Actual free macOS-15 MPS runner, 256 fixed full-circuit outer steps, FP32, 0.2 ms dt, batch one. Candidate raw report: [native_metal_byte_qc.json](../evaluation/results/native_metal_byte_qc.json). PR head `bcdafe2d667fe52dfd893a3f4c1d510182d2547b`, tested merge `16aa72439c31b307ba95d2ed9418e3ee5ead2776`; run [51657710216](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51657710216), artifact 17796144739, SHA256 `0ba97d565c4f10377f416c21f1f02aed2c70de544e6eaf333bc15b943a4ae4b8` (archive digest).
+
+| neurons | regime | chunk | stock compiled steps/s | native SELL int32 | native SELL byte |
+|---:|---|---:|---:|---:|---:|
+| 4096 | sparse | 64 | 1181.30 | 1934.83 | 1983.27 |
+| 4096 | sparse | 128 | 1961.40 | 4812.18 | 4852.87 |
+| 4096 | sparse | 256 | 1599.51 | 7814.37 | 8048.53 |
+| 4096 | stress | 64 | 955.27 | 1101.11 | 1791.30 |
+| 4096 | stress | 128 | 1062.67 | 3850.92 | 4734.81 |
+| 4096 | stress | 256 | 3616.94 | 10542.75 | 11984.29 |
+| 65536 | sparse | 64 | 287.99 | 490.60 | 487.83 |
+| 65536 | sparse | 128 | 343.19 | 798.11 | 883.86 |
+| 65536 | sparse | 256 | 436.18 | 1052.89 | 1282.65 |
+| 65536 | stress | 64 | 284.87 | 567.16 | 630.31 |
+| 65536 | stress | 128 | 400.28 | 768.42 | 858.44 |
+| 65536 | stress | 256 | 417.83 | 987.33 | 1253.17 |
+
+All 12 matched rows validated, no skipped memory conditions. Near-threshold 4,096/65,536 cases had 1,820/29,126 identical spikes and zero trace error. Streaming full trace comparisons, native checkpoint and restored continuation passed; 12 dedicated tests passed. Byte history is 75% smaller (16 MiB vs 64 MiB at 65,536 × 256); not total memory. Geometric mean byte/int32 1.1457, 11/12 faster; the 65K sparse 64-step chunk was 0.56% slower. At 256, sparse 1282.65 and stress 1253.17 steps/s, 1.218×/1.269× vs matched native int32. Chunk size amortizes boundary costs; no timestep change. Still fixed-weight synthetic benchmark, not learning or human cognition, and no production default switch. Longer chunks increase latency and trace memory.
+
+Next candidate: direct CUDA/CPU byte history preserving the existing checked native arithmetic/ordering. Compare native CSR/SELL int32 and byte plus stock compiled, same 256 steps, exact checkpoint validation, free real GPU only if accessible. No paid allocation or unverified backend promotion.

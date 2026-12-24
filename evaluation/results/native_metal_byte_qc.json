@@ -1,0 +1,1068 @@
+{
+  "benchmark_kind": "native_metal_byte_history_extended_chunks_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-24T20:05:03.084060+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "16aa72439c31b307ba95d2ed9418e3ee5ead2776",
+    "github_run_id": "51657710216"
+  },
+  "rows": [
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "sparse",
+      "chunk": 64,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 153878528,
+        "host_available_bytes": 3333210112,
+        "mps_recommended_remaining_bytes": 4981071872
+      },
+      "full_trace_logical_bytes": 4456448,
+      "int32_history_bytes": 1048576,
+      "byte_history_bytes": 262144,
+      "native_dispatches_per_chunk": 65,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.1921452919999922,
+            0.21671037500000523,
+            0.3076360420000128
+          ],
+          "median_seconds": 0.21671037500000523,
+          "steps_s": 1181.3001569490793
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.08912437499999726,
+            0.13779470800000126,
+            0.13231104199999777
+          ],
+          "median_seconds": 0.13231104199999777,
+          "steps_s": 1934.8347358643302
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.12908004199999823,
+            0.08777924999999698,
+            0.14382054200000027
+          ],
+          "median_seconds": 0.12908004199999823,
+          "steps_s": 1983.2655461949998
+        }
+      },
+      "byte_vs_int32": 1.0250309803896687,
+      "byte_vs_compiled": 1.6788836728144867
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "sparse",
+      "chunk": 128,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 166985728,
+        "host_available_bytes": 3220733952,
+        "mps_recommended_remaining_bytes": 4981071872
+      },
+      "full_trace_logical_bytes": 8912896,
+      "int32_history_bytes": 2097152,
+      "byte_history_bytes": 524288,
+      "native_dispatches_per_chunk": 129,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.14437170799999421,
+            0.12023858399999199,
+            0.1305191250000064
+          ],
+          "median_seconds": 0.1305191250000064,
+          "steps_s": 1961.398377440758
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.054045791999996595,
+            0.0531983749999938,
+            0.04800037500000087
+          ],
+          "median_seconds": 0.0531983749999938,
+          "steps_s": 4812.177063679667
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.05875479099999836,
+            0.05275233300000082,
+            0.046487583999990534
+          ],
+          "median_seconds": 0.05275233300000082,
+          "steps_s": 4852.865938649501
+        }
+      },
+      "byte_vs_int32": 1.0084553985506761,
+      "byte_vs_compiled": 2.4741867814643266
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "sparse",
+      "chunk": 256,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 193200128,
+        "host_available_bytes": 3233693696,
+        "mps_recommended_remaining_bytes": 4981071872
+      },
+      "full_trace_logical_bytes": 17825792,
+      "int32_history_bytes": 4194304,
+      "byte_history_bytes": 1048576,
+      "native_dispatches_per_chunk": 257,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.16004862500000172,
+            0.12852379199999575,
+            0.22376216699998963
+          ],
+          "median_seconds": 0.16004862500000172,
+          "steps_s": 1599.513897729501
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.041958874999991735,
+            0.032760166000002755,
+            0.030583875000004923
+          ],
+          "median_seconds": 0.032760166000002755,
+          "steps_s": 7814.368217791646
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.03835854100000802,
+            0.031807041999996954,
+            0.028238416999997185
+          ],
+          "median_seconds": 0.031807041999996954,
+          "steps_s": 8048.532145806721
+        }
+      },
+      "byte_vs_int32": 1.0299658170038537,
+      "byte_vs_compiled": 5.031861340643277
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "stress",
+      "chunk": 64,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 153878528,
+        "host_available_bytes": 3246653440,
+        "mps_recommended_remaining_bytes": 4985266176
+      },
+      "full_trace_logical_bytes": 4456448,
+      "int32_history_bytes": 1048576,
+      "byte_history_bytes": 262144,
+      "native_dispatches_per_chunk": 65,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.26798783399999593,
+            0.29245708300000217,
+            0.228745332999992
+          ],
+          "median_seconds": 0.26798783399999593,
+          "steps_s": 955.267245452657
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.2664244999999994,
+            0.16214316700001064,
+            0.23249166600000137
+          ],
+          "median_seconds": 0.23249166600000137,
+          "steps_s": 1101.1147384525968
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.20249249999999108,
+            0.1429128750000075,
+            0.0947531250000111
+          ],
+          "median_seconds": 0.1429128750000075,
+          "steps_s": 1791.3011686314937
+        }
+      },
+      "byte_vs_int32": 1.6268070039175209,
+      "byte_vs_compiled": 1.8751832821219354
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "stress",
+      "chunk": 128,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 166985728,
+        "host_available_bytes": 3218833408,
+        "mps_recommended_remaining_bytes": 4985266176
+      },
+      "full_trace_logical_bytes": 8912896,
+      "int32_history_bytes": 2097152,
+      "byte_history_bytes": 524288,
+      "native_dispatches_per_chunk": 129,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.2660730409999985,
+            0.18349545899999953,
+            0.24090170800002397
+          ],
+          "median_seconds": 0.24090170800002397,
+          "steps_s": 1062.6740761836961
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.06647754099998338,
+            0.060957333999994034,
+            0.07223537500001953
+          ],
+          "median_seconds": 0.06647754099998338,
+          "steps_s": 3850.924630320848
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.07692679199999475,
+            0.0523052499999892,
+            0.05406766699999821
+          ],
+          "median_seconds": 0.05406766699999821,
+          "steps_s": 4734.807588424492
+        }
+      },
+      "byte_vs_int32": 1.2295248655723499,
+      "byte_vs_compiled": 4.455559512120838
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "stress",
+      "chunk": 256,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 193200128,
+        "host_available_bytes": 3225419776,
+        "mps_recommended_remaining_bytes": 4985266176
+      },
+      "full_trace_logical_bytes": 17825792,
+      "int32_history_bytes": 4194304,
+      "byte_history_bytes": 1048576,
+      "native_dispatches_per_chunk": 257,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.07077800000001844,
+            0.07302345800002286,
+            0.06725979200001575
+          ],
+          "median_seconds": 0.07077800000001844,
+          "steps_s": 3616.943117917055
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.02633283299999789,
+            0.021860750000001872,
+            0.02428208399999221
+          ],
+          "median_seconds": 0.02428208399999221,
+          "steps_s": 10542.752426030736
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.021361291000005167,
+            0.019818541999995887,
+            0.022270708000007744
+          ],
+          "median_seconds": 0.021361291000005167,
+          "steps_s": 11984.294394937931
+        }
+      },
+      "byte_vs_int32": 1.1367329811660885,
+      "byte_vs_compiled": 3.3133765183013195
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "sparse",
+      "chunk": 64,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 448790528,
+        "host_available_bytes": 2575826944,
+        "mps_recommended_remaining_bytes": 4533382400
+      },
+      "full_trace_logical_bytes": 71303168,
+      "int32_history_bytes": 16777216,
+      "byte_history_bytes": 4194304,
+      "native_dispatches_per_chunk": 65,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            1.0047591669999747,
+            0.8714179589999844,
+            0.8889107089999868
+          ],
+          "median_seconds": 0.8889107089999868,
+          "steps_s": 287.99293045754473
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.6540743340000006,
+            0.470485334000017,
+            0.5218117500000119
+          ],
+          "median_seconds": 0.5218117500000119,
+          "steps_s": 490.5983815044298
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.690793833000015,
+            0.524771582999989,
+            0.42849254200001496
+          ],
+          "median_seconds": 0.524771582999989,
+          "steps_s": 487.83129325812854
+        }
+      },
+      "byte_vs_int32": 0.9943597689054416,
+      "byte_vs_compiled": 1.6939002373533734
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "sparse",
+      "chunk": 128,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 658505728,
+        "host_available_bytes": 2540797952,
+        "mps_recommended_remaining_bytes": 4533382400
+      },
+      "full_trace_logical_bytes": 142606336,
+      "int32_history_bytes": 33554432,
+      "byte_history_bytes": 8388608,
+      "native_dispatches_per_chunk": 129,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.8123243750000029,
+            0.6760796670000104,
+            0.74594512500002
+          ],
+          "median_seconds": 0.74594512500002,
+          "steps_s": 343.18878349126976
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.3186454589999812,
+            0.32075912499999504,
+            0.37681762500000104
+          ],
+          "median_seconds": 0.32075912499999504,
+          "steps_s": 798.1066789604316
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.29113729200000193,
+            0.2884745419999888,
+            0.2896373749999839
+          ],
+          "median_seconds": 0.2896373749999839,
+          "steps_s": 883.8638314548123
+        }
+      },
+      "byte_vs_int32": 1.1074507390491746,
+      "byte_vs_compiled": 2.575444985302955
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "sparse",
+      "chunk": 256,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 1077936128,
+        "host_available_bytes": 2580250624,
+        "mps_recommended_remaining_bytes": 4533382400
+      },
+      "full_trace_logical_bytes": 285212672,
+      "int32_history_bytes": 67108864,
+      "byte_history_bytes": 16777216,
+      "native_dispatches_per_chunk": 257,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.6286028330000022,
+            0.5795620000000099,
+            0.5869171659999779
+          ],
+          "median_seconds": 0.5869171659999779,
+          "steps_s": 436.17739406860295
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.26131929199999604,
+            0.23691191599999684,
+            0.2431392500000129
+          ],
+          "median_seconds": 0.2431392500000129,
+          "steps_s": 1052.8945861270297
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.19958612499999617,
+            0.20058475000001863,
+            0.1948241250000251
+          ],
+          "median_seconds": 0.19958612499999617,
+          "steps_s": 1282.6542927270366
+        }
+      },
+      "byte_vs_int32": 1.2182171982146432,
+      "byte_vs_compiled": 2.9406711814260094
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "stress",
+      "chunk": 64,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 448790528,
+        "host_available_bytes": 2703638528,
+        "mps_recommended_remaining_bytes": 4600491264
+      },
+      "full_trace_logical_bytes": 71303168,
+      "int32_history_bytes": 16777216,
+      "byte_history_bytes": 4194304,
+      "native_dispatches_per_chunk": 65,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            1.174030249999987,
+            0.7978998749999846,
+            0.8986431669999888
+          ],
+          "median_seconds": 0.8986431669999888,
+          "steps_s": 284.8739181477615
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.4513680829999771,
+            0.45018970799998215,
+            0.481301459000008
+          ],
+          "median_seconds": 0.4513680829999771,
+          "steps_s": 567.1646038827539
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.39404137499997205,
+            0.4061515840000425,
+            0.40684800000002497
+          ],
+          "median_seconds": 0.4061515840000425,
+          "steps_s": 630.3065409193953
+        }
+      },
+      "byte_vs_int32": 1.111329121395055,
+      "byte_vs_compiled": 2.212580727002396
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "stress",
+      "chunk": 128,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 658505728,
+        "host_available_bytes": 3038838784,
+        "mps_recommended_remaining_bytes": 4600491264
+      },
+      "full_trace_logical_bytes": 142606336,
+      "int32_history_bytes": 33554432,
+      "byte_history_bytes": 8388608,
+      "native_dispatches_per_chunk": 129,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "passed"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.8982820830000264,
+            0.6395479160000264,
+            0.614286624999977
+          ],
+          "median_seconds": 0.6395479160000264,
+          "steps_s": 400.2827522308578
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.3441002919999505,
+            0.33315095799997607,
+            0.30887045800000124
+          ],
+          "median_seconds": 0.33315095799997607,
+          "steps_s": 768.4204227922958
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.299895083000024,
+            0.26708187499997393,
+            0.29821616600003154
+          ],
+          "median_seconds": 0.29821616600003154,
+          "steps_s": 858.4377011941497
+        }
+      },
+      "byte_vs_int32": 1.1171458692817506,
+      "byte_vs_compiled": 2.1445782922444208
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "stress",
+      "chunk": 256,
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 1077936128,
+        "host_available_bytes": 2567208960,
+        "mps_recommended_remaining_bytes": 4600491264
+      },
+      "full_trace_logical_bytes": 285212672,
+      "int32_history_bytes": 67108864,
+      "byte_history_bytes": 16777216,
+      "native_dispatches_per_chunk": 257,
+      "parity": {
+        "compiled_precise": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_int32": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "sell_byte": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "compiled_precise": {
+          "samples_seconds": [
+            0.6212278329999776,
+            0.5623191669999983,
+            0.6126961250000136
+          ],
+          "median_seconds": 0.6126961250000136,
+          "steps_s": 417.8253942768029
+        },
+        "sell_int32": {
+          "samples_seconds": [
+            0.26183562500000335,
+            0.25928637499998786,
+            0.2520661249999989
+          ],
+          "median_seconds": 0.25928637499998786,
+          "steps_s": 987.3253077799093
+        },
+        "sell_byte": {
+          "samples_seconds": [
+            0.2054640829999812,
+            0.2042817920000175,
+            0.19834779199999275
+          ],
+          "median_seconds": 0.2042817920000175,
+          "steps_s": 1253.170914028295
+        }
+      },
+      "byte_vs_int32": 1.269258373257102,
+      "byte_vs_compiled": 2.9992693866713345
+    }
+  ],
+  "skipped": [],
+  "threshold": {
+    "4096": {
+      "sell_int32": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 1820,
+        "native_spikes": 1820
+      },
+      "sell_byte": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 1820,
+        "native_spikes": 1820
+      }
+    },
+    "65536": {
+      "sell_int32": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 29126,
+        "native_spikes": 29126
+      },
+      "sell_byte": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 29126,
+        "native_spikes": 29126
+      }
+    }
+  },
+  "limitations": [
+    "Full traces, native checkpoints, fixed FP32 batch-one, same dt and substeps.",
+    "Only physical binary spike history changes 32-bit to 8-bit; all equations untouched.",
+    "Larger chunks amortize boundary work while increasing trace memory and latency.",
+    "Bounded 32-step dense reference streaming checks every trace value and checkpoint.",
+    "Memory headroom is conservative estimate, not allocator peak or hardware capacity.",
+    "No default change or cognition claim."
+  ]
+}

@@ -7,7 +7,7 @@ import torch
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
 from evaluation.heterogeneous_circuit_benchmark import workload,_assert_sections
-from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,CPP_SOURCE,CUDA_SOURCE
+from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,NativeByteIncomingFixedCircuit,CPP_SOURCE,CUDA_SOURCE,byte_history_source
 from evaluation.metal_incoming_benchmark import threshold_check
 
 
@@ -74,3 +74,42 @@ def test_empty_graph_and_batch_rejection(device,layout):
     assert_trace(cfg,dense.simulate(drive),native.simulate(drive))
     with pytest.raises(ValueError,match="batch one"):
         native.simulate(drive.expand(-1,2,-1).clone())
+
+
+def test_byte_source_only_changes_storage():
+    for source in (CPP_SOURCE,CUDA_SOURCE):
+        actual=byte_history_source(source)
+        assert actual.startswith("#include <cstdint>\n")
+        restored=(actual[len("#include <cstdint>\n"):]
+            .replace("const uint8_t* spikes","const int* spikes")
+            .replace("uint8_t* spikes","int* spikes")
+            .replace("const uint8_t* sp,","const int* sp,")
+            .replace("uint8_t* sp,","int* sp,")
+            .replace("spikes[out]=uint8_t(emitted);","spikes[out]=int(emitted);")
+            .replace("check_tensor(spikes,t*n,at::kByte,device)","check_tensor(spikes,t*n,at::kInt,device)")
+            .replace("auto sp=spikes.data_ptr<uint8_t>();auto va=valid.data_ptr<int>();",
+                     "auto sp=spikes.data_ptr<int>(),va=valid.data_ptr<int>();"))
+        assert restored==source
+
+
+@pytest.mark.parametrize("layout",["csr","sell"])
+def test_byte_actual_threshold_and_restore(device,layout):
+    cfg,drive=workload(65,32,device)
+    cfg=replace(cfg,connectivity=replace(cfg.connectivity,
+        weights_nS=torch.linspace(.125,.625,cfg.connectivity.edge_count,device=device)))
+    drive.fill_(50.)
+    drive[0,0,7]=100000.;drive[3,0,15]=100000.;drive[17,0,8]=100000.
+    old=NativeIncomingFixedCircuit(cfg,layout=layout)
+    byte=NativeByteIncomingFixedCircuit(cfg,layout=layout)
+    dense=PreparedFixedCircuit(cfg)
+    threshold=threshold_check(cfg,byte,dense)
+    assert threshold["spike_mismatches"]==0 and threshold["outside_voltage_tolerance"]==0
+    a=old.simulate(drive);b=byte.simulate(drive)
+    assert torch.equal(a.spikes,b.spikes)
+    for k in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        torch.testing.assert_close(getattr(a,k),getattr(b,k),rtol=0,atol=0)
+    _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)
+    assert byte.last_spike_history_bytes*4==old.last_spike_history_bytes==65*32*4
+    from evaluation.metal_byte_sell_benchmark import check_streaming
+    check=check_streaming(cfg,dense,byte,drive,chunk=16,reference_chunk=4)
+    assert check["spike_mismatches"]==0 and check["restored_continuation"]=="passed"
