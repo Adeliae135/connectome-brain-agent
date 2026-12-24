@@ -1,28 +1,37 @@
 version: 2.1
 jobs:
-  m4pro-hardware-probe:
+  m4pro-benchmark:
     macos:
       xcode: "16.4.0"
     resource_class: m4pro.medium
     steps:
+      - checkout
       - run:
-          name: Inspect actual Mac hardware and Metal availability
+          name: Bounded CPU and actual Metal PyTorch benchmark
           no_output_timeout: 3m
           command: |
             set -eu
+            git checkout --detach 01518bda8f8400acd6dd7ccbbb166e0c5bf92607
+            test "$(git rev-parse HEAD)" = "01518bda8f8400acd6dd7ccbbb166e0c5bf92607"
             uname -m
             sw_vers
-            sysctl -n hw.model
+            sysctl -n machdep.cpu.brand_string
             sysctl -n hw.ncpu
             sysctl -n hw.memsize
-            sysctl -n machdep.cpu.brand_string || true
-            system_profiler SPDisplaysDataType || true
-            swift -e 'import Metal; if let d = MTLCreateSystemDefaultDevice() { print("METAL_DEVICE=" + d.name) } else { print("METAL_DEVICE_UNAVAILABLE") }'
-            echo "METAL_PROBE_EXIT=0"
+            python3 --version
+            python3 -m venv .venv
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","numpy","psutil","torch==2.16.0"],check=True,timeout=120)'
+            export PYTORCH_ENABLE_MPS_FALLBACK=0
+            .venv/bin/python -c 'import torch; print("torch",torch.__version__,"mps_built",torch.backends.mps.is_built(),"mps_available",torch.backends.mps.is_available(),flush=True)'
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.heterogeneous_learning_scaling","--device","cpu","--sizes","4096","65536","--modes","competitive","--steps","16","--chunk-steps","8","--threads","2","--runs","2","--output","artifacts/cpu.json"],check=True,timeout=150)'
+            .venv/bin/python -c 'import torch; assert torch.backends.mps.is_available(),"MPS unavailable; no fallback"; x=torch.arange(8,device="mps",dtype=torch.float32); assert x.device.type=="mps"; y=(x*x).sum(); torch.mps.synchronize(); assert y.item()==140; print("MPS_TENSOR_EXECUTION=PASS",flush=True)'
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.heterogeneous_learning_scaling","--device","mps","--sizes","4096","65536","--modes","competitive","--steps","16","--chunk-steps","8","--threads","2","--runs","2","--output","artifacts/mps.json"],check=True,timeout=180)'
+      - store_artifacts:
+          path: artifacts
 workflows:
-  one-time-free-m4pro-hardware-probe:
+  one-time-free-m4pro-benchmark:
     jobs:
-      - m4pro-hardware-probe:
+      - m4pro-benchmark:
           filters:
             branches:
               only: adelie/circleci-m4pro-hardware-probe
