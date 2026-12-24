@@ -1115,3 +1115,48 @@ and actual compilation calls, no warm recompiles. A compiler
 failure is explicitly reported without compiled throughput; no
 fallback is counted as successful. This is a bounded isolated
 experiment, not a new production checkpoint or capacity guard.
+
+### Actual relative packed index and compiled comparison (#407)
+
+[Workflow 51637375359](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51637375359),
+CPU artifact 17787654996 (30 tests passed, 12 actual-MPS skip), MPS artifact
+17787559859 (42 passed). All 16 actual compiled rows passed and no warm
+recompiles. Eager CPU/MPS exact signed-bit trajectories for both packed
+variants; compiled CPU exact 8/8 each, MPS 7/8 each with max error 5.960464477539063e-8.
+131k added index bytes 6,714,032 → 1,783,468 (-73.44%), actual
+temporary decoded index 6,714,000 bytes separately; packed state+static
+20,031,804 vs native 26,214,400 (-23.59%). Eager geo CPU native-relative
+0.81672 vs int32 0.81423, MPS 0.84880 vs 0.80689. Compiled CPU
+relative/native 0.60099, MPS 1.03749; MPS native eager was still
+faster than packed compiled. 131k competitive active period8 CPU
+relative eager 10.69 → compiled 23.82 isolated steps/s, but native
+compiled 33.16. MPS relative eager 37.70 vs compiled 20.13, native
+eager 47.61. No production promotion. Exact reports
+evaluation/results/relative_packed_cpu_qc.json and relative_packed_mps_qc.json.
+
+### Bounded target-sharded reference for 262k packed learning
+
+The existing native three-factor state would require 13,893,632
+elements at 262,144 neurons and 4,194,304 synapses, above its
+10,000,000 guard. Keep that guard. A separate packed isolated learning
+test applies the same element budget to actual mutable packed state;
+verify count before allocation, conservative host/MPS planning
+preflight and separate aggregate reference-state planning limit.
+No full native initialization, validation or checkpoint at this size.
+
+To verify learning independently, split native reference edges by
+disjoint contiguous **postsynaptic target** ranges, retaining original
+edge order and all inputs to each target so the competitive
+reduction is unchanged. Both references retain the same full emitted
+history/post trace. Every shard separately obeys the original state
+guard. Compare the packed output against all shard traces, weights,
+eligibility, deltas, finite and budget flags at every step. Reconstruct
+a fresh packed state from native shard tensors midway, requiring exact
+factorability and identical post/history including signed zeros.
+At 65k and small tests also require direct monolithic native parity.
+At 262k only the bounded native shards may be used. The timed pass
+releases reference shard graphs and performs state-resident packed
+learning with complete state checks on externally generated spikes.
+This is isolated plasticity, not whole recurrent learning or a new
+production checkpoint. Any unsupported or over-budget condition stays
+unmeasured; no limit override or promotion.
