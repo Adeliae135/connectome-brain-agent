@@ -1,0 +1,52 @@
+name: Human Patch-seq 000142 Held-out Calibration
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/calibrate_000142.py"
+      - "data/empirical/human_patchseq/000142_raw_qc.json"
+      - "tests/test_human_000142_calibration.py"
+      - ".github/workflows/human-000142-calibration.yml"
+permissions:
+  contents: read
+jobs:
+  verify-heldout-calibration:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_000142_calibration.py tests/test_human_count_distribution.py tests/test_human_l1_count_distribution_experiment.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.calibrate_000142 --output artifacts/human-000142-calibration.json
+      - name: Verify held-out scope and complete accounting
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-000142-calibration.json"))
+          s=r["summary"]
+          assert r["dataset_id"]=="DANDI:000142" and r["version"]=="0.211007.1926"
+          assert s["source_verified_files"]==len(r["cells"])==5 and s["source_bytes"]==228202999
+          assert sum(s["passive_statuses"].values())==sum(s["active_statuses"].values())==5
+          assert s["active_compared"]==s["active_statuses"].get("compared",0)
+          assert 0<=s["deterministic_active_passing"]<=s["active_compared"]
+          assert r["policy"]["model_promotion"] is False
+          for c in r["cells"]:
+              a=c["active_comparison"]
+              if a["status"]=="compared":
+                  assert a["parameters_optimized"]
+                  assert set(a["train_levels_pA"]).isdisjoint(a["heldout_levels_pA"])
+                  assert a["heldout_sweeps"]==len(a["scored_observations"])
+              else:
+                  assert not a["parameters_optimized"]
+          print("Pinned raw source, fixed held-out protocol and explicit failures verified.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-000142-calibration
+          path: artifacts/human-000142-calibration.json
+          if-no-files-found: error
+          retention-days: 14

@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -224,3 +224,14 @@ def test_count_distribution_comparison_preserves_small_sample_limits():
     assert a["training_residual_any_spike_brier"]<a["deterministic_any_spike_brier"]
     assert a["training_residual_count_crps"]>a["deterministic_count_crps"]
     assert a["model_promotion"] is False
+
+
+def test_new_human_patchseq_000142_raw_evidence():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000142-human-patchseq")
+    a = r["pilot_acquisition"]
+    assert r["source_release"] == "0.211007.1926"
+    assert r["integration_status"] == "acquired_verified_not_integrated"
+    assert a["selected_assets"] == a["verified_assets"] == 5
+    assert a["current_clamp_pairs"] + a["voltage_clamp_pairs"] + a["rejected_pairs"] == a["clamp_pair_inventory"] == 360
+    assert a["negative_candidates"] + a["positive_candidates"] == a["candidate_one_second_pulses"] == 102
+    assert a["paired_samples"] == 80511016 and a["bytes"] == 228202999

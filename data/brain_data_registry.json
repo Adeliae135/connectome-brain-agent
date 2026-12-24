@@ -2329,25 +2329,44 @@
         "available": true,
         "description": "Time-resolved current- and voltage-clamp recordings; inspect exact sweep and sampling metadata."
       },
-      "source_url": "https://dandiarchive.org/dandiset/tchseq",
+      "source_url": "https://dandiarchive.org/dandiset/000142/0.211007.1926",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "DANDI page reports CC-BY-4.0 and OpenAccess; verify exact version, consent and model-training/redistribution terms."
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published 0.211007.1926 OpenAccess, human species and CC-BY-4.0 verified. Preserve attribution, consent and privacy boundaries; no raw redistribution."
       },
       "simulator_roles": [
         "human neuronal dynamics",
         "molecular-to-physiological cell mapping",
         "cross-cohort independent cell-level validation"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
       "priority": "critical",
       "limitations": [
         "Patch-seq cohorts are selected samples, not a representative human cell census.",
         "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
-        "Harmonize protocols before pooling across cohorts."
-      ]
+        "Harmonize protocols before pooling across cohorts.",
+        "Only five source files verified; no cross-release donor independence or authenticated cell-layer assignment.",
+        "Nine paired records excluded by strict shape limits; no molecular sequence or morphology acquired in this pilot."
+      ],
+      "source_release": "0.211007.1926",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_patchseq/000142_cohort.json",
+        "verification_report": "data/empirical/human_patchseq/000142_raw_qc.json",
+        "selected_assets": 5,
+        "verified_assets": 5,
+        "bytes": 228202999,
+        "clamp_pair_inventory": 360,
+        "current_clamp_pairs": 317,
+        "voltage_clamp_pairs": 34,
+        "rejected_pairs": 9,
+        "paired_samples": 80511016,
+        "candidate_one_second_pulses": 102,
+        "negative_candidates": 66,
+        "positive_candidates": 36,
+        "role": "Verified bounded acquisition, waveform shape candidates only; no model integration."
+      }
     },
     {
       "dataset_id": "dandi-000209-human-patchseq",
