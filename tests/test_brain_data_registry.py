@@ -277,3 +277,12 @@ def test_sternberg_heldout_baseline_actual_control():
     assert a["load_conditioned_winning_sessions"] == 0
     assert a["heldout_trials"] == 81 and a["heldout_unit_trial_pairs"] == 1017 and a["heldout_spikes"] == 1417
     assert a["model_promotion"] is False and r["integration_status"] == "acquired_verified_not_integrated"
+
+def test_sternberg_local_history_actual_evidence():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000469-human-sternberg-working-memory")
+    a = r["local_history_comparison"]
+    assert a["compared_sessions"] == a["history_winning_sessions_all_metrics"] == 2
+    assert a["heldout_trials"] == 81 and a["heldout_unit_trial_pairs"] == 1017 and a["heldout_spikes"] == 1417
+    assert a["weighted_pooled"].keys() == a["weighted_local_history"].keys()
+    assert all(a["weighted_local_history"][k] < v for k, v in a["weighted_pooled"].items())
+    assert a["model_promotion"] is False and r["integration_status"] == "acquired_verified_not_integrated"

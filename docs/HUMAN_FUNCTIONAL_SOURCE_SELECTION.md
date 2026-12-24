@@ -262,3 +262,53 @@ maintenance counts are observed; the preceding observed activity is
 the explicit inference input. This is a simple local supervised
 statistical rule, neither STDP nor a validated recurrent brain circuit;
 no cognitive or mechanistic inference and no model promotion.
+
+
+## Actual local-history predictor (PR #386)
+
+[Workflow 51580667490](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51580667490)
+passed 32 tests; exact prior source QC and both baseline scores reproduced.
+No exclusions: 81 heldout trials, 1,017 unit-trial predictions and 1,417
+spikes; 27 nonzero slopes, none at the bound. The full aggregate report
+is pinned at `data/empirical/human_activity/sternberg_local_history_qc.json`.
+
+| Session | Model | Poisson NLL | Event Brier | Count MAE |
+|---|---|---:|---:|---:|
+| bb415d95 | pooled | 2.85155 | .44317 | 2.22032 |
+| bb415d95 | local bias only | 2.63098 | .42446 | 1.99420 |
+| bb415d95 | local history | 2.24199 | .37115 | 1.65539 |
+| 01165f77 | pooled | 1.49366 | .21133 | 1.09809 |
+| 01165f77 | local bias only | 1.48537 | .20946 | 1.08759 |
+| 01165f77 | local history | 1.46108 | .20388 | 1.05600 |
+
+History improves all overall and equal-load metrics versus all three
+controls in both sessions. Weighted over the 1,017 predictions, pooled
+to history NLL drops 8.93%, Brier 8.28%, MAE 11.72%. These observations
+are not independent population samples. Previous observed activity may
+explain persistence; this does not identify a circuit mechanism or
+demonstrate cognition, and the model is not promoted.
+
+## Predeclared independent Sternberg replication
+
+Before reading any new recordings, inspect the exact published 000469
+inventory and verify the original two metadata pins again. Exclude
+their entire source path groups plus all 54 prior asset IDs and SHA
+digests (50 full clamp, two full Sternberg and two partial AJILE).
+Rank remaining source groups by fixed SHA-256 seed
+`20261224-sternberg-local-history-independent`; only source
+`ses-2` Sternberg NWBs qualify, one smallest qualifying file per group,
+at most two, 120 MB each and 240 MB total. Freeze metadata pins before
+raw access; no screening-session substitutions or outcome-based
+replacement. Less than two eligible distinct pins is explicitly
+insufficient. Task designation is metadata only until raw verification.
+
+In a separate validation step, verify byte hashes and task/time field QC,
+then repeat the exact locked local predictor, chronological split,
+controls, prior, scale, rates, learning rule and scores above without
+hyperparameter tuning. Preserve all failures and insufficient cases.
+Replication requires lower overall NLL and MAE than pooled and
+bias-only controls in **each** independently comparable session, plus
+report Brier, per-load/equal-load metrics and all QC/exclusions.
+Two valid independent sessions are required to call replication
+supported; if fewer qualify, report insufficient. No donor generality,
+model promotion, clinical, or cognition claim. No raw data publishing.
