@@ -1,18 +1,19 @@
 version: 2.1
 jobs:
-  m4pro-benchmark:
+  m4pro-checkpoint-comparison:
     macos:
       xcode: "16.4.0"
     resource_class: m4pro.medium
     steps:
       - checkout
       - run:
-          name: Bounded CPU and actual Metal PyTorch benchmark
+          name: Compare exact validated revisions on same M4 Pro CPU and Metal VM
           no_output_timeout: 3m
           command: |
             set -eu
-            git checkout --detach 01518bda8f8400acd6dd7ccbbb166e0c5bf92607
-            test "$(git rev-parse HEAD)" = "01518bda8f8400acd6dd7ccbbb166e0c5bf92607"
+            OLD=8192e73ffadb46ffbc065fba5bf98273eb028932
+            NEW=730beba95654de2ecda17df1e3abd48d02337b8c
+            git fetch --no-tags origin "$OLD" "$NEW"
             uname -m
             sw_vers
             sysctl -n machdep.cpu.brand_string
@@ -22,16 +23,23 @@ jobs:
             python3 -m venv .venv
             .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","numpy","psutil","torch==2.16.0"],check=True,timeout=120)'
             export PYTORCH_ENABLE_MPS_FALLBACK=0
-            .venv/bin/python -c 'import torch; print("torch",torch.__version__,"mps_built",torch.backends.mps.is_built(),"mps_available",torch.backends.mps.is_available(),flush=True)'
-            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.heterogeneous_learning_scaling","--device","cpu","--sizes","4096","65536","--modes","competitive","--steps","16","--chunk-steps","8","--threads","2","--runs","2","--output","artifacts/cpu.json"],check=True,timeout=150)'
             .venv/bin/python -c 'import torch; assert torch.backends.mps.is_available(),"MPS unavailable; no fallback"; x=torch.arange(8,device="mps",dtype=torch.float32); assert x.device.type=="mps"; y=(x*x).sum(); torch.mps.synchronize(); assert y.item()==140; print("MPS_TENSOR_EXECUTION=PASS",flush=True)'
-            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.heterogeneous_learning_scaling","--device","mps","--sizes","4096","65536","--modes","competitive","--steps","16","--chunk-steps","8","--threads","2","--runs","2","--output","artifacts/mps.json"],check=True,timeout=180)'
+            for device in cpu mps; do
+              for stage in baseline candidate; do
+                if test "$stage" = baseline; then revision="$OLD"; else revision="$NEW"; fi
+                git checkout --detach "$revision"
+                test "$(git rev-parse HEAD)" = "$revision"
+                echo "SOURCE_HEAD=$revision STAGE=$stage DEVICE=$device"
+                .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.heterogeneous_learning_scaling","--device",sys.argv[1],"--sizes","65536","--modes","competitive","--steps","16","--chunk-steps","8","--threads","2","--runs","3","--output",sys.argv[2]],check=True,timeout=90)' "$device" "artifacts/$stage-$device.json"
+              done
+            done
+            .venv/bin/python -c 'import json,math; from pathlib import Path; ds={(s,d):json.loads(Path(f"artifacts/{s}-{d}.json").read_text()) for s in ("baseline","candidate") for d in ("cpu","mps")}; assert all(len(v["results"])==1 and v["environment"]["device_type"]==d for (s,d),v in ds.items()); rows={k:v["results"][0] for k,v in ds.items()}; assert all(r["neurons"]==65536 and r["edges"]==1048576 and r["mode"]=="competitive" and r["spike_mismatches"]==0 and r["full_checkpoint_parity"]=="passed" and r["checkpoint_restore_continuation"]=="passed" and math.isfinite(r["prepared"]["median_seconds"]) and r["prepared"]["median_seconds"]>0 for r in rows.values()); assert len({(r["configuration_fingerprint"],r["spikes"],r["changed_batch_edges"]) for r in rows.values()})==1; print("MATCHED_CHECKPOINT_COMPARISON",json.dumps({d:{"baseline_steps_s":16/rows["baseline",d]["prepared"]["median_seconds"],"candidate_steps_s":16/rows["candidate",d]["prepared"]["median_seconds"],"speedup":rows["baseline",d]["prepared"]["median_seconds"]/rows["candidate",d]["prepared"]["median_seconds"]} for d in ("cpu","mps")}),flush=True)'
       - store_artifacts:
           path: artifacts
 workflows:
-  one-time-free-m4pro-benchmark:
+  one-time-free-m4pro-checkpoint-comparison:
     jobs:
-      - m4pro-benchmark:
+      - m4pro-checkpoint-comparison:
           filters:
             branches:
               only: adelie/circleci-m4pro-hardware-probe
