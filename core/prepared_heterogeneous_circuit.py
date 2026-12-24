@@ -23,6 +23,7 @@ from core.sparse_connectivity import SparseConnectivity
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
 from core.compiled_dynamics import CompiledDynamics, make_dynamics_step
 from core.compiled_group_projection import make_group_projection
+from core.compiled_plasticity import CompiledPlasticity
 
 
 def _copy(t):
@@ -92,6 +93,7 @@ class PreparedFixedCircuit:
             raise ValueError('compiled_group requires eager or compiled_precise dynamics')
         self._projection_mode = projection_mode
         self._compiled_projection = None
+        self._compiled_learning = None
         if type(recheck_configuration) is not bool:
             raise TypeError("recheck_configuration must be boolean")
         self._recheck_configuration = recheck_configuration
@@ -288,14 +290,20 @@ class PreparedFixedCircuit:
     def projection_backend_compile_calls(self):
         return 0 if self._compiled_projection is None else self._compiled_projection.backend_compile_calls
 
+    @property
+    def learning_backend_compile_calls(self):
+        return {} if self._compiled_learning is None else self._compiled_learning.backend_compile_calls
+
     def _simulate(self, current_pA, *, initial_state=None, modulator=None):
-        if self._compiled_dynamics is None and self._compiled_projection is None:
+        if self._compiled_dynamics is None and self._compiled_projection is None and self._compiled_learning is None:
             return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
         with ExitStack() as stack:
             if self._compiled_dynamics is not None:
                 stack.enter_context(self._compiled_dynamics.guard())
             if self._compiled_projection is not None:
                 stack.enter_context(self._compiled_projection.guard())
+            if self._compiled_learning is not None:
+                stack.enter_context(self._compiled_learning.guard())
             return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
 
     def _simulate_body(self, current_pA, *, initial_state=None, modulator=None):
@@ -396,24 +404,33 @@ class PreparedFixedCircuit:
                         projected = self._project_active_group(current, active, rows, post, weights, plasticity, group)
                     target[arrival].add_(projected)
             if learner is not None:
-                arrival, post, delta, history = learner._local_step_unchecked(
-                    emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
-                weights_changed = True
-                if reward_mode and reward_active is not None and not reward_active[offset]:
-                    plasticity = learner._zero_reward_update(
-                        plasticity, arrival, post, delta, history, dt_ms=config.dt_ms)
-                    # Weight/budget validity is inherited from the previous
-                    # checked state: the exact same tensor is returned.
-                    weights_changed = False
-                elif reward_mode:
-                    plasticity, finite_change, finite_budget = learner._reward_update(
-                        plasticity, arrival, post, delta, history,
-                        dt_ms=config.dt_ms, modulator=modulator[offset])
-                    valid = valid & finite_change
-                    if finite_budget is not None:
-                        valid = valid & finite_budget
+                if self._compiled_learning is not None:
+                    zero_reward = reward_mode and reward_active is not None and not reward_active[offset]
+                    plasticity, delta, finite_delta, finite_change, finite_budget = self._compiled_learning.step(
+                        emitted, plasticity, logical_step=step,
+                        modulator=None if modulator is None else modulator[offset],
+                        zero_reward=zero_reward)
+                    weights_changed = not zero_reward
+                    valid = valid & finite_delta & finite_change & finite_budget
                 else:
-                    plasticity = learner._pair_update(plasticity, arrival, post, delta, history)
+                    arrival, post, delta, history = learner._local_step_unchecked(
+                        emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
+                    weights_changed = True
+                    if reward_mode and reward_active is not None and not reward_active[offset]:
+                        plasticity = learner._zero_reward_update(
+                            plasticity, arrival, post, delta, history, dt_ms=config.dt_ms)
+                        # Weight/budget validity is inherited from the previous
+                        # checked state: the exact same tensor is returned.
+                        weights_changed = False
+                    elif reward_mode:
+                        plasticity, finite_change, finite_budget = learner._reward_update(
+                            plasticity, arrival, post, delta, history,
+                            dt_ms=config.dt_ms, modulator=modulator[offset])
+                        valid = valid & finite_change
+                        if finite_budget is not None:
+                            valid = valid & finite_budget
+                    else:
+                        plasticity = learner._pair_update(plasticity, arrival, post, delta, history)
                 # Accumulate all intermediate learner-state validity on device.
                 # In-flight numerical errors cannot disappear after later clipping.
                 if self._validation_mode == 'range':
@@ -464,7 +481,11 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     the full-rehash diagnostic and exact graph guards.
     """
 
-    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager'):
+    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager', learning_mode='eager'):
+        if learning_mode not in ('eager','compiled_whole'):
+            raise ValueError('learning_mode must be eager or compiled_whole')
+        if learning_mode == 'compiled_whole' and dynamics_mode == 'compiled':
+            raise ValueError('compiled_whole learning requires eager or compiled_precise dynamics')
         if validation_mode not in ('reference','range'):
             raise ValueError('validation_mode must be reference or range')
         self._validation_mode = validation_mode
@@ -475,6 +496,8 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
             raise ValueError("prepared learning circuit requires plasticity")
         self._prepare(config, recheck_configuration, projection_mode, dynamics_mode)
         self._learner = self._config.learner()
+        if learning_mode == 'compiled_whole':
+            self._compiled_learning = CompiledPlasticity(self._learner,self._config.dt_ms)
 
     def _plasticity_valid(self, state, *, weights_changed=True):
         g, learner = self._config.connectivity, self._learner
