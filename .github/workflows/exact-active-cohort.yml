@@ -1,0 +1,70 @@
+name: Exact active cohort circuit benchmark
+on:
+  pull_request:
+    paths:
+      - "evaluation/quiescent_cohort_adex.py"
+      - "evaluation/quiescent_cohort_benchmark.py"
+      - "tests/test_quiescent_cohort_adex.py"
+      - ".github/workflows/exact-active-cohort.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_quiescent_cohort_adex.py
+      - run: python -m evaluation.quiescent_cohort_benchmark --device ${{ matrix.device }} --output artifacts/cohort.json
+      - name: Verify reference, realized integration count and hardware
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          d=json.load(open("artifacts/cohort.json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          if os.environ["DEVICE"]=="mps": assert d["environment"]["mps_available"] is True
+          rows=d["rows"]; assert len(rows)==8
+          assert {(x["neurons"],x["chunk"],x["activity_regime"]) for x in rows}=={(n,c,a) for n in (4096,65536) for c in (8,16) for a in ("sparse","stress")}
+          for r in rows:
+              assert r["cohort_count"]==5
+              assert len(r["evaluated_neuron_counts"])==16
+              assert all(1<=n<=r["neurons"] for n in r["evaluated_neuron_counts"])
+              assert math.isclose(r["evaluated_fraction"],sum(r["evaluated_neuron_counts"])/(16*r["neurons"]))
+              assert r["evaluated_fraction"]<1
+              for v in ("dense_neuron","cohort_neuron"):
+                  p=r["parity"][v]
+                  assert p["spike_mismatches"]==0 and p["full_trace_and_final_checkpoint"]=="passed"
+                  if r["chunk"]==8: assert p["restored_continuation"]=="passed"
+                  assert len(r["timing"][v]["samples_seconds"])==4
+              assert math.isfinite(r["cohort_vs_dense"]) and r["cohort_vs_dense"]>0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: active-cohort-${{ matrix.device }}
+          path: artifacts/cohort.json
+          if-no-files-found: error
+          retention-days: 14
