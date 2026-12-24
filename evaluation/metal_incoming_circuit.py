@@ -148,14 +148,22 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
         if os.environ.get("PYTORCH_MPS_FAST_MATH","0")!="0":
             raise ValueError("fast math is not allowed for native precision candidate")
         super().__init__(config)
-        self._incoming=incoming_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
+        self._incoming=self._make_incoming_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
         self._param_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         p=self._config.conductance
         scalars=self._param_table.new_tensor([p.excitatory_reversal_mV,p.inhibitory_reversal_mV,
                                               self._config.dt_ms/self._config.substeps])
         self._constants=torch.cat((self._decay_exc.reshape(1),self._decay_inh.reshape(1),scalars)).contiguous()
-        self._library=torch.mps.compile_shader(METAL_SOURCE)
+        self._library=torch.mps.compile_shader(self._shader_source())
         self.last_native_dispatches=0
+
+    @staticmethod
+    def _make_incoming_layout(graph,delays,max_delay):
+        return incoming_layout(graph,delays,max_delay)
+
+    @staticmethod
+    def _shader_source():
+        return METAL_SOURCE
 
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
