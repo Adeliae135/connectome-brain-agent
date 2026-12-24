@@ -912,7 +912,8 @@
         "Within-session descriptive statistics and held-out local count prediction only; no mechanistic or cognitive validation.",
         "Two bounded source recordings; no subject demographics, raw stimuli, waveform data or electrode geography decoded.",
         "Two sessions only; pooled firing-rate Poisson outperformed load-conditioned control on all three aggregate heldout scores.",
-        "History improves all overall and equal-load scores in both initial sessions; independent same-task replication is required before any broader claim."
+        "History improves all overall and equal-load scores in both initial sessions; independent same-task replication is required before any broader claim.",
+        "Independent two-session replication met the prespecified NLL/MAE criterion in one session only; aggregate improvement is not generality."
       ],
       "source_release": "0.240123.1806",
       "pilot_acquisition": {
@@ -957,6 +958,36 @@
         },
         "model_promotion": false,
         "role": "Within-session local error predictor with preceding observed activity, not a recurrent circuit or cognitive task validation."
+      },
+      "independent_acquisition": {
+        "manifest": "data/empirical/human_activity/sternberg_replication_manifest.json",
+        "report": "data/empirical/human_activity/sternberg_replication_qc.json",
+        "verified_assets": 2,
+        "bytes": 127423640,
+        "valid_units": 24,
+        "valid_spike_timestamps": 59582,
+        "valid_trials": 243,
+        "model_promotion": false
+      },
+      "independent_local_history_replication": {
+        "report": "data/empirical/human_activity/sternberg_replication_qc.json",
+        "compared_sessions": 2,
+        "criterion_meeting_sessions": 1,
+        "replication_status": "not_supported",
+        "heldout_trials": 81,
+        "heldout_unit_trial_pairs": 981,
+        "heldout_spikes": 2593,
+        "weighted_pooled": {
+          "mean_poisson_nll": 1.9708934134565077,
+          "mean_any_event_brier": 0.17870569626675684,
+          "mean_count_mae": 1.8096014551965287
+        },
+        "weighted_local_history": {
+          "mean_poisson_nll": 1.9226749278734123,
+          "mean_any_event_brier": 0.172747641617625,
+          "mean_count_mae": 1.7563787310386243
+        },
+        "model_promotion": false
       }
     },
     {

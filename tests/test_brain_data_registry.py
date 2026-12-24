@@ -286,3 +286,14 @@ def test_sternberg_local_history_actual_evidence():
     assert a["weighted_pooled"].keys() == a["weighted_local_history"].keys()
     assert all(a["weighted_local_history"][k] < v for k, v in a["weighted_pooled"].items())
     assert a["model_promotion"] is False and r["integration_status"] == "acquired_verified_not_integrated"
+
+def test_sternberg_independent_replication_preserves_negative_result():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000469-human-sternberg-working-memory")
+    q, a = r["independent_acquisition"], r["independent_local_history_replication"]
+    assert q["verified_assets"] == 2 and q["bytes"] == 127423640
+    assert q["valid_units"] == 24 and q["valid_spike_timestamps"] == 59582 and q["valid_trials"] == 243
+    assert a["compared_sessions"] == 2 and a["criterion_meeting_sessions"] == 1
+    assert a["replication_status"] == "not_supported" and a["heldout_unit_trial_pairs"] == 981
+    assert a["heldout_trials"] == 81 and a["heldout_spikes"] == 2593
+    assert a["model_promotion"] is q["model_promotion"] is False
+    assert r["integration_status"] == "acquired_verified_not_integrated"
