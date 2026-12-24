@@ -1,0 +1,1420 @@
+{
+  "benchmark_kind": "masked_packed_learning_state_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-24T17:34:31.864582+00:00",
+    "python": "3.12.16",
+    "pytorch": "2.16.0+cpu",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "processor": "unknown",
+    "logical_cpu_count": 4,
+    "torch_num_threads": 2,
+    "device": "cpu",
+    "device_type": "cpu",
+    "cuda_available": false,
+    "mps_available": false,
+    "github_sha": "e82991f28a27f7331738d86b6adc101d127d72cd",
+    "github_run_id": "51635417043"
+  },
+  "native_element_limit": 10000000,
+  "rows": [
+    {
+      "neurons": 65536,
+      "mode": "reward_zero",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.37238119100001654,
+        "samples_seconds": [
+          0.40585231300002533,
+          0.33891006900000775
+        ],
+        "steps_per_second": 42.966724385387366
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.37590783149997264,
+            "samples_seconds": [
+              0.37476369899997053,
+              0.37705196399997476
+            ],
+            "steps_per_second": 42.56362506776123
+          },
+          "speedup_vs_native": 0.9906183372506928
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.42497826899997904,
+            "samples_seconds": [
+              0.4303783309999858,
+              0.4195782069999723
+            ],
+            "steps_per_second": 37.64898388251657
+          },
+          "speedup_vs_native": 0.8762358411319966
+        }
+      },
+      "mask_vs_index": 0.884534243090889
+    },
+    {
+      "neurons": 65536,
+      "mode": "reward_zero",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.3272903929999984,
+        "samples_seconds": [
+          0.32456236400003036,
+          0.33001842199996645
+        ],
+        "steps_per_second": 48.88625007700754
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.42052474449999977,
+            "samples_seconds": [
+              0.4168918309999867,
+              0.4241576580000128
+            ],
+            "steps_per_second": 38.04770161390588
+          },
+          "speedup_vs_native": 0.7782904508726206
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.37485137199999485,
+            "samples_seconds": [
+              0.37368058499998824,
+              0.37602215900000147
+            ],
+            "steps_per_second": 42.68358393523559
+          },
+          "speedup_vs_native": 0.8731204350507297
+        }
+      },
+      "mask_vs_index": 0.8913895719636898
+    },
+    {
+      "neurons": 65536,
+      "mode": "reward_active",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.462321588500032,
+        "samples_seconds": [
+          0.46342420900003845,
+          0.4612189680000256
+        ],
+        "steps_per_second": 34.60794476829604
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 2631
+          },
+          "timing": {
+            "median_seconds": 0.6321442895000189,
+            "samples_seconds": [
+              0.641376747000038,
+              0.6229118319999998
+            ],
+            "steps_per_second": 25.310677112427705
+          },
+          "speedup_vs_native": 0.7313545280393112
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 2631
+          },
+          "timing": {
+            "median_seconds": 0.509904307499994,
+            "samples_seconds": [
+              0.5112218269999858,
+              0.5085867880000023
+            ],
+            "steps_per_second": 31.37843662950462
+          },
+          "speedup_vs_native": 0.9066830417000105
+        }
+      },
+      "mask_vs_index": 0.8066264553355248
+    },
+    {
+      "neurons": 65536,
+      "mode": "reward_active",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.4794314439999994,
+        "samples_seconds": [
+          0.46948862799996505,
+          0.4893742600000337
+        ],
+        "steps_per_second": 33.37286321170044
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 839325
+          },
+          "timing": {
+            "median_seconds": 0.5208295989999954,
+            "samples_seconds": [
+              0.5342940740000017,
+              0.507365123999989
+            ],
+            "steps_per_second": 30.72022026152193
+          },
+          "speedup_vs_native": 0.9205149724987186
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 839325
+          },
+          "timing": {
+            "median_seconds": 0.6216941079999856,
+            "samples_seconds": [
+              0.6229696189999459,
+              0.6204185970000253
+            ],
+            "steps_per_second": 25.736129382780593
+          },
+          "speedup_vs_native": 0.771169354559832
+        }
+      },
+      "mask_vs_index": 0.8377586216403509
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive_zero",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.32254014800000164,
+        "samples_seconds": [
+          0.32144949100000986,
+          0.3236308049999934
+        ],
+        "steps_per_second": 49.60622762534331
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.3707688384999983,
+            "samples_seconds": [
+              0.3663973390000024,
+              0.37514033799999424
+            ],
+            "steps_per_second": 43.15357262689721
+          },
+          "speedup_vs_native": 0.8699224813630153
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.414710475000021,
+            "samples_seconds": [
+              0.41024755000000823,
+              0.4191734000000338
+            ],
+            "steps_per_second": 38.58113301815969
+          },
+          "speedup_vs_native": 0.777747772105311
+        }
+      },
+      "mask_vs_index": 0.8940426173223127
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive_zero",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.3168940910000231,
+        "samples_seconds": [
+          0.31680333600002086,
+          0.3169848460000253
+        ],
+        "steps_per_second": 50.49005473566509
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.41279341949999093,
+            "samples_seconds": [
+              0.41306057899998905,
+              0.4125262599999928
+            ],
+            "steps_per_second": 38.760307805731266
+          },
+          "speedup_vs_native": 0.7676820318111444
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.3732954550000045,
+            "samples_seconds": [
+              0.3755239070000016,
+              0.3710670030000074
+            ],
+            "steps_per_second": 42.861491576423845
+          },
+          "speedup_vs_native": 0.8489095882509988
+        }
+      },
+      "mask_vs_index": 0.9043154211425425
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive_active",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.6268258755000318,
+        "samples_seconds": [
+          0.6274497180000367,
+          0.6262020330000269
+        ],
+        "steps_per_second": 25.525429988410217
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 2631
+          },
+          "timing": {
+            "median_seconds": 0.8007646650000027,
+            "samples_seconds": [
+              0.7949702010000124,
+              0.8065591289999929
+            ],
+            "steps_per_second": 19.980901629818977
+          },
+          "speedup_vs_native": 0.7827841348369557
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 2631
+          },
+          "timing": {
+            "median_seconds": 0.6768231210000408,
+            "samples_seconds": [
+              0.6755282420000412,
+              0.6781180000000404
+            ],
+            "steps_per_second": 23.639854348295874
+          },
+          "speedup_vs_native": 0.9261295249102371
+        }
+      },
+      "mask_vs_index": 0.8452210125930552
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive_active",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.6229131445000178,
+        "samples_seconds": [
+          0.6282317060000082,
+          0.6175945830000273
+        ],
+        "steps_per_second": 25.685763964480834
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 3357332,
+            "packed_plus_extra_indices_bytes": 12481800,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 839325
+          },
+          "timing": {
+            "median_seconds": 0.6849013320000097,
+            "samples_seconds": [
+              0.7025541529999941,
+              0.6672485110000252
+            ],
+            "steps_per_second": 23.361029176681136
+          },
+          "speedup_vs_native": 0.9094932589501943
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 3473408,
+            "packed_state_elements": 2477725,
+            "native_state_bytes": 13107200,
+            "packed_state_bytes": 9124468,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 9124500,
+            "shared_native_delay_index_bytes": 8388608,
+            "excitatory_edges": 839325,
+            "delay_source_slots": 262144,
+            "native_arrival_bytes": 4194304,
+            "packed_arrival_bytes": 1048576,
+            "native_eligibility_bytes": 4194304,
+            "packed_eligibility_bytes": 3357300
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 839325
+          },
+          "timing": {
+            "median_seconds": 0.7844392799999866,
+            "samples_seconds": [
+              0.7818311599999674,
+              0.7870474000000058
+            ],
+            "steps_per_second": 20.396734849892106
+          },
+          "speedup_vs_native": 0.7940871401799618
+        }
+      },
+      "mask_vs_index": 0.8731094291963826
+    },
+    {
+      "neurons": 131072,
+      "mode": "reward_zero",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.6756173635000096,
+        "samples_seconds": [
+          0.6743773289999808,
+          0.6768573980000383
+        ],
+        "steps_per_second": 23.682043808218044
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.8902035210000463,
+            "samples_seconds": [
+              0.8910794460000488,
+              0.8893275960000437
+            ],
+            "steps_per_second": 17.97341801347376
+          },
+          "speedup_vs_native": 0.75894708070917
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 1.0037890034999748,
+            "samples_seconds": [
+              1.0081513629999677,
+              0.9994266439999819
+            ],
+            "steps_per_second": 15.939604781693946
+          },
+          "speedup_vs_native": 0.6730671098650131
+        }
+      },
+      "mask_vs_index": 0.8868432687508203
+    },
+    {
+      "neurons": 131072,
+      "mode": "reward_zero",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.6740932025000177,
+        "samples_seconds": [
+          0.6744662150000522,
+          0.6737201899999832
+        ],
+        "steps_per_second": 23.735590183465142
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.9644061214999908,
+            "samples_seconds": [
+              0.964494000000002,
+              0.9643182429999797
+            ],
+            "steps_per_second": 16.59052098830975
+          },
+          "speedup_vs_native": 0.6989723390095923
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.8670538284999907,
+            "samples_seconds": [
+              0.8608817510000222,
+              0.8732259059999592
+            ],
+            "steps_per_second": 18.45329490982136
+          },
+          "speedup_vs_native": 0.7774525414024221
+        }
+      },
+      "mask_vs_index": 0.8990546712327135
+    },
+    {
+      "neurons": 131072,
+      "mode": "reward_active",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 1.0391176389999828,
+        "samples_seconds": [
+          0.9737265849999517,
+          1.1045086930000139
+        ],
+        "steps_per_second": 15.397679145739403
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 5130
+          },
+          "timing": {
+            "median_seconds": 1.4891834194999944,
+            "samples_seconds": [
+              1.4833009409999818,
+              1.495065898000007
+            ],
+            "steps_per_second": 10.744143260319223
+          },
+          "speedup_vs_native": 0.6977767986087805
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 5130
+          },
+          "timing": {
+            "median_seconds": 1.191701523000006,
+            "samples_seconds": [
+              1.180266194000012,
+              1.203136852
+            ],
+            "steps_per_second": 13.426180709848701
+          },
+          "speedup_vs_native": 0.8719613250003184
+        }
+      },
+      "mask_vs_index": 0.8002382429157918
+    },
+    {
+      "neurons": 131072,
+      "mode": "reward_active",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.9676658189999898,
+        "samples_seconds": [
+          0.9736855200000036,
+          0.961646117999976
+        ],
+        "steps_per_second": 16.534633843463443
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 1678500
+          },
+          "timing": {
+            "median_seconds": 1.1759870184999954,
+            "samples_seconds": [
+              1.1754562070000247,
+              1.1765178299999661
+            ],
+            "steps_per_second": 13.605592364793662
+          },
+          "speedup_vs_native": 0.822854167416129
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 1678500
+          },
+          "timing": {
+            "median_seconds": 1.383083629500021,
+            "samples_seconds": [
+              1.3828246130000252,
+              1.3833426460000169
+            ],
+            "steps_per_second": 11.568353249748125
+          },
+          "speedup_vs_native": 0.6996437513686695
+        }
+      },
+      "mask_vs_index": 0.8502645779453769
+    },
+    {
+      "neurons": 131072,
+      "mode": "competitive_zero",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 0.6697212795000098,
+        "samples_seconds": [
+          0.6712010759999885,
+          0.6682414830000312
+        ],
+        "steps_per_second": 23.890535495519917
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.8717169980000108,
+            "samples_seconds": [
+              0.8738915819999988,
+              0.8695424140000227
+            ],
+            "steps_per_second": 18.35458071450822
+          },
+          "speedup_vs_native": 0.7682783300504156
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.9779838585000107,
+            "samples_seconds": [
+              0.9767606770000157,
+              0.9792070400000057
+            ],
+            "steps_per_second": 16.360188218791368
+          },
+          "speedup_vs_native": 0.6847978866718714
+        }
+      },
+      "mask_vs_index": 0.8913408850499973
+    },
+    {
+      "neurons": 131072,
+      "mode": "competitive_zero",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 0.6708738990000143,
+        "samples_seconds": [
+          0.67078614899998,
+          0.6709616490000485
+        ],
+        "steps_per_second": 23.849489485056953
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.9689273615000218,
+            "samples_seconds": [
+              0.9727021000000491,
+              0.9651526229999945
+            ],
+            "steps_per_second": 16.513105765978146
+          },
+          "speedup_vs_native": 0.6923882281138359
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 0
+          },
+          "timing": {
+            "median_seconds": 0.877188182999987,
+            "samples_seconds": [
+              0.8823348149999788,
+              0.8720415509999953
+            ],
+            "steps_per_second": 18.240099798517505
+          },
+          "speedup_vs_native": 0.7648004293738008
+        }
+      },
+      "mask_vs_index": 0.9053188276590612
+    },
+    {
+      "neurons": 131072,
+      "mode": "competitive_active",
+      "period": 256,
+      "steps": 16,
+      "order": [
+        "mask",
+        "index"
+      ],
+      "native": {
+        "median_seconds": 1.3032898294999882,
+        "samples_seconds": [
+          1.3005872029999637,
+          1.3059924560000127
+        ],
+        "steps_per_second": 12.27662461398817
+      },
+      "variants": {
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 5130
+          },
+          "timing": {
+            "median_seconds": 1.767407195000004,
+            "samples_seconds": [
+              1.7653649520000272,
+              1.769449437999981
+            ],
+            "steps_per_second": 9.05280913490904
+          },
+          "speedup_vs_native": 0.7374021296207212
+        },
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 5130
+          },
+          "timing": {
+            "median_seconds": 1.5394719770000052,
+            "samples_seconds": [
+              1.5178273080000508,
+              1.5611166459999595
+            ],
+            "steps_per_second": 10.393173918748081
+          },
+          "speedup_vs_native": 0.8465823665330569
+        }
+      },
+      "mask_vs_index": 0.871034123520133
+    },
+    {
+      "neurons": 131072,
+      "mode": "competitive_active",
+      "period": 8,
+      "steps": 16,
+      "order": [
+        "index",
+        "mask"
+      ],
+      "native": {
+        "median_seconds": 1.29994141800006,
+        "samples_seconds": [
+          1.3007890730000327,
+          1.2990937630000872
+        ],
+        "steps_per_second": 12.30824695517107
+      },
+      "variants": {
+        "index": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 6714032,
+            "packed_plus_extra_indices_bytes": 24962368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 1678500
+          },
+          "timing": {
+            "median_seconds": 1.5118268490000446,
+            "samples_seconds": [
+              1.517427145000056,
+              1.5062265530000332
+            ],
+            "steps_per_second": 10.583222549978359
+          },
+          "speedup_vs_native": 0.8598480830393174
+        },
+        "mask": {
+          "layout": {
+            "native_state_elements": 6946816,
+            "packed_state_elements": 4955300,
+            "native_state_bytes": 26214400,
+            "packed_state_bytes": 18248336,
+            "extra_static_index_bytes": 32,
+            "packed_plus_extra_indices_bytes": 18248368,
+            "shared_native_delay_index_bytes": 16777216,
+            "excitatory_edges": 1678500,
+            "delay_source_slots": 524288,
+            "native_arrival_bytes": 8388608,
+            "packed_arrival_bytes": 2097152,
+            "native_eligibility_bytes": 8388608,
+            "packed_eligibility_bytes": 6714000
+          },
+          "parity": {
+            "passed": true,
+            "exact_signed_bits": true,
+            "max_abs_error": 0,
+            "native_boundary_roundtrip": "passed",
+            "changed_batch_edges": 1678500
+          },
+          "timing": {
+            "median_seconds": 1.7499515715000484,
+            "samples_seconds": [
+              1.7462370810000039,
+              1.753666062000093
+            ],
+            "steps_per_second": 9.143110164062936
+          },
+          "speedup_vs_native": 0.7428442244751708
+        }
+      },
+      "mask_vs_index": 0.8639249643372219
+    }
+  ],
+  "limitations": [
+    "Isolated learning kernel, not full circuit or cognitive accuracy.",
+    "Mask reuses canonical graph polarity; inversion, dynamic selection and scatter are transient and timed.",
+    "Native-to-native includes exact boundary conversion and all validity flags.",
+    "Logical state and extra static layout bytes exclude transient/allocator memory; no native limit/schema change."
+  ]
+}

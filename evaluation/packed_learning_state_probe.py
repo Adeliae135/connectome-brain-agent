@@ -51,18 +51,23 @@ class PackedLayout:
         self.exc_count=self.exc.numel() if self.exc is not None else int((~g.is_inhibitory).sum())
         self.has_inhibitory=self.exc_count!=self.edges
 
-    def select_exc(self,value):
-        if self.exc is not None:
-            return value.index_select(1,self.exc)
+    def resolve_exc(self):
+        return self.exc
+
+    def select_exc(self,value,resolved=None):
+        if resolved is None: resolved=self.resolve_exc()
+        if resolved is not None:
+            return value.index_select(1,resolved)
         if self.exc_count==0:
             return value[:, :0].clone()
         if self.exc_count==self.edges:
             return value.clone()
         return value.masked_select(~self.learner.graph.is_inhibitory).reshape(value.shape[0],self.exc_count)
 
-    def write_exc(self,value,selected):
-        if self.exc is not None:
-            return value.index_copy(1,self.exc.to(torch.int64),selected)
+    def write_exc(self,value,selected,resolved=None):
+        if resolved is None: resolved=self.resolve_exc()
+        if resolved is not None:
+            return value.index_copy(1,resolved.to(torch.int64),selected)
         if self.exc_count==0:
             return value.clone()
         if self.exc_count==self.edges:
@@ -127,7 +132,8 @@ def packed_kernel(learner,mode,dt,layout):
         a_edge=a.reshape(a.shape[0],layout.d,layout.n)[:,delay_index,g.pre_indices]
         # Preserve full edge delta, even inhibited entries, to retain overflow checks.
         delta=p.a_plus*a_edge*spikes.index_select(1,g.post_indices)-p.a_minus*pt.index_select(1,g.post_indices)*event_edge
-        e=eligibility*de+layout.select_exc(delta)
+        resolved=layout.resolve_exc()
+        e=eligibility*de+layout.select_exc(delta,resolved)
         valid_change=valid_budget=delta.new_ones((),dtype=torch.bool)
         if mode.endswith("_active"):
             factor=p.learning_rate*modulator.unsqueeze(1)
@@ -135,8 +141,8 @@ def packed_kernel(learner,mode,dt,layout):
             valid_change=torch.isfinite(change).all()
             if layout.has_inhibitory:
                 valid_change=valid_change & torch.isfinite(factor*0.).all()
-            new=(layout.select_exc(weights)+change).clamp(p.weight_min,p.weight_max)
-            weights=layout.write_exc(weights,new)
+            new=(layout.select_exc(weights,resolved)+change).clamp(p.weight_min,p.weight_max)
+            weights=layout.write_exc(weights,new,resolved)
             if learner.budget is not None:
                 weights,valid_budget=learner._apply_budget_unchecked(weights,modulator)
         h=history.index_copy(0,write,emitted.unsqueeze(0))
@@ -157,6 +163,9 @@ def check(learner,mode,dt,native,packed,layout,initial,seq):
     for t,(spikes,slots,write,reward) in enumerate(seq):
         expected=reference(learner,mode,dt,spikes,ref,t,reward)
         baseline=native(spikes,*ref,slots,write,reward)
+        if len(baseline)==10:
+            if not bool(baseline[9]): raise AssertionError("native fused validity failed")
+            baseline=baseline[:9]
         candidate=packed(spikes,*got,slots,write,reward)
         actual=(*layout.expand(candidate[:5]),*candidate[5:9])
         for other in (baseline,actual):
@@ -189,11 +198,11 @@ def measure(call,initial,seq,device,runs,*,layout=None):
         for spikes,slots,write,reward in seq:
             result=call(spikes,*values,slots,write,reward)
             # Same numerical checks included in each timed branch.
-            if layout is None:
+            if len(result)==10:
+                valid=result[9]
+            else:
                 valid=plasticity_valid(call.learner,pack(result[:5],call.mode),
                         weights_changed=not call.mode.endswith("_zero"))
-            else:
-                valid=result[9]
             if not bool(valid & result[6] & result[7] & result[8]):
                 raise AssertionError("timed intermediate validity failed")
             values=result[:5]
