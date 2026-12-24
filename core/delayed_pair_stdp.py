@@ -75,21 +75,34 @@ class DelayedPairSTDP:
         for value, shape in states:
             if not torch.is_tensor(value) or value.shape != shape or value.device != g.device or value.dtype != g.dtype:
                 raise ValueError("plasticity state shape, device or dtype mismatch")
-        # Aggregate scalar checks on-device; all fields still get checked.
-        valid = torch.stack([torch.isfinite(value).all() & ~(value < 0).any()
-                             for value, _ in states]).all()
-        if not valid:
-            raise ValueError("plasticity state must be finite and non-negative")
+        # Keep every predicate on-device until a single success decision.
+        # Bad metadata must still reject before touching malformed history.
+        numeric = torch.stack([torch.isfinite(value).all() & ~(value < 0).any()
+                               for value, _ in states]).all()
         hist = state.spike_history
         if not torch.is_tensor(hist) or hist.shape != history or hist.device != g.device or hist.dtype != torch.bool:
+            if not numeric:
+                raise ValueError("plasticity state must be finite and non-negative")
             raise ValueError("plasticity spike history shape, device or dtype mismatch")
-        if logical_step < self.max_delay and hist[logical_step:].any():
-            raise ValueError("plasticity history contains future spikes")
+        future_clear = ~hist[logical_step:].any() if logical_step < self.max_delay else None
         inh = g.is_inhibitory
-        if not torch.equal(state.weights_nS[:, inh], g.weights_nS[inh].expand(batch, -1)):
-            raise ValueError("inhibitory plasticity weights must remain unchanged")
-        exc_weights = state.weights_nS[:, ~inh]
-        if (torch.any(exc_weights < self.config.weight_min) | torch.any(exc_weights > self.config.weight_max)):
+        # Boolean indexing materializes variable-length subsets and may
+        # synchronize accelerators. Evaluate identical polarity predicates
+        # in the native dense edge layout (unselected entries are true).
+        unchanged = torch.where(inh, state.weights_nS == g.weights_nS, True).all()
+        out_of_bounds = (state.weights_nS < self.config.weight_min) | (state.weights_nS > self.config.weight_max)
+        bounded = torch.where(inh, True, ~out_of_bounds).all()
+        valid = numeric & unchanged & bounded
+        if future_clear is not None:
+            valid = valid & future_clear
+        if not valid:
+            # Failure-only reads preserve the original rejection ordering.
+            if not numeric:
+                raise ValueError("plasticity state must be finite and non-negative")
+            if future_clear is not None and not future_clear:
+                raise ValueError("plasticity history contains future spikes")
+            if not unchanged:
+                raise ValueError("inhibitory plasticity weights must remain unchanged")
             raise ValueError("learned excitatory weights outside explicit bounds")
 
     def _local_step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,

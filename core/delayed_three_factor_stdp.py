@@ -94,9 +94,13 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
         e = state.eligibility
         g = self.graph
         if (not torch.is_tensor(e) or e.shape != state.weights_nS.shape
-                or e.device != g.device or e.dtype != g.dtype or not torch.isfinite(e).all()):
+                or e.device != g.device or e.dtype != g.dtype):
             raise ValueError("eligibility must be finite and match weight state")
-        if torch.any(e[:, g.is_inhibitory] != 0):
+        finite = torch.isfinite(e).all()
+        inhibited_zero = torch.where(g.is_inhibitory, e == 0, True).all()
+        if not (finite & inhibited_zero):
+            if not finite:
+                raise ValueError("eligibility must be finite and match weight state")
             raise ValueError("inhibitory eligibility must be zero")
         if self.budget is not None:
             self._validate_budget(state.weights_nS)

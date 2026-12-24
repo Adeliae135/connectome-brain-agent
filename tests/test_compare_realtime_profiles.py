@@ -52,5 +52,24 @@ class ComparisonTests(unittest.TestCase):
                     compare(self.base,b)
 
 
+    def test_explicit_learning_only_reduction_still_rejects_fixed_regression(self):
+        for r in self.candidate["results"]:
+            if r["mode"]=="fixed" and "instrumentation" in r:
+                r["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=100
+        rows=compare(self.base,self.candidate,reduction_modes=("pair","reward","competitive"))
+        self.assertEqual(sum(r.get("scalar_read_requirement")=="nonincrease" for r in rows),2)
+        with self.assertRaises(ValueError):
+            compare(self.base,self.candidate)  # default strict requirement retained
+        fixed=self.candidate["results"][2]
+        fixed["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=101
+        with self.assertRaisesRegex(ValueError,"regression"):
+            compare(self.base,self.candidate,reduction_modes=("pair","reward","competitive"))
+        fixed["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=100
+        pair=next(r for r in self.candidate["results"] if r["mode"]=="pair" and r["chunk"]==8)
+        pair["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=100
+        with self.assertRaisesRegex(ValueError,"reduction not demonstrated"):
+            compare(self.base,self.candidate,reduction_modes=("pair","reward","competitive"))
+
+
 if __name__ == "__main__":
     unittest.main()

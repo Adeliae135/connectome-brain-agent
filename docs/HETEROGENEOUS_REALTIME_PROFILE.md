@@ -810,3 +810,55 @@ prepared eager baseline and candidate on actual CPU/MPS, 4,096/65,536
 neurons, reward/competitive, chunks 8/16. Flat indexing creates an
 O(batch*edges) int64 temporary, and noncontiguous reshape can copy;
 no speed or total memory claim before measurements.
+
+
+### Actual flattened arrival lookup (PR #375)
+
+Exact merged `8192e73ffadb46ffbc065fba5bf98273eb028932`,
+[structural and flat arrival CI](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51554999192).
+CPU 12 passed (five actual-MPS tests skipped); MPS runner 17 passed.
+All 16 full matched workloads had zero spike mismatch, complete
+reference/restore parity (where applicable), CPU trace errors zero and
+MPS maximum excitatory current error 6.104e-5 pA in large competitive
+cases. CPU geometric mean 1.03263 (8/8 faster), MPS 0.95865 (3/8 faster).
+At 65,536 neurons and 1,048,576 edges:
+
+| Device | Mode | Chunk | Default steps/s | Flat steps/s |
+|---|---|---:|---:|---:|
+| CPU | Reward | 8 | 26.06 | 26.87 |
+| CPU | Reward | 16 | 30.94 | 31.79 |
+| CPU | Competitive | 8 | 24.84 | 25.15 |
+| CPU | Competitive | 16 | 31.02 | 31.88 |
+| MPS | Reward | 8 | 40.90 | 40.85 |
+| MPS | Reward | 16 | 60.36 | 57.79 |
+| MPS | Competitive | 8 | 41.47 | 38.08 |
+| MPS | Competitive | 16 | 55.76 | 59.94 |
+
+MPS live allocations unchanged within every matched row, no meaningful
+general speedup or production promotion. Preserve exact default and
+native state. No T4 allocation for marginal mixed results.
+
+### Checkpoint polarity predicate aggregation
+
+The structural profile attributes 17.25% CPU and 22.54% MPS of
+synchronized large competitive transaction time to checkpoint validation.
+Evaluate replacement of variable-length boolean-indexed polarity gathers
+with equivalent native-layout predicates: exact inhibitory weight equality
+(with original floating-point equality semantics), excitatory lower and
+upper weight bounds, finite/nonnegative numeric state, future-spike
+restriction and finite signed eligibility with zero inhibited entries.
+Keep all shape/device/dtype and logical-step checks, and the unchanged
+budget reduction. Aggregate valid numeric/polarity/history predicates on
+device and read one success scalar in pair validation; check metadata
+before reading malformed history, preserve exact rejection reason/order
+on invalid input, including simultaneous failures. Separate three-factor
+eligibility metadata and combine existing finite/zero checks. No numerical
+model changes, new checkpoint schema or relaxed checks. Empty, all
+excitatory, all inhibitory, mixed edges, batch three, signed zero, NaN,
+future history and simultaneous fault regression tests on CPU and actual
+MPS. Existing full benchmark compares unchanged base SHA with candidate
+same-runner across all 32 workload conditions. Strict host scalar-read
+reduction is required for the three affected learning modes, and
+nonincrease for unaffected fixed mode; generic comparator defaults still
+require strict reduction in all modes. Measure actual wall time; do not
+claim a general acceleration from fewer host reads alone.
