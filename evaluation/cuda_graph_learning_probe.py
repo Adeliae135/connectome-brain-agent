@@ -90,7 +90,7 @@ class GraphChunk:
     synchronous with the current CUDA stream's ordering; caller synchronizes
     before host inspection. No fallback to eager on capture/replay failure.
     """
-    def __init__(self,chunk,initial,emitted,reward,plan):
+    def __init__(self,chunk,initial,emitted,reward,plan,*,on_warmed=None):
         if emitted.device.type!="cuda" or not torch.cuda.is_available():
             raise RuntimeError("CUDA graph capture requires actual CUDA; no fallback")
         self.device=emitted.device
@@ -110,6 +110,8 @@ class GraphChunk:
             current.wait_stream(stream)
             # Explicit side-stream warmup and synchronization before capture.
             torch.cuda.synchronize(self.device)
+            if on_warmed is not None:
+                on_warmed()
             self.graph=torch.cuda.CUDAGraph()
             with torch.cuda.graph(self.graph,stream=stream):
                 self.outputs=chunk(self.static,self.emitted,self.reward)

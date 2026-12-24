@@ -442,3 +442,53 @@ eager same body and existing best compiled path. Changed input and
 reward signs, restored continuation, and retained first snapshot after
 next replay required before timing; report cold capture/replay counts and
 no graph timing on error. CPU prerequisite tests do not imply CUDA success.
+
+### Actual full recurrent graph result (PR #367)
+
+Tesla T4 free allocation, exact merged
+`38de6b49a29e53d2f425929d017a07b810e2e8e5`, PyTorch 2.14.1+cu130,
+CUDA 13.0. All twelve full recurrent cases passed original and changed
+inputs with exact spikes, traces, validated checkpoint and applicable
+serialized continuation, retained snapshot and changed continuation.
+One actual graph capture per row, 3 or 6 warm replays, no warm recapture.
+Maximum graph current error 1.8311e-4 pA within established tolerance.
+Original graph traces were exact. No production graph mode.
+
+| Neurons | Chunk | Mode | Eager | Precise compiled | Eager graph |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 4,096 | 8 | Pair | 247.22 | 347.64 | 422.63 |
+| 4,096 | 8 | Reward | 244.73 | 325.51 | 314.93 |
+| 4,096 | 8 | Competitive | 222.62 | 309.82 | 398.05 |
+| 4,096 | 16 | Pair | 195.19 | 334.75 | 576.03 |
+| 4,096 | 16 | Reward | 221.73 | 292.49 | 574.72 |
+| 4,096 | 16 | Competitive | 286.46 | 426.02 | 561.07 |
+| 65,536 | 8 | Pair | 75.90 | 82.21 | 77.41 |
+| 65,536 | 8 | Reward | 73.17 | 84.45 | 44.82 |
+| 65,536 | 8 | Competitive | 73.58 | 83.04 | 77.24 |
+| 65,536 | 16 | Pair | 139.56 | 161.82 | 142.64 |
+| 65,536 | 16 | Reward | 135.83 | 156.18 | 143.77 |
+| 65,536 | 16 | Competitive | 139.92 | 168.43 | 139.87 |
+
+All rates full outer steps/s, same-run comparison. Small graph geo
+1.973 vs eager and 1.374 vs compiled, large 0.944 and 0.824.
+Large compiled remains faster all six cases. Prior #364 competitive
+177.38 steps/s still best measured at that size, far below 5,000.
+Peak graph 444.10 MiB, capture 0.0785–0.2705 s; free runtime released.
+
+### Precise compiled recurrent CUDA graph capture
+
+Evaluation-only switch `--capture-compiled` combines the existing
+precise dynamics, group projection and whole learning compiler with
+CUDA replay of the same validated recurrent body. Explicitly disable
+nested Inductor CUDA graphs for both compiled baseline and candidate.
+Side-stream warmup must exercise every scheduled compiled branch;
+snapshot compiler calls before capture and reject any compilation
+during capture or warm timing. Public transaction checks unchanged.
+Both reward signs and changed drive, full trace/checkpoint, retained
+snapshot and a serialized restored changed continuation (including
+single-chunk benchmark) are verified. Persist each completed row
+atomically so a time-limited free session can retain already verified
+evidence; an incomplete result is never a full matrix success.
+First actual run target 65,536 neurons, three learning modes,
+16-step chunks, no provider fallback. No production mode or hardware
+claim until measured.

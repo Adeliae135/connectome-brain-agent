@@ -3,7 +3,7 @@ import pytest
 import torch
 from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
-from evaluation.cuda_graph_recurrent_learning import encode,decode_output,capture_body,GraphLearningDiagnostic,run,MODES
+from evaluation.cuda_graph_recurrent_learning import encode,decode_output,capture_body,GraphLearningDiagnostic,run,MODES,validate_warmed_counts
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition,_check_prepared
 from evaluation.heterogeneous_learning_scaling import _ref
 from evaluation.heterogeneous_realtime_profile import parity
@@ -65,3 +65,19 @@ def test_no_fake_cpu_graph():
         GraphLearningDiagnostic(cfg)
     with pytest.raises(RuntimeError,match="actual CUDA"):
         run(torch.device("cpu"))
+
+
+def test_compiler_count_gate_rejects_missing_paths():
+    good={"dynamics":1,"projection":1,"learning":{"reward_zero":1,"reward_active":1}}
+    validate_warmed_counts(good,{"reward_zero","reward_active"})
+    for bad in ({"dynamics":0,"projection":1,"learning":good["learning"]},
+                {"dynamics":1,"projection":0,"learning":good["learning"]},
+                {"dynamics":1,"projection":1,"learning":{"reward_zero":1}}):
+        with pytest.raises(RuntimeError,match="required kernels"):
+            validate_warmed_counts(bad,{"reward_zero","reward_active"})
+    base,_,reward,budget=learning_workload(32,16,torch.device("cpu"))
+    cfg,_=condition(base,reward,budget,"pair")
+    with pytest.raises(RuntimeError,match="actual CUDA"):
+        GraphLearningDiagnostic(cfg,capture_compiled=True)
+    with pytest.raises(RuntimeError,match="actual CUDA"):
+        run(torch.device("cpu"),capture_compiled=True)
