@@ -1,8 +1,10 @@
-name: Packed learning state diagnostic
+name: Packed and masked learning state diagnostic
 on:
   pull_request:
     paths:
+      - "evaluation/masked_packed_learning_probe.py"
       - "evaluation/packed_learning_state_probe.py"
+      - "tests/test_masked_packed_learning_probe.py"
       - "tests/test_packed_learning_state_probe.py"
       - ".github/workflows/packed-learning-state-probe.yml"
   workflow_dispatch:
@@ -35,31 +37,32 @@ jobs:
       - name: Apple PyTorch
         if: runner.os == 'macOS'
         run: python -m pip install torch==2.16.0
-      - run: python -m pytest -q tests/test_packed_learning_state_probe.py tests/test_compact_eligibility_probe.py
-      - run: python -m evaluation.packed_learning_state_probe --device ${{ matrix.device }} --output artifacts/packed-state.json
-      - name: Verify matched isolated trajectories
+      - run: python -m pytest -q tests/test_masked_packed_learning_probe.py tests/test_packed_learning_state_probe.py tests/test_compact_eligibility_probe.py
+      - run: python -m evaluation.masked_packed_learning_probe --device ${{ matrix.device }} --output artifacts/masked-packed.json
+      - name: Verify exact logical storage and reference parity
         env:
           DEVICE: ${{ matrix.device }}
         run: |
           python - <<'PY'
           import json,os,math
-          r=json.load(open("artifacts/packed-state.json"))
+          r=json.load(open("artifacts/masked-packed.json"))
           assert r["environment"]["device_type"]==os.environ["DEVICE"]
           if os.environ["DEVICE"]=="mps": assert r["environment"]["mps_available"] is True
-          assert r["native_element_limit"]==10_000_000
-          assert len(r["rows"])==16
+          assert r["native_element_limit"]==10_000_000 and len(r["rows"])==16
           assert {(x["neurons"],x["mode"],x["period"]) for x in r["rows"]}=={(n,m,p) for n in (65536,131072) for m in ("reward_zero","reward_active","competitive_zero","competitive_active") for p in (256,8)}
           for x in r["rows"]:
-              s=x["layout"]
-              assert s["native_state_elements"]<=r["native_element_limit"] and s["packed_state_elements"]<s["native_state_elements"]
-              assert s["packed_state_bytes"]<s["native_state_bytes"]
-              assert s["packed_plus_extra_indices_bytes"]==s["packed_state_bytes"]+s["extra_static_index_bytes"]
-              assert x["parity"]["passed"] and x["parity"]["native_boundary_roundtrip"]=="passed"
-              assert math.isfinite(x["speedup"]) and x["speedup"]>0
+              a,b=x["variants"]["index"],x["variants"]["mask"]
+              ia,ib=a["layout"],b["layout"]
+              assert ia["native_state_elements"]<=r["native_element_limit"]
+              assert ia["packed_state_bytes"]==ib["packed_state_bytes"]<ib["native_state_bytes"]
+              assert ia["extra_static_index_bytes"]-ib["extra_static_index_bytes"]==4*ib["excitatory_edges"]
+              for v in (a,b):
+                  assert v["parity"]["passed"] and v["parity"]["native_boundary_roundtrip"]=="passed"
+                  assert math.isfinite(v["speedup_vs_native"]) and v["speedup_vs_native"]>0
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: packed-learning-state-${{ matrix.device }}
-          path: artifacts/packed-state.json
+          name: masked-packed-${{ matrix.device }}
+          path: artifacts/masked-packed.json
           if-no-files-found: error
           retention-days: 14

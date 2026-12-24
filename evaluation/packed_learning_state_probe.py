@@ -28,9 +28,10 @@ class PackedLayout:
 
     Derive edge arrival lookup from shared native delay/pre indexes on
     demand; no persistent per-edge arrival group map. Excitatory indices
-    are int32, converted only for operations that require int64.
+    are int32, converted only for operations that require int64; the
+    experimental mask mode stores no excitatory index.
     """
-    def __init__(self,learner):
+    def __init__(self,learner,*,index_mode="index"):
         if not isinstance(learner,DelayedThreeFactorSTDP):
             raise TypeError("packed probe requires three-factor learner")
         self.learner=learner
@@ -43,8 +44,30 @@ class PackedLayout:
             learner._delay_tensor=torch.tensor(learner.delays,device=g.device,dtype=torch.int64)
         self.delay=learner._delay_tensor
         self.delay_ids=torch.arange(1,self.d+1,device=g.device,dtype=torch.int64)
-        self.exc=(~g.is_inhibitory).nonzero(as_tuple=True)[0].to(torch.int32)
-        self.has_inhibitory=self.exc.numel()!=self.edges
+        if index_mode not in ("index","mask"):
+            raise ValueError("unknown eligibility index mode")
+        self.index_mode=index_mode
+        self.exc=(~g.is_inhibitory).nonzero(as_tuple=True)[0].to(torch.int32) if index_mode=="index" else None
+        self.exc_count=self.exc.numel() if self.exc is not None else int((~g.is_inhibitory).sum())
+        self.has_inhibitory=self.exc_count!=self.edges
+
+    def select_exc(self,value):
+        if self.exc is not None:
+            return value.index_select(1,self.exc)
+        if self.exc_count==0:
+            return value[:, :0].clone()
+        if self.exc_count==self.edges:
+            return value.clone()
+        return value.masked_select(~self.learner.graph.is_inhibitory).reshape(value.shape[0],self.exc_count)
+
+    def write_exc(self,value,selected):
+        if self.exc is not None:
+            return value.index_copy(1,self.exc.to(torch.int64),selected)
+        if self.exc_count==0:
+            return value.clone()
+        if self.exc_count==self.edges:
+            return selected.clone()
+        return value.masked_scatter(~self.learner.graph.is_inhibitory,selected.reshape(-1))
 
     def key(self):
         return (self.delay-1)*self.n+self.learner.graph.pre_indices
@@ -59,26 +82,29 @@ class PackedLayout:
         # match exactly. Expand and check all entries, including zero sign.
         table=a.new_zeros((a.shape[0],self.d*self.n))
         table.scatter_(1,key[None,:].expand(a.shape[0],-1),a)
-        if not exact(table.index_select(1,key),a):
-            raise ValueError("native arrival traces are not exactly factorable")
-        if not bool(torch.where(g.is_inhibitory,(e==0)&~torch.signbit(e),True).all()):
+        expanded=table.index_select(1,key)
+        factorable=(expanded==a).all() & (torch.signbit(expanded)==torch.signbit(a)).all()
+        inhibited_zero=torch.where(g.is_inhibitory,(e==0)&~torch.signbit(e),True).all()
+        if not bool(factorable & inhibited_zero):
+            if not bool(factorable):
+                raise ValueError("native arrival traces are not exactly factorable")
             raise ValueError("inhibited eligibility is not exactly positive zero")
-        return table,p,w,h,e.index_select(1,self.exc)
+        return table,p,w,h,self.select_exc(e)
 
     def expand(self,values):
         a,p,w,h,e=values
-        return a.index_select(1,self.key()),p,w,h,torch.zeros_like(w).index_copy(1,self.exc.to(torch.int64),e)
+        return a.index_select(1,self.key()),p,w,h,self.write_exc(torch.zeros_like(w),e)
 
     def sizes(self,native,packed):
         nb=sum(t.numel()*t.element_size() for t in native)
         pb=sum(t.numel()*t.element_size() for t in packed)
-        static=sum(t.numel()*t.element_size() for t in (self.exc,self.delay_ids))
+        static=sum(t.numel()*t.element_size() for t in (self.exc,self.delay_ids) if t is not None)
         return {"native_state_elements":sum(t.numel() for t in native),
                 "packed_state_elements":sum(t.numel() for t in packed),
                 "native_state_bytes":nb,"packed_state_bytes":pb,
                 "extra_static_index_bytes":static,"packed_plus_extra_indices_bytes":pb+static,
                 "shared_native_delay_index_bytes":self.delay.numel()*self.delay.element_size(),
-                "excitatory_edges":self.exc.numel(),"delay_source_slots":self.d*self.n,
+                "excitatory_edges":self.exc_count,"delay_source_slots":self.d*self.n,
                 "native_arrival_bytes":native[0].numel()*native[0].element_size(),
                 "packed_arrival_bytes":packed[0].numel()*packed[0].element_size(),
                 "native_eligibility_bytes":native[4].numel()*native[4].element_size(),
@@ -101,7 +127,7 @@ def packed_kernel(learner,mode,dt,layout):
         a_edge=a.reshape(a.shape[0],layout.d,layout.n)[:,delay_index,g.pre_indices]
         # Preserve full edge delta, even inhibited entries, to retain overflow checks.
         delta=p.a_plus*a_edge*spikes.index_select(1,g.post_indices)-p.a_minus*pt.index_select(1,g.post_indices)*event_edge
-        e=eligibility*de+delta.index_select(1,layout.exc)
+        e=eligibility*de+layout.select_exc(delta)
         valid_change=valid_budget=delta.new_ones((),dtype=torch.bool)
         if mode.endswith("_active"):
             factor=p.learning_rate*modulator.unsqueeze(1)
@@ -109,8 +135,8 @@ def packed_kernel(learner,mode,dt,layout):
             valid_change=torch.isfinite(change).all()
             if layout.has_inhibitory:
                 valid_change=valid_change & torch.isfinite(factor*0.).all()
-            new=(weights.index_select(1,layout.exc)+change).clamp(p.weight_min,p.weight_max)
-            weights=weights.index_copy(1,layout.exc.to(torch.int64),new)
+            new=(layout.select_exc(weights)+change).clamp(p.weight_min,p.weight_max)
+            weights=layout.write_exc(weights,new)
             if learner.budget is not None:
                 weights,valid_budget=learner._apply_budget_unchecked(weights,modulator)
         h=history.index_copy(0,write,emitted.unsqueeze(0))
