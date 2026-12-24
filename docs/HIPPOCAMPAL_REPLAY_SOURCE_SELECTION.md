@@ -149,3 +149,35 @@ selected windows, threshold tuning, event counts or significance
 claim. Unknown electrode location, behavioral epoch and single
 window preclude generalization or replay detection. No raw values
 or timestamp arrays published, same 32 MiB/128-request limits.
+
+
+## Actual first-source comparison (PR #393)
+
+[Workflow 51593950462](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51593950462)
+passed 35 tests. Exact prior timestamp/voltage QC reproduced, 7,340,032
+range bytes/28 requests, four finite nonconstant channels. Each basis
+has rank 20 and condition number approximately 1.014. Mean explained
+variance fractions are descriptive projections, not PSD.
+
+| Band (Hz) | Actual | Shuffle mean | Shuffle maximum |
+|---|---:|---:|---:|
+| 50–140 | .292855 | .006591 | .010058 |
+| 150–240 | .022971 | .006478 | .010243 |
+| 250–340 | .008827 | .007088 | .010552 |
+
+Ripple-band projection exceeds the 32 time permutation scores, but
+the lower-frequency flank is substantially stronger. No event-specific,
+population-significance or replay conclusion. Exact report:
+`data/empirical/hippocampal_replay/first_ripple_projection_qc.json`.
+
+## Independent second frozen-source probe
+
+Use the second metadata pin from a distinct source path group in the
+same 000629 release. Same strict 32 MiB/128-range budget, no full
+download, same deterministic typed series and explicit local
+timestamp validation, fixed midpoint 0.1 seconds/first four channels,
+and the exact projection code and 32 time permutations. No new
+selection if schema, timing, voltage or basis validity fails; preserve
+insufficient status. The first pin is not redownloaded.
+No event detection, session-level comparison, behavioral context,
+whole-file SHA, or model promotion.
