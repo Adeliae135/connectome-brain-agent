@@ -181,3 +181,27 @@ selection if schema, timing, voltage or basis validity fails; preserve
 insufficient status. The first pin is not redownloaded.
 No event detection, session-level comparison, behavioral context,
 whole-file SHA, or model promotion.
+
+
+## Actual independent second source (PR #394)
+
+[Workflow 51595637376](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51595637376)
+passed 36 tests. 95.06 GB second source, 20,399,213 reserved range
+bytes in 78 requests. Schema 293,261,117 × 128 int16, one electrical
+series, no units group. Same fixed local clock test: 29,959.31 Hz,
+0.0998666 s, 2,996 × four channels = 11,984 finite positions,
+159 zero, mean 24.5068 µV and RMS 63.9793 µV.
+
+| Band (Hz) | Actual | Shuffle mean | Shuffle maximum |
+|---|---:|---:|---:|
+| 50–140 | .218393 | .006375 | .011638 |
+| 150–240 | .060991 | .006496 | .012558 |
+| 250–340 | .023968 | .006629 | .010306 |
+
+Both fixed windows have ripple-band projection above the 32 time
+permutations, with stronger lower flank. No SWR event, population
+significance or causal claim; not additive PSD. Both sources together
+give 23,968 finite values across two windows, not full recordings.
+Exact aggregate: `data/empirical/hippocampal_replay/second_ripple_projection_qc.json`.
+No model promotion. Further replay identification would require
+location-verified tetrodes, longer baseline and source event labels.

@@ -1,0 +1,40 @@
+name: Allen Synaptic Physiology Database Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/allen_synphys/discover_database.py"
+      - "tests/test_allen_synphys_metadata.py"
+      - ".github/workflows/allen-synphys-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  metadata-only:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_allen_synphys_metadata.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.allen_synphys.discover_database --output artifacts/allen-synphys-metadata.json
+      - name: No source database bytes acquired
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/allen-synphys-metadata.json"))
+          assert r["database_bytes_downloaded"]==0 and r["bucket"]=="allen-synphys"
+          if r["selected_database"] is not None:
+              p=r["selected_database"]
+              assert 0<p["bytes"]<=240000000 and p["key"].endswith("_small.sqlite")
+          print("Noncommercial research-only metadata scope.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allen-synphys-metadata
+          path: artifacts/allen-synphys-metadata.json
+          if-no-files-found: error
+          retention-days: 14

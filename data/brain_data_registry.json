@@ -1659,7 +1659,8 @@
         "Neurofeedback cohort only; DANDI 000115 control metadata verification incomplete.",
         "First 57.7GB NWB header verified by 1.31MB range traffic; explicit timestamp schema, no decoded signal yet.",
         "A fixed partial 0.1-second four-channel window was decoded; no whole-file SHA, replay events or global rate inferred.",
-        "One fixed range-sampled window shows stronger lower-flank than ripple-band sinusoidal projection; not a replay event or PSD."
+        "One fixed range-sampled window shows stronger lower-flank than ripple-band sinusoidal projection; not a replay event or PSD.",
+        "Second distinct source path group also has ripple-band projection above time permutations, lower flank strongest; no event, population or causal generality."
       ],
       "source_release": "0.240627.0646",
       "metadata_verification": {
@@ -1710,6 +1711,25 @@
         "ripple_band_explained_variance_fraction": 0.022971484024851618,
         "ripple_band_shuffled_mean_fraction": 0.006477944024210854,
         "lower_flank_explained_variance_fraction": 0.29285470385815626,
+        "whole_file_sha256_verified": false,
+        "model_promotion": false
+      },
+      "independent_partial_signal_projection": {
+        "report": "data/empirical/hippocampal_replay/second_ripple_projection_qc.json",
+        "source_assets_partially_read": 1,
+        "range_transfer_bytes": 20399213,
+        "http_range_requests": 78,
+        "source_shape": [
+          293261117,
+          128
+        ],
+        "local_rate_hz": 29959.314285714285,
+        "signal_sample_positions": 11984,
+        "finite_sample_positions": 11984,
+        "analyzed_channels": 4,
+        "ripple_explained_variance_fraction": 0.060990934322844026,
+        "ripple_shuffle_mean_fraction": 0.006495946729035414,
+        "lower_flank_fraction": 0.2183931542092688,
         "whole_file_sha256_verified": false,
         "model_promotion": false
       }
