@@ -1,7 +1,8 @@
-name: Aggregate static graph guard diagnostic
+name: Applied MPS static graph guard verification
 on:
   pull_request:
     paths:
+      - "core/prepared_heterogeneous_circuit.py"
       - "evaluation/aggregate_static_guard_probe.py"
       - "tests/test_aggregate_static_guard_probe.py"
       - ".github/workflows/aggregate-static-guard-probe.yml"
@@ -56,7 +57,9 @@ jobs:
                   assert len(r["timing"][v]["samples_seconds"])==6
               a,b=r["guard_profile"]["native"],r["guard_profile"]["aggregate"]
               if a["host_operator_status"]==b["host_operator_status"]=="measured_host_only":
-                  assert a["aten_equal"]>=5 and b["aten_equal"]==0
+                  assert a["aten_equal"]>=5
+                  if os.environ["DEVICE"]=="mps": assert b["aten_equal"]==0
+                  else: assert b["aten_equal"]>=5
               assert math.isfinite(r["aggregate_vs_native"]) and r["aggregate_vs_native"]>0
           PY
       - uses: actions/upload-artifact@v4

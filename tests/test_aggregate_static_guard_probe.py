@@ -2,8 +2,8 @@ import pytest
 import torch
 from dataclasses import replace
 
-from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
-from evaluation.aggregate_static_guard_probe import AggregatedGuardFixedCircuit,run
+from core.prepared_heterogeneous_circuit import PreparedFixedCircuit,PreparedLearningCircuit
+from evaluation.aggregate_static_guard_probe import AggregatedGuardFixedCircuit,NativeGuardFixedCircuit,run
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
 
 
@@ -17,7 +17,7 @@ def test_same_rejection(name,fault):
     if fault=="zero_sign":
         w=cfg.connectivity.weights_nS.clone();w[0]=0.
         cfg=replace(cfg,connectivity=replace(cfg.connectivity,weights_nS=w))
-    for cls in (PreparedFixedCircuit,AggregatedGuardFixedCircuit):
+    for cls in (NativeGuardFixedCircuit,PreparedFixedCircuit,AggregatedGuardFixedCircuit):
         c=cls(cfg)
         c._check_static_graph()
         g=c._config.connectivity
@@ -42,4 +42,17 @@ def test_small_reference_and_guard_profile():
     assert x["timing"]["aggregate"]["steps_s"]>0
     a,b=x["guard_profile"]["native"],x["guard_profile"]["aggregate"]
     if all(y["host_operator_status"]=="measured_host_only" for y in (a,b)):
-        assert a["aten_equal"]>=5 and b["aten_equal"]==0
+        assert a["aten_equal"]>=5 and b["aten_equal"]>=5
+
+@pytest.mark.parametrize("name",["cpu","mps"])
+def test_real_dispatch_only_fixed_eager_dense_mps(name):
+    if name=="mps" and not torch.backends.mps.is_available():
+        pytest.skip("actual MPS unavailable")
+    base,_,signal,budget=learning_workload(16,16,torch.device(name))
+    fixed,_=condition(base,signal,budget,"fixed")
+    learning,_=condition(base,signal,budget,"competitive")
+    assert PreparedFixedCircuit(fixed)._use_aggregate_static_graph_guard()==(name=="mps")
+    assert not PreparedFixedCircuit(fixed,projection_mode="active_csr")._use_aggregate_static_graph_guard()
+    assert not PreparedLearningCircuit(learning)._use_aggregate_static_graph_guard()
+    assert not NativeGuardFixedCircuit(fixed)._use_aggregate_static_graph_guard()
+    assert AggregatedGuardFixedCircuit(fixed)._use_aggregate_static_graph_guard()
