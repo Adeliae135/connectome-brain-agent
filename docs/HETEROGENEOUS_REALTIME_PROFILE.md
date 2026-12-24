@@ -222,3 +222,39 @@ projection, requiring identical spikes, full trace and checkpoint parity
 against an independent reference, restored continuation, actual compilation
 and no warm recompilation on each device. Results must be measured before
 claiming a full-circuit gain or changing any default.
+
+### Full compiled group projection result (PR #361)
+
+Exact matched runs, both using precise compiled neuron dynamics, 65,536
+neurons, 1,048,576 edges, 16-step chunks, measured whole-circuit steps/s:
+
+| Device | Fixed dense→compiled | Pair | Reward | Competitive |
+| --- | ---: | ---: | ---: | ---: |
+| Linux CPU | 82.41→91.55 | 27.94→30.49 | 27.18→29.99 | 25.97→28.71 |
+| Mac MPS | 209.94→214.27 | 83.77→93.93 | 83.36→87.99 | 87.02→86.34 |
+| NVIDIA Tesla T4 | 200.13→228.48 | 147.36→143.27 | 143.61→147.52 | 146.95→151.35 |
+
+All 48 cases (16 per device) passed independent trace, exact spikes,
+full final checkpoint and applicable restored continuation; baseline
+compiler counts [1,0], candidate [1,1], no warm recompilation. Geometric
+mean speedup CPU 1.080 (16/16 faster), MPS 1.135 (15/16), T4 1.101 (14/16).
+The T4 4,096 fixed/chunk8 case slowed to 0.508×; 65K pair/chunk16
+also slowed to 0.972×. T4 tested exact merged commit
+`85a3a3f849a05bfa999d5c4f232d83d95f6539a7`, PyTorch 2.14.1+cu130,
+CUDA 13.0, peak allocated 263.94 MiB, max voltage error 1.1444e-5 mV,
+max excitatory-current error 6.1035e-5 pA; runtime returned after test.
+CPU/MPS PyTorch 2.16.0. These are paired within-device comparisons, not
+controlled hardware rankings. 151.35 full learning steps/s is still about
+33× below the 5,000 steps/s real-time target at 0.2 ms. Defaults unchanged.
+
+### Isolated plasticity compiler probe
+
+The next probe tests fresh arrival/post traces, edge-specific delayed
+arrivals, signed eligibility, weight updates, fixed inhibitory weights,
+budget overflow flags and boolean history. Slot tensors are explicit
+fixed-shape inputs; no mutation of incoming state. The zero-reward branch
+is separated from active signed rewards, matching the existing skip
+semantics. Every step of the trajectory is compared to the original
+learner and validated before timing; no speed is reported for rejected
+parity, compiler error or timed recompilation. No production runtime,
+checkpoint format, precision tolerance or validity policy changes.
