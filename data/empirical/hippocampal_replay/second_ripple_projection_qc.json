@@ -1,0 +1,116 @@
+{
+  "dataset_id": "DANDI:000629",
+  "version": "0.240627.0646",
+  "asset_id": "9db79804-1db6-4195-b870-632a66bc8625",
+  "source_file_bytes": 95060444269,
+  "provider_sha256_metadata": "137ec543fc042c81a2ebfc7ddcfc3cb5af5ceb206ee7acd29dc49ac3c7a988d4",
+  "range_accounting": {
+    "reserved_transfer_bytes": 20399213,
+    "http_range_requests": 78,
+    "max_transfer_bytes": 33554432,
+    "max_requests": 128,
+    "range_ledger_sha256": "038c59da8eb93e81d1060c173df2a687a1645aee1c7fceef95b68ac549b0ecde",
+    "whole_file_sha256_verified": false
+  },
+  "result": {
+    "status": "descriptive_projection_verified",
+    "schema": {
+      "electrical_series_candidates": 1,
+      "unit_schema": {
+        "units_group_present": false,
+        "spike_times_field_present": false,
+        "spike_times_index_field_present": false
+      },
+      "series_path_sha256": "80295e3d48cd52b1815498b8cb275dd0cb9a81262f9a70e0bcf556e6057f420a",
+      "source_shape": [
+        293261117,
+        128
+      ],
+      "dtype": "int16",
+      "status": "unsupported_or_explicit_timestamp_axis",
+      "timestamp_field_present": true
+    },
+    "signal": {
+      "source_shape": [
+        293261117,
+        128
+      ],
+      "dtype": "int16",
+      "series_path_sha256": "80295e3d48cd52b1815498b8cb275dd0cb9a81262f9a70e0bcf556e6057f420a",
+      "local_time": {
+        "timestamp_points": 10001,
+        "median_interval_seconds": 0.00003337860107421875,
+        "local_rate_hz": 29959.314285714285,
+        "maximum_interval_deviation_seconds": 2.384185791015625e-7,
+        "status": "ready",
+        "relative_start_sample": 3502,
+        "samples": 2996,
+        "window_interval_duration_seconds": 0.09986662864685059
+      },
+      "status": "partial_explicit_time_window_verified",
+      "window": {
+        "start_sample": 146629060,
+        "samples": 2996,
+        "channels": 4,
+        "sample_positions": 11984,
+        "finite_positions": 11984,
+        "nan_positions": 0,
+        "inf_positions": 0,
+        "zero_positions": 159,
+        "mean_volts": 0.000024506842456608813,
+        "rms_volts": 0.00006397931934934815
+      }
+    },
+    "projection": {
+      "finite_channels": 4,
+      "nonfinite_channels": 0,
+      "zero_variance_channels": 0,
+      "analyzed_channels": 4,
+      "shuffle_seed": 20261224,
+      "shuffle_count": 32,
+      "bands": {
+        "lower_flank": {
+          "frequency_low_hz": 50,
+          "frequency_high_exclusive_hz": 150,
+          "frequency_step_hz": 10,
+          "rank": 20,
+          "condition_number": 1.0136228432109164,
+          "mean_explained_variance_fraction": 0.2183931542092688,
+          "mean_shuffled_explained_variance_fraction": 0.006374972315600085,
+          "max_shuffled_explained_variance_fraction": 0.0116383595845555,
+          "actual_minus_shuffled_mean": 0.21201818189366872
+        },
+        "ripple": {
+          "frequency_low_hz": 150,
+          "frequency_high_exclusive_hz": 250,
+          "frequency_step_hz": 10,
+          "rank": 20,
+          "condition_number": 1.013603992688421,
+          "mean_explained_variance_fraction": 0.060990934322844026,
+          "mean_shuffled_explained_variance_fraction": 0.006495946729035414,
+          "max_shuffled_explained_variance_fraction": 0.012558054559996455,
+          "actual_minus_shuffled_mean": 0.05449498759380861
+        },
+        "upper_flank": {
+          "frequency_low_hz": 250,
+          "frequency_high_exclusive_hz": 350,
+          "frequency_step_hz": 10,
+          "rank": 20,
+          "condition_number": 1.0135702199313266,
+          "mean_explained_variance_fraction": 0.02396765757289721,
+          "mean_shuffled_explained_variance_fraction": 0.006628977860152797,
+          "max_shuffled_explained_variance_fraction": 0.01030558617088827,
+          "actual_minus_shuffled_mean": 0.01733867971274441
+        }
+      },
+      "status": "descriptive_projection_verified"
+    }
+  },
+  "model_promotion": false,
+  "limitations": [
+    "Second independently selected source path group, one fixed window only, no whole-file verification.",
+    "Same existing timestamp, calibration, equal-complexity projection and permutation rules; no outcome selection.",
+    "Descriptive comparison across two small windows, not SWR event or replay identification, donor or population inference.",
+    "No raw signal, timestamps, subject, behavior or electrode location data published."
+  ]
+}
