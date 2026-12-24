@@ -575,3 +575,49 @@ mode, reward zero proof, or checkpoint schema. Both validation modes
 are tested with actual compilation and native continuation; compare
 with `compiled_whole` via `--fuse-validation`. No performance claim
 until measured.
+
+
+### Actual fused-validation experiment (PR #370)
+
+Exact merged `f10709b47529f0093219447659628c726645c1d6`.
+CPU and Apple M1 MPS each passed 44 tests and 12 full circuit comparisons
+(geomean 1.28273 and 1.06241, 12/12 and 11/12 faster).
+Free Tesla T4 (PyTorch 2.14.1+cu130/CUDA 13.0) at 65,536 neurons,
+1,048,576 synapses, all six workloads passed exact spike, full trace,
+checkpoint and applicable restore parity and actual compiler counts without
+warm recompilation.
+
+| Chunk | Mode | Baseline steps/s | Fused steps/s | Peak allocated MiB baseline → fused |
+|---:|---|---:|---:|---:|
+| 8 | Pair | 88.02 | 92.11 | 245.35 → 237.35 |
+| 16 | Pair | 178.47 | 179.20 | 259.35 → 255.35 |
+| 8 | Reward | 82.68 | 93.87 | 254.95 → 246.95 |
+| 16 | Reward | 178.23 | 190.96 | 268.95 → 264.95 |
+| 8 | Competitive | 86.91 | 61.65 | 255.76 → 247.26 |
+| 16 | Competitive | 97.64 | 109.26 | 269.76 → 265.76 |
+
+T4 geomean 1.00243, 5/6 faster; competitive eight-step samples varied
+substantially. No meaningful general CUDA speedup and no default change.
+4–8.5 MiB allocation reduction. Reward 190.96 steps/s is not competitive
+performance; prior best competitive 177.38 remains the relevant reference.
+Free GPU released.
+
+### Exact event-selected learning delta diagnostic
+
+Test whether arithmetic can scale with the union of arrival events and
+postsynaptic spikes instead of all edge pairs. The reference multiplies
+the coefficient and decayed trace before the event mask, so skipping a
+zero event unconditionally would hide overflow and signed zero. Only
+select the sparse path when coefficients are nonnegative and <=1 and
+all decayed trace values are finite with no negative sign bit; otherwise
+compute the original dense expression exactly. Each inactive edge then
+has +0 - +0 = +0. Select batch/edge pairs, gather their exact old history
+and post events, use the original operand order, and scatter to a full
+zero delta. All downstream learning arithmetic, eligibility decay and
+budget constraints remain unchanged. Compare every state/delta/flag and
+floating sign bit to the independent eager learner over each trajectory,
+then time selection/guard/updates against dense eager and actual precise
+compiled learning using both sparse and active masks. Count selected and
+nonzero delta edges; no extrapolation to end-to-end cognition or speed.
+Evaluation only: dynamic support indexing and host proof may outweigh
+the smaller arithmetic cost. No default or checkpoint changes.
