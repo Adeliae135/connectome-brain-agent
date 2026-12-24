@@ -169,12 +169,13 @@ def fit_voltage(rows,*,train_levels,passive,steady_holding=False):
     _require(tuple(sorted({o.level_key for o in rows}))==tuple(train_levels),"missing training level; no reassignment")
     rng=np.random.default_rng(model.SEED)
     candidates=np.vstack([model.DEFAULT,rng.uniform(model.LOW,model.HIGH,(model.SEARCH_COUNT,len(model.NAMES)))])
-    loss=voltage_training_loss(candidates,rows,train_levels=train_levels,passive=passive,steady_holding=steady_holding)
+    options={"steady_holding":True} if steady_holding else {}
+    loss=voltage_training_loss(candidates,rows,train_levels=train_levels,passive=passive,**options)
     best=candidates[int(np.argmin(loss))]
     noise=rng.uniform(-.15,.15,(model.REFINE_COUNT,len(model.NAMES)))*(model.HIGH-model.LOW)
     local=np.clip(best+noise,model.LOW+1e-8,model.HIGH-1e-8)
     more=np.vstack([best,local])
-    scores=voltage_training_loss(more,rows,train_levels=train_levels,passive=passive,steady_holding=steady_holding)
+    scores=voltage_training_loss(more,rows,train_levels=train_levels,passive=passive,**options)
     return more[int(np.argmin(scores))],float(np.min(scores)),float(loss[0])
 
 
