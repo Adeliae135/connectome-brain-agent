@@ -38,6 +38,16 @@ def prior_assets():
     return ids, hashes
 
 
+class InventoryMismatch(ValueError):
+    def __init__(self, files, groups, species):
+        super().__init__("release inventory/species mismatch")
+        self.summary={"source_files_reported":files if type(files) is int else None,
+                      "source_groups_reported":groups if type(groups) is int else None,
+                      "species_entries":len(species) if isinstance(species,list) else None,
+                      "exact_human_species_entries":sum(isinstance(s,dict) and s.get("identifier")==HUMAN_SPECIES_ID for s in species) if isinstance(species,list) else None,
+                      "species_name_human_entries":sum(isinstance(s,dict) and s.get("name") in {"Homo sapiens", "Homo sapiens - Human"} for s in species) if isinstance(species,list) else None}
+
+
 def release_inventory():
     root = f"{API}/dandisets/{DATASET}/versions/{VERSION}"
     meta = _read_json(root + "/")
@@ -48,10 +58,11 @@ def release_inventory():
     _require(isinstance(licenses, list) and len(licenses) == 1 and licenses[0] in LICENSES,
              "release license not verified for research")
     summary = meta["assetsSummary"]
-    files, groups = summary["numberOfFiles"], summary["numberOfSubjects"]
-    _require(type(files) is int and 3 <= files <= MAX_FILES and type(groups) is int
-             and 3 <= groups <= files and {s.get("identifier") for s in summary["species"]} == {HUMAN_SPECIES_ID},
-             "release inventory/species mismatch")
+    files,groups,species=summary.get("numberOfFiles"),summary.get("numberOfSubjects"),summary.get("species")
+    if not (type(files) is int and 3<=files<=MAX_FILES and type(groups) is int and 3<=groups<=files
+            and isinstance(species,list) and all(isinstance(s,dict) for s in species)
+            and {s.get("identifier") for s in species}=={HUMAN_SPECIES_ID}):
+        raise InventoryMismatch(files,groups,species)
     rows = []
     for page in range(1, (files+99)//100+1):
         data = _read_json(root + f"/assets/?page={page}&page_size=100")
@@ -133,6 +144,10 @@ def discover():
                 "limitations":["Source paper describes layers 2/3, 3c, 5, not L1; per-file layer unverified.",
                                "Protocol duration 600-1000 ms at study level; per-file waveform/units/QC not inspected.",
                                "No donor identity or cross-release donor-independence claim; no clinical/demographic metadata exported."]}
+    except InventoryMismatch as e:
+        return {**base,"status":"source_metadata_unavailable_or_unverified","failure_type":"InventoryMismatch",
+                "failure_reason":str(e),"http_status":None,"release_summary":e.summary,
+                "assets":[],"selected_groups":0,"planned_bytes":0}
     except (HTTPError,URLError,TimeoutError,ValueError,KeyError,TypeError) as e:
         # Fail closed, no partial pins or raw requests; avoid logging provider response bodies.
         return {**base,"status":"source_metadata_unavailable_or_unverified","failure_type":type(e).__name__,

@@ -28,3 +28,5 @@ bounded raw QC experiment. The latter will verify actual units,
 sampling, step duration, waveform shape and near-rheobase coverage
 under a separately predeclared protocol; retain missing or failed
 conditions without changes to the L1 criteria.
+
+Initial [metadata run 51623961003](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51623961003), job 159566466130, artifact 17782659270, passed 42 tests but returned a release inventory/species mismatch and no pins. This was not a biological failure; no raw data was accessed. A bounded repeat records only counts of missing/matching taxonomy and release inventory fields, without changing the acceptance rule.

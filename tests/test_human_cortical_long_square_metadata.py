@@ -66,6 +66,18 @@ class CorticalMetadataTest(unittest.TestCase):
         self.assertTrue(all(s["qc_state"] is None for s in sweeps))
         self.assertEqual(r["selected"],[])
 
+    def test_release_inventory_summary_mismatch_is_explicit(self):
+        meta={"identifier":"DANDI:000293","version":d.VERSION,"doi":d.DOI,"publishedBy":{"schemaKey":"PublishActivity"},
+              "access":[{"status":"dandi:OpenAccess"}],"license":["spdx:CC0-1.0"],
+              "assetsSummary":{"numberOfFiles":121,"numberOfSubjects":None,
+                               "species":[{"name":"Homo sapiens"}]}}
+        with patch.object(d,"_read_json",return_value=meta) as api:
+            r=d.discover()
+        self.assertEqual(api.call_count,1)
+        self.assertEqual(r["release_summary"],{"source_files_reported":121,"source_groups_reported":None,
+            "species_entries":1,"exact_human_species_entries":0,"species_name_human_entries":1})
+        self.assertEqual(r["assets"],[])
+
     def test_release_identity_and_access_fail_before_inventory(self):
         with patch.object(d,"_read_json",return_value={"identifier":"DANDI:000293"}) as api:
             r=d.discover()
