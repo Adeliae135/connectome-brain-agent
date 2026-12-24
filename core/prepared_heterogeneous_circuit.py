@@ -351,12 +351,19 @@ class PreparedFixedCircuit:
             start = initial_state.neuron.logical_step
             plasticity = initial_state.plasticity
 
+        # The factored representation exists only within the private
+        # numerical chunk. Native input/output checkpoints remain exact.
+        layout = None if self._compiled_learning is None else self._compiled_learning.arrival_layout
+        if layout is not None:
+            plasticity = layout.compress(plasticity)
         (v, w, s, exc, inh, neural, syn, pending_exc, pending_inh,
          plasticity, valid) = self._run_tensor_chunk(
             current_pA, neural, syn, pending_exc, pending_inh, plasticity,
             start=start, modulator=modulator, reward_active=reward_active)
         if not valid:
             raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
+        if layout is not None:
+            plasticity = layout.expand(plasticity)
         state = HeterogeneousCircuitState(
             self._capture_neuron(neural, start + steps),
             ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
@@ -499,15 +506,18 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     unchanged. Disable skipping for a same-kernel diagnostic ablation.
     Experimental range validation uses mathematically equivalent dtype limits
     without skipping intermediate fields. Reference predicates remain default.
+    Opt-in compiled_factored stores exactly equal source/delay arrival
+    traces once per group inside each chunk. All native boundary checks and
+    per-step predicates remain; non-factorable valid checkpoints reject.
     Static configuration binding follows PreparedFixedCircuit, including
     the full-rehash diagnostic and exact graph guards.
     """
 
     def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager', learning_mode='eager'):
-        if learning_mode not in ('eager','compiled_whole'):
-            raise ValueError('learning_mode must be eager or compiled_whole')
-        if learning_mode == 'compiled_whole' and dynamics_mode == 'compiled':
-            raise ValueError('compiled_whole learning requires eager or compiled_precise dynamics')
+        if learning_mode not in ('eager','compiled_whole','compiled_factored'):
+            raise ValueError('learning_mode must be eager, compiled_whole or compiled_factored')
+        if learning_mode != 'eager' and dynamics_mode == 'compiled':
+            raise ValueError('compiled learning requires eager or compiled_precise dynamics')
         if validation_mode not in ('reference','range'):
             raise ValueError('validation_mode must be reference or range')
         self._validation_mode = validation_mode
@@ -518,8 +528,9 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
             raise ValueError("prepared learning circuit requires plasticity")
         self._prepare(config, recheck_configuration, projection_mode, dynamics_mode)
         self._learner = self._config.learner()
-        if learning_mode == 'compiled_whole':
-            self._compiled_learning = CompiledPlasticity(self._learner,self._config.dt_ms)
+        if learning_mode != 'eager':
+            self._compiled_learning = CompiledPlasticity(self._learner,self._config.dt_ms,
+                factor_arrival=learning_mode=='compiled_factored')
 
     def _plasticity_valid(self, state, *, weights_changed=True):
         g, learner = self._config.connectivity, self._learner

@@ -29,7 +29,10 @@ def counts(obj):
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
+def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=False):
+    if type(factor_arrival) is not bool:
+        raise TypeError('factor_arrival must be boolean')
+    baseline,candidate=('compiled_whole','compiled_factored') if factor_arrival else ('eager','compiled_whole')
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes):
         raise ValueError("invalid sizes")
     if not modes or len(set(modes))!=len(modes) or any(m not in MODES for m in modes):
@@ -39,10 +42,10 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
     if device.type=="cuda" and not torch.cuda.is_available() or device.type=="mps" and not torch.backends.mps.is_available():
         raise RuntimeError("requested accelerator unavailable; no fallback")
     import torch._dynamo as dynamo
-    report={"benchmark_kind":"compiled_learning_circuit_v1","environment":_metadata(device),
+    report={"benchmark_kind":"factored_arrival_circuit_v1" if factor_arrival else "compiled_learning_circuit_v1","environment":_metadata(device),
         "config":{"sizes":list(sizes),"modes":list(modes),"chunks":list(chunks),"steps":STEPS,"dt_ms":.2,
                   "substeps":2,"batch":1,"edges_per_cell":16,"runs":runs,"dynamics_mode":"compiled_precise",
-                  "projection_mode":"compiled_group","baseline_learning":"eager","candidate_learning":"compiled_whole"},
+                  "projection_mode":"compiled_group","baseline_learning":baseline,"candidate_learning":candidate},
         "accelerator_small_reference":_device_parity(device),"rows":[],
         "limitations":["Synthetic recurrent workloads, not cognition or biological fidelity.",
          "Both paths use the same precise compiled dynamics and group projection; only learning differs.",
@@ -60,7 +63,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
             runtimes={}
             preparation={}
             cold={}
-            for label,learning in (("baseline","eager"),("candidate","compiled_whole")):
+            for label,learning in (("baseline",baseline),("candidate",candidate)):
                 _sync(device); start=time.perf_counter()
                 obj,call=make_runtime(cfg,learning)
                 _sync(device); preparation[label]=time.perf_counter()-start
@@ -72,14 +75,16 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
                 expected={"pair"} if mode=="pair" else {mode+"_zero",mode+"_active"}
                 if actual["dynamics"]<1 or actual["projection"]<1:
                     raise AssertionError("required dynamics/projection compiler backend was not invoked")
-                if label=="candidate" and (set(actual["learning"])!=expected or min(actual["learning"].values())<1):
+                if learning!="eager" and (set(actual["learning"])!=expected or min(actual["learning"].values())<1):
                     raise AssertionError("required learning branches were not compiled")
-                if label=="baseline" and actual["learning"]:
+                if learning=="eager" and actual["learning"]:
                     raise AssertionError("eager baseline unexpectedly compiled learning")
                 runtimes[label]=(obj,call)
             checks={c:{label:parity(cfg,ref,call,drive,signal,c)
                        for label,(obj,call) in runtimes.items()} for c in chunks}
             del ref
+            layout = runtimes["candidate"][0]._compiled_learning.arrival_layout
+            layout_stats = None if layout is None else layout.statistics(drive.shape[1],drive.dtype)
             for chunk in chunks:
                 timings={}
                 before={label:counts(obj) for label,(obj,call) in runtimes.items()}
@@ -89,7 +94,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
                     raise AssertionError("compiler recompiled during warm timing")
                 a,b=(timings[k]["median_seconds"] for k in ("baseline","candidate"))
                 report["rows"].append({"neurons":n,"edges":cfg.connectivity.edge_count,"mode":mode,"chunk":chunk,
-                    "activity":act,"parity":checks[chunk],"preparation_seconds":preparation,
+                    "activity":act,"arrival_layout":layout_stats,"parity":checks[chunk],"preparation_seconds":preparation,
                     "cold_first_full_chunk_seconds":cold,"backend_compile_calls":before,"warm_recompile":False,
                     "baseline_timing":timings["baseline"],"candidate_timing":timings["candidate"],
                     "baseline_steps_s":STEPS/a,"candidate_steps_s":STEPS/b,"speedup":a/b})
@@ -104,10 +109,11 @@ def main():
     p.add_argument("--modes",nargs="+",choices=MODES,default=MODES)
     p.add_argument("--chunks",nargs="+",type=int,default=CHUNKS)
     p.add_argument("--runs",type=int,default=2)
+    p.add_argument("--factor-arrival",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs)
+    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs,factor_arrival=a.factor_arrival)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,allow_nan=False))

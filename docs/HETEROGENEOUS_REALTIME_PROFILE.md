@@ -492,3 +492,48 @@ evidence; an incomplete result is never a full matrix success.
 First actual run target 65,536 neurons, three learning modes,
 16-step chunks, no provider fallback. No production mode or hardware
 claim until measured.
+
+### Actual precise compiled recurrent graph result (PR #368)
+
+Free Tesla T4, exact merged `e6abfdd98db75a909603e57ff2d020ce3c8ddeb2`,
+PyTorch 2.14.1+cu130/CUDA 13.0. 65,536 neurons/1,048,576 edges,
+16-step chunks, full matched learning rates (outer steps/s):
+
+| Mode | Eager | Precise compiled | Compiled graph |
+| --- | ---: | ---: | ---: |
+| Pair | 93.95 | 102.07 | 162.13 |
+| Reward | 139.93 | 163.58 | 169.12 |
+| Competitive | 137.36 | 166.67 | 168.40 |
+
+All three passed exact spikes, original and changed traces, validated
+checkpoint, retained snapshot and serialized changed continuation.
+One capture and three warm replays in every row, every required compiler
+branch actually compiled once before capture, no warm recompilation.
+Max original and changed excitatory current error 6.10352e-5 pA; changed
+continuation pair error 0.00192261 pA / 0.000175476 mV, within tolerance.
+Geo graph/compiled 1.18384; competitive only 1.01039, prior 177.38 still
+highest verified. Peak graph 442.11 MiB, cold 0.538–0.967 s, runtime
+returned. No promotion; large circuit is not launch-bound enough for
+graph reuse alone to close the real-time gap.
+
+### Factor shared delayed arrival traces (experimental)
+
+All outgoing edges with identical presynaptic neuron and delay have
+identical arrival trace evolution from identical initial values, regardless
+of target or polarity. Store this trace once per source/delay group inside
+the numerical chunk, gather the decayed trace and current arriving event to
+each edge for its original local update. Edge-specific eligibility, weight,
+post-trace lookup, inhibitory constraints, budget, history ordering and
+validation are unchanged. At the native checkpoint boundary expand to the
+original edge order/shape. Native input state is fully validated first and
+compression rejects unequal group values (including signed zero), rather
+than approximating arbitrary valid native checkpoints. No new checkpoint
+schema; eager and existing compiled modes retain their original behavior.
+
+Opt-in `compiled_factored` and `--factor-arrival` benchmark compare
+the same precise compiled whole-circuit paths (only the arrival trace
+representation differs). Report actual group count, dynamic trace bytes
+and additional layout index bytes, full trace/restore parity, actual
+compiler counts, timing including conversion and checks. A reduction
+in dynamic trace storage is not a claim of reduced total memory or a
+speedup; indexes and compression/gather overhead may offset gains.
