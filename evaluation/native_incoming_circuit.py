@@ -264,8 +264,60 @@ def skip_inactive_source(source):
     return source
 
 
-@lru_cache(maxsize=6)
-def build_native(cuda=False,byte_history=False,skip_inactive=False):
+SINGLE_PASS_OLD=r"""        while(rank<end){
+            int packed=key[base+rank*32+lane],k=packed>>20;
+            if(packed<0||k<0||k>=2*s.d)return {0,0,false};
+            int emitted=t-(s.d-k/2);
+            float sum=0.0f;
+            do{
+                int address=base+rank*32+lane,source=key[address]&1048575;
+                if(source<0||source>=s.n)return {0,0,false};
+                if(emitted>=0&&emitted<s.t){
+                    uint8_t event=spikes[emitted*s.n+source];
+                    if(event!=0)sum=sum+float(event)*weights[address];
+                }
+                ++rank;
+            }while(rank<end&&(key[base+rank*32+lane]>>20)==k);
+            if(k%2==0)e=e+sum;else h=h+sum;
+        }"""
+SINGLE_PASS_NEW=r"""        int previous=-1,emitted_base=0;
+        bool available=false;
+        float sum=0.0f;
+        for(;rank<end;++rank){
+            int address=base+rank*32+lane;
+            int packed=key[address],k=packed>>20;
+            if(packed<0||k<0||k>=2*s.d)return {0,0,false};
+            int source=packed&1048575;
+            if(source<0||source>=s.n)return {0,0,false};
+            if(k!=previous){
+                if(previous>=0){
+                    if(previous%2==0)e=e+sum;else h=h+sum;
+                }
+                previous=k;
+                int emitted=t-(s.d-k/2);
+                available=emitted>=0&&emitted<s.t;
+                emitted_base=available?emitted*s.n:0;
+                sum=0.0f;
+            }
+            if(available){
+                uint8_t event=spikes[emitted_base+source];
+                if(event!=0)sum=sum+float(event)*weights[address];
+            }
+        }
+        if(previous>=0){
+            if(previous%2==0)e=e+sum;else h=h+sum;
+        }"""
+
+
+def single_pass_source(source):
+    """Single packed-key load, unchanged source/group checks and group additions."""
+    if source.count(SINGLE_PASS_OLD)!=1:
+        raise RuntimeError("verified native skip-inactive SELL traversal anchor changed")
+    return source.replace(SINGLE_PASS_OLD,SINGLE_PASS_NEW)
+
+
+@lru_cache(maxsize=8)
+def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -273,6 +325,8 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False):
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if single_pass and not skip_inactive:
+        raise ValueError("single pass requires skip-inactive byte history")
     if skip_inactive and not byte_history:
         raise ValueError("inactive load elision requires byte history")
     source=byte_history_source(CPP_SOURCE) if byte_history else CPP_SOURCE
@@ -281,12 +335,16 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False):
         source=skip_inactive_source(source)
         if cuda:
             cuda_source=skip_inactive_source(cuda_source)
+    if single_pass:
+        source=single_pass_source(source)
+        if cuda:
+            cuda_source=single_pass_source(cuda_source)
     functions=["native_cpu"]
     if cuda:
         source+="\nvoid native_cuda("+ARGS+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -366,3 +424,15 @@ class NativeSkipInactiveFixedCircuit(NativeByteIncomingFixedCircuit):
     @staticmethod
     def _build_native(cuda):
         return build_native(cuda,byte_history=True,skip_inactive=True)
+
+
+class NativeSinglePassSellCircuit(NativeSkipInactiveFixedCircuit):
+    """Single-pass SELL only; the canonical checkpoint and trace are unchanged."""
+    def __init__(self,config,*,layout="sell"):
+        if layout!="sell":
+            raise ValueError("single pass requires SELL layout")
+        super().__init__(config,layout=layout)
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True)

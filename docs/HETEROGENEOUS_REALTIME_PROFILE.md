@@ -1434,3 +1434,18 @@ Eight matched conditions, all native spike and analog errors zero, exact checkpo
 ### Single-pass packed group traversal and longer chunks
 
 Evaluate Metal first, using the existing validated skip-inactive layout and full analog traces. Iterate each packed incoming entry once, flushing the previous nonnegative group to the corresponding seed in original order and checking the active event at the unchanged emitted timestep. Hoist emitted base computation until the group changes. Empty incoming rows never flush. Use matched 1024-step horizons with 512 and 1024 chunk lengths, bounded dense reference, measured memory-headroom checks, no default selection until actual evidence. Preserve all failure and skipped-condition evidence.
+
+### Actual Metal single-pass candidate (#422)
+
+Actual MPS [run 51674395871](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51674395871), job159734355717, artifact17804535824 archive SHA256 `d3279b186cad3d1d5120110e7e6762cafa60747f1372266eb2ec74bdd92c1c`, head `635615594d633d7faee00a2190a8ed0186a8b3f7` tested synthetic `56c60c1d6e6a678cd6b7fedd0833717f6b65d37d`. [Raw report](../evaluation/results/native_metal_single_pass_qc.json), 4 actual tests passed. Full analog fixed-weight trace.
+
+| neurons | activity | chunk | skip baseline steps/s | single-pass steps/s |
+|---:|---|---:|---:|---:|
+| 4096 | sparse | 512 | 17491.99 | 25223.02 |
+| 4096 | sparse | 1024 | 20319.61 | 31892.32 |
+| 4096 | stress | 512 | 15460.89 | 19944.10 |
+| 4096 | stress | 1024 | 19872.53 | 26664.50 |
+| 65536 | sparse | 512 | 1793.18 | 2327.93 |
+| 65536 | stress | 512 | 1576.92 | 2008.34 |
+
+All six measured conditions exact spike and analog errors zero, threshold 1,820/29,126 identical, checkpoint and restore validated where multi-chunk. Two 65K/1024 cases explicitly skipped for measured host memory headroom (2.32–2.37 GB vs 3.59 GB conservative estimate). Geomean 1.36530, all six faster. 65K512 sparse 2327.93 (+29.82%), stress 2008.34 (+27.36%); 4K1024 sparse 31892.32 (+56.95%) and stress 26664.50 (+34.18%). No default promotion. Port to CUDA with validation of packed group and source on every edge, exact seed addition, unchanged history and trace, 1024 horizon at 512/1024 chunks, independent reference and actual free T4 only.
