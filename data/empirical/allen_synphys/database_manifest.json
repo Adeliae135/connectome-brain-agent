@@ -1,0 +1,50 @@
+{
+  "source": "Allen Institute Synaptic Physiology public database",
+  "bucket": "allen-synphys",
+  "region": "us-west-2",
+  "license_scope": "Allen Institute Terms of Use: noncommercial research only",
+  "license_url": "https://alleninstitute.org/legal/terms-of-use",
+  "source_documentation": "https://aisynphys.readthedocs.io/en/current-release/database_access.html",
+  "official_release_manifest": "https://raw.githubusercontent.com/AllenInstitute/aisynphys/download_urls/download_urls.json",
+  "manifest_sha256": "539fff46732dccbf39ba71f9b94f683f0ba4806764d890119bce532b0e1067f0",
+  "previous_unsigned_bucket_list_status": "http_403_forbidden",
+  "small_database_versions": [
+    {
+      "key": "synphys_r2.1_small.sqlite",
+      "release_version": "2.1",
+      "release_date": null,
+      "schema_version": "22"
+    },
+    {
+      "key": "synphys_r2.0_small.sqlite",
+      "release_version": "2.0",
+      "release_date": null,
+      "schema_version": "22"
+    },
+    {
+      "key": "synphys_r1.0_small.sqlite",
+      "release_version": "1.0",
+      "release_date": null,
+      "schema_version": "15"
+    }
+  ],
+  "selected_database": {
+    "key": "synphys_r2.1_small.sqlite",
+    "release_version": "2.1",
+    "release_date": null,
+    "schema_version": "22",
+    "bytes": 176771072,
+    "etag": "\"46d336fbe4f8200e08d40e64c3dd5093-22\"",
+    "last_modified": "Thu, 26 Jan 2023 02:29:36 GMT",
+    "url": "https://allen-synphys.s3-us-west-2.amazonaws.com/synphys_r2.1_small.sqlite"
+  },
+  "max_database_bytes": 240000000,
+  "database_bytes_downloaded": 0,
+  "limitations": [
+    "Provider ETag is an object identity validator and may be multipart, not an independently verified SHA-256.",
+    "No retry of denied bucket listing, credentials, or alternate object host.",
+    "Metadata only, no SQLite bytes, patient data, or synaptic records read.",
+    "Future noncommercial research use only, attribution, aggregate output, separate species; no model weight promotion or commercial redistribution."
+  ],
+  "status": "metadata_pin_ready"
+}

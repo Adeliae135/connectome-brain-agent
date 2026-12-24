@@ -345,3 +345,11 @@ def test_second_rat_partial_source_independent_scope():
     assert p["analyzed_channels"] == 4 and p["source_assets_partially_read"] == 1
     assert p["lower_flank_fraction"] > p["ripple_explained_variance_fraction"] > p["ripple_shuffle_mean_fraction"]
     assert p["whole_file_sha256_verified"] is p["model_promotion"] is False and r["integration_status"] == "metadata_registered"
+
+def test_allen_synphys_metadata_research_only():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "allen-synphys-human-mouse")
+    assert r["species"] == ["human","mouse"] and r["integration_status"] == "metadata_registered"
+    assert "noncommercial" in r["license"]["label"]
+    p = r["metadata_verification"]
+    assert p["schema_version"] == "22" and p["selected_database_bytes"] == 176771072
+    assert p["database_bytes_downloaded"] == 0

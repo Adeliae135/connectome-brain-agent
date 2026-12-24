@@ -3286,6 +3286,60 @@
         "model_promotion": false,
         "role": "Single-cell heldout count-distribution comparison; small sample and in-sample residuals, no promotion or generalization claim."
       }
+    },
+    {
+      "dataset_id": "allen-synphys-human-mouse",
+      "display_name": "Allen Synaptic Physiology — human and mouse cortex",
+      "source_kind": "dataset",
+      "species": [
+        "human",
+        "mouse"
+      ],
+      "brain_regions": [
+        "human middle temporal gyrus",
+        "mouse primary visual cortex"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "multipatch electrophysiology",
+        "synaptic physiology"
+      ],
+      "data_types": [
+        "derived SQLite chemical and electrical connectivity",
+        "synaptic latency, strength, kinetics",
+        "short-term plasticity"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Scalar latency and pulse-train dynamics derived from source multipatch recordings; no raw traces in selected small database."
+      },
+      "source_url": "https://brain-map.org/our-research/connectivity/synaptic-physiology",
+      "access_mode": "public_unsigned_versioned_s3_database",
+      "license": {
+        "status": "verified_for_release",
+        "label": "Allen Institute Terms of Use (noncommercial research only)",
+        "notes": "Allen public AWS data terms: attribution, noncommercial research and freedom-to-innovate conditions; no commercial redistribution or model weight promotion."
+      },
+      "simulator_roles": [
+        "synaptic physiology reference",
+        "human and mouse parameter validation",
+        "short-term plasticity controls"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "critical",
+      "limitations": [
+        "Small derived database; not raw voltage traces or complete human connectome.",
+        "Provider multipart ETag is not an independently computed SHA-256.",
+        "Research-only separate species; no patient-level use, commercial redistribution or deployed model weights."
+      ],
+      "source_release": "2.1",
+      "metadata_verification": {
+        "manifest": "data/empirical/allen_synphys/database_manifest.json",
+        "schema_version": "22",
+        "selected_database_bytes": 176771072,
+        "selected_database_key": "synphys_r2.1_small.sqlite",
+        "database_bytes_downloaded": 0
+      }
     }
   ],
   "discovery_metadata": {
