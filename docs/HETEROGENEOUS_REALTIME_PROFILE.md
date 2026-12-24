@@ -258,3 +258,36 @@ semantics. Every step of the trajectory is compared to the original
 learner and validated before timing; no speed is reported for rejected
 parity, compiler error or timed recompilation. No production runtime,
 checkpoint format, precision tolerance or validity policy changes.
+
+### Isolated learning result (PR #362) and split ablation
+
+All 40 CPU/MPS pure learning-state trajectories passed independent
+per-step state validation and output comparison. CPU all outputs had
+zero max absolute difference; MPS max 7.45e-8 in competitive learning;
+history exact, one compiler invocation, no warm recompile. CPU geometric
+mean speedup 2.466 (20/20 faster), MPS 0.423 (0/20 faster). At 65,536
+neurons / 1,048,576 edges / 12.5% synthetic spike masks:
+
+| Learning step | CPU eager→compiled steps/s | MPS eager→compiled steps/s |
+| --- | ---: | ---: |
+| Pair | 95.40→238.60 | 238.65→85.45 |
+| Reward zero | 96.35→239.69 | 238.40→85.20 |
+| Reward active | 74.46→222.99 | 203.66→72.28 |
+| Competition zero | 95.63→232.54 | 250.48→85.41 |
+| Competition active | 52.61→140.83 | 148.63→47.44 |
+
+Actual active 65K stress cases changed 839,325 batch edges; zero reward
+did not change weights. CPU cold 0.072–17.427 seconds, MPS 0.147–2.342.
+This is not whole-circuit performance. No default changes; do not enable
+the slower MPS whole learning compiler.
+
+The split ablation measures the full isolated update including history
+gather and write: existing eager, actual compiled whole,
+eager flattened-index, and compiled math following eager advanced or
+flattened gather. A static flattened index per ring slot uses additional
+storage (reported) but reads the current history every step; never
+precompute arrivals. The separate math compiler takes real emission,
+arrival, weight, trace, eligibility, history and reward tensors. Keep
+pre-clipping finite flags and independent original learner trajectory
+checks unchanged. Distinguish actual matched performance from possible
+kernel-only speedup before considering runtime integration.
