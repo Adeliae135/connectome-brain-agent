@@ -1,0 +1,36 @@
+version: 2.1
+jobs:
+  m4pro-hardware-probe:
+    macos:
+      xcode: "16.4.0"
+    resource_class: m4pro.medium
+    steps:
+      - run:
+          name: Inspect actual Mac hardware and Metal availability
+          no_output_timeout: 3m
+          command: |
+            set -eu
+            uname -m
+            sw_vers
+            sysctl -n hw.model
+            sysctl -n hw.ncpu
+            sysctl -n hw.memsize
+            sysctl -n machdep.cpu.brand_string || true
+            system_profiler SPDisplaysDataType || true
+            python3 - <<'PY'
+            import subprocess
+            code = 'import Metal; if let d = MTLCreateSystemDefaultDevice() { print("METAL_DEVICE=" + d.name) } else { print("METAL_DEVICE_UNAVAILABLE") }'
+            result = subprocess.run(["swift", "-e", code], timeout=75, text=True, capture_output=True)
+            print(result.stdout)
+            print(result.stderr)
+            print("METAL_PROBE_EXIT=", result.returncode)
+            PY
+workflows:
+  one-time-free-m4pro-hardware-probe:
+    jobs:
+      - m4pro-hardware-probe:
+          filters:
+            branches:
+              only: adelie/circleci-m4pro-hardware-probe
+            tags:
+              ignore: /.*/
