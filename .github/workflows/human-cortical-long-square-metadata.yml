@@ -1,0 +1,45 @@
+name: Human cortical long-square metadata selection
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/discover_cortical_long_square.py"
+      - "tests/test_human_cortical_long_square_metadata.py"
+      - ".github/workflows/human-cortical-long-square-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy pytest
+      - run: python -m pytest -q tests/test_human_cortical_long_square_metadata.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.discover_cortical_long_square --output artifacts/human-cortical-long-square-metadata.json
+      - name: Verify metadata-only bounds
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-cortical-long-square-metadata.json"))
+          assert r["dataset_id"]=="000293" and r["version"]=="0.220708.1652"
+          assert r["prior_human_raw_assets"]==50 and r["raw_bytes_downloaded"]==0 and not r["model_promotion"]
+          assert r["selected_groups"]==len(r["assets"])<=6
+          assert r["planned_bytes"]==sum(a["bytes"] for a in r["assets"])<=60_000_000
+          assert all(0<a["bytes"]<=30_000_000 for a in r["assets"])
+          assert len({a["asset_id"] for a in r["assets"]})==len({a["sha256"] for a in r["assets"]})==len(r["assets"])
+          if r["status"]=="metadata_pins_ready":
+              assert len(r["assets"])>=3 and r["license"] in {"spdx:CC0-1.0","spdx:CC-BY-4.0"}
+          else:
+              assert not r["assets"]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-cortical-long-square-metadata
+          path: artifacts/human-cortical-long-square-metadata.json
+          if-no-files-found: error
+          retention-days: 14
