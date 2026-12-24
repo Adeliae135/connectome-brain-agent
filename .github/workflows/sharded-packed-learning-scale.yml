@@ -1,0 +1,75 @@
+name: Sharded packed learning scale diagnostic
+on:
+  pull_request:
+    paths:
+      - "evaluation/sharded_packed_learning_scale.py"
+      - "tests/test_sharded_packed_learning_scale.py"
+      - ".github/workflows/sharded-packed-learning-scale.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_sharded_packed_learning_scale.py tests/test_relative_packed_learning_probe.py
+      - run: python -m evaluation.sharded_packed_learning_scale --device ${{ matrix.device }} --size 65536 --output artifacts/sharded-65536.json
+      - run: python -m evaluation.sharded_packed_learning_scale --device ${{ matrix.device }} --size 262144 --output artifacts/sharded-262144.json
+      - name: Verify packed resource and independent reference bounds
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          for n in (65536,262144):
+              r=json.load(open(f"artifacts/sharded-{n}.json"))
+              assert r["environment"]["device_type"]==os.environ["DEVICE"]
+              if os.environ["DEVICE"]=="mps": assert r["environment"]["mps_available"] is True
+              assert r["neurons"]==n and r["edges"]==16*n and r["native_element_limit"]==10_000_000
+              if r["status"]=="insufficient_planning_headroom":
+                  assert not r["rows"] and r["preflight"]["status"]==r["status"]
+                  continue
+              if r["status"]=="packed_element_limit":
+                  assert r["packed_required_elements"]>r["native_element_limit"] and not r["rows"]
+                  continue
+              assert r["status"]=="measured" and len(r["rows"])==2
+              assert r["packed_required_elements"]<=r["native_element_limit"]
+              assert r["monolithic_native_allowed"]==(n==65536)
+              assert r["validation_state_elements_planned"]<=r["validation_element_limit"]
+              assert sum(s["edges"] for s in r["reference_shards"])==r["edges"]
+              assert all(s["native_elements"]<=r["native_element_limit"] for s in r["reference_shards"])
+              for x in r["rows"]:
+                  p=x["parity"]; assert p["passed"] and p["sharded_native_tensor_roundtrip"]=="passed"
+                  assert p["direct_native_reference"]==("passed" if n==65536 else "not_attempted_above_bound")
+                  assert p["changed_batch_edges"]>0
+                  assert math.isfinite(x["timing"]["isolated_steps_per_second"]) and x["timing"]["isolated_steps_per_second"]>0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sharded-packed-${{ matrix.device }}
+          path: artifacts/sharded-*.json
+          if-no-files-found: error
+          retention-days: 14
