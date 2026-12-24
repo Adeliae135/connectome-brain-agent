@@ -1,0 +1,43 @@
+# Human functional neurophysiology source selection
+
+Single-cell clamp calibration can constrain intrinsic dynamics, but it does
+not validate network-level neural activity, memory or task performance.
+Start with two human studies and keep them separate:
+
+| Source | Published version | Public archive inventory | Planned research question |
+|---|---|---|---|
+| [AJILE12, DANDI 000055](https://dandiarchive.org/dandiset/000055) | 0.261123.1703 | 55 files / 12 reported subjects / 845.9 GB | Time-resolved ECoG population statistics |
+| [Sternberg working memory, DANDI 000469](https://dandiarchive.org/dandiset/000469) | 0.240123.1806 | 41 files / 21 reported subjects / 9.8 GB | Single-unit memory maintenance activity |
+
+Both published archive pages report CC-BY-4.0 and OpenAccess. The
+[AJILE12 data descriptor](https://doi.org/10.1038/s41597-022-01280-y)
+describes continuous ECoG and pose estimates from long-term recordings;
+the Sternberg archive describes single-unit activity in medial temporal
+and frontal regions. These are clinical-monitoring research samples,
+not population-wide brain maps. Use only approved open research data,
+respect [DANDI terms](https://docs.dandiarchive.org/terms-policies/terms/)
+and applicable consent/privacy constraints, and cite exact sources.
+Do not access video, pose/behavior, clinical notes, demographics or
+electrode localization for this initial metadata-only stage.
+
+Predeclare complete immutable release inventories, human species,
+published license/access and SHA-256 metadata verification. Select up to
+two distinct source-path groups per dataset by deterministic hashed rank.
+Prefer the smallest NWB per group only if each full file is at most
+120 MB and total full candidate bytes at most 240 MB per source; fill
+the remaining places with range-only metadata candidates. No raw
+data, full or partial, will be downloaded in this stage. Store IDs,
+sizes, digests and aggregate counts only, not source paths or
+subject-level fields. A range-only pin requires a separately verified
+strict byte-limited reader, explicit permitted neural field and bounded
+sampling window before any data access; it is not a full-file download
+plan. Provider-reported digests are not independently verified bytes.
+
+After metadata pins freeze, choose the feasible route: small exact
+NWB acquisition or narrowly scoped, hard byte-budget partial neural
+array inspection. Do not use raw imagery or identifiable data. For
+partial reads, record exact immutable source and per-range checks;
+do not claim whole-file SHA-256 verification. Compare population
+statistics or working-memory firing activity on appropriately scoped
+tasks, without interpreting clinical states, making diagnoses,
+or claiming equivalent intelligence.

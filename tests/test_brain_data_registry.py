@@ -235,3 +235,12 @@ def test_new_human_patchseq_000142_raw_evidence():
     assert a["current_clamp_pairs"] + a["voltage_clamp_pairs"] + a["rejected_pairs"] == a["clamp_pair_inventory"] == 360
     assert a["negative_candidates"] + a["positive_candidates"] == a["candidate_one_second_pulses"] == 102
     assert a["paired_samples"] == 80511016 and a["bytes"] == 228202999
+
+
+def test_human_000142_calibration_preserves_negative_results():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000142-human-patchseq")
+    a = r["prospective_calibration"]
+    assert a["cells_passive_passing"] + a["cells_passive_insufficient"] == 5
+    assert a["cells_active_compared"] == 2 and a["deterministic_active_passing"] == 0
+    assert a["heldout_positive_sweeps"] == 3 and a["spiking_heldout_sweeps"] == 2
+    assert a["spiking_heldout_sweeps_passing_event_f1"] == 0 and a["model_promotion"] is False
