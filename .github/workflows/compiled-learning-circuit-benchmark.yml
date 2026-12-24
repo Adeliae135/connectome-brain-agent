@@ -68,25 +68,22 @@ jobs:
                   assert p["restored_continuation"]==("passed" if r["chunk"]==8 else "not_applicable_single_chunk")
           print("12 fully matched learning workloads with all actual compiler branches and validated checkpoints.")
           PY
-      - run: python -m evaluation.compiled_learning_circuit_benchmark --device ${{ matrix.device }} --factor-arrival --output artifacts/factored-arrival-circuit-${{ matrix.device }}.json
-      - name: Validate factored arrival benchmark
+      - run: python -m evaluation.compiled_learning_circuit_benchmark --device ${{ matrix.device }} --fuse-validation --output artifacts/fused-validation-circuit-${{ matrix.device }}.json
+      - name: Validate fused validation benchmark
         env:
           DEVICE: ${{ matrix.device }}
         run: |
           python - <<'PY'
           import json,math,os
-          d=json.load(open("artifacts/factored-arrival-circuit-"+os.environ["DEVICE"]+".json"))
+          d=json.load(open("artifacts/fused-validation-circuit-"+os.environ["DEVICE"]+".json"))
           assert d["environment"]["device_type"]==os.environ["DEVICE"]
           assert d["config"]["baseline_learning"]=="compiled_whole"
-          assert d["config"]["candidate_learning"]=="compiled_factored"
+          assert d["config"]["candidate_learning"]=="compiled_validated"
           rows=d["rows"]
           assert len(rows)==12
           assert {(r["neurons"],r["mode"],r["chunk"]) for r in rows}=={(n,m,c) for n in (4096,65536) for m in ("pair","reward","competitive") for c in (8,16)}
           for r in rows:
-              a=r["arrival_layout"]
-              assert a["edges"]==r["edges"] and 0<a["groups"]<=a["edges"]
-              assert a["compact_arrival_bytes"]==4*a["groups"]
-              assert a["native_arrival_bytes"]==4*a["edges"]
+              assert r["arrival_layout"] is None
               assert math.isfinite(r["speedup"]) and r["speedup"]>0 and r["warm_recompile"] is False
               expected={"pair"} if r["mode"]=="pair" else {r["mode"]+"_zero",r["mode"]+"_active"}
               for k in ("baseline","candidate"):
@@ -96,13 +93,13 @@ jobs:
                   p=r["parity"][k]
                   assert p["full_trace_and_final_checkpoint"]=="passed" and p["spike_mismatches"]==0
                   assert p["restored_continuation"]==("passed" if r["chunk"]==8 else "not_applicable_single_chunk")
-          print("Factored arrival validated on all 12 whole-circuit cases.")
+          print("Fused validation validated on all 12 whole-circuit cases.")
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: compiled-learning-circuit-${{ matrix.device }}
           path: |
             artifacts/compiled-learning-circuit-${{ matrix.device }}.json
-            artifacts/factored-arrival-circuit-${{ matrix.device }}.json
+            artifacts/fused-validation-circuit-${{ matrix.device }}.json
           if-no-files-found: error
           retention-days: 14

@@ -537,3 +537,41 @@ and additional layout index bytes, full trace/restore parity, actual
 compiler counts, timing including conversion and checks. A reduction
 in dynamic trace storage is not a claim of reduced total memory or a
 speedup; indexes and compression/gather overhead may offset gains.
+
+
+### Actual factor-arrival experiment (PR #369)
+
+Exact merged `ad774af6c471b4f0bb433f0562d5ba771581feb8`.
+CPU and Apple M1 MPS passed all 12 full circuit cases each; geomean
+candidate/baseline speed 0.9092 and 0.9248 respectively. On free T4
+(PyTorch 2.14.1+cu130/CUDA 13.0), all six 65,536-neuron/1,048,576-edge cases
+passed trace, exact spikes, checkpoint and applicable serialized restore
+checks with actual compiler calls and no warm recompilation.
+
+| Chunk | Mode | Baseline steps/s | Factored steps/s | Peak allocated MiB baseline → candidate |
+|---:|---|---:|---:|---:|
+| 8 | Pair | 86.32 | 81.47 | 251.31 → 242.81 |
+| 16 | Pair | 175.09 | 171.71 | 265.31 → 259.27 |
+| 8 | Reward | 80.59 | 86.85 | 258.09 → 249.59 |
+| 16 | Reward | 163.35 | 164.53 | 272.09 → 266.06 |
+| 8 | Competitive | 84.88 | 79.64 | 258.63 → 250.13 |
+| 16 | Competitive | 166.91 | 168.98 | 272.63 → 266.59 |
+
+Geo speed 0.99224. 257,316 groups reduced the arrival trace from
+4,194,304 to 1,029,264 bytes, but supporting layout indexes use
+14,564,192 bytes. The measured peak allocation decrease was only
+6–8.5 MiB, not a total memory reduction equal to the trace ratio.
+Free runtime released. No default promotion.
+
+### Fuse per-step learning validation (experimental)
+
+Opt-in `compiled_validated` specializes the same shared reference/range
+state predicates into the precise learning kernel. The full edge delta
+is only a kernel intermediate; return one scalar delta/state validity flag
+instead, retaining separate finite change/pre-clipping and budget flags.
+The outer transaction still checks synaptic conductances, aggregate
+trace and full native checkpoint. No changed weight update, numerical
+mode, reward zero proof, or checkpoint schema. Both validation modes
+are tested with actual compilation and native continuation; compare
+with `compiled_whole` via `--fuse-validation`. No performance claim
+until measured.

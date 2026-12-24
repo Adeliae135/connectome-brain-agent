@@ -8,6 +8,61 @@ from core.delayed_pair_stdp import DelayedPairSTDPState
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP, DelayedThreeFactorSTDPState
 
 
+def _range_finite(t):
+    # torch comparisons with NaN are false; abs(infinity) exceeds the
+    # largest finite value. Works for signed zero, subnormals and empty tensors.
+    return (t.abs() <= torch.finfo(t.dtype).max).all()
+
+
+def _range_nonnegative(t):
+    # Positive infinity fails the upper bound, negatives fail the lower
+    # bound, NaN fails both. No intermediate numerical check is deferred.
+    return ((t >= 0) & (t <= torch.finfo(t.dtype).max)).all()
+
+
+def _range_weight_valid(weights, original, inhibitory, minimum, maximum):
+    # A finite Python bound can overflow on conversion to a narrower dtype.
+    # Retain the original exact predicate for such configurations instead of
+    # changing its conversion/error behavior. Normal representable bounds
+    # exclude NaN and either infinity without another full finite scan.
+    limit = torch.finfo(weights.dtype).max
+    if abs(minimum) > limit or abs(maximum) > limit:
+        return torch.isfinite(weights).all() & torch.where(
+            inhibitory, weights == original, (weights >= minimum) & (weights <= maximum)).all()
+    inside = (weights >= minimum) & (weights <= maximum)
+    # Original inhibitory strengths are finite by static graph validation.
+    return torch.where(inhibitory, weights == original, inside).all()
+
+
+def plasticity_valid(learner, state, *, weights_changed=True, validation_mode="reference"):
+    """Shared device-only intermediate checks for eager and compiled paths."""
+    g, p = learner.graph, learner.config
+    if validation_mode == "range":
+        valid = _range_nonnegative(state.arrival_trace) & _range_nonnegative(state.post_trace)
+        if weights_changed:
+            valid = valid & _range_weight_valid(state.weights_nS, g.weights_nS, g.is_inhibitory,
+                                                p.weight_min, p.weight_max)
+    else:
+        valid = (torch.isfinite(state.arrival_trace).all()
+                 & (state.arrival_trace >= 0).all()
+                 & torch.isfinite(state.post_trace).all()
+                 & (state.post_trace >= 0).all())
+        if weights_changed:
+            valid = valid & torch.isfinite(state.weights_nS).all()
+            valid = valid & torch.where(g.is_inhibitory, state.weights_nS == g.weights_nS,
+                                        (state.weights_nS >= p.weight_min)
+                                        & (state.weights_nS <= p.weight_max)).all()
+    if isinstance(learner, DelayedThreeFactorSTDP):
+        finite = _range_finite if validation_mode == "range" else lambda t: torch.isfinite(t).all()
+        valid = valid & finite(state.eligibility)
+        valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
+        if learner.budget is not None and weights_changed:
+            totals = learner._incoming(state.weights_nS)
+            tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
+            valid = valid & finite(totals) & (totals - learner.budget <= tolerance).all()
+    return valid
+
+
 def unpack(state):
     return (state.arrival_trace,state.post_trace,state.weights_nS,state.spike_history,
             state.eligibility if isinstance(state,DelayedThreeFactorSTDPState) else state.weights_nS.new_empty((0,)))
@@ -18,7 +73,7 @@ def pack(values,mode):
     return DelayedPairSTDPState(a,p,w,h) if mode=="pair" else DelayedThreeFactorSTDPState(a,p,w,h,e)
 
 
-def finish(learner,mode,state,arrival,post,delta,history,dt,modulator):
+def finish(learner,mode,state,arrival,post,delta,history,dt,modulator,*,fused_validation=None):
     # Same existing update methods; retain the pre-clipping finite flags.
     f=delta.new_ones((),dtype=torch.bool)
     finite_change=finite_budget=f
@@ -30,7 +85,17 @@ def finish(learner,mode,state,arrival,post,delta,history,dt,modulator):
         updated,finite_change,b=learner._reward_update(state,arrival,post,delta,history,dt_ms=dt,modulator=modulator)
         if b is not None:
             finite_budget=b
-    return (*unpack(updated),delta,torch.isfinite(delta).all(),finite_change,finite_budget)
+    finite_delta = torch.isfinite(delta).all()
+    # No full edge delta escapes the candidate kernel. Preserve the separate
+    # pre-clipping checks and every intermediate state predicate.
+    if fused_validation is not None:
+        delta_check = _range_finite(delta) if fused_validation == "range" else finite_delta
+        result = delta_check & plasticity_valid(
+            learner, updated, weights_changed=not mode.endswith("_zero"),
+            validation_mode=fused_validation)
+    else:
+        result = delta
+    return (*unpack(updated),result,finite_delta,finite_change,finite_budget)
 
 
 class FactoredArrivalLayout:
@@ -83,7 +148,7 @@ class FactoredArrivalLayout:
                     (self.source, self.delays, self.representatives, self.edge_group))}
 
 
-def make_kernel(learner,mode,dt,*,arrival_layout=None):
+def make_kernel(learner,mode,dt,*,arrival_layout=None,fused_validation=None):
     """Tensor-only candidate. Slot tensors are explicit fixed-shape inputs."""
     g,p=learner.graph,learner.config
     decay_a=math.exp(-dt/p.tau_plus_ms)
@@ -104,7 +169,8 @@ def make_kernel(learner,mode,dt,*,arrival_layout=None):
         delta=(p.a_plus*a_edge*post.index_select(1,g.post_indices)
                -p.a_minus*p_trace.index_select(1,g.post_indices)*event_edge)
         new_history=history.index_copy(0,write_slot,emitted.unsqueeze(0))
-        return finish(learner,mode,state,a+event,p_trace+post,delta,new_history,dt,modulator)
+        return finish(learner,mode,state,a+event,p_trace+post,delta,new_history,dt,modulator,
+                      fused_validation=fused_validation)
     return step
 
 
@@ -114,9 +180,14 @@ class CompiledPlasticity:
     Own O(edges + delay slots) indexes, not a full delay-by-edge table.
     Caller validates state and proves any zero-reward branch.
     """
-    def __init__(self,learner,dt_ms,*,factor_arrival=False):
+    def __init__(self,learner,dt_ms,*,factor_arrival=False,fused_validation=None):
         if type(factor_arrival) is not bool:
             raise TypeError('factor_arrival must be boolean')
+        if fused_validation not in (None, "reference", "range"):
+            raise ValueError("invalid fused validation mode")
+        if factor_arrival and fused_validation is not None:
+            raise ValueError("factored arrival and fused validation are independent experiments")
+        self.fused_validation = fused_validation
         self.learner=learner
         self.arrival_layout = FactoredArrivalLayout(learner) if factor_arrival else None
         self.reward_mode=isinstance(learner,DelayedThreeFactorSTDP)
@@ -126,7 +197,8 @@ class CompiledPlasticity:
         else:
             modes=("pair",)
         self._modes=modes
-        self._kernels={m:CompiledDynamics(make_kernel(learner,m,dt_ms,arrival_layout=self.arrival_layout),emulate_precision_casts=True)
+        self._kernels={m:CompiledDynamics(make_kernel(learner,m,dt_ms,arrival_layout=self.arrival_layout,
+                                       fused_validation=self.fused_validation),emulate_precision_casts=True)
                        for m in modes}
         g=learner.graph
         self._delays=(torch.tensor(learner.delays,device=g.device,dtype=torch.int64)

@@ -17,9 +17,9 @@ CHUNKS=(8,16)
 MODES=("pair","reward","competitive")
 
 
-def make_runtime(cfg, learning_mode, *, dynamics_mode="compiled_precise", projection_mode="compiled_group", skip_zero_reward=True):
+def make_runtime(cfg, learning_mode, *, dynamics_mode="compiled_precise", projection_mode="compiled_group", skip_zero_reward=True, validation_mode="reference"):
     obj=PreparedLearningCircuit(cfg,projection_mode=projection_mode,dynamics_mode=dynamics_mode,
-                                learning_mode=learning_mode,skip_zero_reward=skip_zero_reward)
+                                learning_mode=learning_mode,skip_zero_reward=skip_zero_reward,validation_mode=validation_mode)
     return obj,obj.simulate
 
 
@@ -29,10 +29,14 @@ def counts(obj):
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=False):
+def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=False,fuse_validation=False):
     if type(factor_arrival) is not bool:
         raise TypeError('factor_arrival must be boolean')
-    baseline,candidate=('compiled_whole','compiled_factored') if factor_arrival else ('eager','compiled_whole')
+    if type(fuse_validation) is not bool or (factor_arrival and fuse_validation):
+        raise ValueError("select at most one learning experiment")
+    baseline,candidate=(('compiled_whole','compiled_validated') if fuse_validation else
+                        ('compiled_whole','compiled_factored') if factor_arrival else
+                        ('eager','compiled_whole'))
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes):
         raise ValueError("invalid sizes")
     if not modes or len(set(modes))!=len(modes) or any(m not in MODES for m in modes):
@@ -42,7 +46,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=Fal
     if device.type=="cuda" and not torch.cuda.is_available() or device.type=="mps" and not torch.backends.mps.is_available():
         raise RuntimeError("requested accelerator unavailable; no fallback")
     import torch._dynamo as dynamo
-    report={"benchmark_kind":"factored_arrival_circuit_v1" if factor_arrival else "compiled_learning_circuit_v1","environment":_metadata(device),
+    report={"benchmark_kind":"fused_validation_circuit_v1" if fuse_validation else "factored_arrival_circuit_v1" if factor_arrival else "compiled_learning_circuit_v1","environment":_metadata(device),
         "config":{"sizes":list(sizes),"modes":list(modes),"chunks":list(chunks),"steps":STEPS,"dt_ms":.2,
                   "substeps":2,"batch":1,"edges_per_cell":16,"runs":runs,"dynamics_mode":"compiled_precise",
                   "projection_mode":"compiled_group","baseline_learning":baseline,"candidate_learning":candidate},
@@ -109,11 +113,13 @@ def main():
     p.add_argument("--modes",nargs="+",choices=MODES,default=MODES)
     p.add_argument("--chunks",nargs="+",type=int,default=CHUNKS)
     p.add_argument("--runs",type=int,default=2)
-    p.add_argument("--factor-arrival",action="store_true")
+    experiments=p.add_mutually_exclusive_group()
+    experiments.add_argument("--factor-arrival",action="store_true")
+    experiments.add_argument("--fuse-validation",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs,factor_arrival=a.factor_arrival)
+    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs,factor_arrival=a.factor_arrival,fuse_validation=a.fuse_validation)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,allow_nan=False))
