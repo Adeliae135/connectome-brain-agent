@@ -1,0 +1,853 @@
+{
+  "benchmark_kind": "sparse_cohort_mailbox_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-24T19:00:07.130829+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "60c84d657950af2f5cf5d4722f99699f7afd0ea8",
+    "github_run_id": "51648617435"
+  },
+  "rows": [
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "sparse",
+      "activity": {
+        "potential_outgoing_edge_events": 3936,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.003753662109375,
+        "spikes": 246,
+        "spike_fraction": 0.003753662109375
+      },
+      "chunk": 8,
+      "native_input_encoding_seconds": 0.015007291999992844,
+      "input_override_count": 246,
+      "evaluated_neuron_counts": [
+        46,
+        194,
+        343,
+        532,
+        837,
+        960,
+        1105,
+        1322,
+        4079,
+        4080,
+        4081,
+        4084,
+        4085,
+        4085,
+        4085,
+        4085
+      ],
+      "evaluated_fraction": 0.5798797607421875,
+      "visited_edges_per_step": [
+        664,
+        0,
+        0,
+        635,
+        0,
+        0,
+        694,
+        0,
+        0,
+        650,
+        0,
+        0,
+        650,
+        0,
+        0,
+        643
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.05403020900000399,
+            0.057771750000000566,
+            0.0554610000000082,
+            0.05348766699999885
+          ],
+          "median_seconds": 0.054745604500006095,
+          "steps_s": 292.26090653539535
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.1554636249999959,
+            0.15281799999999635,
+            0.15927762500000142,
+            0.1485344580000003
+          ],
+          "median_seconds": 0.15414081249999612,
+          "steps_s": 103.80119152414876
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.1525897079999936,
+            0.1496035830000011,
+            0.15996224999999242,
+            0.16461579200000642
+          ],
+          "median_seconds": 0.15627597899999301,
+          "steps_s": 102.38297723286517
+        }
+      },
+      "sparse_vs_dense": 0.35516618611315204,
+      "sparse_debug_vs_dense": 0.35031362369522284
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "sparse",
+      "activity": {
+        "potential_outgoing_edge_events": 3936,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.003753662109375,
+        "spikes": 246,
+        "spike_fraction": 0.003753662109375
+      },
+      "chunk": 16,
+      "native_input_encoding_seconds": 0.015007291999992844,
+      "input_override_count": 246,
+      "evaluated_neuron_counts": [
+        46,
+        194,
+        343,
+        532,
+        837,
+        960,
+        1105,
+        1322,
+        1441,
+        1555,
+        1764,
+        1853,
+        1963,
+        2135,
+        2221,
+        2299
+      ],
+      "evaluated_fraction": 0.313873291015625,
+      "visited_edges_per_step": [
+        664,
+        0,
+        0,
+        635,
+        0,
+        0,
+        694,
+        0,
+        0,
+        650,
+        0,
+        0,
+        650,
+        0,
+        0,
+        643
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.04065349999999057,
+            0.04705749999999398,
+            0.04263066600000798,
+            0.048896540999990634
+          ],
+          "median_seconds": 0.04484408300000098,
+          "steps_s": 356.7917756284514
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.1456594170000045,
+            0.16535420799999656,
+            0.15366408300000955,
+            0.1485938750000031
+          ],
+          "median_seconds": 0.15112897900000632,
+          "steps_s": 105.86983453384761
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.16327079099998798,
+            0.16863404200000787,
+            0.15635670800000412,
+            0.1505372499999993
+          ],
+          "median_seconds": 0.15981374949999605,
+          "steps_s": 100.1165422253008
+        }
+      },
+      "sparse_vs_dense": 0.2967272279395145,
+      "sparse_debug_vs_dense": 0.28060215807653077
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "stress",
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "chunk": 8,
+      "native_input_encoding_seconds": 0.010494457999996598,
+      "input_override_count": 19980,
+      "evaluated_neuron_counts": [
+        1931,
+        3509,
+        3943,
+        4082,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101
+      ],
+      "evaluated_fraction": 0.9563751220703125,
+      "visited_edges_per_step": [
+        21681,
+        0,
+        0,
+        21764,
+        0,
+        0,
+        22091,
+        0,
+        0,
+        21681,
+        0,
+        0,
+        21764,
+        0,
+        0,
+        22091
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.06328200000000095,
+            0.05499654199999782,
+            0.053953458999998816,
+            0.0545352500000007
+          ],
+          "median_seconds": 0.05476589599999926,
+          "steps_s": 292.15261994435764
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.19620849999999734,
+            0.19471149999999682,
+            0.17106958300000485,
+            0.16954558399999087
+          ],
+          "median_seconds": 0.18289054150000084,
+          "steps_s": 87.48402114605761
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.18864004100001353,
+            0.1943060419999938,
+            0.17298320900000874,
+            0.1748709170000069
+          ],
+          "median_seconds": 0.1817554790000102,
+          "steps_s": 88.03035863364043
+        }
+      },
+      "sparse_vs_dense": 0.29944630023417046,
+      "sparse_debug_vs_dense": 0.3013163416107868
+    },
+    {
+      "neurons": 4096,
+      "edges": 65536,
+      "activity_regime": "stress",
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "chunk": 16,
+      "native_input_encoding_seconds": 0.010494457999996598,
+      "input_override_count": 19980,
+      "evaluated_neuron_counts": [
+        1931,
+        3509,
+        3943,
+        4082,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101,
+        4101
+      ],
+      "evaluated_fraction": 0.9563751220703125,
+      "visited_edges_per_step": [
+        21681,
+        0,
+        0,
+        21764,
+        0,
+        0,
+        22091,
+        0,
+        0,
+        21681,
+        0,
+        0,
+        21764,
+        0,
+        0,
+        22091
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.04251537500000779,
+            0.07934112499999912,
+            0.048393791999998825,
+            0.05538816699998961
+          ],
+          "median_seconds": 0.051890979499994216,
+          "steps_s": 308.3387547155818
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.15100800000000447,
+            0.1770064170000012,
+            0.17996295799999018,
+            0.171098709000006
+          ],
+          "median_seconds": 0.1740525630000036,
+          "steps_s": 91.92625333531957
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.16476791699999183,
+            0.16874658300000078,
+            0.181316417000005,
+            0.25569708300000116
+          ],
+          "median_seconds": 0.1750315000000029,
+          "steps_s": 91.41211724746537
+        }
+      },
+      "sparse_vs_dense": 0.2981339579583964,
+      "sparse_debug_vs_dense": 0.29646651888370584
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "sparse",
+      "activity": {
+        "potential_outgoing_edge_events": 62397,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.003719151020050049,
+        "spikes": 3894,
+        "spike_fraction": 0.0037136077880859375
+      },
+      "chunk": 8,
+      "native_input_encoding_seconds": 0.011823500000005538,
+      "input_override_count": 3894,
+      "evaluated_neuron_counts": [
+        654,
+        3154,
+        5601,
+        8480,
+        12840,
+        14863,
+        17339,
+        21076,
+        48121,
+        48992,
+        50287,
+        50888,
+        51577,
+        52640,
+        53134,
+        53743
+      ],
+      "evaluated_fraction": 0.4705324172973633,
+      "visited_edges_per_step": [
+        10394,
+        0,
+        0,
+        10346,
+        0,
+        0,
+        10510,
+        0,
+        0,
+        10399,
+        0,
+        0,
+        10447,
+        0,
+        0,
+        10301
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.17637820900000634,
+            0.1757544580000001,
+            0.16332545800000275,
+            0.17593854099999362
+          ],
+          "median_seconds": 0.17584649949999687,
+          "steps_s": 90.9884475692977
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.3379974580000038,
+            0.3084532080000031,
+            0.2910554999999988,
+            0.29251100000000463
+          ],
+          "median_seconds": 0.30048210400000386,
+          "steps_s": 53.24776346747024
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.32015654199999233,
+            0.30814137500000527,
+            0.2982073339999971,
+            0.3058451250000047
+          ],
+          "median_seconds": 0.306993250000005,
+          "steps_s": 52.11840976959506
+        }
+      },
+      "sparse_vs_dense": 0.5852145507474036,
+      "sparse_debug_vs_dense": 0.5728024948431081
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "sparse",
+      "activity": {
+        "potential_outgoing_edge_events": 62397,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.003719151020050049,
+        "spikes": 3894,
+        "spike_fraction": 0.0037136077880859375
+      },
+      "chunk": 16,
+      "native_input_encoding_seconds": 0.011823500000005538,
+      "input_override_count": 3894,
+      "evaluated_neuron_counts": [
+        654,
+        3154,
+        5601,
+        8480,
+        12840,
+        14863,
+        17339,
+        21076,
+        22835,
+        24916,
+        28072,
+        29517,
+        31294,
+        33914,
+        35114,
+        36565
+      ],
+      "evaluated_fraction": 0.31112098693847656,
+      "visited_edges_per_step": [
+        10394,
+        0,
+        0,
+        10346,
+        0,
+        0,
+        10510,
+        0,
+        0,
+        10399,
+        0,
+        0,
+        10447,
+        0,
+        0,
+        10301
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.10390991699999574,
+            0.10035191599999393,
+            0.08374366700000735,
+            0.09294870899999808
+          ],
+          "median_seconds": 0.096650312499996,
+          "steps_s": 165.5452484957114
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.2196211250000033,
+            0.21581400000000883,
+            0.2045027909999959,
+            0.2156339590000016
+          ],
+          "median_seconds": 0.21572397950000521,
+          "steps_s": 74.16885242467731
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.2769404170000058,
+            0.23013124999999945,
+            0.20023383299999864,
+            0.22287562500000035
+          ],
+          "median_seconds": 0.2265034374999999,
+          "steps_s": 70.6391045389764
+        }
+      },
+      "sparse_vs_dense": 0.4480276727881968,
+      "sparse_debug_vs_dense": 0.4267057205257472
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "stress",
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "chunk": 8,
+      "native_input_encoding_seconds": 0.012877958000004242,
+      "input_override_count": 314080,
+      "evaluated_neuron_counts": [
+        30502,
+        56277,
+        63088,
+        65225,
+        65521,
+        65535,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541
+      ],
+      "evaluated_fraction": 0.9551601409912109,
+      "visited_edges_per_step": [
+        350167,
+        0,
+        0,
+        348826,
+        0,
+        0,
+        349583,
+        0,
+        0,
+        350167,
+        0,
+        0,
+        348826,
+        0,
+        0,
+        349583
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.19355891599998643,
+            0.25523808299999473,
+            0.2041667910000058,
+            0.19316720800000553
+          ],
+          "median_seconds": 0.1988628534999961,
+          "steps_s": 80.45745959287622
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.4383765419999861,
+            0.43379450000000475,
+            0.3976803749999931,
+            0.41683812499999817
+          ],
+          "median_seconds": 0.42531631250000146,
+          "steps_s": 37.619060284690924
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.41419229199999563,
+            0.42943441700001017,
+            0.3852864590000138,
+            0.5210442080000064
+          ],
+          "median_seconds": 0.4218133545000029,
+          "steps_s": 37.931468573264176
+        }
+      },
+      "sparse_vs_dense": 0.46756460463762584,
+      "sparse_debug_vs_dense": 0.47144750487029624
+    },
+    {
+      "neurons": 65536,
+      "edges": 1048576,
+      "activity_regime": "stress",
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "chunk": 16,
+      "native_input_encoding_seconds": 0.012877958000004242,
+      "input_override_count": 314080,
+      "evaluated_neuron_counts": [
+        30502,
+        56277,
+        63088,
+        65225,
+        65521,
+        65535,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541,
+        65541
+      ],
+      "evaluated_fraction": 0.9551601409912109,
+      "visited_edges_per_step": [
+        350167,
+        0,
+        0,
+        348826,
+        0,
+        0,
+        349583,
+        0,
+        0,
+        350167,
+        0,
+        0,
+        348826,
+        0,
+        0,
+        349583
+      ],
+      "parity": {
+        "dense": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": null
+        },
+        "sparse": {
+          "spike_mismatches": 0,
+          "full_checkpoint": "exact",
+          "debug_trace_errors": {
+            "voltage_mV": 0,
+            "adaptation_pA": 0,
+            "excitatory_current_pA": 0,
+            "inhibitory_current_pA": 0
+          }
+        }
+      },
+      "timing": {
+        "dense": {
+          "samples_seconds": [
+            0.12868491599999743,
+            0.13493458300001748,
+            0.11764645799999585,
+            0.1401612089999844
+          ],
+          "median_seconds": 0.13180974950000746,
+          "steps_s": 121.38707539231834
+        },
+        "sparse": {
+          "samples_seconds": [
+            0.39050149999999917,
+            0.35809624999998846,
+            0.34668958299999986,
+            0.34905395799998473
+          ],
+          "median_seconds": 0.3535751039999866,
+          "steps_s": 45.25205485056043
+        },
+        "sparse_debug": {
+          "samples_seconds": [
+            0.33171879200000376,
+            0.3158022909999829,
+            0.3583070829999997,
+            0.36874520900002494
+          ],
+          "median_seconds": 0.3450129375000017,
+          "steps_s": 46.37507252898283
+        }
+      },
+      "sparse_vs_dense": 0.37279137588831046,
+      "sparse_debug_vs_dense": 0.382042918318119
+    }
+  ],
+  "limitations": [
+    "Batch-one fixed weights. Both return identical requested spike IDs/native checkpoint.",
+    "Dense reference API internally materializes all traces; sparse-only deliberately does not.",
+    "Sparse debug comparison materializes all trace fields for equal observable output.",
+    "Sparse drive is encoded from the same dense input once; conversion time separately reported.",
+    "Native checkpoint at each chunk still O(N); active sparse state/mailbox only between boundaries.",
+    "Counts are actual evaluations and outgoing edges, not total FLOPs or cognition."
+  ]
+}
