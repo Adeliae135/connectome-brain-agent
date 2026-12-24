@@ -99,3 +99,40 @@ new source, not independent donor generalization.
 python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
 python -m data.empirical.human_patchseq.calibrate_000142 --output artifacts/human-000142-calibration.json
 ```
+
+
+## Actual held-out calibration
+
+[PR #380, workflow 51568909730](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51568909730),
+35 tests passed, exact frozen source accounting reproduced in all five
+files. Passive negative-step criteria passed in three cells; the other
+two lacked the required independent levels or quality after locked split.
+
+| Asset prefix | Default / fitted held-out RMSE (mV) | Passive | Active |
+|---|---:|---|---|
+| 49d7c047 | — | Insufficient quality after split | Not eligible |
+| d2aef238 | 5.346 / 0.131 | Pass | Five positive steps outside fixed ≤250 pA scope |
+| fccb8527 | 19.934 / 2.628 | Pass | Compared, failed full criteria |
+| 6646f2ee | 5.583 / 0.682 | Pass | Compared, failed full criteria |
+| bf9f8ba6 | — | Insufficient distinct negative levels | Not eligible |
+
+fccb8527: five training and two heldout sweeps, heldout nominal 20 pA
+with observed counts 2 and 1, all deterministic baselines predict zero.
+Six suspected zero-flatline-through-recovery sweeps excluded by the
+original QC. Voltage-aware AdEx subthreshold RMSE 8.687 mV, default
+11.865, frozen-passive LIF 10.013; count MAE 1.5 and event F1 zero for
+all. Count distribution CRPS deterministic/ensemble/nearest
+1.5/3.3125/1.5; any-event Brier 1/.0625/1. Binary score improves but
+count error worsens.
+
+6646f2ee: five training and one heldout sweep, nominal 40 pA observed
+zero spikes and all deterministic baselines predict zero. Subthreshold
+RMSE 3.978/3.543/1.979 mV (voltage-aware/default/frozen LIF); F1=1
+reflects silence, not successful spike timing. CRPS 0/2.125/.5 for
+deterministic/ensemble/nearest; Brier 0/.5625/.25. Neither compared
+cell met full engineering acceptance criteria; optimizer bounds were
+not touched. Only three active heldout sweeps across two cells and one
+repeated heldout command level. No model promotion or demonstrated
+general calibrated spike timing. The remaining gap motivates broadening
+empirical evidence to population and task-aligned human recordings
+rather than repeatedly modifying single-cell parameters.

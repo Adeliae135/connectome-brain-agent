@@ -2348,7 +2348,8 @@
         "Preserve per-cell linkage among RNA, morphology and electrophysiology.",
         "Harmonize protocols before pooling across cohorts.",
         "Only five source files verified; no cross-release donor independence or authenticated cell-layer assignment.",
-        "Nine paired records excluded by strict shape limits; no molecular sequence or morphology acquired in this pilot."
+        "Nine paired records excluded by strict shape limits; no molecular sequence or morphology acquired in this pilot.",
+        "Three passive within-cell comparisons passed; neither of two active comparisons met full criteria. One heldout level contained spikes, the other was silent; probability scores do not establish superiority."
       ],
       "source_release": "0.211007.1926",
       "pilot_acquisition": {
@@ -2366,6 +2367,19 @@
         "negative_candidates": 66,
         "positive_candidates": 36,
         "role": "Verified bounded acquisition, waveform shape candidates only; no model integration."
+      },
+      "prospective_calibration": {
+        "cells_passive_passing": 3,
+        "cells_passive_insufficient": 2,
+        "cells_active_compared": 2,
+        "heldout_positive_sweeps": 3,
+        "repeated_heldout_levels": 1,
+        "deterministic_active_passing": 0,
+        "spiking_heldout_sweeps": 2,
+        "spiking_heldout_sweeps_passing_event_f1": 0,
+        "model_promotion": false,
+        "status": "passive_supported_active_full_criteria_unmet",
+        "report": "docs/HUMAN_000142_PROSPECTIVE.md"
       }
     },
     {

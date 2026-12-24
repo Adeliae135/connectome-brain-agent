@@ -1,0 +1,45 @@
+name: Human Functional Recording Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_activity/**"
+      - "tests/test_human_activity_source_discovery.py"
+      - ".github/workflows/human-functional-source-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  verify-public-metadata:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_human_activity_source_discovery.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_activity.discover_sources --output artifacts/human-functional-metadata.json
+      - name: Verify metadata-only access scope
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-functional-metadata.json"))
+          assert r["raw_bytes_downloaded"]==0
+          assert [(s["dataset_id"],s["version"],s["source_files"],s["source_subjects_reported"]) for s in r["sources"]]==[
+              ("000055","0.261123.1703",55,12),("000469","0.240123.1806",41,21)]
+          for s in r["sources"]:
+              assert s["raw_bytes_downloaded"]==0 and len(s["pins"])<=2
+              assert s["full_file_candidate_bytes"]<=240_000_000
+              assert all(set(p)=={"asset_id","bytes","sha256","candidate_access"} for p in s["pins"])
+              assert all(p["bytes"]<=120_000_000 for p in s["pins"] if p["candidate_access"]=="bounded_full_file_candidate")
+              assert all(p["candidate_access"] in {"bounded_full_file_candidate","range_only_candidate"} for p in s["pins"])
+          print("Published metadata only; no raw, behavioral or clinical data access.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-functional-metadata
+          path: artifacts/human-functional-metadata.json
+          if-no-files-found: error
+          retention-days: 14
