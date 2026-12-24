@@ -909,9 +909,10 @@
       "priority": "critical",
       "limitations": [
         "Clinical-monitoring cohort and putative sorted units, not complete population or donor census.",
-        "Task-aligned descriptive statistics only, no model fit or held-out cognitive validation.",
+        "Within-session descriptive statistics and held-out local count prediction only; no mechanistic or cognitive validation.",
         "Two bounded source recordings; no subject demographics, raw stimuli, waveform data or electrode geography decoded.",
-        "Two sessions only; pooled firing-rate Poisson outperformed load-conditioned control on all three aggregate heldout scores."
+        "Two sessions only; pooled firing-rate Poisson outperformed load-conditioned control on all three aggregate heldout scores.",
+        "History improves all overall and equal-load scores in both initial sessions; independent same-task replication is required before any broader claim."
       ],
       "source_release": "0.240123.1806",
       "pilot_acquisition": {
@@ -936,6 +937,26 @@
         "load_conditioned_winning_sessions": 0,
         "model_promotion": false,
         "role": "Fixed chronological within-session known-load statistical baseline, not cognitive performance."
+      },
+      "local_history_comparison": {
+        "report": "data/empirical/human_activity/sternberg_local_history_qc.json",
+        "compared_sessions": 2,
+        "heldout_trials": 81,
+        "heldout_unit_trial_pairs": 1017,
+        "heldout_spikes": 1417,
+        "history_winning_sessions_all_metrics": 2,
+        "weighted_pooled": {
+          "mean_poisson_nll": 1.7940803690486231,
+          "mean_any_event_brier": 0.2626231127685599,
+          "mean_count_mae": 1.3463681023385232
+        },
+        "weighted_local_history": {
+          "mean_poisson_nll": 1.633846991963821,
+          "mean_any_event_brier": 0.2408869912295752,
+          "mean_count_mae": 1.1886086811782282
+        },
+        "model_promotion": false,
+        "role": "Within-session local error predictor with preceding observed activity, not a recurrent circuit or cognitive task validation."
       }
     },
     {

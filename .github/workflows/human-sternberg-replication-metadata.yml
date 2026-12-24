@@ -1,0 +1,41 @@
+name: Human Sternberg Independent Replication Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_activity/discover_sternberg_replication.py"
+      - "tests/test_human_sternberg_replication_metadata.py"
+      - ".github/workflows/human-sternberg-replication-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  freeze-independent-metadata:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_human_sternberg_replication_metadata.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_activity.discover_sternberg_replication --output artifacts/sternberg-replication-metadata.json
+      - name: Verify strict metadata-only budget
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/sternberg-replication-metadata.json"))
+          assert r["raw_bytes_downloaded"]==0 and r["excluded_prior_pin_count"]==54
+          assert r["excluded_path_groups"]>=2
+          assert len(r["assets"])<=2 and 0<=r["planned_bytes"]<=240000000
+          assert all(0<p["bytes"]<=120000000 for p in r["assets"])
+          assert r["status"]==("metadata_pins_ready" if len(r["assets"])==2 else "insufficient_independent_metadata")
+          print("Independent session-specific metadata; no raw access.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sternberg-replication-metadata
+          path: artifacts/sternberg-replication-metadata.json
+          if-no-files-found: error
+          retention-days: 14

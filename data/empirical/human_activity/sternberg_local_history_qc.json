@@ -1,0 +1,330 @@
+{
+  "dataset_id": "DANDI:000469",
+  "version": "0.240123.1806",
+  "sessions": [
+    {
+      "asset_id": "bb415d95-baf6-43c6-be6c-dcd765dd3af1",
+      "source_raw_qc_reproduced": true,
+      "status": "compared",
+      "split": {
+        "status": "ready",
+        "cut_trial_index": 90,
+        "load_counts": {
+          "1": {
+            "train": 31,
+            "heldout": 14
+          },
+          "2": {
+            "train": 33,
+            "heldout": 12
+          },
+          "3": {
+            "train": 26,
+            "heldout": 19
+          }
+        },
+        "train_trials": 90,
+        "heldout_trials": 45,
+        "excluded_trials": 0
+      },
+      "fitted": true,
+      "baseline_exact_reproduced": true,
+      "valid_units": 5,
+      "heldout_unit_trial_pairs": 225,
+      "heldout_spike_count": 284,
+      "nonzero_history_slopes": 5,
+      "history_slopes_at_bound": 0,
+      "scores": {
+        "pooled_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 2.851552734245865,
+            "mean_any_event_brier": 0.4431697382328288,
+            "mean_count_mae": 2.2203174603174607
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.5762285956821116,
+              "mean_any_event_brier": 0.39552241837531826,
+              "mean_count_mae": 2.091836734693878
+            },
+            "2": {
+              "mean_poisson_nll": 3.049736220183732,
+              "mean_any_event_brier": 0.4835336802015337,
+              "mean_count_mae": 2.3745421245421245
+            },
+            "3": {
+              "mean_poisson_nll": 2.9292546347005044,
+              "mean_any_event_brier": 0.45278527372654936,
+              "mean_count_mae": 2.2175824175824177
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.8517398168554493,
+            "mean_any_event_brier": 0.44394712410113374,
+            "mean_count_mae": 2.2279870922728064
+          }
+        },
+        "load_conditioned_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 3.0472153228170473,
+            "mean_any_event_brier": 0.4602046940064353,
+            "mean_count_mae": 2.252508161314047
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.5910284240789516,
+              "mean_any_event_brier": 0.38818296780558925,
+              "mean_count_mae": 2.177437641723356
+            },
+            "2": {
+              "mean_poisson_nll": 2.8091567638704276,
+              "mean_any_event_brier": 0.45421384871885473,
+              "mean_count_mae": 2.268141507615192
+            },
+            "3": {
+              "mean_poisson_nll": 3.533705811748246,
+              "mean_any_event_brier": 0.5170570261255305,
+              "mean_count_mae": 2.2979495886117274
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.977963666565875,
+            "mean_any_event_brier": 0.45315128088332485,
+            "mean_count_mae": 2.247842912650092
+          }
+        },
+        "local_bias_only": {
+          "all_heldout": {
+            "mean_poisson_nll": 2.6309791928728625,
+            "mean_any_event_brier": 0.4244573038621205,
+            "mean_count_mae": 1.9942042844463095
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.364092095429338,
+              "mean_any_event_brier": 0.3781670654703378,
+              "mean_count_mae": 1.864489900725174
+            },
+            "2": {
+              "mean_poisson_nll": 2.813911319935961,
+              "mean_any_event_brier": 0.4630040377844933,
+              "mean_count_mae": 2.1390095737550694
+            },
+            "3": {
+              "mean_poisson_nll": 2.7120967633703446,
+              "mean_any_event_brier": 0.43422059493667226,
+              "mean_count_mae": 1.998327331835297
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.6300333929118813,
+            "mean_any_event_brier": 0.4251305660638344,
+            "mean_count_mae": 2.0006089354385135
+          }
+        },
+        "local_history": {
+          "all_heldout": {
+            "mean_poisson_nll": 2.2419868190014496,
+            "mean_any_event_brier": 0.3711539719987072,
+            "mean_count_mae": 1.6553862833246509
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.013216413273897,
+              "mean_any_event_brier": 0.329818645265895,
+              "mean_count_mae": 1.5219674718725784
+            },
+            "2": {
+              "mean_poisson_nll": 2.4157786791522606,
+              "mean_any_event_brier": 0.41137063063538093,
+              "mean_count_mae": 1.7976089984528703
+            },
+            "3": {
+              "mean_poisson_nll": 2.3007912062843965,
+              "mean_any_event_brier": 0.37621158624182743,
+              "mean_count_mae": 1.6638700085241447
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.2432620995701846,
+            "mean_any_event_brier": 0.3724669540477011,
+            "mean_count_mae": 1.661148826283198
+          }
+        }
+      }
+    },
+    {
+      "asset_id": "01165f77-101a-419e-9078-70a6de931e78",
+      "source_raw_qc_reproduced": true,
+      "status": "compared",
+      "split": {
+        "status": "ready",
+        "cut_trial_index": 72,
+        "load_counts": {
+          "1": {
+            "train": 28,
+            "heldout": 8
+          },
+          "2": {
+            "train": 19,
+            "heldout": 17
+          },
+          "3": {
+            "train": 25,
+            "heldout": 11
+          }
+        },
+        "train_trials": 72,
+        "heldout_trials": 36,
+        "excluded_trials": 0
+      },
+      "fitted": true,
+      "baseline_exact_reproduced": true,
+      "valid_units": 22,
+      "heldout_unit_trial_pairs": 792,
+      "heldout_spike_count": 1133,
+      "nonzero_history_slopes": 22,
+      "history_slopes_at_bound": 0,
+      "scores": {
+        "pooled_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.4936620834812249,
+            "mean_any_event_brier": 0.21133145780711984,
+            "mean_count_mae": 1.0980870347308704
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4961648014334321,
+              "mean_any_event_brier": 0.2248754777412372,
+              "mean_count_mae": 1.0839041095890412
+            },
+            "2": {
+              "mean_poisson_nll": 1.5254409945109069,
+              "mean_any_event_brier": 0.20692156823860577,
+              "mean_count_mae": 1.1442751446780457
+            },
+            "3": {
+              "mean_poisson_nll": 1.4427290624701121,
+              "mean_any_event_brier": 0.20829654537001074,
+              "mean_count_mae": 1.0370202649156572
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4881116194714838,
+            "mean_any_event_brier": 0.21336453044995127,
+            "mean_count_mae": 1.0883998397275814
+          }
+        },
+        "load_conditioned_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.505970048364831,
+            "mean_any_event_brier": 0.21474287026553357,
+            "mean_count_mae": 1.1127654712337154
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4917774582703083,
+              "mean_any_event_brier": 0.22684282835326144,
+              "mean_count_mae": 1.0921166836484395
+            },
+            "2": {
+              "mean_poisson_nll": 1.5592827099519284,
+              "mean_any_event_brier": 0.2176712590176562,
+              "mean_count_mae": 1.188624764974483
+            },
+            "3": {
+              "mean_poisson_nll": 1.4338996368898784,
+              "mean_any_event_brier": 0.20141720903936017,
+              "mean_count_mae": 1.0105456809690931
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4949866017040385,
+            "mean_any_event_brier": 0.21531043213675927,
+            "mean_count_mae": 1.0970957098640053
+          }
+        },
+        "local_bias_only": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.4853722204433535,
+            "mean_any_event_brier": 0.2094632294961762,
+            "mean_count_mae": 1.0875865942936074
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4855021219397775,
+              "mean_any_event_brier": 0.22337362009361864,
+              "mean_count_mae": 1.0706676558486057
+            },
+            "2": {
+              "mean_poisson_nll": 1.5179772521282782,
+              "mean_any_event_brier": 0.2050974004961706,
+              "mean_count_mae": 1.1347840319825038
+            },
+            "3": {
+              "mean_poisson_nll": 1.4348881522056154,
+              "mean_any_event_brier": 0.20609377206168128,
+              "mean_count_mae": 1.0269497821889506
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4794558420912238,
+            "mean_any_event_brier": 0.2115215975504902,
+            "mean_count_mae": 1.0774671566733534
+          }
+        },
+        "local_history": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.4610799956463127,
+            "mean_any_event_brier": 0.20387932623834454,
+            "mean_count_mae": 1.0560014078411761
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4415601818124395,
+              "mean_any_event_brier": 0.21504681724844457,
+              "mean_count_mae": 1.0212846411575027
+            },
+            "2": {
+              "mean_poisson_nll": 1.493253807374917,
+              "mean_any_event_brier": 0.1999572171674068,
+              "mean_count_mae": 1.1012162931547689
+            },
+            "3": {
+              "mean_poisson_nll": 1.4255530603085595,
+              "mean_any_event_brier": 0.20181895588608464,
+              "mean_count_mae": 1.0113724153992045
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4534556831653054,
+            "mean_any_event_brier": 0.20560766343397865,
+            "mean_count_mae": 1.0446244499038253
+          }
+        }
+      }
+    }
+  ],
+  "compared_sessions": 2,
+  "heldout_unit_trial_pairs": 1017,
+  "policy": {
+    "training": "single chronological local error pass, fixed training-only normalization",
+    "history_seconds": 1,
+    "target_seconds": 1,
+    "eta": 0.02,
+    "error_clip": 10,
+    "scale_floor": 0.25,
+    "slope_bound": 1.5,
+    "rate_bounds": [
+      0.001,
+      100
+    ],
+    "model_promotion": false
+  },
+  "limitations": [
+    "Within-session predictions; observed preceding neural activity is input.",
+    "Local normalized supervised error, not STDP or evidence of mechanistic synaptic fidelity.",
+    "No heldout weight/normalization update or stimulus/response/clinical fields.",
+    "No independent donor generalization, memory task performance or model promotion."
+  ]
+}
