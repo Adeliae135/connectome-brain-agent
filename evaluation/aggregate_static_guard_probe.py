@@ -20,25 +20,16 @@ NAMES=("pre_indices","post_indices","weights_nS","is_inhibitory")
 STEPS=16
 
 
+class NativeGuardFixedCircuit(PreparedFixedCircuit):
+    """Explicit historical guard control on the same current numerical code."""
+    def _use_aggregate_static_graph_guard(self):
+        return False
+
+
 class AggregatedGuardFixedCircuit(PreparedFixedCircuit):
-    """Only the host decision changes; no preparation/dynamics/guard removal."""
-    def _check_static_graph(self):
-        if self._config is not self._bound_config:
-            raise ValueError("prepared static configuration changed; reprepare circuit")
-        graph=self._config.connectivity
-        if (graph.n_pre,graph.n_post)!=self._bound_dimensions:
-            raise ValueError("prepared static graph changed; reprepare circuit")
-        values=[]
-        for name,original in zip(NAMES,self._graph_guard,strict=True):
-            value=getattr(graph,name)
-            if (value.shape!=original.shape or value.dtype!=original.dtype or value.device!=original.device):
-                raise ValueError("prepared static graph changed; reprepare circuit")
-            values.append((value,original))
-        # Same exact equality and signed-zero checks, device scalar only.
-        predicates=[(value==original).all() for value,original in values]
-        predicates.append((torch.signbit(graph.weights_nS)==self._weight_sign_guard).all())
-        if not bool(torch.stack(predicates).all()):
-            raise ValueError("prepared static graph changed; reprepare circuit")
+    """Forced probe mode for correctness checks on CPU and MPS."""
+    def _use_aggregate_static_graph_guard(self):
+        return True
 
 
 def timed_pair(a,b,drive,chunk,runs):
@@ -92,16 +83,16 @@ def run(device,*,sizes=(4096,65536),chunks=(8,16),activities=("sparse","stress")
     if type(runs) is not int or not 1<=runs<=6: raise ValueError("invalid runs")
     if device.type not in ("cpu","mps") or (device.type=="mps" and not torch.backends.mps.is_available()):
         raise RuntimeError("requested device unavailable; no fallback")
-    report={"benchmark_kind":"aggregate_static_guard_probe_v1","environment":_metadata(device),"rows":[],
+    report={"benchmark_kind":"aggregate_static_guard_applied_v1","environment":_metadata(device),"rows":[],
             "limitations":["Synthetic fixed eager dense full trace, not cognitive/biological performance.",
                            "Only exact static graph predicate aggregation; original metadata/value/sign checks retained.",
                            "Counterbalanced paired warm runs; separate guard timing/operator counts are not GPU kernel times.",
-                           "No production code or default change until measured benefit and integrity verified."]}
+                           "Default fixed eager dense MPS only; CPU and other modes retain the original guard."]}
     for n in sizes:
         base,stress,reward,budget=learning_workload(n,STEPS,device)
         cfg,_=condition(base,reward,budget,"fixed")
-        a=PreparedFixedCircuit(cfg)
-        b=AggregatedGuardFixedCircuit(cfg)
+        a=NativeGuardFixedCircuit(cfg)
+        b=PreparedFixedCircuit(cfg)
         def adapt(c):
             def call(current,*,initial_state=None,modulator=None):
                 return c.simulate(current,initial_state=initial_state)

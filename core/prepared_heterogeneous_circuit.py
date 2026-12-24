@@ -295,20 +295,42 @@ class PreparedFixedCircuit:
             projected[batch_id].index_add_(0, post.index_select(0, selected), increments)
         return projected
 
+    def _use_aggregate_static_graph_guard(self):
+        # Measured on the default fixed eager dense MPS path only.
+        # CPU, learning and other opt-in execution paths retain the native guard.
+        return (self._config.connectivity.device.type == "mps"
+                and self._learner is None and self._projection_mode == "dense"
+                and self._compiled_dynamics is None)
+
     def _check_static_graph(self):
         if self._config is not self._bound_config:
             raise ValueError("prepared static configuration changed; reprepare circuit")
         graph = self._config.connectivity
         if (graph.n_pre, graph.n_post) != self._bound_dimensions:
             raise ValueError("prepared static graph changed; reprepare circuit")
-        for name, original in zip(("pre_indices", "post_indices", "weights_nS", "is_inhibitory"),
-                                  self._graph_guard):
-            value = getattr(graph, name)
-            if (value.shape != original.shape or value.dtype != original.dtype
-                    or value.device != original.device or not torch.equal(value, original)):
+        names = ("pre_indices", "post_indices", "weights_nS", "is_inhibitory")
+        if self._use_aggregate_static_graph_guard():
+            values = []
+            for name, original in zip(names, self._graph_guard, strict=True):
+                value = getattr(graph, name)
+                if (value.shape != original.shape or value.dtype != original.dtype
+                        or value.device != original.device):
+                    raise ValueError("prepared static graph changed; reprepare circuit")
+                values.append((value, original))
+            # Exact same tensor equality and signed-zero predicates; only
+            # one final device-to-host scalar decision on the measured path.
+            predicates = [(value == original).all() for value, original in values]
+            predicates.append((torch.signbit(graph.weights_nS) == self._weight_sign_guard).all())
+            if not bool(torch.stack(predicates).all()):
                 raise ValueError("prepared static graph changed; reprepare circuit")
-        if not torch.equal(torch.signbit(graph.weights_nS), self._weight_sign_guard):
-            raise ValueError("prepared static graph changed; reprepare circuit")
+        else:
+            for name, original in zip(names, self._graph_guard):
+                value = getattr(graph, name)
+                if (value.shape != original.shape or value.dtype != original.dtype
+                        or value.device != original.device or not torch.equal(value, original)):
+                    raise ValueError("prepared static graph changed; reprepare circuit")
+            if not torch.equal(torch.signbit(graph.weights_nS), self._weight_sign_guard):
+                raise ValueError("prepared static graph changed; reprepare circuit")
 
     def _validate_checkpoint(self, state):
         if self._recheck_configuration:

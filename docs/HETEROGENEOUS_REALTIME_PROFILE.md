@@ -1241,3 +1241,25 @@ runs, reference and restore parity. Separate guard wall times and host
 operator counts (not GPU attribution); compare six paired ratios.
 If no meaningful improvement, keep original defaults and prioritize
 actual activation-aware circuit design.
+
+### Actual aggregate fixed guard experiment (#410)
+
+[Workflow 51642782345](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51642782345),
+CPU artifact 17791034084 (9 tests passed/8 actual-MPS skipped);
+MPS artifact 17790553821 (17 passed). All sixteen full matched
+conditions exact trace and spike parity plus applicable restored
+continuation. MPS 8/8 gains, geometric mean 1.19260; 65k stress
+chunk8 73.53→84.20 steps/s (+14.52%, five of six pairs faster),
+sparse chunk8 72.40→88.25 (+21.90%, six of six). MPS isolated
+65k guard native 16.71→3.53 ms, host aten::equal 5→0 and item
+5→1. CPU geo 0.99166, isolated guard 2.26→2.82 ms; no CPU
+promotion. Exact reports evaluation/results/aggregate_static_guard_cpu_qc.json
+and aggregate_static_guard_mps_qc.json.
+
+Apply only to default fixed eager dense MPS, subject to full actual
+verification. CPU, all learning and opt-in modes retain the original
+guard. Both implementations retain exact graph/config identity,
+metadata, tensor value and signed-zero checks. The same diagnostic
+workflow now compares current default against explicit native guard
+control on identical numerical code, including actual dispatch tests,
+tamper failures and full reference/restore parity.
