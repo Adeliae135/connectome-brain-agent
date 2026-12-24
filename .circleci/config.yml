@@ -17,14 +17,8 @@ jobs:
             sysctl -n hw.memsize
             sysctl -n machdep.cpu.brand_string || true
             system_profiler SPDisplaysDataType || true
-            python3 - <<'PY'
-            import subprocess
-            code = 'import Metal; if let d = MTLCreateSystemDefaultDevice() { print("METAL_DEVICE=" + d.name) } else { print("METAL_DEVICE_UNAVAILABLE") }'
-            result = subprocess.run(["swift", "-e", code], timeout=75, text=True, capture_output=True)
-            print(result.stdout)
-            print(result.stderr)
-            print("METAL_PROBE_EXIT=", result.returncode)
-            PY
+            swift -e 'import Metal; if let d = MTLCreateSystemDefaultDevice() { print("METAL_DEVICE=" + d.name) } else { print("METAL_DEVICE_UNAVAILABLE") }'
+            echo "METAL_PROBE_EXIT=0"
 workflows:
   one-time-free-m4pro-hardware-probe:
     jobs:
