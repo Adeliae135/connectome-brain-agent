@@ -1,0 +1,209 @@
+{
+  "benchmark_kind": "historical_peak_same_runner_v1",
+  "historical_sha": "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7",
+  "current_sha": "efd923cd5680d6f34add9689894744f889315d80",
+  "device": "mps",
+  "runner_chip": "Apple M1 (Virtual)",
+  "environment": {
+    "timestamp_utc": "2026-12-24T18:09:46.195655+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7",
+    "github_run_id": "51640891684"
+  },
+  "config": {
+    "seed": 20261223,
+    "steps": 16,
+    "dt_ms": 0.2,
+    "edges_per_cell": 16,
+    "batch": 1,
+    "dtype": "float32",
+    "substeps": 2,
+    "runs": 3,
+    "chunk_sizes": [
+      8,
+      16
+    ],
+    "modes": [
+      "fixed",
+      "competitive"
+    ],
+    "sizes": [
+      65536
+    ]
+  },
+  "order": [
+    "old",
+    "current",
+    "current",
+    "old"
+  ],
+  "rows": [
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 8,
+      "old_steps_s": 47.399694739747126,
+      "current_steps_s": 52.9051834987695,
+      "current_over_old": 1.1161502998964619,
+      "paired_speed_ratios": [
+        1.2356531023624915,
+        1.0767240181958553
+      ],
+      "old_samples_seconds": [
+        0.37722245899999507,
+        0.3548317919999988,
+        0.3341588330000036,
+        0.3370807910000053,
+        0.33802904199995965,
+        0.3172287500000266
+      ],
+      "current_samples_seconds": [
+        0.3149957079999979,
+        0.28716133300000024,
+        0.25771395800001073,
+        0.2917942079999989,
+        0.31872370799999317,
+        0.31306145799999285
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": true
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 16,
+      "old_steps_s": 76.5353104049525,
+      "current_steps_s": 81.51045661859463,
+      "current_over_old": 1.0650045866060824,
+      "paired_speed_ratios": [
+        1.1694380405118519,
+        1.0184660086079513
+      ],
+      "old_samples_seconds": [
+        0.20731075000000487,
+        0.2107946659999982,
+        0.23139150000000086,
+        0.2073129999999992,
+        0.21567429100002755,
+        0.19825341600000002
+      ],
+      "current_samples_seconds": [
+        0.18025295800001118,
+        0.17784537500000397,
+        0.1902769170000056,
+        0.21098158399999534,
+        0.20355416699999296,
+        0.20231075000000942
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 8,
+      "old_steps_s": 84.69923712482338,
+      "current_steps_s": 73.88451701759705,
+      "current_over_old": 0.8723162040847143,
+      "paired_speed_ratios": [
+        0.7135138152028488,
+        0.8908602824734784
+      ],
+      "old_samples_seconds": [
+        0.21755625000000123,
+        0.19495775000000037,
+        0.18284966699999927,
+        0.24992658299998993,
+        0.16081395899999507,
+        0.1611355420000109
+      ],
+      "current_samples_seconds": [
+        0.3215872499999932,
+        0.2502231659999836,
+        0.27323612500001104,
+        0.18087633400000414,
+        0.15036179200001243,
+        0.1828851669999949
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": true,
+      "consistent_improvement": false
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 16,
+      "old_steps_s": 170.44017031509068,
+      "current_steps_s": 188.74137970196512,
+      "current_over_old": 1.1073761505462076,
+      "paired_speed_ratios": [
+        0.7828953466799553,
+        1.3194753327642392
+      ],
+      "old_samples_seconds": [
+        0.09119683399998735,
+        0.08837537499999826,
+        0.09068358300000057,
+        0.09655233300003374,
+        0.10398416700002144,
+        0.10586541700001817
+      ],
+      "current_samples_seconds": [
+        0.11583104100000696,
+        0.1301280419999955,
+        0.08703945900001031,
+        0.08250470799998766,
+        0.07880720800000063,
+        0.0779302499999801
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    }
+  ],
+  "limitations": [
+    "Same free runner and matched historical default stress path, not CUDA or all opt-in modes.",
+    "Two counterbalanced executions, each three warm runs; timing variability remains.",
+    "Both independently checked against their own reference and identical observed activity; no production changes."
+  ]
+}

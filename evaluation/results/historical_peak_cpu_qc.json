@@ -1,0 +1,209 @@
+{
+  "benchmark_kind": "historical_peak_same_runner_v1",
+  "historical_sha": "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7",
+  "current_sha": "efd923cd5680d6f34add9689894744f889315d80",
+  "device": "cpu",
+  "runner_chip": "x86_64",
+  "environment": {
+    "timestamp_utc": "2026-12-24T18:09:49.382407+00:00",
+    "python": "3.12.16",
+    "pytorch": "2.16.0+cpu",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "processor": "unknown",
+    "logical_cpu_count": 4,
+    "torch_num_threads": 2,
+    "device": "cpu",
+    "device_type": "cpu",
+    "cuda_available": false,
+    "mps_available": false,
+    "github_sha": "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7",
+    "github_run_id": "51640891684"
+  },
+  "config": {
+    "seed": 20261223,
+    "steps": 16,
+    "dt_ms": 0.2,
+    "edges_per_cell": 16,
+    "batch": 1,
+    "dtype": "float32",
+    "substeps": 2,
+    "runs": 3,
+    "chunk_sizes": [
+      8,
+      16
+    ],
+    "modes": [
+      "fixed",
+      "competitive"
+    ],
+    "sizes": [
+      65536
+    ]
+  },
+  "order": [
+    "old",
+    "current",
+    "current",
+    "old"
+  ],
+  "rows": [
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 8,
+      "old_steps_s": 25.0277418831732,
+      "current_steps_s": 25.474680873895984,
+      "current_over_old": 1.0178577433317415,
+      "paired_speed_ratios": [
+        1.0264842766081186,
+        1.011446886923139
+      ],
+      "old_samples_seconds": [
+        0.6453239330000002,
+        0.6464968919999876,
+        0.6448374699999988,
+        0.633743719999984,
+        0.6320920699999988,
+        0.6304724169999929
+      ],
+      "current_samples_seconds": [
+        0.6286739580000074,
+        0.6344381500000225,
+        0.6274752420000027,
+        0.6301408770000023,
+        0.6170655539999927,
+        0.6249384699999894
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 16,
+      "old_steps_s": 30.894527028937077,
+      "current_steps_s": 30.877450145570826,
+      "current_over_old": 0.9994472521508339,
+      "paired_speed_ratios": [
+        0.9989307378984403,
+        1.0019197185695792
+      ],
+      "old_samples_seconds": [
+        0.5201882869999963,
+        0.5216889919999943,
+        0.5173539799999958,
+        0.5158962440000039,
+        0.5184281820000081,
+        0.511108336999996
+      ],
+      "current_samples_seconds": [
+        0.5207450999999992,
+        0.5192261289999749,
+        0.5244618130000163,
+        0.5171288760000152,
+        0.5149077659999932,
+        0.5120351150000033
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 8,
+      "old_steps_s": 65.26088826272913,
+      "current_steps_s": 65.74850104050432,
+      "current_over_old": 1.0074717459531375,
+      "paired_speed_ratios": [
+        1.0112271164569333,
+        1.0056677815162731
+      ],
+      "old_samples_seconds": [
+        0.24510550799999464,
+        0.24457373399999938,
+        0.25008912200000566,
+        0.24523412499999608,
+        0.24748070199999006,
+        0.2424214640000173
+      ],
+      "current_samples_seconds": [
+        0.24558792700000254,
+        0.2417376570000016,
+        0.24238423200000625,
+        0.24385202499999536,
+        0.24285108600000171,
+        0.24648643800000514
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 16,
+      "old_steps_s": 97.28599496537059,
+      "current_steps_s": 98.81131714671058,
+      "current_over_old": 1.0156787437069739,
+      "paired_speed_ratios": [
+        1.0166411702553146,
+        1.0146649861901225
+      ],
+      "old_samples_seconds": [
+        0.16859241299999894,
+        0.1629037430000011,
+        0.16417942399999674,
+        0.16452636999997594,
+        0.16440072800000394,
+        0.16558501099999035
+      ],
+      "current_samples_seconds": [
+        0.1614920079999962,
+        0.16116978200000176,
+        0.16234932099999355,
+        0.16942127100000448,
+        0.16214846500000135,
+        0.16170107899998243
+      ],
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "parity": "all_full_circuit_reference_checks_passed",
+      "consistent_regression": false,
+      "consistent_improvement": false
+    }
+  ],
+  "limitations": [
+    "Same free runner and matched historical default stress path, not CUDA or all opt-in modes.",
+    "Two counterbalanced executions, each three warm runs; timing variability remains.",
+    "Both independently checked against their own reference and identical observed activity; no production changes."
+  ]
+}
