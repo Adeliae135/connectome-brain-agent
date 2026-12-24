@@ -1046,3 +1046,34 @@ not authorize native guard bypass or establish large-state correctness.
 If net bytes are smaller, evaluate actual end-to-end memory/throughput
 at the existing 131k native ceiling before designing a separately
 resource-bounded new state format.
+
+### Actual implicit packed state (#405)
+
+[Workflow 51632999450](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51632999450)
+CPU artifact 17788030460 (18 tests passed, 4 actual-MPS skip) and MPS artifact
+17786094148 (22 passed). All 32 trajectories passed native roundtrip
+and existing numerical acceptance. CPU all 16 exact bit/sign;
+MPS 15/16 exact, maximum error 4.47e-8. At 131,072 neurons, native
+state 6,946,816 elements / 26,214,400 bytes → 4,955,300 elements /
+18,248,336 bytes; added index 6,714,032 bytes, combined 24,962,368
+bytes (4.78% saved). Geometric mean speed ratios CPU 0.92412,
+MPS 0.86235; 0/16 and 1/16 faster, respectively. The estimate at
+262,144 from observed excitatory ratio is 9,910,600 packed elements;
+not a verified 262k runtime and no guard change. Exact reports in
+evaluation/results/packed_state_cpu_qc.json and packed_state_mps_qc.json.
+No production promotion or GPU allocation.
+
+### Mask-based packed state variant
+
+Avoid storing even the int32 excitatory index: use the existing graph
+polarity mask with stable row-major masked select/scatter. Dynamic
+selection and transient mask inversion may cost more, and are timed.
+Use a single aggregate device predicate for exact arrival values,
+sign and inhibited positive zero at native input conversion, preserving
+the original failure order and full native validation. No new state
+schema or capacity guard relaxation. Compare native, indexed, and
+masked variants for 65k/131k isolated trajectories, both activity
+periods and reward branches. Test all excitatory, all inhibitory,
+empty and mixed graphs, independent batches and invalid checkpoints.
+Logical extra static index savings exclude temporaries; any speed
+regression remains opt-in diagnostic, no whole-circuit or cognitive claim.
