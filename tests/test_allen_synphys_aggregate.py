@@ -48,6 +48,7 @@ def test_grouped_pair_inventory_not_limited_by_row_materialization(monkeypatch):
 def test_integer_primary_key_and_unapproved_index():
     with fixture(realistic=True) as db:
         db.execute("INSERT INTO pair(id,experiment_id) VALUES(4,NULL)")
+        db.commit()  # setup transaction must end before installing the read-only authorizer
         result=a.aggregate(db,a.schema_check(db))
         assert result["all_pair_records"]==4
         assert result["pair_records_outside_human_mouse_join"]==1
