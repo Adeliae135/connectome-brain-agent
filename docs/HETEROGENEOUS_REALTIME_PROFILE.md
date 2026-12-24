@@ -1194,3 +1194,50 @@ and identical activity, and report per-pair ratios and six-sample
 medians. No claim that a different chunk or projection mode's speed is
 a regression; prioritize fixing a consistent measured loss before
 further active-circuit work. No CUDA allocation, no production change.
+
+### Actual historical peak comparison (#409)
+
+[Workflow 51640891684](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51640891684),
+CPU artifact 17790528779 and MPS artifact 17791081930, six tests
+each. Exact identical workload/profile blobs and checkout SHAs,
+same runner PyTorch, 0.125 spike and outgoing event fraction, all
+independent reference/checkpoint gates passed. M1 (Virtual) results
+steps/s six-sample medians:
+
+| Condition | Historical | Current |
+|---|---:|---:|
+| Fixed chunk8 |84.70|73.88|
+| Fixed chunk16 |170.44|188.74|
+| Competitive chunk8 |47.40|52.91|
+| Competitive chunk16 |76.54|81.51|
+
+Fixed chunk8 showed consistent losses in both counterbalanced pairs
+(ratios .7135/.8909), median -12.77%. Fixed chunk16 median improved
+but pair ratios .7829/1.3195 show timing variability. CPU all four
+ratios ~1; no consistent regression. This is the historical default
+path comparison, not CUDA or every mode. Exact results in
+evaluation/results/historical_peak_cpu_qc.json and
+historical_peak_mps_qc.json.
+
+Source audit: old and current adaptive_dynamics, heterogeneous_adex,
+heterogeneous_adex_runtime_state, heterogeneous_adex_circuit and
+sparse_connectivity file blobs are identical. Default fixed eager
+dense step uses same tensor math with added optional dispatch branches
+and private wrapper; static graph, checkpoint and capture guard
+method source is identical. No causal attribution to a code change
+from timing alone. Test a targeted smaller-chunk synchronization
+optimization instead of disabling validation.
+
+### Aggregate static graph guard (isolated fixed-circuit experiment)
+
+Exact graph guards each read five host booleans (four tensor equal
+checks plus weight sign bits). Keep configuration identity, dimensions,
+shape/dtype/device, exact equality and signed zero; aggregate device
+predicates before one host decision. No guard removal, no production
+code change. Test private tensor mutation and configuration replacement
+on CPU and actual MPS. Measure native versus subclass on fixed dense
+eager 4096/65536, sparse/stress chunks8/16 with six alternating warm
+runs, reference and restore parity. Separate guard wall times and host
+operator counts (not GPU attribution); compare six paired ratios.
+If no meaningful improvement, keep original defaults and prioritize
+actual activation-aware circuit design.
