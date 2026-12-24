@@ -312,3 +312,15 @@ report Brier, per-load/equal-load metrics and all QC/exclusions.
 Two valid independent sessions are required to call replication
 supported; if fewer qualify, report insufficient. No donor generality,
 model promotion, clinical, or cognition claim. No raw data publishing.
+
+
+## Independent metadata selection (PR #387)
+
+[Workflow 51583259721](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51583259721)
+passed 30 tests. Four distinct eligible Sternberg source path groups,
+excluding both original groups and 54 prior asset/digest pins. Two
+new pins, 127,423,640 bytes total, no overlap or raw access.
+Exact aggregate selection frozen in
+`data/empirical/human_activity/sternberg_replication_manifest.json`.
+The independent experiment uses these exact two pins with no
+replacement and revalidates metadata and byte integrity.
