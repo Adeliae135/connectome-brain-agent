@@ -749,3 +749,64 @@ Report real hardware measurements before selecting another optimization.
 The 5,000 outer steps/s target remains unmet. Continue Phase 2 held-out
 biophysical validation rather than declaring neural or cognitive fidelity
 from synthetic throughput.
+
+
+### Actual structural attribution (PR #374)
+
+Exact merged `adb6d2a29219e339ca8d3a2d0fca84b68042bc66`,
+[structural profile CI](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51552692569).
+CPU and actual M1 MPS each passed five tests, four measured workloads,
+and independent full ordinary/instrumented trace and restored checkpoint
+comparisons. All trace errors and spike mismatches were zero. Exclusive
+scope sums matched the synchronized transaction wall times.
+
+| Device | Neurons | Fixed steps/s | Competitive steps/s |
+|---|---:|---:|---:|
+| CPU | 4,096 | 657.53 | 265.49 |
+| CPU | 65,536 | 52.29 | 18.52 |
+| MPS | 4,096 | 262.00 | 125.32 |
+| MPS | 65,536 | 64.90 | 34.57 |
+
+Large competitive synchronized/ordinary wall seconds CPU 0.87865/0.86416,
+MPS 0.55048/0.46283. Selected exclusive shares of the synchronized
+measurement (not ordinary throughput):
+
+| Scope | CPU % | MPS % |
+|---|---:|---:|
+| Tensor chunk residual | 27.28 | 24.40 |
+| Local delayed delta | 25.37 | 14.74 |
+| Checkpoint validation | 17.25 | 22.54 |
+| Plasticity validation | 13.66 | 6.93 |
+| Body residual | 6.14 | 9.23 |
+| Static graph guard | 1.56 | 6.84 |
+| AdEx | 1.97 | 5.74 |
+| Zero reward update | 3.35 | 3.94 |
+| Budget | 1.67 | 1.09 |
+| Active reward update | 1.33 | 1.00 |
+| Conductance | 0.36 | 2.86 |
+| Neuron capture | 0.07 | 0.67 |
+
+Residual includes inline projection, ring operations, intermediate
+predicates and trace assembly plus synchronization/dispatch, not
+projection alone. Hardware utilization and actual GPU kernel times
+were not measured. Do not compare the synchronized scopes directly
+against the separate M4 Pro measurements.
+
+### Flat native history lookup candidate
+
+Focus on the measured local-delta scope without changing training.
+Native history is delay-major `[delay, batch, neuron]`. For each edge at
+the same old ring slot and presynaptic index, calculate the exact
+flattened linear index `(slot * batch + batch_id) * neurons + pre`
+and use a single `index_select` on the native logical history. Batch one
+omits redundant batch offsets. The default continues to use the original
+learner. The eager-only opt-in `flat_history=True` retains the native
+checkpoint, original history write order, native arithmetic order, full
+delta and all numeric, budget, static graph and checkpoint checks.
+No sparse-event, learning rule, precision or default change. Multi-batch,
+noncontiguous history and signed-bit local parity tests, plus complete
+pair/reward/competitive reference and restore tests. Compare the complete
+prepared eager baseline and candidate on actual CPU/MPS, 4,096/65,536
+neurons, reward/competitive, chunks 8/16. Flat indexing creates an
+O(batch*edges) int64 temporary, and noncontiguous reshape can copy;
+no speed or total memory claim before measurements.
