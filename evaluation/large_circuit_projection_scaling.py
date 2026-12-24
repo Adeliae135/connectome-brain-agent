@@ -6,11 +6,11 @@ import json
 import math
 from pathlib import Path
 import time
-import psutil
 import torch
+from core.delayed_pair_stdp import MAX_PLASTICITY_ELEMENTS
 
 from evaluation.fused_active_projection_benchmark import prepare,layout_bytes,sparse_drive
-from evaluation.heterogeneous_circuit_benchmark import DT_MS,SEED,_sync
+from evaluation.heterogeneous_circuit_benchmark import DT_MS,SEED,_sync,psutil
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
 from evaluation.heterogeneous_learning_scaling import _measure,_ref
 from evaluation.heterogeneous_realtime_profile import activity,parity
@@ -22,8 +22,19 @@ MAX_NEURONS=262144
 MIB=1024**2
 
 
+def rule_plan(n,rules):
+    # Existing native reference guard: batch=1, three edge arrays, post
+    # trace and four delay slots. Do not raise or bypass the core limit.
+    elements=3*(n*16)+n+4*n
+    blocked={"competitive":{"required_elements":elements,"limit_elements":MAX_PLASTICITY_ELEMENTS,
+                            "reason":"existing_reference_eligibility_element_limit"}} if "competitive" in rules and elements>MAX_PLASTICITY_ELEMENTS else {}
+    return tuple(m for m in rules if m not in blocked),blocked
+
+
 def preflight(n,device):
     # Conservative preallocation planning thresholds, not measured usage.
+    if psutil is None:
+        return {"status":"memory_preflight_unavailable"}
     ram=psutil.virtual_memory()
     host_min=max(512*MIB,n*14000)
     r={"host_available_bytes":int(ram.available),"host_planning_min_bytes":host_min,
@@ -93,24 +104,29 @@ def run(device,*,size=65536,rules=("fixed","competitive"),activities=("sparse","
         raise RuntimeError("requested accelerator unavailable; no fallback")
     if device.type=="cuda":
         raise ValueError("this bounded scale experiment is CPU/MPS only")
+    executable,blocked=rule_plan(size,rules)
     report={"benchmark_kind":"large_circuit_projection_scaling_v1","environment":_metadata(device),
             "config":{"neurons":size,"edges":size*16,"steps":STEPS,"chunk":CHUNK,"dt_ms":DT_MS,
                       "seed":SEED,"batch":1,"dtype":"float32","rules":list(rules),"activities":list(activities),"runs":runs},
-            "preflight":preflight(size,device),"rows":[],
+            "preflight":preflight(size,device),"rows":[],"blocked_rules":blocked,
             "limitations":["Synthetic graphs, independent deterministic seeds by size, not biological fidelity or cognitive accuracy.",
                            "Each size runs in its own process in CI; preparation and reference parity excluded from timings.",
                            "RSS sampled separately, includes runtime and config; MPS live allocated is not peak/device power.",
                            "Layout/checkpoint/trace tensor bytes are separate logical counts, not total memory.",
                            "Preflight is conservative planning, not an upper bound on runtime memory. No CPU fallback."]}
     if report["preflight"]["status"]!="ready":
-        report["status"]="insufficient_planning_headroom"
+        report["status"]=report["preflight"]["status"]
+        return report
+    if not executable:
+        report["status"]="reference_element_limit"
         return report
     begin=time.perf_counter()
     base,stress,rewards,budget=learning_workload(size,STEPS,device)
     _sync(device)
     report["workload_seconds"]=time.perf_counter()-begin
     assert base.connectivity.edge_count==size*16
-    for ri,rule in enumerate(rules):
+    assert max(base.delay_steps)==4
+    for ri,rule in enumerate(executable):
         cfg,signal=condition(base,rewards,budget,rule)
         for ai,regime in enumerate(activities):
             drive=sparse_drive(stress) if regime=="sparse" else stress
