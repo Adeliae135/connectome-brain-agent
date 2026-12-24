@@ -1077,3 +1077,41 @@ periods and reward branches. Test all excitatory, all inhibitory,
 empty and mixed graphs, independent batches and invalid checkpoints.
 Logical extra static index savings exclude temporaries; any speed
 regression remains opt-in diagnostic, no whole-circuit or cognitive claim.
+
+### Actual mask packed state (#406)
+
+[Workflow 51635417043](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51635417043),
+CPU artifact 17787434697 (24 passed/8 actual-MPS skips) and MPS
+artifact 17789185322 (32 passed). All 64 matched candidate trajectories
+passed native round-trip and numerical limits; CPU 32/32 signed-bit
+exact, MPS mask 16/16 and index 15/16 exact, maximum index error 4.47e-8.
+131k mask extra static bytes only 32 (vs int32 index 6,714,032).
+Mutable+static mask 18,248,368 vs native 26,214,400 bytes, 30.39%
+logical reduction, excluding transient mask/gather/allocator.
+CPU geometric means index/native 0.85484, mask/native 0.74240;
+MPS 0.90808 and 0.62919. Mask/index 0.86847 and 0.69289;
+zero faster on either hardware. No production promotion. Exact
+reports evaluation/results/masked_packed_cpu_qc.json and
+masked_packed_mps_qc.json. No repeated GPU allocation.
+
+### Fixed-shape relative eligibility index and precision compilation
+
+Dynamic mask selection had a substantial throughput penalty. Try
+block-relative eligibility indices: each group of 64 sorted
+excitatory edge positions has one signed-int32 base and uint8
+offsets. Explicitly validate strict ordering, nonnegative and
+representable input, each offset <= 255, and exact roundtrip before
+use. Pad the last block with its last valid index. A large gap
+rejects rather than silently truncating or falling back. Decode
+once per kernel call and reuse the transient index for gather and
+index-copy; do not persist the full index. Report encoded static
+bytes and decoded temporary bytes separately.
+
+Compare same native, int32-index packed and relative packed
+state in 65k/131k competitive zero and signed-active modes:
+eager and actual Inductor precision-compiled full graph kernels,
+full edge delta, native validation, native boundary roundtrip
+and actual compilation calls, no warm recompiles. A compiler
+failure is explicitly reported without compiled throughput; no
+fallback is counted as successful. This is a bounded isolated
+experiment, not a new production checkpoint or capacity guard.
