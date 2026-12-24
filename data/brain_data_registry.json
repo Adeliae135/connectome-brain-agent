@@ -1656,7 +1656,8 @@
       "limitations": [
         "Rat data, not a human connectome or human cognitive validation.",
         "Two range-only candidates; no full-file acquisition or replay event validation.",
-        "Neurofeedback cohort only; DANDI 000115 control metadata verification incomplete."
+        "Neurofeedback cohort only; DANDI 000115 control metadata verification incomplete.",
+        "First 57.7GB NWB header verified by 1.31MB range traffic; explicit timestamp schema, no decoded signal yet."
       ],
       "source_release": "0.240627.0646",
       "metadata_verification": {
@@ -1667,6 +1668,21 @@
         "range_only_candidates": 2,
         "bounded_full_file_candidates": 0,
         "raw_bytes_downloaded": 0
+      },
+      "partial_schema_verification": {
+        "report": "data/empirical/hippocampal_replay/first_range_schema_qc.json",
+        "source_assets_partially_read": 1,
+        "transferred_range_bytes": 1310720,
+        "http_range_requests": 5,
+        "source_shape": [
+          178063048,
+          128
+        ],
+        "dtype": "int16",
+        "signal_samples_decoded": 0,
+        "explicit_timestamps": true,
+        "whole_file_sha256_verified": false,
+        "model_promotion": false
       }
     },
     {
