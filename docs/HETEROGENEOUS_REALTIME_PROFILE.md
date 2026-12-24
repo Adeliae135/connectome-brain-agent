@@ -324,3 +324,41 @@ CPU/MPS comparison uses identical compiled_precise dynamics and
 compiled_group projection in both paths, verifies complete traces,
 spikes, checkpoints, restore and actual compilation for all used
 learning branches. MPS remains diagnostic, not a recommended default.
+
+### Integrated compiled learning result (PR #364)
+
+Actual matched full recurrent learning with identical precise compiled
+dynamics and compiled group projection. At 65,536 neurons, 1,048,576
+synapses, 16-step chunks:
+
+| Device | Pair eager→compiled | Reward | Competition |
+| --- | ---: | ---: | ---: |
+| Linux CPU | 22.66→26.40 | 22.32→27.22 | 22.01→26.33 |
+| Mac MPS | 67.49→46.84 | 84.71→47.29 | 86.40→46.56 |
+| NVIDIA T4 | 96.57→168.86 | 164.19→171.63 | 151.02→177.38 |
+
+All 36 full workload cases passed exact spikes, trace and final
+checkpoint parity, applicable restored continuation, actual branch
+compilation, no warm recompile. CPU geo 1.1384 (12/12 faster), MPS
+0.8576 (3/12), T4 1.0831 (10/12). T4 actual merged
+`0873c9c0ff91ddce0964ef619377002778729c78`, PyTorch 2.14.1+cu130,
+CUDA13.0, peak 256.85 MiB, max voltage 1.1444e-5 mV, excitatory
+current 6.1035e-5 pA; released runtime. T4 65K competition +17.45%
+but still ~28.2× short of 5,000 full steps/s. MPS stays eager for
+learning, CPU/T4 compiled learning is optional, not a universal gain.
+
+### CUDA graph replay learning probe
+
+A bounded experimental capture of 16 pure learning steps with fixed
+shape, ring offset and zero/nonzero reward schedule. Change actual live
+spikes, signed rewards and initial state on each replay; explicitly
+verify reward schedule before execution, copy input buffers, read live
+history, retain all intermediate outputs and clone snapshots after
+replay. Validate the first and second (continuation) outputs against the
+original learner including all validity flags and checkpoint-state
+fields, rechecking the first result after the second replay to detect
+aliasing. Warm timing includes input checks, copies, replay and output
+clones. Record cold graph capture and peak allocation separately. No
+runtime/checkpoint changes and no claim of CUDA performance from CPU CI;
+actual CUDA hardware is required. This probe deliberately does not
+capture full recurrent dynamics, projection or boundary validation.
