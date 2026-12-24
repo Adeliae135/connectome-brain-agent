@@ -1,0 +1,44 @@
+name: Human AJILE12 Bounded Neural Range
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_activity/range_reader.py"
+      - "data/empirical/human_activity/ajile_range_probe.py"
+      - "tests/test_human_activity_range.py"
+      - ".github/workflows/human-ajile-range.yml"
+permissions:
+  contents: read
+jobs:
+  verify-bounded-neural-windows:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+      - run: python -m pytest -q tests/test_human_activity_range.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_activity.ajile_range_probe --output artifacts/human-ajile-range-qc.json
+      - name: Verify strict partial access
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-ajile-range-qc.json"))
+          a=r["range_accounting"]; n=r["neural"]
+          assert r["dataset_id"]=="DANDI:000055" and r["version"]=="0.261123.1703"
+          assert 0<a["reserved_transfer_bytes"]<=32*1024*1024 and 0<a["http_range_requests"]<=128
+          assert a["whole_file_sha256_verified"] is False
+          assert n["sampling_rate_hz"]==500 and len(n["sampled_windows"])==3
+          assert 0<=n["finite_positions"]<=n["sample_positions"]<=12000
+          assert r["model_fitted"] is False and r["model_promotion"] is False
+          print("Strict partial neural windows; no whole-file or clinical claims.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-ajile-range-qc
+          path: artifacts/human-ajile-range-qc.json
+          if-no-files-found: error
+          retention-days: 14

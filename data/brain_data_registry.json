@@ -809,12 +809,12 @@
         "available": true,
         "description": "Long-term time-resolved intracranial recordings and behavioral pose."
       },
-      "source_url": "https://dandiarchive.org/dandiset/000055",
+      "source_url": "https://dandiarchive.org/dandiset/000055/0.261123.1703",
       "access_mode": "public_dandi_nwb_download_dataset_terms_apply",
       "license": {
-        "status": "verify_per_release",
-        "label": null,
-        "notes": "Verify the exact dataset version, source publication, terms, attribution, redistribution and model-training permissions before acquisition."
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published 0.261123.1703 OpenAccess, human species and CC-BY-4.0 verified. Research use, respect consent and privacy; no clinical or imagery data access."
       },
       "simulator_roles": [
         "human neural activity validation",
@@ -825,9 +825,77 @@
       "limitations": [
         "Invasive recordings cover only implanted locations, not whole brain.",
         "Human subject data may have additional access and privacy restrictions; inspect exact release terms.",
-        "Do not assume unrestricted redistribution or training permission."
+        "Do not assume unrestricted redistribution or training permission.",
+        "All full files exceed bounded budget; only range-limited neural array access may be considered."
       ],
-      "catalog_id": "DANDI:000055"
+      "catalog_id": "DANDI:000055",
+      "source_release": "0.261123.1703",
+      "metadata_verification": {
+        "manifest": "data/empirical/human_activity/functional_source_manifest.json",
+        "files": 55,
+        "subject_path_groups": 12,
+        "bytes": 845869916389,
+        "range_only_candidates": 2,
+        "raw_bytes_downloaded": 0
+      }
+    },
+    {
+      "dataset_id": "dandi-000469-human-sternberg-working-memory",
+      "display_name": "Human single-unit recordings during Sternberg working memory",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "medial temporal lobe",
+        "medial frontal lobe"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "intracranial electrophysiology",
+        "sorted single-unit spike timing",
+        "task timing"
+      ],
+      "data_types": [
+        "NWB spike timestamps",
+        "trial and maintenance interval metadata",
+        "task load"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Source spike times and trial timestamps in seconds relative to session clock."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000469/0.240123.1806",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published 0.240123.1806 OpenAccess, human species and source SHA-256 verified. Research data only; no clinical, demographic or stimulus content read/published."
+      },
+      "simulator_roles": [
+        "human working memory activity validation",
+        "population firing statistics"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "priority": "critical",
+      "limitations": [
+        "Clinical-monitoring cohort and putative sorted units, not complete population or donor census.",
+        "Task-aligned descriptive statistics only, no model fit or held-out cognitive validation.",
+        "Two bounded source recordings; no subject demographics, raw stimuli, waveform data or electrode geography decoded."
+      ],
+      "source_release": "0.240123.1806",
+      "pilot_acquisition": {
+        "cohort_manifest": "data/empirical/human_activity/functional_source_manifest.json",
+        "verification_report": "data/empirical/human_activity/sternberg_raw_qc.json",
+        "selected_assets": 2,
+        "verified_assets": 2,
+        "bytes": 86922496,
+        "valid_units": 27,
+        "valid_spike_timestamps": 39869,
+        "valid_trials": 243,
+        "verified_sternberg_maintenance_sessions": 2,
+        "model_promotion": false
+      }
     },
     {
       "dataset_id": "macaque-mptp-dandi-001636",

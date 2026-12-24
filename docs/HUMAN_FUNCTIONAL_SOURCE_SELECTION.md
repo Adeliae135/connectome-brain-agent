@@ -78,3 +78,53 @@ performance; screening data alone cannot establish delay-period behavior.
 python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
 python -m data.empirical.human_activity.sternberg_raw --output artifacts/human-sternberg-raw-qc.json
 ```
+
+
+## Actual Sternberg neural records (PR #382)
+
+[Corrected workflow 51573265349](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51573265349)
+passed 33 tests; the complete report exactly reproduced the first run.
+Both bounded whole NWB files verified by exact bytes and SHA-256.
+The author-documented task is Sternberg for both. 27 sorted units,
+39,869 strictly increasing finite spike timestamps, 243 valid trials
+and maintenance windows, zero unit/trial rejections. Complete aggregate
+report in `data/empirical/human_activity/sternberg_raw_qc.json`.
+
+| Asset prefix | Units | Spikes | Trials | Pooled maintenance rate at load 1/2/3 (Hz) |
+|---|---:|---:|---:|---:|
+| bb415d95 | 5 | 11,259 | 135 | 2.067 / 2.030 / 1.915 |
+| 01165f77 | 22 | 28,610 | 108 | 1.539 / 1.622 / 1.528 |
+
+These descriptive rates neither establish working-memory capacity nor
+predict behavior. Preserve task-specific validation, unlike clamp paired
+sample metrics. Human sources now include 50 clamp NWBs and two functional
+NWB files, not 52 unique donors. No model fit or promotion.
+
+## Predeclared AJILE12 strict byte-range probe
+
+The smallest full AJILE12 file exceeds 8 GB. Use only the first
+range-only frozen pin; reproduce source metadata, validate source size,
+provider digest and public S3 URL. Custom file object permits only
+exact validated HTTP 206 ranges, Content-Range/size, stable ETag and
+If-Match on subsequent reads; no full-body fallback. Each response
+reserves its length against 32 MiB / 128 requests before reading.
+Fixed 256 KiB cache blocks, bounded memory, ledger of range checksums
+without publishing bytes, source URL or subject fields. A partial ledger
+is not whole-file SHA-256 verification.
+
+The [AJILE12 descriptor](https://doi.org/10.1038/s41597-022-01280-y)
+and [DANDI streaming guidance](https://docs.dandiarchive.org/example-notebooks/tutorials/bcm_2024/analysis-demo/)
+support accessing the neural ElectricalSeries independently. Restrict
+HDF5 values to data, starting-time rate attribute and optional per-channel
+conversion; no pose, behavior, imagery, demographics or location. Reject
+nonlocal/external/virtual storage and oversized decompression. Require
+source 500 Hz and physical voltage units. Take three fixed one-second
+windows at quarter/middle/three-quarter recording indices, first eight
+channels, report finite/NaN/inf/zero counts, mean and RMS only. No
+selection on neural outcomes; gaps stay visible. Do not interpret
+clinical states or claim biological representativeness.
+
+```sh
+python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+python -m data.empirical.human_activity.ajile_range_probe --output artifacts/human-ajile-range-qc.json
+```

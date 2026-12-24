@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -244,3 +244,16 @@ def test_human_000142_calibration_preserves_negative_results():
     assert a["cells_active_compared"] == 2 and a["deterministic_active_passing"] == 0
     assert a["heldout_positive_sweeps"] == 3 and a["spiking_heldout_sweeps"] == 2
     assert a["spiking_heldout_sweeps_passing_event_f1"] == 0 and a["model_promotion"] is False
+
+
+def test_human_functional_sources_metadata_and_raw_distinct():
+    records = {r["dataset_id"]: r for r in load_registry()["datasets"]}
+    a = records["human-intracranial-ajile12-dandi-000055"]
+    b = records["dandi-000469-human-sternberg-working-memory"]
+    assert a["integration_status"] == "metadata_registered"
+    assert a["metadata_verification"]["raw_bytes_downloaded"] == 0
+    assert b["integration_status"] == "acquired_verified_not_integrated"
+    p = b["pilot_acquisition"]
+    assert p["verified_assets"] == 2 and p["bytes"] == 86922496
+    assert p["valid_units"] == 27 and p["valid_spike_timestamps"] == 39869 and p["valid_trials"] == 243
+    assert p["model_promotion"] is False

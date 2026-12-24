@@ -1,0 +1,140 @@
+{
+  "dataset_id": "DANDI:000469",
+  "version": "0.240123.1806",
+  "doi": "10.48324/dandi.000469/0.240123.1806",
+  "license": "spdx:CC-BY-4.0",
+  "files": [
+    {
+      "asset_id": "bb415d95-baf6-43c6-be6c-dcd765dd3af1",
+      "bytes": 25582000,
+      "sha256": "311de59768282dfe9bb7df249abf0e1efb5383981c6fe93d5760a32da9fe6270",
+      "source_status": "verified",
+      "task": "sternberg",
+      "neural": {
+        "declared_units": 5,
+        "declared_spike_timestamps": 11259,
+        "unit_status_counts": {
+          "valid": 5
+        },
+        "valid_units": 5,
+        "valid_spike_timestamps": 11259,
+        "valid_isi_count": 11254,
+        "isi_under_3ms_count": 43
+      },
+      "trials": {
+        "declared": 135,
+        "valid": 135,
+        "rejected": 0
+      },
+      "maintenance": {
+        "status": "verified",
+        "valid_maintenance_trials": 135,
+        "rejected_maintenance_trials": 0,
+        "by_load": {
+          "1": {
+            "valid_trials": 45,
+            "maintenance_seconds": 120.34038900000003,
+            "unit_trial_pairs": 225,
+            "spike_count": 1244,
+            "exposure_seconds": 601.7019450000001,
+            "pooled_rate_hz": 2.067468803013425
+          },
+          "2": {
+            "valid_trials": 45,
+            "maintenance_seconds": 120.96736099999976,
+            "unit_trial_pairs": 225,
+            "spike_count": 1228,
+            "exposure_seconds": 604.8368049999988,
+            "pooled_rate_hz": 2.030299726882531
+          },
+          "3": {
+            "valid_trials": 45,
+            "maintenance_seconds": 120.84148399999998,
+            "unit_trial_pairs": 225,
+            "spike_count": 1157,
+            "exposure_seconds": 604.20742,
+            "pooled_rate_hz": 1.9149053151316813
+          }
+        }
+      }
+    },
+    {
+      "asset_id": "01165f77-101a-419e-9078-70a6de931e78",
+      "bytes": 61340496,
+      "sha256": "ca301e35b97316a4086f6ea2de92d9591281e68b7e66003f074dc21a3e0b952f",
+      "source_status": "verified",
+      "task": "sternberg",
+      "neural": {
+        "declared_units": 22,
+        "declared_spike_timestamps": 28610,
+        "unit_status_counts": {
+          "valid": 22
+        },
+        "valid_units": 22,
+        "valid_spike_timestamps": 28610,
+        "valid_isi_count": 28588,
+        "isi_under_3ms_count": 115
+      },
+      "trials": {
+        "declared": 108,
+        "valid": 108,
+        "rejected": 0
+      },
+      "maintenance": {
+        "status": "verified",
+        "valid_maintenance_trials": 108,
+        "rejected_maintenance_trials": 0,
+        "by_load": {
+          "1": {
+            "valid_trials": 36,
+            "maintenance_seconds": 96.98110199999992,
+            "unit_trial_pairs": 792,
+            "spike_count": 3283,
+            "exposure_seconds": 2133.5842439999983,
+            "pooled_rate_hz": 1.538725273788628
+          },
+          "2": {
+            "valid_trials": 36,
+            "maintenance_seconds": 96.9859890000003,
+            "unit_trial_pairs": 792,
+            "spike_count": 3461,
+            "exposure_seconds": 2133.6917580000068,
+            "pooled_rate_hz": 1.6220712232792853
+          },
+          "3": {
+            "valid_trials": 36,
+            "maintenance_seconds": 96.85644600000035,
+            "unit_trial_pairs": 792,
+            "spike_count": 3256,
+            "exposure_seconds": 2130.841812000008,
+            "pooled_rate_hz": 1.5280345925556618
+          }
+        }
+      }
+    }
+  ],
+  "totals": {
+    "integrity_verified_files": 2,
+    "bytes": 86922496,
+    "source_status_counts": {
+      "verified": 2
+    },
+    "task_counts": {
+      "sternberg": 2
+    },
+    "declared_units": 27,
+    "valid_units": 27,
+    "valid_spike_timestamps": 39869,
+    "valid_trials": 243,
+    "verified_sternberg_maintenance_sessions": 2
+  },
+  "model_fitted": false,
+  "model_promotion": false,
+  "limitations": [
+    "Units are putative sorted clusters, not a complete neural population or unique donor census.",
+    "Task type is author-documented source session metadata; screening is not memory maintenance.",
+    "Only strictly ordered finite nonempty spike sequences enter aggregate counts.",
+    "No stimulus identity, response, demographics, electrode localization or raw waveform read or published.",
+    "Pooled rates are descriptive, not causal evidence, task prediction or model validation."
+  ]
+}
