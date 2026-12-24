@@ -1,116 +1,116 @@
-"""Metadata-only selection of a public Allen synaptic physiology SQLite release."""
+"""Audit the provider's official public synphys release manifest; no DB bytes."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlencode,urlsplit,quote
+from urllib.parse import urlsplit,quote
 from urllib.request import Request,build_opener,HTTPRedirectHandler
-import xml.etree.ElementTree as ET
+from urllib.error import HTTPError
 
 from data.empirical.human_patchseq.acquire import _require
 
-HOST="allen-synphys.s3.us-west-2.amazonaws.com"
+HOST="allen-synphys.s3-us-west-2.amazonaws.com"
 BASE=f"https://{HOST}"
+MANIFEST="https://raw.githubusercontent.com/AllenInstitute/aisynphys/download_urls/download_urls.json"
 MAX_DATABASE_BYTES=240_000_000
-MAX_METADATA_BYTES=2_000_000
-MAX_KEYS=1000
-PATTERN=re.compile(r"(?:^|/)synphys_r(\d+(?:\.\d+)+)(?:_(\d{4}-\d{2}-\d{2}))?_small\.sqlite$")
+MAX_METADATA_BYTES=1_000_000
+PATTERN=re.compile(r"synphys_r(\d+\.\d+)(?:_(\d{4}-\d{2}-\d{2}))?_small\.sqlite")
 ETAG=re.compile(r'"[0-9a-f]{32}(?:-[1-9]\d*)?"')
-NS={"s":"http://s3.amazonaws.com/doc/2006-03-01/"}
 
 
-def safe_url(url):
+def safe_url(url,host):
     p=urlsplit(url)
-    _require(p.scheme=="https" and p.hostname==HOST and p.port in (None,443)
-             and not p.username and not p.password and not p.fragment,"unexpected public S3 URL")
+    _require(p.scheme=="https" and p.hostname==host and p.port in (None,443)
+             and not p.username and not p.password and not p.fragment and not p.query,
+             "unexpected metadata URL")
     return url
 
 
-class NoOtherHost(HTTPRedirectHandler):
+class SameHost(HTTPRedirectHandler):
+    def __init__(self,host):
+        self.host=host
+        super().__init__()
+
     def redirect_request(self,req,fp,code,msg,headers,newurl):
-        safe_url(newurl)
+        safe_url(newurl,self.host)
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 
-def opener():
-    return build_opener(NoOtherHost())
-
-
-def list_objects():
-    url=BASE+"/?"+urlencode({"list-type":"2","max-keys":MAX_KEYS})
-    with opener().open(safe_url(url),timeout=45) as response:
-        safe_url(response.geturl())
+def read_manifest():
+    with build_opener(SameHost("raw.githubusercontent.com")).open(
+            safe_url(MANIFEST,"raw.githubusercontent.com"),timeout=45) as response:
+        _require(response.geturl()==MANIFEST,"manifest URL changed")
         payload=response.read(MAX_METADATA_BYTES+1)
-    _require(len(payload)<=MAX_METADATA_BYTES and b"<!DOCTYPE" not in payload.upper()
-             and b"<!ENTITY" not in payload.upper(),"invalid inventory XML")
-    root=ET.fromstring(payload)
-    _require(root.findtext("s:Name",namespaces=NS)=="allen-synphys"
-             and root.findtext("s:IsTruncated",namespaces=NS)=="false",
-             "wrong or truncated public bucket listing")
-    rows=[]
-    for obj in root.findall("s:Contents",NS):
-        rows.append({"key":obj.findtext("s:Key",namespaces=NS),
-                     "bytes":int(obj.findtext("s:Size",namespaces=NS)),
-                     "etag":obj.findtext("s:ETag",namespaces=NS),
-                     "last_modified":obj.findtext("s:LastModified",namespaces=NS)})
-    _require(len(rows)<=MAX_KEYS and len({r["key"] for r in rows})==len(rows),
-             "inventory exceeds cap or contains duplicate keys")
-    return rows
+    _require(len(payload)<=MAX_METADATA_BYTES,"manifest exceeds byte limit")
+    return json.loads(payload),hashlib.sha256(payload).hexdigest()
 
 
-def small_versions(rows):
-    files=[]
-    for row in rows:
-        key=row["key"]
-        _require(isinstance(key,str) and len(key)<=1024,"unexpected bucket object key")
-        m=PATTERN.search(key)
-        if not m:
+def small_versions(meta):
+    _require(isinstance(meta,dict) and meta.get("default_url_path")==BASE,
+             "unexpected official object prefix")
+    records=meta["databases"]
+    _require(isinstance(records,list) and 0<len(records)<=100,"unexpected release manifest size")
+    versions=[]
+    for row in records:
+        key=row.get("file")
+        _require(isinstance(key,str),"missing manifest filename")
+        m=PATTERN.fullmatch(key)
+        if m is None:
             continue
-        _require(all(part not in ("",".","..") for part in key.split("/"))
-                 and type(row["bytes"]) is int and row["bytes"]>0 and isinstance(row["etag"],str)
-                 and ETAG.fullmatch(row["etag"]) and isinstance(row["last_modified"],str),
-                 "invalid database listing metadata")
-        files.append({**row,"release_version":m.group(1),"release_date":m.group(2)})
-    return sorted(files,key=lambda x:(tuple(map(int,x["release_version"].split("."))),
-                   x["release_date"] or "",x["last_modified"],x["key"]),reverse=True)
+        schema=row.get("schema_version")
+        _require(isinstance(schema,str) and schema.isdecimal(),"invalid database schema version")
+        versions.append({"key":key,"release_version":m.group(1),"release_date":m.group(2),
+                         "schema_version":schema})
+    _require(len({v["key"] for v in versions})==len(versions),"duplicate database versions")
+    return sorted(versions,key=lambda x:(tuple(map(int,x["release_version"].split("."))),
+                  x["release_date"] or ""),reverse=True)
 
 
-def select(rows):
-    versions=small_versions(rows)
-    # Use the latest bounded small release; never fetch a medium/full database.
-    return versions,next((r for r in versions if r["bytes"]<=MAX_DATABASE_BYTES),None)
-
-
-def head_matches(pin):
-    url=BASE+"/"+quote(pin["key"],safe="/")
-    with opener().open(Request(safe_url(url),method="HEAD"),timeout=45) as response:
-        safe_url(response.geturl())
-        _require(response.status==200 and response.headers.get("Content-Length")==str(pin["bytes"])
-                 and response.headers.get("ETag")==pin["etag"]
+def head_metadata(pin):
+    url=BASE+"/"+quote(pin["key"],safe="")
+    with build_opener(SameHost(HOST)).open(Request(safe_url(url,HOST),method="HEAD"),timeout=45) as response:
+        _require(response.geturl()==url and response.status==200
                  and response.headers.get("Content-Encoding","identity")=="identity",
-                 "database HEAD differs from public listing")
+                 "unexpected database HEAD metadata")
+        size=int(response.headers.get("Content-Length","0"))
+        etag=response.headers.get("ETag")
+        modified=response.headers.get("Last-Modified")
+        _require(size>0 and isinstance(etag,str) and ETAG.fullmatch(etag)
+                 and isinstance(modified,str) and bool(modified),"missing database size/ETag/modified metadata")
+        return {**pin,"bytes":size,"etag":etag,"last_modified":modified,"url":url}
 
 
 def discover():
-    rows=list_objects()
-    versions,pin=select(rows)
-    if pin is not None:
-        head_matches(pin)
-    return {"source":"Allen Institute Synaptic Physiology public S3 database",
+    meta,digest=read_manifest()
+    versions=small_versions(meta)
+    report={"source":"Allen Institute Synaptic Physiology public database",
             "bucket":"allen-synphys","region":"us-west-2",
             "license_scope":"Allen Institute Terms of Use: noncommercial research only",
             "license_url":"https://alleninstitute.org/legal/terms-of-use",
             "source_documentation":"https://aisynphys.readthedocs.io/en/current-release/database_access.html",
-            "listed_objects":len(rows),"small_database_versions":versions,"selected_database":pin,
+            "official_release_manifest":MANIFEST,"manifest_sha256":digest,
+            "previous_unsigned_bucket_list_status":"http_403_forbidden",
+            "small_database_versions":versions,"selected_database":None,
             "max_database_bytes":MAX_DATABASE_BYTES,"database_bytes_downloaded":0,
-            "status":"metadata_pin_ready" if pin else "no_bounded_small_database",
             "limitations":[
                 "Provider ETag is an object identity validator and may be multipart, not an independently verified SHA-256.",
+                "No retry of denied bucket listing, credentials, or alternate object host.",
                 "Metadata only, no SQLite bytes, patient data, or synaptic records read.",
-                "Future noncommercial research use only, attribution, aggregate output, separate human and mouse; no model weight promotion or commercial redistribution.",
+                "Future noncommercial research use only, attribution, aggregate output, separate species; no model weight promotion or commercial redistribution.",
             ]}
+    if not versions:
+        return {**report,"status":"no_published_small_database"}
+    # Only the first published stable small candidate is checked; no access fallback.
+    try:
+        pin=head_metadata(versions[0])
+    except HTTPError as exc:
+        return {**report,"status":"published_object_metadata_unavailable","http_status":exc.code}
+    if pin["bytes"]>MAX_DATABASE_BYTES:
+        return {**report,"status":"latest_small_database_over_budget","latest_object_metadata":pin}
+    return {**report,"status":"metadata_pin_ready","selected_database":pin}
 
 
 def main():

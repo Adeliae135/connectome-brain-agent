@@ -11,9 +11,14 @@ or measurements yet. Species and preparations must remain separate.
 The [AWS Open Data Registry](https://registry.opendata.aws/allen-synphys/)
 identifies public unsigned S3 bucket allen-synphys, us-west-2.
 [Official database documentation](https://aisynphys.readthedocs.io/en/current-release/database_access.html)
-describes derived SQLite release versions. Inspect only the public
-bucket listing and selected object HEAD; select the latest bounded
-small SQLite version (max 240 MB), no full/medium fallback.
+describes derived SQLite release versions. The initial unsigned bucket list returned HTTP 403 despite archive
+documentation; do not retry it or seek credentials. The provider's
+[aisynphys release manifest](https://github.com/AllenInstitute/aisynphys/blob/download_urls/download_urls.json)
+explicitly publishes small database filenames and its canonical object
+host. Audit that public manifest and HEAD only the latest stable small
+object (max 240 MB); if object metadata itself is forbidden or over
+budget, stop and retain that outcome. No full/medium or alternate-host
+fallback.
 Provider ETag and size are immutable selection pins, not a verified
 cryptographic digest. No database bytes or human record content in this step.
 

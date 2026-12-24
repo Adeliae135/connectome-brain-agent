@@ -1,25 +1,30 @@
 from data.empirical.allen_synphys import discover_database as d
+from urllib.error import HTTPError
 import pytest
 
 
-def row(key,size):
-    return {"key":key,"bytes":size,"etag": '"'+("a"*32)+'"',
-            "last_modified":"2022-03-24T00:00:00.000Z"}
+def test_only_stable_canonical_small_release():
+    meta={"default_url_path":d.BASE,"databases":[
+        {"file":"synphys_r2.0_small.sqlite","schema_version":"22"},
+        {"file":"synphys_r2.1_small.sqlite","schema_version":"22"},
+        {"file":"synphys_r3.0-pre1_small.sqlite","schema_version":"23"},
+        {"file":"synphys_r4.0_full.sqlite","schema_version":"24"}]}
+    assert [v["release_version"] for v in d.small_versions(meta)]==["2.1","2.0"]
 
 
-def test_small_only_latest_bounded_release():
-    rows=[row("synphys_r1.0_2019-08-29_small.sqlite",40),
-          row("database/synphys_r2.0_small.sqlite",100),
-          row("synphys_r3.0_small.sqlite",d.MAX_DATABASE_BYTES+1),
-          row("synphys_r4.0_full.sqlite",10)]
-    versions,pin=d.select(rows)
-    assert len(versions)==3 and versions[0]["release_version"]=="3.0"
-    assert pin["release_version"]=="2.0" and pin["bytes"]==100
-
-
-def test_untrusted_path_and_no_full_fallback():
-    assert d.select([row("synphys_r2.0_full.sqlite",20)])==([],None)
-    with pytest.raises(ValueError,match="invalid database"):
-        d.select([row("../synphys_r2.0_small.sqlite",10)])
-    with pytest.raises(ValueError,match="unexpected public S3"):
-        d.safe_url("https://example.com/synphys_r2.0_small.sqlite")
+def test_wrong_host_and_no_access_fallback(monkeypatch):
+    with pytest.raises(ValueError,match="unexpected metadata URL"):
+        d.safe_url("https://example.com/a",d.HOST)
+    meta={"default_url_path":d.BASE,"databases":[
+        {"file":"synphys_r2.0_small.sqlite","schema_version":"22"},
+        {"file":"synphys_r2.1_small.sqlite","schema_version":"22"}]}
+    monkeypatch.setattr(d,"read_manifest",lambda:(meta,"a"*64))
+    calls=[]
+    def head(pin):
+        calls.append(pin["release_version"])
+        raise HTTPError(d.BASE,403,"Forbidden",None,None)
+    monkeypatch.setattr(d,"head_metadata",head)
+    r=d.discover()
+    assert calls==["2.1"] and r["http_status"]==403
+    assert r["status"]=="published_object_metadata_unavailable"
+    assert r["selected_database"] is None and r["database_bytes_downloaded"]==0
