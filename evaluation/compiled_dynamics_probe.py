@@ -12,7 +12,7 @@ from pathlib import Path
 import statistics
 import time
 import torch
-from core.compiled_dynamics import make_dynamics_step
+from core.compiled_dynamics import make_dynamics_step, precision_cast_options
 from core.heterogeneous_adex import HeterogeneousAdExNeuron
 from evaluation.heterogeneous_learning_benchmark import learning_workload
 from evaluation.heterogeneous_circuit_benchmark import _sync
@@ -136,7 +136,7 @@ def compiler_options(cuda_no_fp_fusion):
     return config.patch({"triton.enable_fp_fusion":False})
 
 
-def first_substep_diagnostic(cfg, threshold, cuda_no_fp_fusion):
+def first_substep_diagnostic(cfg, threshold, cuda_no_fp_fusion, emulate_precision_casts=False):
     """Separate compilation on the first Euler step, never included in timing."""
     calls=0
     try:
@@ -147,10 +147,10 @@ def first_substep_diagnostic(cfg, threshold, cuda_no_fp_fusion):
         def counted(gm,example_inputs):
             nonlocal calls
             calls+=1
-            with compiler_options(cuda_no_fp_fusion):
+            with compiler_options(cuda_no_fp_fusion), precision_cast_options(emulate_precision_casts):
                 return backend(gm,example_inputs)
         dynamo.reset()
-        with dynamo.config.patch(suppress_errors=False):
+        with dynamo.config.patch(suppress_errors=False), precision_cast_options(emulate_precision_casts):
             compiled=torch.compile(eager,backend=counted,fullgraph=True,dynamic=False)
             expected=eager(*threshold)
             actual=compiled(*threshold)
@@ -174,14 +174,14 @@ def measure(step,state,drive,exc,inh,runs):
             "neuron_steps_s":drive.numel()/statistics.median(vals)}
 
 
-def probe_one(n,device,runs,*,cuda_no_fp_fusion=False):
+def probe_one(n,device,runs,*,cuda_no_fp_fusion=False,emulate_precision_casts=False):
     cfg,eager,p,state,drive,exc,inh=workload(n,device)
     ref=stream(eager,state,drive,exc,inh,trace=True)
     threshold=threshold_inputs(p,state,cfg)
     threshold_ref=eager(*threshold)
     result={"neurons":n,"steps":STEPS,"dt_ms":cfg.dt_ms,"substeps":cfg.substeps,
             "batch":1,"dtype":str(drive.dtype),"backend":"inductor","fullgraph":True,
-            "cuda_no_fp_fusion":cuda_no_fp_fusion,
+            "cuda_no_fp_fusion":cuda_no_fp_fusion, "emulate_precision_casts":emulate_precision_casts,
             "eager_timing":measure(eager,state,drive,exc,inh,runs)}
     compile_calls=0
     try:
@@ -194,9 +194,9 @@ def probe_one(n,device,runs,*,cuda_no_fp_fusion=False):
         def counted_backend(gm,example_inputs):
             nonlocal compile_calls
             compile_calls+=1
-            with compiler_options(cuda_no_fp_fusion):
+            with compiler_options(cuda_no_fp_fusion), precision_cast_options(emulate_precision_casts):
                 return backend(gm,example_inputs)
-        with dynamo.config.patch(suppress_errors=False):
+        with dynamo.config.patch(suppress_errors=False), precision_cast_options(emulate_precision_casts):
             compiled=torch.compile(eager,backend=counted_backend,fullgraph=True,dynamic=False)
             _sync(device); start=time.perf_counter()
             compiled(drive[0],*state,exc[0],inh[0])
@@ -228,12 +228,14 @@ def probe_one(n,device,runs,*,cuda_no_fp_fusion=False):
         result["backend_compile_calls"]=compile_calls
         result["diagnostic"]=f"{type(exc).__name__}: {str(exc)[:1600]}"
     if result.get("threshold_parity",{}).get("passed") is False:
-        result["first_substep_diagnostic"]=first_substep_diagnostic(cfg,threshold,cuda_no_fp_fusion)
+        result["first_substep_diagnostic"]=first_substep_diagnostic(cfg,threshold,cuda_no_fp_fusion,emulate_precision_casts)
     return result
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,runs=3,cuda_no_fp_fusion=False):
+def run(device,*,sizes=SIZES,runs=3,cuda_no_fp_fusion=False,emulate_precision_casts=False):
+    if type(emulate_precision_casts) is not bool or emulate_precision_casts and cuda_no_fp_fusion:
+        raise ValueError('precision diagnostic options must be boolean and mutually exclusive')
     if type(cuda_no_fp_fusion) is not bool or cuda_no_fp_fusion and device.type!='cuda':
         raise ValueError('cuda_no_fp_fusion requires CUDA')
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes) or not 1<=runs<=5:
@@ -241,7 +243,7 @@ def run(device,*,sizes=SIZES,runs=3,cuda_no_fp_fusion=False):
     if (device.type=="cuda" and not torch.cuda.is_available()) or (device.type=="mps" and not torch.backends.mps.is_available()):
         raise RuntimeError("requested device unavailable, no fallback")
     d={"benchmark_kind":"compiled_dynamics_probe_v1","environment":_metadata(device),
-       "results":[probe_one(n,device,runs,cuda_no_fp_fusion=cuda_no_fp_fusion) for n in sizes],
+       "results":[probe_one(n,device,runs,cuda_no_fp_fusion=cuda_no_fp_fusion,emulate_precision_casts=emulate_precision_casts) for n in sizes],
        "limitations":["Pure AdEx+conductance kernels only: no recurrent projection, local learning, or checkpoint time.",
        "Same input events, trajectory and near-threshold spike parity required before reporting a warm speed.",
        "First call includes compile/cache load; warm timings exclude compilation. No unsupported accelerator fallback.",
@@ -256,11 +258,13 @@ def main():
     p.add_argument("--device",choices=("cpu","mps","cuda"),required=True)
     p.add_argument("--sizes",nargs="+",type=int,default=SIZES)
     p.add_argument("--runs",type=int,default=3)
-    p.add_argument("--cuda-no-fp-fusion",action="store_true",help="CUDA-only diagnostic: disable Triton FP multiply-add contraction")
+    precision=p.add_mutually_exclusive_group()
+    precision.add_argument("--cuda-no-fp-fusion",action="store_true",help="CUDA-only diagnostic: disable Triton FP multiply-add contraction")
+    precision.add_argument("--emulate-precision-casts",action="store_true",help="Scope the available Inductor precision preservation option")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    d=run(torch.device(a.device),sizes=a.sizes,runs=a.runs,cuda_no_fp_fusion=a.cuda_no_fp_fusion)
+    d=run(torch.device(a.device),sizes=a.sizes,runs=a.runs,cuda_no_fp_fusion=a.cuda_no_fp_fusion,emulate_precision_casts=a.emulate_precision_casts)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(d,allow_nan=False,indent=2)+"\n")
     print(json.dumps(d,allow_nan=False))

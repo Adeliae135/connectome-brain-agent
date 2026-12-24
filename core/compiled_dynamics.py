@@ -1,5 +1,5 @@
 """Opt-in compiled tensor-only dynamics; no learning or validation in compiler."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 import torch
 
@@ -18,6 +18,18 @@ def make_dynamics_step(p, conductance, decay_exc, decay_inh, *, dt_ms, substeps)
     return step
 
 
+def precision_cast_options(enabled):
+    """Explicit scoped Inductor precision option; never ignore absent support."""
+    if type(enabled) is not bool:
+        raise TypeError("emulate_precision_casts must be boolean")
+    if not enabled:
+        return nullcontext()
+    from torch._inductor import config
+    if not hasattr(config,"emulate_precision_casts"):
+        raise RuntimeError("Inductor emulate_precision_casts unavailable")
+    return config.patch({"emulate_precision_casts":True})
+
+
 class CompiledDynamics:
     """Inductor fullgraph only, no eager/CPU fallback.
 
@@ -25,7 +37,10 @@ class CompiledDynamics:
     backend calls, and fail closed if a successful call has not compiled.
     The owning prepared runtime keeps all normal state/checkpoint checks.
     """
-    def __init__(self, step):
+    def __init__(self, step, *, emulate_precision_casts=False):
+        if type(emulate_precision_casts) is not bool:
+            raise TypeError('emulate_precision_casts must be boolean')
+        self._emulate_precision_casts=emulate_precision_casts
         import torch._dynamo as dynamo
         from torch._dynamo.backends.registry import lookup_backend
         self._dynamo=dynamo
@@ -33,7 +48,8 @@ class CompiledDynamics:
         backend=lookup_backend("inductor")
         def counted_backend(gm,example_inputs):
             self.backend_compile_calls+=1
-            return backend(gm,example_inputs)
+            with precision_cast_options(self._emulate_precision_casts):
+                return backend(gm,example_inputs)
         self._call=torch.compile(step,backend=counted_backend,fullgraph=True,dynamic=False)
 
     @contextmanager
@@ -42,7 +58,7 @@ class CompiledDynamics:
         options={"suppress_errors":False}
         if hasattr(self._dynamo.config,"fail_on_recompile_limit_hit"):
             options["fail_on_recompile_limit_hit"]=True
-        with self._dynamo.config.patch(**options):
+        with self._dynamo.config.patch(**options), precision_cast_options(self._emulate_precision_casts):
             yield
 
     def __call__(self, *args):

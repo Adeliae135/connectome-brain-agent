@@ -30,7 +30,9 @@ def make_runtime(cfg, dynamics_mode):
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
+def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,dynamics_mode='compiled'):
+    if dynamics_mode not in ('compiled','compiled_precise'):
+        raise ValueError('benchmark requires an explicit compiled dynamics mode')
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes):
         raise ValueError("invalid sizes")
     if not modes or len(set(modes))!=len(modes) or any(m not in MODES for m in modes):
@@ -42,7 +44,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
     import torch._dynamo as dynamo
     report={"benchmark_kind":"compiled_circuit_v1","environment":_metadata(device),
         "config":{"sizes":list(sizes),"modes":list(modes),"chunks":list(chunks),"steps":STEPS,"dt_ms":.2,
-                  "substeps":2,"batch":1,"edges_per_cell":16,"runs":runs},
+                  "substeps":2,"batch":1,"edges_per_cell":16,"runs":runs,"dynamics_mode":dynamics_mode},
         "accelerator_small_reference":_device_parity(device),"rows":[],
         "limitations":["Matched synthetic recurrent workloads, not cognition or biological fidelity.",
          "Only AdEx/conductance kernel compiled; existing projection and learning remain.",
@@ -62,7 +64,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2):
             # Standalone benchmark isolation, never reset production caches in
             # the runtime. Each compile cold call may reuse compiler disk cache.
             dynamo.reset()
-            _sync(device); start=time.perf_counter(); compiled_obj,compiled=make_runtime(cfg,"compiled"); _sync(device)
+            _sync(device); start=time.perf_counter(); compiled_obj,compiled=make_runtime(cfg,dynamics_mode); _sync(device)
             compiled_prepare=time.perf_counter()-start
             _sync(device); start=time.perf_counter()
             first=compiled(drive[:1],modulator=None if signal is None else signal[:1])
@@ -96,10 +98,11 @@ def main():
     p.add_argument("--modes",nargs="+",choices=MODES,default=MODES)
     p.add_argument("--chunks",nargs="+",type=int,default=CHUNKS)
     p.add_argument("--runs",type=int,default=2)
+    p.add_argument("--dynamics-mode",choices=("compiled","compiled_precise"),default="compiled")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs)
+    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs,dynamics_mode=a.dynamics_mode)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,allow_nan=False))

@@ -40,7 +40,7 @@ jobs:
         if: runner.os == 'macOS'
         run: python -m pip install torch==2.16.0
       - run: python -m pytest -q tests/test_compiled_circuit.py tests/test_compiled_dynamics_probe.py
-      - run: python -m evaluation.compiled_circuit_benchmark --device ${{ matrix.device }} --output artifacts/compiled-circuit-${{ matrix.device }}.json
+      - run: python -m evaluation.compiled_circuit_benchmark --dynamics-mode compiled_precise --device ${{ matrix.device }} --output artifacts/compiled-circuit-${{ matrix.device }}.json
       - name: Validate actual compilation, full circuit parity and coverage
         env:
           DEVICE: ${{ matrix.device }}
@@ -52,6 +52,7 @@ jobs:
           assert d["environment"]["device_type"]==os.environ["DEVICE"] and len(rows)==16
           assert {(r["neurons"],r["mode"],r["chunk"]) for r in rows}=={(n,m,c) for n in (4096,65536) for m in ("fixed","pair","reward","competitive") for c in (8,16)}
           assert d["config"]["dt_ms"]==.2 and d["config"]["steps"]==16
+          assert d["config"]["dynamics_mode"]=="compiled_precise"
           for r in rows:
               assert r["backend_compile_calls"]>=1 and r["warm_recompile"] is False
               assert math.isfinite(r["speedup"]) and r["speedup"]>0
