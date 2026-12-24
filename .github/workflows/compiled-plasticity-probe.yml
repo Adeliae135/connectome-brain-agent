@@ -1,0 +1,68 @@
+name: Compiled Plasticity Probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "evaluation/compiled_plasticity_probe.py"
+      - "tests/test_compiled_plasticity_probe.py"
+      - ".github/workflows/compiled-plasticity-probe.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      TORCHINDUCTOR_COMPILE_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy pytest psutil
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_compiled_plasticity_probe.py
+      - run: python -m evaluation.compiled_plasticity_probe --device ${{ matrix.device }} --output artifacts/compiled-plasticity-${{ matrix.device }}.json
+      - name: Verify honest experiment evidence
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          d=json.load(open("artifacts/compiled-plasticity-"+os.environ["DEVICE"]+".json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          rows=d["rows"]
+          assert len(rows)==20 and {(r["neurons"],r["mode"],r["period"]) for r in rows}=={(n,m,p) for n in (4096,65536) for m in ("pair","reward_zero","reward_active","competitive_zero","competitive_active") for p in (256,8)}
+          for r in rows:
+              assert r["precision_casts"] is True and r["steps"]==16
+              assert r["status"] in ("compiled_ok","parity_rejected","compiler_error","recompiled_during_timing")
+              if r["status"]=="compiled_ok":
+                  assert r["backend_compile_calls"]>=1 and r["parity"]["passed"]
+                  assert math.isfinite(r["speedup"]) and r["speedup"]>0
+              else:
+                  assert "compiled" not in r and "speedup" not in r
+                  if r["status"]=="compiler_error":
+                      assert r["diagnostic"]
+              print(r["neurons"],r["mode"],r["period"],r["status"],r.get("speedup"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-plasticity-${{ matrix.device }}
+          path: artifacts/compiled-plasticity-${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 14
