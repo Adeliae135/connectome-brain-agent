@@ -78,8 +78,8 @@ class PreparedFixedCircuit:
         self._learner = None
 
     def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
-        if dynamics_mode not in ('eager','compiled'):
-            raise ValueError('dynamics_mode must be eager or compiled')
+        if dynamics_mode not in ('eager','compiled','compiled_precise'):
+            raise ValueError('dynamics_mode must be eager, compiled or compiled_precise')
         if projection_mode not in ('dense', 'active_csr', 'fused_dense'):
             raise ValueError('projection_mode must be dense, active_csr or fused_dense')
         self._projection_mode = projection_mode
@@ -112,10 +112,11 @@ class PreparedFixedCircuit:
         self._decay_exc = torch.exp(graph.weights_nS.new_tensor(-config.dt_ms / p.excitatory_decay_ms))
         self._decay_inh = torch.exp(graph.weights_nS.new_tensor(-config.dt_ms / p.inhibitory_decay_ms))
         self._compiled_dynamics = None
-        if dynamics_mode == 'compiled':
+        if dynamics_mode in ('compiled','compiled_precise'):
             self._compiled_dynamics = CompiledDynamics(make_dynamics_step(
                 self._parameters, config.conductance, self._decay_exc, self._decay_inh,
-                dt_ms=config.dt_ms, substeps=config.substeps))
+                dt_ms=config.dt_ms, substeps=config.substeps),
+                emulate_precision_casts=dynamics_mode=='compiled_precise')
         # Partition once from the original stable edge order. No Boolean
         # advanced indexing or torch.any calls inside the projection loop.
         groups = {}

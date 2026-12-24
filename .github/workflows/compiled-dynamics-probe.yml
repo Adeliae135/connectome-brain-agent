@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'macOS'
         run: python -m pip install torch==2.16.0
       - run: python -m pytest -q tests/test_compiled_dynamics_probe.py
-      - run: python -m evaluation.compiled_dynamics_probe --device ${{ matrix.device }} --output artifacts/compiled-dynamics-${{ matrix.device }}.json
+      - run: python -m evaluation.compiled_dynamics_probe --emulate-precision-casts --device ${{ matrix.device }} --output artifacts/compiled-dynamics-${{ matrix.device }}.json
       - name: Verify honest experiment evidence
         env:
           DEVICE: ${{ matrix.device }}
@@ -51,7 +51,7 @@ jobs:
           for x in r:
               assert x["backend"]=="inductor" and x["fullgraph"]
               assert x["steps"]==16 and x["dt_ms"]==.2 and x["substeps"]==2
-              assert x["cuda_no_fp_fusion"] is False
+              assert x["cuda_no_fp_fusion"] is False and x["emulate_precision_casts"] is True
               if "threshold_parity" in x:
                   assert x["threshold_voltage_details"]["status"] in ("finite","nonfinite","nonfinite_difference")
                   if not x["threshold_parity"]["passed"]:
