@@ -362,3 +362,41 @@ clones. Record cold graph capture and peak allocation separately. No
 runtime/checkpoint changes and no claim of CUDA performance from CPU CI;
 actual CUDA hardware is required. This probe deliberately does not
 capture full recurrent dynamics, projection or boundary validation.
+
+### Actual CUDA graph result (PR #365)
+
+Free NVIDIA Tesla T4, exact merged
+`53d8abcbefcc3a1f194c9b9d5510822d8671bb8d`, PyTorch 2.14.1+cu130,
+CUDA 13.0. All 12 graph captures passed first and changed-input
+continuation parity, eight actual replays per case, max error 5.96e-8.
+Geometric mean speedups (eager full snapshot versus graph full clone):
+
+| Neurons | Pair sparse/active | Reward sparse/active | Competitive sparse/active |
+| --- | ---: | ---: | ---: |
+| 4,096 | 1.958 / 2.232 | 2.291 / 2.464 | 2.460 / 2.476 |
+| 65,536 | 0.917 / 0.867 | 0.853 / 0.828 | 0.842 / 0.843 |
+
+All six small cases faster (geo 2.306); all six large cases slower
+(geo 0.858). Largest competitive pure-learning case 1,103.57→930.60
+steps/s, peak allocation 883.57 MiB including retained intermediate
+snapshots; cold capture 0.030–0.081 s. Actual free runtime released.
+No production change and no improvement in the verified full circuit
+rate of 177.38 steps/s. Large output materialization is a plausible
+bottleneck, not proven by the original experiment.
+
+### Validated compact graph output ablation
+
+Compare full and compact capture with identical seven per-step
+device-side flags (pre-clipping delta, weight change and budget, plus
+trace, weight, eligibility and incoming-budget state checks).
+Compact capture retains only final native state and all ordered flags,
+not all previous state/edge deltas. Full trace independently compared
+against original learner; compact first and changed continuation
+compared to the full trace final state and flags, with snapshot alias
+checks and explicit boundary validation. Full and compact timings both
+include schedule validation, input copies, replay, independent output
+clones and host flag check. Report per-variant peak allocation increment,
+snapshot bytes and same-run compact eager comparison. History metadata
+and future-spike constraints checked in the independent full trajectory
+and boundary validations; not a substitute for production validation.
+CPU prereq only until actual CUDA run. No production modifications.
