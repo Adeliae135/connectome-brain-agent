@@ -297,3 +297,15 @@ def test_sternberg_independent_replication_preserves_negative_result():
     assert a["heldout_trials"] == 81 and a["heldout_spikes"] == 2593
     assert a["model_promotion"] is q["model_promotion"] is False
     assert r["integration_status"] == "acquired_verified_not_integrated"
+
+def test_rat_replay_metadata_and_unverified_source_separate():
+    records = {r["dataset_id"]: r for r in load_registry()["datasets"]}
+    a = records["dandi-000115-rat-hippocampal-replay"]
+    b = records["dandi-000629-rat-hippocampal-replay-neurofeedback"]
+    assert a["metadata_verification"]["status"] == "release_identity_license_or_access_unverified"
+    assert a["metadata_verification"]["selected_assets"] == a["metadata_verification"]["raw_bytes_downloaded"] == 0
+    assert b["species"] == ["rat"] and b["integration_status"] == "metadata_registered"
+    assert b["license"]["status"] == "verified_for_release"
+    p = b["metadata_verification"]
+    assert p["source_files"] == 114 and p["source_subjects_reported"] == 4
+    assert p["range_only_candidates"] == 2 and p["bounded_full_file_candidates"] == p["raw_bytes_downloaded"] == 0

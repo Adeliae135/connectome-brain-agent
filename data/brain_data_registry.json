@@ -1587,12 +1587,12 @@
         "available": true,
         "description": "Time-resolved activity or acquisition metadata; verify exact NWB/series sampling in the selected release."
       },
-      "source_url": "https://dandiarchive.org/dandiset/dandi-000115-rat-hippocampal-replay",
+      "source_url": "https://dandiarchive.org/dandiset/000115",
       "access_mode": "public_dandi_archive_dataset_specific_version",
       "license": {
         "status": "verify_per_release",
         "label": null,
-        "notes": "DANDI landing-page metadata reports an open-access release; verify the exact selected version's SPDX license, embargo, consent and model-training/redistribution terms before acquisition."
+        "notes": "Published archive lists CC-BY-4.0; exact API identity/license/access check did not verify. No original bytes accessed."
       },
       "simulator_roles": [
         "episodic and associative memory dynamics",
@@ -1606,7 +1606,68 @@
         "Replay events require source-specific detection and validation.",
         "Behavioral context is task-specific."
       ],
-      "discovery_notes": "DANDI page reports CC-BY-4.0; confirm exact version and access fields."
+      "discovery_notes": "DANDI page reports CC-BY-4.0; confirm exact version and access fields.",
+      "source_release": "0.210914.1732",
+      "metadata_verification": {
+        "report": "data/empirical/hippocampal_replay/dandi_replay_manifest.json",
+        "status": "release_identity_license_or_access_unverified",
+        "selected_assets": 0,
+        "raw_bytes_downloaded": 0
+      }
+    },
+    {
+      "dataset_id": "dandi-000629-rat-hippocampal-replay-neurofeedback",
+      "display_name": "Gillespie et al. — Task-relevant memory replay neurofeedback",
+      "source_kind": "dataset",
+      "species": [
+        "rat"
+      ],
+      "brain_regions": [
+        "dorsal hippocampus",
+        "CA1"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "extracellular electrophysiology",
+        "behavioral tracking",
+        "event recordings"
+      ],
+      "data_types": [
+        "NWB electrical series",
+        "position and task-event data"
+      ],
+      "temporal_resolution": {
+        "available": true,
+        "description": "Continuous time-resolved tetrode recordings; exact sampling fields not yet decoded."
+      },
+      "source_url": "https://dandiarchive.org/dandiset/000629",
+      "access_mode": "public_dandi_archive_dataset_specific_version",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC-BY-4.0",
+        "notes": "Published 0.240627.0646, rat species and OpenAccess verified. Metadata SHA only; no file bytes acquired."
+      },
+      "simulator_roles": [
+        "hippocampal replay observations",
+        "consolidation research"
+      ],
+      "integration_status": "metadata_registered",
+      "priority": "high",
+      "limitations": [
+        "Rat data, not a human connectome or human cognitive validation.",
+        "Two range-only candidates; no full-file acquisition or replay event validation.",
+        "Neurofeedback cohort only; DANDI 000115 control metadata verification incomplete."
+      ],
+      "source_release": "0.240627.0646",
+      "metadata_verification": {
+        "report": "data/empirical/hippocampal_replay/dandi_replay_manifest.json",
+        "source_files": 114,
+        "source_subjects_reported": 4,
+        "source_total_bytes": 16808409955494,
+        "range_only_candidates": 2,
+        "bounded_full_file_candidates": 0,
+        "raw_bytes_downloaded": 0
+      }
     },
     {
       "dataset_id": "dandi-000350-zebrafish-glia-behavior",

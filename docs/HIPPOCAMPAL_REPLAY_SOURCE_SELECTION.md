@@ -30,3 +30,31 @@ before bytes are decoded. No assertion that a smallest file contains
 valid replay events: neural/time fields need separate source-specific
 verification, and replay analysis requires a predeclared event rule
 and controls beyond these metadata. No model promotion.
+
+
+## Actual raw-source metadata audit (PR #389)
+
+[Workflow 51586818041](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51586818041)
+passed 30 tests. DANDI 000115's exact release identity/license/access
+check did not verify; no pins or raw bytes. Do not bypass the check.
+DANDI 000629 published OpenAccess CC-BY-4.0, 114 rat NWBs, 4 source
+groups, 16,808,409,955,494 bytes. Smallest NWB 57,723,464,841 bytes;
+largest 212,879,819,407 bytes. No whole-file candidate under the cap.
+Two independent range-only metadata pins, no overlap, raw zero.
+Exact report: `data/empirical/hippocampal_replay/dandi_replay_manifest.json`.
+
+## Author-processed replay data audit
+
+The [primary paper](https://elifesciences.org/articles/90944) identifies
+[processed replay analysis data v1](https://doi.org/10.6084/m9.figshare.24919590.v1).
+This may directly support replay/retention experiments without downloading
+terabytes of continuous raw data. Audit the exact public v1 article and
+file inventory through [Figshare API v2](https://docs.figshare.com/v2/).
+Confirm DOI, public/nonembargoed access, CC-BY-4.0 or CC0, file size and
+provider MD5; no file download or archive extraction until frozen pins.
+Select no more than three eligible native MAT/CSV/TSV/JSON/NPZ/HDF5/ZIP
+files, 80 MB each/160 MB total, replay-related names first, then smallest
+size/file ID, avoiding repeated digest. No indication that these files
+actually contain usable replay event fields until checked separately.
+Processed results are not novel event detection, raw acquisition, or
+biological proof of a simulator's learning mechanism.
