@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import replace
+import math
 import torch
 
 from core.adaptive_dynamics import (
@@ -32,6 +33,37 @@ from core.compiled_plasticity import (
 def _copy(t):
     return t.detach().clone().contiguous()
 
+
+
+def _flat_history_local_step(learner, emitted, state, *, logical_step, dt_ms):
+    """Opt-in eager equivalent of native local-step history lookup.
+
+    The caller owns the validated learner and native checkpoint. Preserve
+    the reference's exact arithmetic and update order, changing only how
+    each boolean arrival is read from the delay-major native history.
+    """
+    g, p = learner.graph, learner.config
+    if learner._delay_tensor is None:
+        learner._delay_tensor = torch.tensor(learner.delays, device=g.device, dtype=torch.int64)
+    slots = (logical_step % learner.max_delay - learner._delay_tensor).remainder(learner.max_delay)
+    batch = emitted.shape[0]
+    indices = slots * (batch * g.n_pre) + g.pre_indices
+    # reshape copies a noncontiguous input if necessary, in logical order.
+    if batch == 1:
+        arrivals = state.spike_history.reshape(-1).index_select(0, indices).unsqueeze(0)
+    else:
+        offsets = torch.arange(batch, device=g.device, dtype=torch.int64) * g.n_pre
+        indices = indices.unsqueeze(0) + offsets.unsqueeze(1)
+        arrivals = state.spike_history.reshape(-1).index_select(0, indices.reshape(-1)).reshape(batch, g.edge_count)
+    event = arrivals.to(g.dtype)
+    post = emitted.to(g.dtype)
+    arrival_trace = state.arrival_trace * math.exp(-dt_ms / p.tau_plus_ms)
+    post_trace = state.post_trace * math.exp(-dt_ms / p.tau_minus_ms)
+    delta = (p.a_plus * arrival_trace * post.index_select(1, g.post_indices)
+             - p.a_minus * post_trace.index_select(1, g.post_indices) * event)
+    history = state.spike_history.clone()
+    history[logical_step % learner.max_delay] = emitted
+    return arrival_trace + event, post_trace + post, delta, history
 
 
 class PreparedFixedCircuit:
@@ -431,8 +463,12 @@ class PreparedFixedCircuit:
                     weights_changed = not zero_reward
                     valid = valid & finite_delta & finite_change & finite_budget
                 else:
-                    arrival, post, delta, history = learner._local_step_unchecked(
-                        emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
+                    if self._flat_history:
+                        arrival, post, delta, history = _flat_history_local_step(
+                            learner, emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
+                    else:
+                        arrival, post, delta, history = learner._local_step_unchecked(
+                            emitted, plasticity, logical_step=step, dt_ms=config.dt_ms)
                     weights_changed = True
                     if reward_mode and reward_active is not None and not reward_active[offset]:
                         plasticity = learner._zero_reward_update(
@@ -498,11 +534,18 @@ class PreparedLearningCircuit(PreparedFixedCircuit):
     instead of a full edge delta; native checkpoints and all checks remain.
     Opt-in compiled_compact_eligibility keeps only excitatory eligibility
     in the numerical chunk and preserves the native validated checkpoint.
+    Eager-only flat_history uses an exact flat index into native history;
+    the default remains the original advanced-indexing learner.
     Static configuration binding follows PreparedFixedCircuit, including
     the full-rehash diagnostic and exact graph guards.
     """
 
-    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager', learning_mode='eager'):
+    def __init__(self, config, *, skip_zero_reward: bool = True, recheck_configuration=False, projection_mode='dense', validation_mode='reference', dynamics_mode='eager', learning_mode='eager', flat_history=False):
+        if type(flat_history) is not bool:
+            raise TypeError('flat_history must be boolean')
+        if flat_history and learning_mode != 'eager':
+            raise ValueError('flat history requires eager learning')
+        self._flat_history = flat_history
         if learning_mode not in ('eager','compiled_whole','compiled_factored','compiled_validated','compiled_compact_eligibility'):
             raise ValueError('learning_mode must be eager, compiled_whole, compiled_factored, compiled_validated or compiled_compact_eligibility')
         if learning_mode != 'eager' and dynamics_mode == 'compiled':

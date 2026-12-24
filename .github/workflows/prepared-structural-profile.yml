@@ -4,6 +4,8 @@ on:
     paths:
       - "evaluation/prepared_structural_profile.py"
       - "tests/test_prepared_structural_profile.py"
+      - "evaluation/flat_arrival_lookup_benchmark.py"
+      - "tests/test_flat_arrival_lookup.py"
       - ".github/workflows/prepared-structural-profile.yml"
   workflow_dispatch:
 permissions:
@@ -35,7 +37,7 @@ jobs:
       - name: Apple PyTorch
         if: runner.os == 'macOS'
         run: python -m pip install torch==2.16.0
-      - run: python -m pytest -q tests/test_prepared_structural_profile.py
+      - run: python -m pytest -q tests/test_prepared_structural_profile.py tests/test_flat_arrival_lookup.py
       - run: python -m evaluation.prepared_structural_profile --device ${{ matrix.device }} --output artifacts/prepared-structural-${{ matrix.device }}.json
       - name: Verify complete actual structural attribution and parity
         env:
@@ -69,9 +71,34 @@ jobs:
                   assert scopes["reward_update"]["calls"]==2 and scopes["zero_reward_update"]["calls"]==14
           print("Four verified structural profiles; both ordinary and instrumented traces match.")
           PY
+      - run: python -m evaluation.flat_arrival_lookup_benchmark --device ${{ matrix.device }} --output artifacts/flat-arrival-${{ matrix.device }}.json
+      - name: Verify complete flat-history native parity
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json, math, os
+          d=json.load(open("artifacts/flat-arrival-"+os.environ["DEVICE"]+".json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          if os.environ["DEVICE"]=="mps":
+              assert d["environment"]["mps_available"] is True
+          rows=d["rows"]
+          assert len(rows)==8
+          assert {(r["neurons"],r["mode"],r["chunk"]) for r in rows}=={(n,m,c) for n in (4096,65536) for m in ("reward","competitive") for c in (8,16)}
+          for r in rows:
+              for check in (r["baseline_parity"],r["candidate_parity"]):
+                  assert check["spike_mismatches"]==0
+                  assert check["full_trace_and_final_checkpoint"]=="passed"
+                  assert check["restored_continuation"]==("passed" if r["chunk"]==8 else "not_applicable_single_chunk")
+              assert math.isfinite(r["speedup"]) and r["speedup"]>0
+              assert r["flat_index_bytes_batch1"]==r["edges"]*8
+          print("Eight complete matched eager circuit rows verified.")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: prepared-structural-${{ matrix.device }}
-          path: artifacts/prepared-structural-${{ matrix.device }}.json
+          path: |
+            artifacts/prepared-structural-${{ matrix.device }}.json
+            artifacts/flat-arrival-${{ matrix.device }}.json
           if-no-files-found: error
           retention-days: 14
