@@ -324,3 +324,32 @@ Exact aggregate selection frozen in
 `data/empirical/human_activity/sternberg_replication_manifest.json`.
 The independent experiment uses these exact two pins with no
 replacement and revalidates metadata and byte integrity.
+
+
+## Actual independent replication (PR #388)
+
+[Workflow 51584956475](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51584956475)
+passed 12 tests. Both selected originals had exact byte size and SHA-256:
+127,423,640 bytes, 24 strictly valid sorted units, 59,582 timestamps,
+243 valid trials. No outcome-based replacement or dropped trials.
+Both sessions compared; 81 heldout trials, 981 unit-trial predictions,
+2,593 observed spikes. All 24 history slopes nonzero, none at bound.
+Exact aggregate: `data/empirical/human_activity/sternberg_replication_qc.json`.
+
+| Session | Model | Poisson NLL | Event Brier | Count MAE |
+|---|---|---:|---:|---:|
+| 5d348c68 | pooled | 2.35554 | .17855 | 2.35888 |
+| 5d348c68 | local bias only | 2.34906 | .17655 | 2.32890 |
+| 5d348c68 | local history | 2.27924 | .16995 | 2.26736 |
+| d452ea33 | pooled | 1.40267 | .17893 | .99817 |
+| d452ea33 | local bias only | 1.40132 | .17891 | 1.00247 |
+| d452ea33 | local history | 1.39592 | .17688 | 1.00152 |
+
+The preregistered two-session replication criterion was **not supported**:
+one session passed, the other had slightly worse count MAE than pooled
+despite improved overall NLL and Brier. Its equal-load count MAE also
+worsened. Weighted pooled-to-history NLL improved 2.45%, Brier 3.33%,
+MAE 2.94% across 981 unit-trial predictions. This weighting does not
+make observations independent; no significance or generalization claim.
+No post-hoc retuning or promotion. Initial and independent cohorts are
+separate registry entries within the same dataset record.
