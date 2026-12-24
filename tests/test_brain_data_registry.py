@@ -268,3 +268,12 @@ def test_ajile_partial_acquisition_does_not_claim_full_file():
     assert p["finite_sample_positions"] + p["missing_sample_positions"] == p["sample_positions"]
     assert p["finite_sample_positions"] == 20000 and p["missing_sample_positions"] == 4000
     assert p["whole_file_sha256_verified"] is p["model_promotion"] is False
+
+
+def test_sternberg_heldout_baseline_actual_control():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000469-human-sternberg-working-memory")
+    a = r["heldout_count_baseline"]
+    assert a["compared_sessions"] == a["pooled_poisson_winning_sessions"] == 2
+    assert a["load_conditioned_winning_sessions"] == 0
+    assert a["heldout_trials"] == 81 and a["heldout_unit_trial_pairs"] == 1017 and a["heldout_spikes"] == 1417
+    assert a["model_promotion"] is False and r["integration_status"] == "acquired_verified_not_integrated"

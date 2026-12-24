@@ -215,3 +215,50 @@ within-session statistical baseline, not memory task performance or
 biologically faithful circuit learning. No outcome-based tuning,
 demographics, individual spike arrays, responses or stimuli read or
 published; no model promotion.
+
+
+## Actual held-out Sternberg count controls (PR #385)
+
+[Workflow 51578887493](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51578887493)
+passed 33 tests, exact previous raw QC reproduced in both sessions.
+No excluded trials. Five-unit session trained on 90 trials and held out
+45 (225 unit-trial predictions, 284 spikes); 22-unit session trained
+on 72 and held out 36 (792 predictions, 1,133 spikes). Total 1,017
+held-out observations. Exact report:
+`data/empirical/human_activity/sternberg_heldout_qc.json`.
+
+| Session | Model | Poisson NLL | Event Brier | Count MAE |
+|---|---|---:|---:|---:|
+| bb415d95 | pooled | 2.8516 | .44317 | 2.2203 |
+| bb415d95 | load-conditioned | 3.0472 | .46020 | 2.2525 |
+| 01165f77 | pooled | 1.4937 | .21133 | 1.0981 |
+| 01165f77 | load-conditioned | 1.5060 | .21474 | 1.1128 |
+
+Pooled outperformed the load-conditioned control in all three overall
+and equal-load metrics for both sessions. This is negative evidence
+for this particular predictor, not a general claim about load effects.
+No model promotion, cognitive performance claim or tuning.
+
+## Predeclared local history predictor
+
+Repeat the same two exact raw sources, match the earlier chronological
+split and both control scores exactly. Predict the same first 1 s of
+maintenance from the preceding fixed 1 s of each unit's activity, entirely
+inside the trial. If a previously valid trial lacks that history, report
+insufficient matched coverage rather than selecting other trials.
+
+Per-unit input is log(1+count), standardized only on training contexts,
+standard-deviation floor .25, and tanh bounded. Initialize an intercept
+from the pooled training rate, slope zero. Run one chronological training
+pass; for each unit independently, normalized error
+`clip(observed - predicted_rate, -10, 10)/(1+predicted_rate)`,
+intercept update .02 times error, slope update .02 times error times
+local history feature, slope bounded ±1.5 and rate [0.001,100] Hz.
+Compare an identical intercept-only update control, and both prior
+Poisson controls, on exactly the same heldout trials. No layers,
+backpropagation, hyperparameter tuning, other-unit target feedback,
+or test-time parameter update. Freeze predictions before heldout
+maintenance counts are observed; the preceding observed activity is
+the explicit inference input. This is a simple local supervised
+statistical rule, neither STDP nor a validated recurrent brain circuit;
+no cognitive or mechanistic inference and no model promotion.

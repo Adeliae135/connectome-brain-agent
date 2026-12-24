@@ -1,0 +1,202 @@
+{
+  "dataset_id": "DANDI:000469",
+  "version": "0.240123.1806",
+  "sessions": [
+    {
+      "asset_id": "bb415d95-baf6-43c6-be6c-dcd765dd3af1",
+      "source_raw_qc_reproduced": true,
+      "status": "compared",
+      "split": {
+        "status": "ready",
+        "cut_trial_index": 90,
+        "load_counts": {
+          "1": {
+            "train": 31,
+            "heldout": 14
+          },
+          "2": {
+            "train": 33,
+            "heldout": 12
+          },
+          "3": {
+            "train": 26,
+            "heldout": 19
+          }
+        },
+        "train_trials": 90,
+        "heldout_trials": 45,
+        "excluded_trials": 0
+      },
+      "fitted": true,
+      "valid_units": 5,
+      "heldout_unit_trial_pairs": 225,
+      "heldout_spike_count": 284,
+      "scores": {
+        "pooled_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 2.851552734245865,
+            "mean_any_event_brier": 0.4431697382328288,
+            "mean_count_mae": 2.2203174603174607
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.5762285956821116,
+              "mean_any_event_brier": 0.39552241837531826,
+              "mean_count_mae": 2.091836734693878
+            },
+            "2": {
+              "mean_poisson_nll": 3.049736220183732,
+              "mean_any_event_brier": 0.4835336802015337,
+              "mean_count_mae": 2.3745421245421245
+            },
+            "3": {
+              "mean_poisson_nll": 2.9292546347005044,
+              "mean_any_event_brier": 0.45278527372654936,
+              "mean_count_mae": 2.2175824175824177
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.8517398168554493,
+            "mean_any_event_brier": 0.44394712410113374,
+            "mean_count_mae": 2.2279870922728064
+          }
+        },
+        "load_conditioned_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 3.0472153228170473,
+            "mean_any_event_brier": 0.4602046940064353,
+            "mean_count_mae": 2.252508161314047
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 2.5910284240789516,
+              "mean_any_event_brier": 0.38818296780558925,
+              "mean_count_mae": 2.177437641723356
+            },
+            "2": {
+              "mean_poisson_nll": 2.8091567638704276,
+              "mean_any_event_brier": 0.45421384871885473,
+              "mean_count_mae": 2.268141507615192
+            },
+            "3": {
+              "mean_poisson_nll": 3.533705811748246,
+              "mean_any_event_brier": 0.5170570261255305,
+              "mean_count_mae": 2.2979495886117274
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 2.977963666565875,
+            "mean_any_event_brier": 0.45315128088332485,
+            "mean_count_mae": 2.247842912650092
+          }
+        }
+      }
+    },
+    {
+      "asset_id": "01165f77-101a-419e-9078-70a6de931e78",
+      "source_raw_qc_reproduced": true,
+      "status": "compared",
+      "split": {
+        "status": "ready",
+        "cut_trial_index": 72,
+        "load_counts": {
+          "1": {
+            "train": 28,
+            "heldout": 8
+          },
+          "2": {
+            "train": 19,
+            "heldout": 17
+          },
+          "3": {
+            "train": 25,
+            "heldout": 11
+          }
+        },
+        "train_trials": 72,
+        "heldout_trials": 36,
+        "excluded_trials": 0
+      },
+      "fitted": true,
+      "valid_units": 22,
+      "heldout_unit_trial_pairs": 792,
+      "heldout_spike_count": 1133,
+      "scores": {
+        "pooled_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.4936620834812249,
+            "mean_any_event_brier": 0.21133145780711984,
+            "mean_count_mae": 1.0980870347308704
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4961648014334321,
+              "mean_any_event_brier": 0.2248754777412372,
+              "mean_count_mae": 1.0839041095890412
+            },
+            "2": {
+              "mean_poisson_nll": 1.5254409945109069,
+              "mean_any_event_brier": 0.20692156823860577,
+              "mean_count_mae": 1.1442751446780457
+            },
+            "3": {
+              "mean_poisson_nll": 1.4427290624701121,
+              "mean_any_event_brier": 0.20829654537001074,
+              "mean_count_mae": 1.0370202649156572
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4881116194714838,
+            "mean_any_event_brier": 0.21336453044995127,
+            "mean_count_mae": 1.0883998397275814
+          }
+        },
+        "load_conditioned_poisson": {
+          "all_heldout": {
+            "mean_poisson_nll": 1.505970048364831,
+            "mean_any_event_brier": 0.21474287026553357,
+            "mean_count_mae": 1.1127654712337154
+          },
+          "by_load": {
+            "1": {
+              "mean_poisson_nll": 1.4917774582703083,
+              "mean_any_event_brier": 0.22684282835326144,
+              "mean_count_mae": 1.0921166836484395
+            },
+            "2": {
+              "mean_poisson_nll": 1.5592827099519284,
+              "mean_any_event_brier": 0.2176712590176562,
+              "mean_count_mae": 1.188624764974483
+            },
+            "3": {
+              "mean_poisson_nll": 1.4338996368898784,
+              "mean_any_event_brier": 0.20141720903936017,
+              "mean_count_mae": 1.0105456809690931
+            }
+          },
+          "equal_load_mean": {
+            "mean_poisson_nll": 1.4949866017040385,
+            "mean_any_event_brier": 0.21531043213675927,
+            "mean_count_mae": 1.0970957098640053
+          }
+        }
+      }
+    }
+  ],
+  "compared_sessions": 2,
+  "heldout_unit_trial_pairs": 1017,
+  "policy": {
+    "window_seconds": 1,
+    "split": "first_two_thirds_chronological_by_trial_index",
+    "pooled_prior_count": 1,
+    "pooled_prior_seconds": 1,
+    "load_prior_pseudo_trials": 5,
+    "model_promotion": false
+  },
+  "limitations": [
+    "Within-session prediction from known task load, fixed first 1s maintenance interval.",
+    "Training rates are fitted separately per recorded unit, not cross-subject transfer.",
+    "No target leakage, no behavior/accuracy/stimulus identity or individual spikes published.",
+    "Simple Poisson count models are statistical controls, not biological circuit learning or cognition."
+  ]
+}
