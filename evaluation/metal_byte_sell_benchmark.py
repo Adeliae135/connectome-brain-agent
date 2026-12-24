@@ -7,7 +7,6 @@ from pathlib import Path
 import statistics
 import time
 import torch
-import psutil
 
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
@@ -27,6 +26,8 @@ FIELDS=("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current
 def preflight(n,chunk,*,reference_chunk=32):
     # Conservative explicit live-buffer estimate, not allocator peak or
     # device capacity. Full candidate trace and streaming reference coexist.
+    # Only the dedicated benchmark needs psutil; core tests need no extra dependency.
+    import psutil
     available_host=int(psutil.virtual_memory().available)
     recommended=int(torch.mps.recommended_max_memory())
     active=int(torch.mps.current_allocated_memory())
