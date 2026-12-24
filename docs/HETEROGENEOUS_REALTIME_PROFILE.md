@@ -1369,3 +1369,25 @@ All 12 rows, no skips; exact native spikes and analog trace values, all checkpoi
 ### Spike/checkpoint-only output experiment
 
 Explicit opt-in fixed-weight output contract: all neural dynamics, recurrent delivery and per-step finite checks are unchanged; the analog time series is deliberately unreturned. Returns every boolean spike and fully validated canonical checkpoint. Compare matched full native analog path separately with exact spikes and final states at every chunk boundary and with dense streaming reference on every step. Must reject use of the full-trace entry point and invalid inputs. Full trace/default remain available; no speed or fidelity claim before actual benchmarks. Larger 512-step horizon and chunks256/512 bound memory with existing explicit preflight. Distinguish lightweight readout timings from full trace.
+
+
+### Actual spike/checkpoint-only Metal readout (#419)
+
+Actual MPS runner [51664030410](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51664030410), artifact 17800293400 SHA256 archive `fc6e15b8f0b33ec60fd0b9b636744a3f72e218edace2a05f270491d3e866c4bc`. Head `10200b98bb1a1faaaf59d77c245d8d57668428d6`, synthetic `cdb58183fbedff5646ee46f6f95f1293311e8b75`. [Full result](../evaluation/results/native_metal_spike_only_qc.json).
+
+| neurons | activity | chunk | full analog steps/s | spike+checkpoint steps/s |
+|---:|---|---:|---:|---:|
+| 4096 | sparse | 256 | 8382.28 | 8484.44 |
+| 4096 | sparse | 512 | 12431.75 | 9486.66 |
+| 4096 | stress | 256 | 9877.31 | 9842.72 |
+| 4096 | stress | 512 | 13334.43 | 11841.74 |
+| 65536 | sparse | 256 | 1144.53 | 1136.98 |
+| 65536 | sparse | 512 | 1369.15 | 1486.34 |
+| 65536 | stress | 256 | 984.81 | 1087.41 |
+| 65536 | stress | 512 | 1320.82 | 1435.26 |
+
+All eight rows and five tests passed, no skips; reference analog errors zero, exact spike traces/final checkpoints and restored continuation. Threshold counts 1,820 and 29,126 exact. 65K at chunk512 spike+checkpoint 1486.34 sparse/1435.26 stress, full analog 1369.15/1320.82 (+8.56%/+8.66%). At 65K 512, analog output buffer removed 512 MiB (one 4-byte dummy), not total memory saved. Across 8 rows geo ratio 0.98477, 4/8 faster; this is not a general throughput win and no full trace equivalence claim for the different output contract. No default change. Prefer subsequent full-trace optimizations for speed.
+
+### Inactive binary event load elision experiment
+
+Native byte SELL visits incoming entries in the same target/delay order and uses the same active weight multiplication and accumulation. For an absent spike, skip only the weight read and exact zero add; finite nonnegative weights and the +0 group accumulator make this neutral in round-to-nearest, including signed zeros. Always execute group-to-seed addition, delay reconstruction, analog trace and validity. Precisely compare to original byte SELL, both low and high activity, 512 steps with matched 256/512 chunks. No sparse speed claim until actual tests; no default switch.
