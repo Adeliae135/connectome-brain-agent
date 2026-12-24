@@ -1,0 +1,27 @@
+{
+  "dataset_id": "000293",
+  "version": "0.220708.1652",
+  "doi": "10.48324/dandi.000293/0.220708.1652",
+  "selection_seed": "20261224-human-cortical-long-square-000293",
+  "role": "metadata_only_non_l1_human_cortex",
+  "raw_bytes_downloaded": 0,
+  "model_promotion": false,
+  "prior_human_raw_assets": 50,
+  "max_assets": 6,
+  "max_asset_bytes": 30000000,
+  "max_total_bytes": 60000000,
+  "status": "source_metadata_unavailable_or_unverified",
+  "failure_type": "InventoryMismatch",
+  "failure_reason": "release inventory/species mismatch",
+  "http_status": null,
+  "release_summary": {
+    "source_files_reported": 121,
+    "source_groups_reported": 201,
+    "species_entries": 1,
+    "exact_human_species_entries": 1,
+    "species_name_human_entries": 1
+  },
+  "assets": [],
+  "selected_groups": 0,
+  "planned_bytes": 0
+}
