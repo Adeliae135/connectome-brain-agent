@@ -252,7 +252,10 @@ def test_compact_eligibility_compiled_native_boundary(mode,validation,skip):
     assert result["spike_mismatches"]==0 and result["restored_continuation"]=="passed"
     expected={mode+"_zero",mode+"_active"} if skip else {mode+"_active"}
     calls=obj.learning_backend_compile_calls
-    assert set(calls)==expected and min(calls.values())>=1
+    # The compiler owns both branch objects; only invoked branches count.
+    assert {k for k,v in calls.items() if v>0}==expected
+    if not skip:
+        assert calls[mode+'_zero']==0
     # Arbitrary native checkpoint may contain legal inhibited negative
     # zero; the compact representation rejects rather than normalize it.
     _,eager=make_runtime(cfg,"eager",dynamics_mode="eager",projection_mode="dense")
