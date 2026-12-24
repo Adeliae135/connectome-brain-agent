@@ -29,12 +29,15 @@ def counts(obj):
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=False,fuse_validation=False):
+def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=False,fuse_validation=False,compact_eligibility=False):
     if type(factor_arrival) is not bool:
         raise TypeError('factor_arrival must be boolean')
-    if type(fuse_validation) is not bool or (factor_arrival and fuse_validation):
+    if type(fuse_validation) is not bool or type(compact_eligibility) is not bool or sum((factor_arrival,fuse_validation,compact_eligibility))>1:
         raise ValueError("select at most one learning experiment")
-    baseline,candidate=(('compiled_whole','compiled_validated') if fuse_validation else
+    if compact_eligibility and "pair" in modes:
+        raise ValueError("compact eligibility requires three-factor modes")
+    baseline,candidate=(('compiled_validated','compiled_compact_eligibility') if compact_eligibility else
+                        ('compiled_whole','compiled_validated') if fuse_validation else
                         ('compiled_whole','compiled_factored') if factor_arrival else
                         ('eager','compiled_whole'))
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes):
@@ -46,7 +49,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=Fal
     if device.type=="cuda" and not torch.cuda.is_available() or device.type=="mps" and not torch.backends.mps.is_available():
         raise RuntimeError("requested accelerator unavailable; no fallback")
     import torch._dynamo as dynamo
-    report={"benchmark_kind":"fused_validation_circuit_v1" if fuse_validation else "factored_arrival_circuit_v1" if factor_arrival else "compiled_learning_circuit_v1","environment":_metadata(device),
+    report={"benchmark_kind":"compact_eligibility_circuit_v1" if compact_eligibility else "fused_validation_circuit_v1" if fuse_validation else "factored_arrival_circuit_v1" if factor_arrival else "compiled_learning_circuit_v1","environment":_metadata(device),
         "config":{"sizes":list(sizes),"modes":list(modes),"chunks":list(chunks),"steps":STEPS,"dt_ms":.2,
                   "substeps":2,"batch":1,"edges_per_cell":16,"runs":runs,"dynamics_mode":"compiled_precise",
                   "projection_mode":"compiled_group","baseline_learning":baseline,"candidate_learning":candidate},
@@ -89,6 +92,8 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=Fal
             del ref
             layout = runtimes["candidate"][0]._compiled_learning.arrival_layout
             layout_stats = None if layout is None else layout.statistics(drive.shape[1],drive.dtype)
+            eligibility_layout = runtimes['candidate'][0]._compiled_learning.eligibility_layout
+            eligibility_stats = None if eligibility_layout is None else eligibility_layout.sizes(drive.shape[1],drive.dtype)
             for chunk in chunks:
                 timings={}
                 before={label:counts(obj) for label,(obj,call) in runtimes.items()}
@@ -98,7 +103,7 @@ def run(device,*,sizes=SIZES,modes=MODES,chunks=CHUNKS,runs=2,factor_arrival=Fal
                     raise AssertionError("compiler recompiled during warm timing")
                 a,b=(timings[k]["median_seconds"] for k in ("baseline","candidate"))
                 report["rows"].append({"neurons":n,"edges":cfg.connectivity.edge_count,"mode":mode,"chunk":chunk,
-                    "activity":act,"arrival_layout":layout_stats,"parity":checks[chunk],"preparation_seconds":preparation,
+                    "activity":act,"arrival_layout":layout_stats,"eligibility_layout":eligibility_stats,"parity":checks[chunk],"preparation_seconds":preparation,
                     "cold_first_full_chunk_seconds":cold,"backend_compile_calls":before,"warm_recompile":False,
                     "baseline_timing":timings["baseline"],"candidate_timing":timings["candidate"],
                     "baseline_steps_s":STEPS/a,"candidate_steps_s":STEPS/b,"speedup":a/b})
@@ -110,16 +115,18 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--device",choices=("cpu","mps","cuda"),required=True)
     p.add_argument("--sizes",nargs="+",type=int,default=SIZES)
-    p.add_argument("--modes",nargs="+",choices=MODES,default=MODES)
+    p.add_argument("--modes",nargs="+",choices=MODES)
     p.add_argument("--chunks",nargs="+",type=int,default=CHUNKS)
     p.add_argument("--runs",type=int,default=2)
     experiments=p.add_mutually_exclusive_group()
     experiments.add_argument("--factor-arrival",action="store_true")
     experiments.add_argument("--fuse-validation",action="store_true")
+    experiments.add_argument("--compact-eligibility",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    report=run(torch.device(a.device),sizes=a.sizes,modes=a.modes,chunks=a.chunks,runs=a.runs,factor_arrival=a.factor_arrival,fuse_validation=a.fuse_validation)
+    modes=a.modes if a.modes is not None else (("reward","competitive") if a.compact_eligibility else MODES)
+    report=run(torch.device(a.device),sizes=a.sizes,modes=modes,chunks=a.chunks,runs=a.runs,factor_arrival=a.factor_arrival,fuse_validation=a.fuse_validation,compact_eligibility=a.compact_eligibility)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,allow_nan=False))

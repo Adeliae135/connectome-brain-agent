@@ -70,7 +70,7 @@ def test_compiled_reward_rejects_overflow_before_clipping():
     cfg,_=condition(base,reward,budget,"reward")
     cfg=replace(cfg,plasticity_parameters=replace(cfg.plasticity_parameters,learning_rate=1e20))
     signal=reward[:2].clone().fill_(1e20)
-    for mode in ("eager","compiled_whole","compiled_validated"):
+    for mode in ("eager","compiled_whole","compiled_validated","compiled_compact_eligibility"):
         _,call=make_runtime(cfg,mode,dynamics_mode="eager",projection_mode="dense")
         with pytest.raises(ValueError,match="non-finite|invalid"):
             call(drive[:2],modulator=signal)
@@ -224,3 +224,51 @@ def test_fused_compiled_full_circuit(mode,validation):
     calls=obj.learning_backend_compile_calls
     assert set(calls)==expected and min(calls.values())>=1
     assert obj._compiled_learning.fused_validation==validation
+
+
+def test_compact_eligibility_requires_three_factor():
+    base,drive,reward,budget=learning_workload(32,16,torch.device("cpu"))
+    cfg,_=condition(base,reward,budget,"pair")
+    with pytest.raises(ValueError,match="three-factor"):
+        PreparedLearningCircuit(cfg,learning_mode="compiled_compact_eligibility")
+
+
+@compile_test
+@pytest.mark.parametrize("mode",["reward","competitive"])
+@pytest.mark.parametrize("validation",["reference","range"])
+@pytest.mark.parametrize("skip",[True,False])
+def test_compact_eligibility_compiled_native_boundary(mode,validation,skip):
+    import torch._dynamo as dynamo
+    dynamo.reset()
+    device=torch.device(os.environ.get("COMPILED_TEST_DEVICE","cpu"))
+    base,drive,reward,budget=learning_workload(32,16,device)
+    cfg,signal=condition(base,reward,budget,mode)
+    drive=torch.cat((drive,torch.zeros_like(drive)),dim=1)
+    signal=torch.cat((signal,-signal),dim=1)
+    obj,call=make_runtime(cfg,"compiled_compact_eligibility",dynamics_mode="eager",projection_mode="dense",
+                          validation_mode=validation,skip_zero_reward=skip)
+    ref=_ref(cfg)(drive,modulator=signal)
+    result=parity(cfg,ref,call,drive,signal,8)
+    assert result["spike_mismatches"]==0 and result["restored_continuation"]=="passed"
+    expected={mode+"_zero",mode+"_active"} if skip else {mode+"_active"}
+    calls=obj.learning_backend_compile_calls
+    assert set(calls)==expected and min(calls.values())>=1
+    # Arbitrary native checkpoint may contain legal inhibited negative
+    # zero; the compact representation rejects rather than normalize it.
+    _,eager=make_runtime(cfg,"eager",dynamics_mode="eager",projection_mode="dense")
+    first=eager(drive[:5],modulator=signal[:5])
+    x=first.final_state.plasticity
+    e=x.eligibility.clone()
+    idx=obj._compiled_learning.eligibility_layout.inh
+    e[0,idx[0]]=-0.
+    invalid=replace(first.final_state,plasticity=replace(x,eligibility=e))
+    obj._validate_checkpoint(invalid)
+    with pytest.raises(ValueError,match="positive zero"):
+        call(drive[5:8],initial_state=invalid,modulator=signal[5:8])
+    mid=call(drive[5:10],initial_state=first.final_state,modulator=signal[5:10])
+    exact=eager(drive[5:10],initial_state=first.final_state,modulator=signal[5:10])
+    from evaluation.heterogeneous_learning_benchmark import _check_prepared
+    _check_prepared(exact,mid,cfg)
+    later=eager(drive[10:],initial_state=mid.final_state,modulator=signal[10:])
+    expected_later=eager(drive[10:],initial_state=exact.final_state,modulator=signal[10:])
+    _check_prepared(expected_later,later,cfg)

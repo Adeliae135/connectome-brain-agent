@@ -10,7 +10,7 @@ import time
 import torch
 
 from core.compiled_dynamics import CompiledDynamics
-from core.compiled_plasticity import make_kernel, unpack, pack
+from core.compiled_plasticity import make_kernel, unpack, pack, EligibilityLayout, make_compact_kernel
 from evaluation.compiled_plasticity_probe import (
     SIZES, STEPS, inputs, comparison, reference, trajectory,
 )
@@ -19,72 +19,6 @@ from evaluation.heterogeneous_circuit_benchmark import _sync
 from evaluation.matched_neural_step_benchmark import _metadata
 
 MODES=("reward_zero","reward_active","competitive_zero","competitive_active")
-
-
-class EligibilityLayout:
-    """Native inhibited eligibility is always zero after an update.
-
-    Keep stable excitatory indices. Only accept native checkpoints that
-    can be represented exactly (including the sign of inhibited zero).
-    No change to native weight, trace, history or reduction order.
-    """
-    def __init__(self, learner):
-        self.exc=(~learner.graph.is_inhibitory).nonzero(as_tuple=True)[0]
-        self.inh=learner.graph.is_inhibitory.nonzero(as_tuple=True)[0]
-        self.edges=learner.graph.edge_count
-
-    def compress(self, values):
-        a,p,w,h,e=values
-        if e.ndim!=2 or e.shape!=w.shape or e.shape[1]!=self.edges:
-            raise ValueError("native eligibility shape mismatch")
-        inhibited=e.index_select(1,self.inh)
-        if not bool((inhibited==0).all() & ~torch.signbit(inhibited).any()):
-            raise ValueError("inhibited eligibility is not exactly positive zero")
-        return a,p,w,h,e.index_select(1,self.exc)
-
-    def expand(self, values):
-        a,p,w,h,e=values
-        return a,p,w,h,torch.zeros_like(w).index_copy(1,self.exc,e)
-
-    def sizes(self, batch, dtype):
-        item=torch.empty((),dtype=dtype).element_size()
-        return {"edge_count":self.edges,"excitatory_edges":self.exc.numel(),
-                "full_eligibility_bytes":batch*self.edges*item,
-                "compact_eligibility_bytes":batch*self.exc.numel()*item,
-                "layout_index_bytes":sum(t.numel()*t.element_size() for t in (self.exc,self.inh))}
-
-
-def make_compact_kernel(learner, mode, dt, layout):
-    g,p=learner.graph,learner.reward_parameters
-    da,dp,de=(math.exp(-dt/tau) for tau in (p.tau_plus_ms,p.tau_minus_ms,p.tau_eligibility_ms))
-    has_inhibitory=layout.inh.numel()>0
-
-    def step(emitted,arrival,post,weights,history,eligibility,slots,write,modulator):
-        event=history.permute(1,0,2)[:,slots,g.pre_indices].to(g.dtype)
-        spikes=emitted.to(g.dtype)
-        a=arrival*da
-        p_trace=post*dp
-        # Compute the original full delta (including inhibited edges) so
-        # overflow is never hidden by compact eligibility.
-        delta=(p.a_plus*a*spikes.index_select(1,g.post_indices)
-               -p.a_minus*p_trace.index_select(1,g.post_indices)*event)
-        e=eligibility*de+delta.index_select(1,layout.exc)
-        valid_change=valid_budget=delta.new_ones((),dtype=torch.bool)
-        if mode.endswith("_active"):
-            factor=p.learning_rate*modulator.unsqueeze(1)
-            change=factor*e
-            valid_change=torch.isfinite(change).all()
-            if has_inhibitory:
-                # The dense implementation forms change for inhibited zero
-                # eligibility too: inf*0 is invalid even if weights are fixed.
-                valid_change=valid_change & torch.isfinite(factor*0.).all()
-            exc_weights=(weights.index_select(1,layout.exc)+change).clamp(p.weight_min,p.weight_max)
-            weights=weights.index_copy(1,layout.exc,exc_weights)
-            if learner.budget is not None:
-                weights,valid_budget=learner._apply_budget_unchecked(weights,modulator)
-        new_history=history.index_copy(0,write,emitted.unsqueeze(0))
-        return a+event,p_trace+spikes,weights,new_history,e,delta,torch.isfinite(delta).all(),valid_change,valid_budget
-    return step
 
 
 def check_trajectory(learner,mode,dt,call,layout,initial,seq):

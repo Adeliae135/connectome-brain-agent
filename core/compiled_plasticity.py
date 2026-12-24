@@ -34,7 +34,7 @@ def _range_weight_valid(weights, original, inhibitory, minimum, maximum):
     return torch.where(inhibitory, weights == original, inside).all()
 
 
-def plasticity_valid(learner, state, *, weights_changed=True, validation_mode="reference"):
+def plasticity_valid(learner, state, *, weights_changed=True, validation_mode="reference", compact_eligibility=False):
     """Shared device-only intermediate checks for eager and compiled paths."""
     g, p = learner.graph, learner.config
     if validation_mode == "range":
@@ -55,7 +55,10 @@ def plasticity_valid(learner, state, *, weights_changed=True, validation_mode="r
     if isinstance(learner, DelayedThreeFactorSTDP):
         finite = _range_finite if validation_mode == "range" else lambda t: torch.isfinite(t).all()
         valid = valid & finite(state.eligibility)
-        valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
+        if not compact_eligibility:
+            valid = valid & torch.where(g.is_inhibitory, state.eligibility == 0, True).all()
+        # Compact layout has no inhibitory entries, which expand to exact
+        # positive zero. Its native incoming checkpoint was validated first.
         if learner.budget is not None and weights_changed:
             totals = learner._incoming(state.weights_nS)
             tolerance = learner.budget * (16 * torch.finfo(g.dtype).eps)
@@ -174,13 +177,88 @@ def make_kernel(learner,mode,dt,*,arrival_layout=None,fused_validation=None):
     return step
 
 
+class EligibilityLayout:
+    """Native inhibited eligibility is always zero after an update.
+
+    Keep stable excitatory indices. Only accept native checkpoints that
+    can be represented exactly (including the sign of inhibited zero).
+    No change to native weight, trace, history or reduction order.
+    """
+    def __init__(self, learner):
+        self.exc=(~learner.graph.is_inhibitory).nonzero(as_tuple=True)[0]
+        self.inh=learner.graph.is_inhibitory.nonzero(as_tuple=True)[0]
+        self.edges=learner.graph.edge_count
+
+    def compress(self, values):
+        a,p,w,h,e=values
+        if e.ndim!=2 or e.shape!=w.shape or e.shape[1]!=self.edges:
+            raise ValueError("native eligibility shape mismatch")
+        inhibited=e.index_select(1,self.inh)
+        if not bool((inhibited==0).all() & ~torch.signbit(inhibited).any()):
+            raise ValueError("inhibited eligibility is not exactly positive zero")
+        return a,p,w,h,e.index_select(1,self.exc)
+
+    def expand(self, values):
+        a,p,w,h,e=values
+        return a,p,w,h,torch.zeros_like(w).index_copy(1,self.exc,e)
+
+    def sizes(self, batch, dtype):
+        item=torch.empty((),dtype=dtype).element_size()
+        return {"edge_count":self.edges,"excitatory_edges":self.exc.numel(),
+                "full_eligibility_bytes":batch*self.edges*item,
+                "compact_eligibility_bytes":batch*self.exc.numel()*item,
+                "layout_index_bytes":sum(t.numel()*t.element_size() for t in (self.exc,self.inh))}
+
+
+def make_compact_kernel(learner, mode, dt, layout, *, fused_validation=None):
+    g,p=learner.graph,learner.reward_parameters
+    da,dp,de=(math.exp(-dt/tau) for tau in (p.tau_plus_ms,p.tau_minus_ms,p.tau_eligibility_ms))
+    has_inhibitory=layout.inh.numel()>0
+
+    def step(emitted,arrival,post,weights,history,eligibility,slots,write,modulator):
+        event=history.permute(1,0,2)[:,slots,g.pre_indices].to(g.dtype)
+        spikes=emitted.to(g.dtype)
+        a=arrival*da
+        p_trace=post*dp
+        # Compute the original full delta (including inhibited edges) so
+        # overflow is never hidden by compact eligibility.
+        delta=(p.a_plus*a*spikes.index_select(1,g.post_indices)
+               -p.a_minus*p_trace.index_select(1,g.post_indices)*event)
+        e=eligibility*de+delta.index_select(1,layout.exc)
+        valid_change=valid_budget=delta.new_ones((),dtype=torch.bool)
+        if mode.endswith("_active"):
+            factor=p.learning_rate*modulator.unsqueeze(1)
+            change=factor*e
+            valid_change=torch.isfinite(change).all()
+            if has_inhibitory:
+                # The dense implementation forms change for inhibited zero
+                # eligibility too: inf*0 is invalid even if weights are fixed.
+                valid_change=valid_change & torch.isfinite(factor*0.).all()
+            exc_weights=(weights.index_select(1,layout.exc)+change).clamp(p.weight_min,p.weight_max)
+            weights=weights.index_copy(1,layout.exc,exc_weights)
+            if learner.budget is not None:
+                weights,valid_budget=learner._apply_budget_unchecked(weights,modulator)
+        new_history=history.index_copy(0,write,emitted.unsqueeze(0))
+        updated=DelayedThreeFactorSTDPState(a+event,p_trace+spikes,weights,new_history,e)
+        finite_delta=torch.isfinite(delta).all()
+        if fused_validation is not None:
+            delta_check=_range_finite(delta) if fused_validation=="range" else finite_delta
+            result=delta_check & plasticity_valid(
+                learner,updated,weights_changed=not mode.endswith("_zero"),
+                validation_mode=fused_validation,compact_eligibility=True)
+        else:
+            result=delta
+        return (*unpack(updated),result,finite_delta,valid_change,valid_budget)
+    return step
+
+
 class CompiledPlasticity:
     """Compile pair/zero/active branches without changing validation.
 
     Own O(edges + delay slots) indexes, not a full delay-by-edge table.
     Caller validates state and proves any zero-reward branch.
     """
-    def __init__(self,learner,dt_ms,*,factor_arrival=False,fused_validation=None):
+    def __init__(self,learner,dt_ms,*,factor_arrival=False,fused_validation=None,compact_eligibility=False):
         if type(factor_arrival) is not bool:
             raise TypeError('factor_arrival must be boolean')
         if fused_validation not in (None, "reference", "range"):
@@ -191,15 +269,24 @@ class CompiledPlasticity:
         self.learner=learner
         self.arrival_layout = FactoredArrivalLayout(learner) if factor_arrival else None
         self.reward_mode=isinstance(learner,DelayedThreeFactorSTDP)
+        if type(compact_eligibility) is not bool:
+            raise TypeError("compact_eligibility must be boolean")
+        if compact_eligibility and (not self.reward_mode or factor_arrival or fused_validation is None):
+            raise ValueError("compact eligibility requires three-factor fused validation with native arrival")
+        self.eligibility_layout=EligibilityLayout(learner) if compact_eligibility else None
         if self.reward_mode:
             prefix="competitive" if learner.budget is not None else "reward"
             modes=(prefix+"_zero",prefix+"_active")
         else:
             modes=("pair",)
         self._modes=modes
-        self._kernels={m:CompiledDynamics(make_kernel(learner,m,dt_ms,arrival_layout=self.arrival_layout,
-                                       fused_validation=self.fused_validation),emulate_precision_casts=True)
-                       for m in modes}
+        def kernel(mode):
+            if self.eligibility_layout is not None:
+                return make_compact_kernel(learner,mode,dt_ms,self.eligibility_layout,
+                                           fused_validation=self.fused_validation)
+            return make_kernel(learner,mode,dt_ms,arrival_layout=self.arrival_layout,
+                               fused_validation=self.fused_validation)
+        self._kernels={m:CompiledDynamics(kernel(m),emulate_precision_casts=True) for m in modes}
         g=learner.graph
         self._delays=(torch.tensor(learner.delays,device=g.device,dtype=torch.int64)
                       if self.arrival_layout is None else self.arrival_layout.delays)
