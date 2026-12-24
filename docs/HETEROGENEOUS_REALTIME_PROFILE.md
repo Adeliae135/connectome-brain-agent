@@ -400,3 +400,45 @@ snapshot bytes and same-run compact eager comparison. History metadata
 and future-spike constraints checked in the independent full trajectory
 and boundary validations; not a substitute for production validation.
 CPU prereq only until actual CUDA run. No production modifications.
+
+### Actual validated compact CUDA graph result (PR #366)
+
+Free Tesla T4, exact merged `d1f2c1800f9dec8b09cec7f394cac5b4746ab2a1`,
+PyTorch 2.14.1+cu130, CUDA 13.0. All twelve full and compact graph
+cases passed first and changed-input continuation final state, exact
+ordered validation flags, independent full trace, eight replays per
+variant, max numerical error 5.96e-8.
+
+| Neurons | Compact/full graph geometric mean | Compact/eager geometric mean |
+| --- | ---: | ---: |
+| 4,096 | 1.0965 | 3.2689 |
+| 65,536 | 1.1052 | 1.0242 |
+
+65K pair snapshot bytes 200.0002→8.5001 MiB; reward and competition
+264.0002→12.5001 MiB. Stress competition peak allocation increment
+783.066→67.759 MiB (−91.35%); throughput 559.86→615.76 steps/s
+(compact eager 622.53). Compact faster than full graph all twelve,
+but large reward/competition slightly slower than validated eager.
+This is isolated learning and includes more per-step checks than #365;
+do not compare the raw rates across experiments. Runtime released.
+No new full circuit throughput claim.
+
+### Full recurrent graph experiment
+
+Extract the existing prepared numerical body as a private method.
+Public preparation and transaction validation are unchanged, including
+finite current, signal schedule, bound graph and checkpoint guards,
+every step's validity accumulation, final trace checks, exact logical
+step and output validation. No second implementation of learning,
+projection or integration. The experimental evaluation-only subclass
+captures eager dense tensor computation with fixed current and native
+state shapes, fixed reward zero/nonzero schedule and both ring offsets.
+Input state and live drive/signed reward copied; pending rings freshly
+cloned inside capture, full neural trace, native final state and scalar
+validity flag independently copied on replay. Public transaction wrapper
+still rejects invalid flag and validates checkpoint before return. Only
+CUDA; bounded graph cache, no fallback. Compare independent reference,
+eager same body and existing best compiled path. Changed input and
+reward signs, restored continuation, and retained first snapshot after
+next replay required before timing; report cold capture/replay counts and
+no graph timing on error. CPU prerequisite tests do not imply CUDA success.
