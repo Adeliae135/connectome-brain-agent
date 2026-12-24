@@ -220,3 +220,22 @@ def test_actual_cuda_block_size_parity(device):
         r=check_streaming(cfg,ref,candidate,drive,16,reference_chunk=4)
         assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
         assert all(v==0 for v in r["max_abs_trace_errors"].values())
+
+
+def test_scaled_benchmark_shard_selection_and_atomic_progress(tmp_path):
+    import json
+    from evaluation.native_cuda_scaled_block_benchmark import select_plan,write_report
+    assert len(select_plan((65536,131072,262144),("sparse","stress"),None))==12
+    assert select_plan((131072,),("stress",),256)==[(131072,512,256,"stress")]
+    with pytest.raises(ValueError,match="chunk"):
+        select_plan((262144,),("sparse",),1024)
+    with pytest.raises(ValueError,match="regime"):
+        select_plan((65536,),("unknown",),512)
+    path=tmp_path/"result.json"
+    partial={"status":"in_progress","rows":[]}
+    write_report(path,partial)
+    assert json.loads(path.read_text())==partial
+    completed={"status":"complete","rows":[{"neurons":131072}]}
+    write_report(path,completed)
+    assert json.loads(path.read_text())==completed
+    assert list(tmp_path.iterdir())==[path]

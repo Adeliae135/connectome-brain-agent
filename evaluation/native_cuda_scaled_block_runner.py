@@ -20,7 +20,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-device", default="T4")
+    p.add_argument("--size", type=int, required=True, choices=(65536,131072,262144))
+    p.add_argument("--regime", required=True, choices=("sparse","stress"))
+    p.add_argument("--chunk", type=int, required=True, choices=(256,512,1024))
     args = p.parse_args()
+    from evaluation.native_cuda_scaled_block_benchmark import select_plan
+    select_plan((args.size,),(args.regime,),args.chunk)
+    if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():
         raise RuntimeError("actual CUDA required")
     device = torch.cuda.get_device_name(0)
@@ -45,19 +51,31 @@ def main():
     if test.returncode:
         raise RuntimeError("CUDA correctness gate failed; benchmark not started")
     bench_log = args.output.with_suffix(".benchmark.log")
-    with bench_log.open("w", encoding="utf-8") as f:
-        bench = subprocess.run([sys.executable, "-m",
-                                "evaluation.native_cuda_scaled_block_benchmark",
-                                "--output", str(args.output)], env=env, stdout=f,
-                               stderr=subprocess.STDOUT, timeout=1500)
-    print("CUDA benchmark exit:", bench.returncode, flush=True)
+    try:
+        with bench_log.open("w", encoding="utf-8") as f:
+            bench = subprocess.run([sys.executable, "-m",
+                                    "evaluation.native_cuda_scaled_block_benchmark",
+                                    "--output", str(args.output), "--size",str(args.size),
+                                    "--regime",args.regime,"--chunk",str(args.chunk)],
+                                   env=env, stdout=f, stderr=subprocess.STDOUT, timeout=1500)
+        print("CUDA benchmark exit:", bench.returncode, flush=True)
+    except subprocess.TimeoutExpired:
+        print("CUDA benchmark timeout after 1500s",flush=True)
+        if args.output.is_file():
+            print("Partial report:",args.output.read_text(encoding="utf-8"),flush=True)
+        raise
+    finally:
+        print(bench_log.read_text(encoding="utf-8")[-12000:],flush=True)
     if bench.returncode or not args.output.is_file():
-        print(bench_log.read_text(encoding="utf-8")[-12000:], flush=True)
         raise RuntimeError("CUDA benchmark failed")
     import hashlib
     raw = args.output.read_bytes()
     report = json.loads(raw)
     assert report["environment"]["cuda_device_name"] == device
+    assert report["status"]=="complete" and len(report["rows"])+len(report["skipped"])==1
+    assert len(report["selected_conditions"])==1
+    condition=(report["rows"]+report["skipped"])[0]
+    assert (condition["neurons"],condition["activity_regime"],condition["chunk"])==(args.size,args.regime,args.chunk)
     print("Report SHA256:", hashlib.sha256(raw).hexdigest(), "bytes:", len(raw), flush=True)
     print("Full report:", raw.decode("utf-8"), flush=True)
     print("CUDA scaled block validation finished", flush=True)

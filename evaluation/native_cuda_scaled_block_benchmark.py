@@ -40,14 +40,25 @@ def construction_preflight(n,steps,device):
             "cuda_total_bytes":int(total)}
 
 
-@torch.no_grad()
-def run(device,*,sizes=(65536,131072,262144)):
-    if device.type!="cuda" or not torch.cuda.is_available():
-        raise RuntimeError("actual CUDA required")
+def select_plan(sizes,regimes,chunk_filter):
     if not sizes or len(set(sizes))!=len(sizes) or any(n not in (65536,131072,262144) for n in sizes):
         raise ValueError("unsupported sizes")
+    if not regimes or len(set(regimes))!=len(regimes) or any(r not in ("sparse","stress") for r in regimes):
+        raise ValueError("invalid regimes")
+    if chunk_filter is not None and any(chunk_filter not in cs for n,_,cs in PLAN if n in sizes):
+        raise ValueError("invalid chunk for selected sizes")
+    return [(n,steps,c,r) for n,steps,cs in PLAN if n in sizes
+            for r in regimes for c in cs if chunk_filter is None or c==chunk_filter]
+
+
+@torch.no_grad()
+def run(device,*,sizes=(65536,131072,262144),regimes=('sparse','stress'),chunk_filter=None,progress=None):
+    if device.type!="cuda" or not torch.cuda.is_available():
+        raise RuntimeError("actual CUDA required")
+    selected=select_plan(sizes,regimes,chunk_filter)
     report={"benchmark_kind":"native_cuda_scaled_block_tuning_v1","environment":_metadata(device),
-        "rows":[],"skipped":[],"construction":{},"threshold":{},
+        "rows":[],"skipped":[],"construction":{},"threshold":{}, "status":"in_progress",
+        "selected_conditions":[{"neurons":n,"steps":s,"chunk":c,"activity_regime":r} for n,s,c,r in selected],
         "limitations":["Fixed FP32 batch-one full analog trace, same dt and substeps.",
             "All variants use same packed group traversal and data; only thread-block sizes differ.",
             "One dense reference validation per row; each tuned variant compared exactly against independently checked native baseline.",
@@ -55,14 +66,21 @@ def run(device,*,sizes=(65536,131072,262144)):
             "Larger circuit horizon 512 vs 1024 at 65K; compare only identical workload/horizon/chunk.",
             "No default or learning/cognition claim."]}
     report["environment"]["cuda_device_name"]=torch.cuda.get_device_name(device)
+    def publish():
+        if progress is not None:
+            progress(report)
+    publish()
     for n,steps,chunks in PLAN:
         if n not in sizes:continue
+        if chunk_filter is not None: chunks=(chunk_filter,)
+        print(f"BEGIN size={n} steps={steps}",flush=True)
         mem=construction_preflight(n,steps,device)
         report["construction"][str(n)]=mem
         if not mem["allowed"]:
-            for regime in ("sparse","stress"):
+            for regime in regimes:
                 for chunk in chunks:report["skipped"].append({"neurons":n,"steps":steps,"chunk":chunk,
                     "activity_regime":regime,"reason":"insufficient_construction_headroom","memory":mem})
+            publish()
             continue
         cfg,stress,reward,budget=learning_workload(n,steps,device)
         cfg,_=condition(cfg,reward,budget,"fixed")
@@ -74,19 +92,23 @@ def run(device,*,sizes=(65536,131072,262144)):
             tuned.set_block_size(block)
             th[str(block)]=threshold_check(cfg,tuned,dense)
         report["threshold"][str(n)]=th
+        publish()
         fbase=adapter(base);ftuned=adapter(tuned)
-        for regime in ("sparse","stress"):
+        for regime in regimes:
             drive=sparse_drive(stress) if regime=="sparse" else stress
             for chunk in chunks:
+                print(f"BEGIN row size={n} chunk={chunk} regime={regime}",flush=True)
                 mem=preflight(n,chunk,device)
                 if not mem["allowed"]:
                     report["skipped"].append({"neurons":n,"steps":steps,"chunk":chunk,
-                        "activity_regime":regime,"reason":"insufficient_measured_headroom","memory":mem});continue
+                        "activity_regime":regime,"reason":"insufficient_measured_headroom","memory":mem})
+                    publish();continue
                 checks={"base":check_streaming(cfg,dense,base,drive,chunk)}
                 # The base becomes a short-chunk reference for tuned checks;
                 # read its full-chunk metrics now, before those calls.
                 assert base.last_spike_history_bytes==n*chunk
                 assert base.last_native_dispatches==chunk+1 and base.last_native_host_calls==1
+                print(f"PASSED dense reference size={n} chunk={chunk} regime={regime}",flush=True)
                 for block in BLOCKS:
                     tuned.set_block_size(block)
                     checks[str(block)]=check_streaming(cfg,base,tuned,drive,chunk,reference_chunk=32)
@@ -113,21 +135,36 @@ def run(device,*,sizes=(65536,131072,262144)):
                     "native_dispatches_per_chunk":chunk+1,"native_host_calls_per_chunk":1,
                     "parity":checks,"timing":times,"best":best,
                     "best_vs_base":times[best]["steps_s"]/times["base"]["steps_s"]})
+                publish()
+                print(f"DONE size={n} chunk={chunk} regime={regime}",flush=True)
             del drive
             torch.cuda.empty_cache()
         del cfg,stress,reward,budget,dense,base,tuned,fbase,ftuned
         gc.collect();torch.cuda.empty_cache()
+    report["status"]="complete"
+    publish()
     return report
+
+
+def write_report(path,report):
+    """Publish atomically; partial reports are never marked complete."""
+    raw=json.dumps(report,indent=2,allow_nan=False)+"\n"
+    temporary=path.with_suffix(path.suffix+".tmp")
+    temporary.write_text(raw,encoding="utf-8")
+    temporary.replace(path)
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--size",type=int,required=True,choices=(65536,131072,262144))
+    p.add_argument("--regime",required=True,choices=("sparse","stress"))
+    p.add_argument("--chunk",type=int,required=True,choices=(256,512,1024))
     args=p.parse_args();torch.set_num_threads(2)
-    result=run(torch.device("cuda"))
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    out=json.dumps(result,indent=2,allow_nan=False)+"\n"
-    args.output.write_text(out,encoding="utf-8");print(out)
+    if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
+    run(torch.device("cuda"),sizes=(args.size,),regimes=(args.regime,),chunk_filter=args.chunk,
+        progress=lambda report:write_report(args.output,report))
 
 
 if __name__=="__main__":
