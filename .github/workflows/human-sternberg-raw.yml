@@ -1,0 +1,46 @@
+name: Human Sternberg Neural Raw QC
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_activity/sternberg_raw.py"
+      - "data/empirical/human_activity/functional_source_manifest.json"
+      - "tests/test_human_sternberg_raw.py"
+      - ".github/workflows/human-sternberg-raw.yml"
+permissions:
+  contents: read
+jobs:
+  verify-bounded-neural-data:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+      - run: python -m pytest -q tests/test_human_sternberg_raw.py tests/test_human_activity_source_discovery.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_activity.sternberg_raw --output artifacts/human-sternberg-raw-qc.json
+      - name: Check bounded acquisition and aggregate scope
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-sternberg-raw-qc.json"))
+          assert r["dataset_id"]=="DANDI:000469" and r["version"]=="0.240123.1806"
+          assert r["totals"]["integrity_verified_files"]==len(r["files"])==2
+          assert r["totals"]["bytes"]==86922496 and r["model_fitted"] is False and r["model_promotion"] is False
+          for f in r["files"]:
+              if f["source_status"]=="verified":
+                  assert sum(f["neural"]["unit_status_counts"].values())==f["neural"]["declared_units"]
+                  assert f["trials"]["valid"]+f["trials"]["rejected"]==f["trials"]["declared"]
+                  if f["maintenance"]["status"]=="verified":
+                      assert sum(x["valid_trials"] for x in f["maintenance"]["by_load"].values())==f["maintenance"]["valid_maintenance_trials"]
+          print("Exact raw hashes and aggregate-only neural/time QC.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-sternberg-raw-qc
+          path: artifacts/human-sternberg-raw-qc.json
+          if-no-files-found: error
+          retention-days: 14

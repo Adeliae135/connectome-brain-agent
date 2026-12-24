@@ -41,3 +41,40 @@ do not claim whole-file SHA-256 verification. Compare population
 statistics or working-memory firing activity on appropriately scoped
 tasks, without interpreting clinical states, making diagnoses,
 or claiming equivalent intelligence.
+
+
+## Actual metadata inventory (PR #381)
+
+[Workflow 51570626342](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51570626342)
+passed 28 tests. AJILE12 55 NWBs, 12 path groups, exactly 845,869,916,389
+bytes total; smallest 8,423,948,193 bytes, no bounded full-file group.
+Two range-only pins retained. Sternberg 41 NWBs, 21 path groups,
+9,788,560,252 bytes total; smallest 25,582,000 bytes and seven groups
+qualify for bounded full acquisition. Fixed selection two pins,
+25,582,000 and 61,340,496 bytes, total 86,922,496 bytes. No raw bytes
+accessed. Full metadata-only report frozen in
+`data/empirical/human_activity/functional_source_manifest.json`.
+
+## Bounded whole-file Sternberg neural QC
+
+Use only the two whole-file candidates, never the AJILE12 range-only
+pins. Reproduce immutable manifest, verify actual bytes and SHA-256 in a
+temporary cache. The [source data descriptor](https://doi.org/10.1038/s41597-024-02943-8)
+documents screening versus Sternberg session identifiers, ragged unit
+spike timestamps and trial-level timing and load fields. The reader
+takes only a fixed allowlist of spike timestamps, ragged indices, trial
+start/stop and (for the Sternberg task) maintenance onset, probe onset
+and load. Do not read subjects, images, electrode geography, task
+responses or raw waveform fields. Reject nonlocal/virtual HDF5 storage
+and shape/type errors, invalid jagged bounds and unsorted/nonfinite
+units without silently sorting. Quantify empty/rejected units and
+valid nonoverlapping trial intervals. Maintenance windows are half-open,
+and pooled rates are valid event counts divided by unit-time exposure,
+reported only in aggregate per task load and source file. No individual
+spike trains or trials published. No fit or claim of working-memory
+performance; screening data alone cannot establish delay-period behavior.
+
+```sh
+python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+python -m data.empirical.human_activity.sternberg_raw --output artifacts/human-sternberg-raw-qc.json
+```
