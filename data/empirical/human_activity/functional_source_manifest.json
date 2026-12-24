@@ -1,0 +1,79 @@
+{
+  "selection_seed": "20261224-human-functional-source-metadata",
+  "max_full_asset_bytes": 120000000,
+  "max_full_total_bytes_per_source": 240000000,
+  "max_pins_per_source": 2,
+  "raw_bytes_downloaded": 0,
+  "sources": [
+    {
+      "dataset_id": "000055",
+      "version": "0.261123.1703",
+      "doi": "10.48324/dandi.000055/0.261123.1703",
+      "license": "spdx:CC-BY-4.0",
+      "role": "naturalistic_ecog_pose",
+      "source_files": 55,
+      "source_subjects_reported": 12,
+      "source_total_bytes": 845869916389,
+      "nwb_files": 55,
+      "nwb_smallest_bytes": 8423948193,
+      "nwb_largest_bytes": 19968975003,
+      "distinct_nwb_path_groups": 12,
+      "bounded_full_file_eligible_groups": 0,
+      "pins": [
+        {
+          "asset_id": "32de40d1-8396-46ad-8842-1513e2a12284",
+          "bytes": 14686312402,
+          "sha256": "170e30c7490363f97be3f0976e7529d710e8b394d08d1148615083bd251fafe5",
+          "candidate_access": "range_only_candidate"
+        },
+        {
+          "asset_id": "e18a1868-0852-4f34-9a99-16402ab5fdea",
+          "bytes": 12766262411,
+          "sha256": "976572c8078874dc18f91ca06e8f2e73350da2699b5ec79fd51020a48252c124",
+          "candidate_access": "range_only_candidate"
+        }
+      ],
+      "raw_bytes_downloaded": 0,
+      "full_file_candidate_bytes": 0,
+      "status": "metadata_pins_ready"
+    },
+    {
+      "dataset_id": "000469",
+      "version": "0.240123.1806",
+      "doi": "10.48324/dandi.000469/0.240123.1806",
+      "license": "spdx:CC-BY-4.0",
+      "role": "working_memory_single_units",
+      "source_files": 41,
+      "source_subjects_reported": 21,
+      "source_total_bytes": 9788560252,
+      "nwb_files": 41,
+      "nwb_smallest_bytes": 25582000,
+      "nwb_largest_bytes": 615628696,
+      "distinct_nwb_path_groups": 21,
+      "bounded_full_file_eligible_groups": 7,
+      "pins": [
+        {
+          "asset_id": "bb415d95-baf6-43c6-be6c-dcd765dd3af1",
+          "bytes": 25582000,
+          "sha256": "311de59768282dfe9bb7df249abf0e1efb5383981c6fe93d5760a32da9fe6270",
+          "candidate_access": "bounded_full_file_candidate"
+        },
+        {
+          "asset_id": "01165f77-101a-419e-9078-70a6de931e78",
+          "bytes": 61340496,
+          "sha256": "ca301e35b97316a4086f6ea2de92d9591281e68b7e66003f074dc21a3e0b952f",
+          "candidate_access": "bounded_full_file_candidate"
+        }
+      ],
+      "raw_bytes_downloaded": 0,
+      "full_file_candidate_bytes": 86922496,
+      "status": "metadata_pins_ready"
+    }
+  ],
+  "limitations": [
+    "Metadata only; no consent inference, subject characteristics, raw recordings, behavior, or pose read.",
+    "Separate human studies; not a common task or donor comparison.",
+    "Range-only pins are not authorization for whole-file downloads; a separate byte-limited range reader is required.",
+    "Provider SHA is metadata, not a verified file checksum until full bytes are checked."
+  ]
+}
