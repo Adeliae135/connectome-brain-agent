@@ -309,3 +309,11 @@ def test_rat_replay_metadata_and_unverified_source_separate():
     p = b["metadata_verification"]
     assert p["source_files"] == 114 and p["source_subjects_reported"] == 4
     assert p["range_only_candidates"] == 2 and p["bounded_full_file_candidates"] == p["raw_bytes_downloaded"] == 0
+
+def test_rat_replay_partial_schema_is_not_signal_acquisition():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000629-rat-hippocampal-replay-neurofeedback")
+    p = r["partial_schema_verification"]
+    assert p["source_shape"] == [178063048, 128] and p["explicit_timestamps"]
+    assert p["source_assets_partially_read"] == 1 and p["transferred_range_bytes"] == 1310720
+    assert p["signal_samples_decoded"] == 0 and p["whole_file_sha256_verified"] is False
+    assert r["integration_status"] == "metadata_registered" and p["model_promotion"] is False

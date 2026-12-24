@@ -1,0 +1,56 @@
+{
+  "dataset_id": "DANDI:000629",
+  "version": "0.240627.0646",
+  "asset_id": "4747ee12-4588-4dc9-a9af-cd26575f14b7",
+  "source_file_bytes": 57723464841,
+  "provider_sha256_metadata": "51517a6af0ce703dafe2dd16f0e23bd8437fdce62cd5e827d74d1eb76f2c078a",
+  "range_accounting": {
+    "reserved_transfer_bytes": 1310720,
+    "http_range_requests": 5,
+    "max_transfer_bytes": 33554432,
+    "max_requests": 128,
+    "range_ledger_sha256": "5b879ff4e0d4fe36c82d07595963b57f1869174c8bffd5265293a0e27b369306",
+    "whole_file_sha256_verified": false
+  },
+  "neural": {
+    "electrical_series_candidates": 1,
+    "unit_schema": {
+      "units_group_present": false,
+      "spike_times_field_present": false,
+      "spike_times_index_field_present": false
+    },
+    "series_path_sha256": "80295e3d48cd52b1815498b8cb275dd0cb9a81262f9a70e0bcf556e6057f420a",
+    "source_shape": [
+      178063048,
+      128
+    ],
+    "dtype": "int16",
+    "status": "unsupported_or_explicit_timestamp_axis",
+    "timestamp_field_present": true
+  },
+  "figshare_metadata_diagnostic": {
+    "checks": {
+      "article_id_matches": true,
+      "version_matches": true,
+      "doi_matches": true,
+      "published_date_present": true,
+      "public_true": true,
+      "embargo_false": true,
+      "confidential_false": true,
+      "metadata_only_false": true,
+      "eligible_license": false
+    },
+    "missing_visibility_fields": [],
+    "all_original_checks_pass": false,
+    "raw_bytes_downloaded": 0,
+    "file_access_attempted": false
+  },
+  "model_fitted": false,
+  "model_promotion": false,
+  "limitations": [
+    "One range-only file, at most one fixed 0.1-second four-channel neural window, no full SHA verification.",
+    "No behavioral labels, individual spikes, subject fields, electrode coordinates or event detection.",
+    "Path fingerprint is not an anatomical identifier; no replay or simulator mechanism validation.",
+    "Author-processed alternative remains metadata only regardless of diagnostic outcome."
+  ]
+}

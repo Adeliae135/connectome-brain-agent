@@ -86,3 +86,30 @@ regular time, voltage conversion and finite channel scaling. If
 unsupported, report explicit insufficient status; no source switching
 or hidden fallback. No subject/behavior/position/electrode field access,
 whole-source SHA claim, event detection, or model promotion.
+
+
+## First raw source schema result (PR #391)
+
+[Workflow 51589698382](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51589698382)
+passed seven tests. The first 57.7 GB NWB was sampled only at the HDF5
+schema layer: five ranges, 1,310,720 reserved bytes. One typed
+ElectricalSeries, 178,063,048 sample positions by 128 channels, int16.
+No units group. Explicit timestamp dataset rather than regular
+starting-time/rate axis; first attempt retained insufficient signal
+scope instead of guessing a rate. No actual voltage values decoded.
+Exact aggregate: `data/empirical/hippocampal_replay/first_range_schema_qc.json`.
+Figshare diagnostic confirmed identity and access flags, but eligible
+license check failed. No file access is authorized in this workflow.
+
+## Explicit local timestamp adaptation
+
+Repeat the exact prior neural schema, then verify aligned 1D timestamp
+array with seconds unit, read a centered block of at most 10,001
+timestamps, retain only finite strictly increasing local intervals.
+Use median interval and maximum absolute deviation, tolerance
+max(1 ns, 1% of local median); no uniform sampling-rate assumption
+outside this block. Fixed centered 0.1-second window at that local
+rate, with actual interval duration checked, first four source
+channels, validated conversion and gains. No interpolation or
+reselection on failure; no absolute timestamp or signal publication.
+Original strict 32 MiB/128-request budget and no whole-file fallback.

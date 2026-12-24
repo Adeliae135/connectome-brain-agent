@@ -1,0 +1,46 @@
+name: Rat Hippocampal Explicit Timestamp Window
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/hippocampal_replay/explicit_time_probe.py"
+      - "data/empirical/hippocampal_replay/first_range_schema_qc.json"
+      - "tests/test_replay_explicit_time.py"
+      - ".github/workflows/hippocampal-replay-explicit-time.yml"
+permissions:
+  contents: read
+jobs:
+  explicit-timestamp-range:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+      - run: python -m pytest -q tests/test_replay_explicit_time.py tests/test_hippocampal_replay_range.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.hippocampal_replay.explicit_time_probe --output artifacts/rat-replay-explicit-time.json
+      - name: Verify partial time and signal budget
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/rat-replay-explicit-time.json"))
+          a=r["range_accounting"]
+          assert a["reserved_transfer_bytes"]<=32*1024*1024 and a["http_range_requests"]<=128
+          assert a["whole_file_sha256_verified"] is False and r["model_promotion"] is False
+          n=r["neural"]
+          if n["status"]=="partial_explicit_time_window_verified":
+              w=n["window"]; t=n["local_time"]
+              assert t["timestamp_points"]<=10001 and w["samples"]<=10000 and w["channels"]<=4
+              assert w["sample_positions"]==w["samples"]*w["channels"]
+              assert t["status"]=="ready"
+          print("Local timestamp validation only; no whole-file or replay claim.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rat-replay-explicit-time
+          path: artifacts/rat-replay-explicit-time.json
+          if-no-files-found: error
+          retention-days: 14
