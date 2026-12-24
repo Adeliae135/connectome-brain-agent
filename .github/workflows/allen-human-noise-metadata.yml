@@ -1,0 +1,42 @@
+name: Allen human frozen-noise metadata screen
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/allen_cell_types/human_noise_metadata.py"
+      - "tests/test_human_noise_metadata.py"
+      - ".github/workflows/allen-human-noise-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest numpy
+      - run: python -m pytest -q tests/test_human_noise_metadata.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.allen_cell_types.human_noise_metadata --output artifacts/human-noise-metadata.json
+      - name: Verify metadata-only bounds
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-noise-metadata.json"))
+          assert r["raw_bytes_downloaded"]==0 and r["model_promotion"] is False
+          assert len(r["selected"])<=4
+          if r["status"]=="candidate_metadata_ready":
+              assert r["screen_complete"] and 2<=len(r["selected"])<=4
+              assert all(min(map(len,c["noise_sweeps"].values()))>=2 for c in r["selected"])
+          else:
+              assert not r["selected"]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: allen-human-noise-metadata
+          path: artifacts/human-noise-metadata.json
+          if-no-files-found: error
+          retention-days: 14
