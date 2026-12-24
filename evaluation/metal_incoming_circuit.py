@@ -165,6 +165,10 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
     def _shader_source():
         return METAL_SOURCE
 
+    @staticmethod
+    def _spike_history_dtype():
+        return torch.int32
+
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
         steps,batch,n=current_pA.shape
@@ -179,7 +183,8 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
         seed=torch.stack((pending_exc,pending_inh)).contiguous()
         shape=torch.tensor([n,rings,start%rings,steps,self._config.substeps],device=current_pA.device,dtype=torch.int32)
         times=torch.arange(steps,device=current_pA.device,dtype=torch.int32)
-        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=torch.int32)
+        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=self._spike_history_dtype())
+        self.last_spike_history_bytes=spikes.numel()*spikes.element_size()
         trace=current_pA.new_empty((4,steps,1,n))
         good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
         drive=current_pA.contiguous()
