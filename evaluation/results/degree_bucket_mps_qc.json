@@ -1,0 +1,674 @@
+{
+  "benchmark_kind": "degree_bucket_projection_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-24T14:58:52.138840+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "2a32fab5fe74f9b425b77d5b8baefb4173091f32",
+    "github_run_id": "51609692860"
+  },
+  "config": {
+    "steps": 16,
+    "dt_ms": 0.2,
+    "seed": 20261223,
+    "batch": 1,
+    "dtype": "float32",
+    "substeps": 2,
+    "edges_per_cell": 16,
+    "sizes": [
+      4096,
+      65536
+    ],
+    "modes": [
+      "fixed",
+      "competitive"
+    ],
+    "chunks": [
+      8,
+      16
+    ],
+    "runs": 3
+  },
+  "rows": [
+    {
+      "neurons": 4096,
+      "mode": "fixed",
+      "chunk": 8,
+      "layout": {
+        "bucket_edges": 13144,
+        "total_edges": 65536,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 335384
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 0.2487342080000019,
+      "candidate_preparation_seconds": 0.3742583749999966,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 196608,
+        "max_chunk_trace_tensor_bytes": 557056
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 196608,
+        "max_chunk_trace_tensor_bytes": 557056
+      },
+      "baseline": {
+        "median_seconds": 0.15257883399999628,
+        "samples_seconds": [
+          0.15257883399999628,
+          0.14316266699999858,
+          0.15715787500001
+        ],
+        "neuron_steps_per_second": 429522.22324625705,
+        "simulated_ms_per_wall_second": 20.97276480694615,
+        "host_rss_baseline_bytes": 437207040,
+        "host_rss_sampled_peak_bytes": 437256192,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 13135104
+      },
+      "candidate": {
+        "median_seconds": 0.11169445800000233,
+        "samples_seconds": [
+          0.16616774999999961,
+          0.10325504200000069,
+          0.11169445800000233
+        ],
+        "neuron_steps_per_second": 586743.5249114924,
+        "simulated_ms_per_wall_second": 28.649586177318962,
+        "host_rss_baseline_bytes": 437977088,
+        "host_rss_sampled_peak_bytes": 438009856,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 13135104
+      },
+      "baseline_steps_s": 104.86382403473073,
+      "candidate_steps_s": 143.24793088659482,
+      "speedup": 1.366037641724293
+    },
+    {
+      "neurons": 4096,
+      "mode": "fixed",
+      "chunk": 16,
+      "layout": {
+        "bucket_edges": 13144,
+        "total_edges": 65536,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 335384
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 0.2487342080000019,
+      "candidate_preparation_seconds": 0.3742583749999966,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 196608,
+        "max_chunk_trace_tensor_bytes": 1114112
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 196608,
+        "max_chunk_trace_tensor_bytes": 1114112
+      },
+      "baseline": {
+        "median_seconds": 0.04219179099999337,
+        "samples_seconds": [
+          0.03933095900001149,
+          0.04219179099999337,
+          0.058458250000001044
+        ],
+        "neuron_steps_per_second": 1553287.9369830566,
+        "simulated_ms_per_wall_second": 75.84413754800082,
+        "host_rss_baseline_bytes": 439615488,
+        "host_rss_sampled_peak_bytes": 439812096,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 13135104
+      },
+      "candidate": {
+        "median_seconds": 0.06451412500000231,
+        "samples_seconds": [
+          0.08221229200000835,
+          0.06451412500000231,
+          0.0513068340000018
+        ],
+        "neuron_steps_per_second": 1015839.5545161258,
+        "simulated_ms_per_wall_second": 49.601540747857705,
+        "host_rss_baseline_bytes": 439828480,
+        "host_rss_sampled_peak_bytes": 439894016,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 13135104
+      },
+      "baseline_steps_s": 379.22068774000405,
+      "candidate_steps_s": 248.00770373928853,
+      "speedup": 0.653993075159771
+    },
+    {
+      "neurons": 4096,
+      "mode": "competitive",
+      "chunk": 8,
+      "layout": {
+        "bucket_edges": 13144,
+        "total_edges": 65536,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 335384
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 0.3730742919999983,
+      "candidate_preparation_seconds": 0.5294705000000022,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 1015808,
+        "max_chunk_trace_tensor_bytes": 557056
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 1015808,
+        "max_chunk_trace_tensor_bytes": 557056
+      },
+      "baseline": {
+        "median_seconds": 0.10866000000000042,
+        "samples_seconds": [
+          0.10508691600000475,
+          0.11861208300000214,
+          0.10866000000000042
+        ],
+        "neuron_steps_per_second": 603129.0263206308,
+        "simulated_ms_per_wall_second": 29.449659488312054,
+        "host_rss_baseline_bytes": 444530688,
+        "host_rss_sampled_peak_bytes": 444563456,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 15822592
+      },
+      "candidate": {
+        "median_seconds": 0.1406231670000011,
+        "samples_seconds": [
+          0.1406231670000011,
+          0.12671975000000657,
+          0.20471558399999878
+        ],
+        "neuron_steps_per_second": 466039.8524519042,
+        "simulated_ms_per_wall_second": 22.755852170503136,
+        "host_rss_baseline_bytes": 444596224,
+        "host_rss_sampled_peak_bytes": 444694528,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 15822592
+      },
+      "baseline_steps_s": 147.24829744156025,
+      "candidate_steps_s": 113.77926085251568,
+      "speedup": 0.7727034052646501
+    },
+    {
+      "neurons": 4096,
+      "mode": "competitive",
+      "chunk": 16,
+      "layout": {
+        "bucket_edges": 13144,
+        "total_edges": 65536,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 335384
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 131072,
+        "dense_edge_visits": 1048576,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 8192,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 0.3730742919999983,
+      "candidate_preparation_seconds": 0.5294705000000022,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 1015808,
+        "max_chunk_trace_tensor_bytes": 1114112
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 1015808,
+        "max_chunk_trace_tensor_bytes": 1114112
+      },
+      "baseline": {
+        "median_seconds": 0.07943224999999643,
+        "samples_seconds": [
+          0.07943224999999643,
+          0.09008616600000607,
+          0.07452433299999939
+        ],
+        "neuron_steps_per_second": 825055.3144346654,
+        "simulated_ms_per_wall_second": 40.285904025130144,
+        "host_rss_baseline_bytes": 445120512,
+        "host_rss_sampled_peak_bytes": 445169664,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 15822592
+      },
+      "candidate": {
+        "median_seconds": 0.11017495899999119,
+        "samples_seconds": [
+          0.08700091700001167,
+          0.11017495899999119,
+          0.15180649999999218
+        ],
+        "neuron_steps_per_second": 594835.7103541581,
+        "simulated_ms_per_wall_second": 29.044712419636625,
+        "host_rss_baseline_bytes": 445939712,
+        "host_rss_sampled_peak_bytes": 446218240,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 15822592
+      },
+      "baseline_steps_s": 201.42952012565073,
+      "candidate_steps_s": 145.22356209818312,
+      "speedup": 0.7209646431545554
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 8,
+      "layout": {
+        "bucket_edges": 209251,
+        "total_edges": 1048576,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 5339468
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 3.8470394579999834,
+      "candidate_preparation_seconds": 4.340836499999995,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 3145728,
+        "max_chunk_trace_tensor_bytes": 8912896
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 3145728,
+        "max_chunk_trace_tensor_bytes": 8912896
+      },
+      "baseline": {
+        "median_seconds": 0.20994637499998703,
+        "samples_seconds": [
+          0.29079420800002254,
+          0.20994637499998703,
+          0.205539291000008
+        ],
+        "neuron_steps_per_second": 4994494.427446364,
+        "simulated_ms_per_wall_second": 15.241987388447159,
+        "host_rss_baseline_bytes": 671318016,
+        "host_rss_sampled_peak_bytes": 671350784,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 213585920
+      },
+      "candidate": {
+        "median_seconds": 0.23212216600001057,
+        "samples_seconds": [
+          0.22046570799997767,
+          0.2650482920000172,
+          0.23212216600001057
+        ],
+        "neuron_steps_per_second": 4517345.405091353,
+        "simulated_ms_per_wall_second": 13.785844131748515,
+        "host_rss_baseline_bytes": 672006144,
+        "host_rss_sampled_peak_bytes": 672038912,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 213585920
+      },
+      "baseline_steps_s": 76.20993694223579,
+      "candidate_steps_s": 68.92922065874257,
+      "speedup": 0.9044650005548263
+    },
+    {
+      "neurons": 65536,
+      "mode": "fixed",
+      "chunk": 16,
+      "layout": {
+        "bucket_edges": 209251,
+        "total_edges": 1048576,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 5339468
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 3.8470394579999834,
+      "candidate_preparation_seconds": 4.340836499999995,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 3145728,
+        "max_chunk_trace_tensor_bytes": 17825792
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 3145728,
+        "max_chunk_trace_tensor_bytes": 17825792
+      },
+      "baseline": {
+        "median_seconds": 0.147530708000005,
+        "samples_seconds": [
+          0.20254512500000033,
+          0.1386351249999791,
+          0.147530708000005
+        ],
+        "neuron_steps_per_second": 7107510.119181184,
+        "simulated_ms_per_wall_second": 21.690399533633986,
+        "host_rss_baseline_bytes": 673579008,
+        "host_rss_sampled_peak_bytes": 673710080,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 213585920
+      },
+      "candidate": {
+        "median_seconds": 0.1382259579999925,
+        "samples_seconds": [
+          0.16619741600001703,
+          0.11618658300000106,
+          0.1382259579999925
+        ],
+        "neuron_steps_per_second": 7585955.74356632,
+        "simulated_ms_per_wall_second": 23.150499705707766,
+        "host_rss_baseline_bytes": 673792000,
+        "host_rss_sampled_peak_bytes": 673824768,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 213585920
+      },
+      "baseline_steps_s": 108.45199766816992,
+      "candidate_steps_s": 115.75249852853882,
+      "speedup": 1.0673155037928044
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 8,
+      "layout": {
+        "bucket_edges": 209251,
+        "total_edges": 1048576,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 5339468
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 3.981704499999978,
+      "candidate_preparation_seconds": 6.114668249999994,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 16252928,
+        "max_chunk_trace_tensor_bytes": 8912896
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "passed",
+        "checkpoint_tensor_bytes": 16252928,
+        "max_chunk_trace_tensor_bytes": 8912896
+      },
+      "baseline": {
+        "median_seconds": 0.3524749160000056,
+        "samples_seconds": [
+          0.3873887500000137,
+          0.3524749160000056,
+          0.329018542
+        ],
+        "neuron_steps_per_second": 2974895.382342565,
+        "simulated_ms_per_wall_second": 9.078660224434097,
+        "host_rss_baseline_bytes": 601276416,
+        "host_rss_sampled_peak_bytes": 601358336,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 255398400
+      },
+      "candidate": {
+        "median_seconds": 0.3459722910000096,
+        "samples_seconds": [
+          0.3255636250000009,
+          0.3556249170000001,
+          0.3459722910000096
+        ],
+        "neuron_steps_per_second": 3030809.1927511357,
+        "simulated_ms_per_wall_second": 9.249295632175096,
+        "host_rss_baseline_bytes": 602095616,
+        "host_rss_sampled_peak_bytes": 602243072,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 255398400
+      },
+      "baseline_steps_s": 45.393301122170485,
+      "candidate_steps_s": 46.24647816087548,
+      "speedup": 1.0187952190656673
+    },
+    {
+      "neurons": 65536,
+      "mode": "competitive",
+      "chunk": 16,
+      "layout": {
+        "bucket_edges": 209251,
+        "total_edges": 1048576,
+        "fallback_groups": 4,
+        "group_count": 8,
+        "extra_static_tensor_bytes": 5339468
+      },
+      "activity": {
+        "potential_outgoing_edge_events": 2097152,
+        "dense_edge_visits": 16777216,
+        "potential_outgoing_event_fraction": 0.125,
+        "spikes": 131072,
+        "spike_fraction": 0.125
+      },
+      "baseline_preparation_seconds": 3.981704499999978,
+      "candidate_preparation_seconds": 6.114668249999994,
+      "baseline_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 16252928,
+        "max_chunk_trace_tensor_bytes": 17825792
+      },
+      "candidate_parity": {
+        "full_trace_and_final_checkpoint": "passed",
+        "spike_mismatches": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0,
+          "adaptation_pA": 0,
+          "excitatory_current_pA": 0,
+          "inhibitory_current_pA": 0
+        },
+        "restored_continuation": "not_applicable_single_chunk",
+        "checkpoint_tensor_bytes": 16252928,
+        "max_chunk_trace_tensor_bytes": 17825792
+      },
+      "baseline": {
+        "median_seconds": 0.23682979200000887,
+        "samples_seconds": [
+          0.23682979200000887,
+          0.22600208399998678,
+          0.2502774170000066
+        ],
+        "neuron_steps_per_second": 4427551.074317376,
+        "simulated_ms_per_wall_second": 13.511813581290822,
+        "host_rss_baseline_bytes": 609878016,
+        "host_rss_sampled_peak_bytes": 610025472,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 255922688
+      },
+      "candidate": {
+        "median_seconds": 0.2623074579999809,
+        "samples_seconds": [
+          0.2623074579999809,
+          0.2916990830000259,
+          0.24176654100000405
+        ],
+        "neuron_steps_per_second": 3997507.3831109917,
+        "simulated_ms_per_wall_second": 12.1994243869354,
+        "host_rss_baseline_bytes": 610336768,
+        "host_rss_sampled_peak_bytes": 610648064,
+        "cuda_peak_allocated_bytes": null,
+        "mps_live_allocated_bytes": 255922688
+      },
+      "baseline_steps_s": 67.5590679064541,
+      "candidate_steps_s": 60.997121934677,
+      "speedup": 0.9028709812742958
+    }
+  ],
+  "limitations": [
+    "Synthetic stress workload; not biological or cognitive validation.",
+    "No active-edge pruning; degree buckets reduce scatter conflicts, not edge arithmetic.",
+    "Reduction may reassociate; existing tolerances and exact spike/checkpoint validation retained.",
+    "Extra static tensor bytes reported, not peak device allocation; separate memory pass.",
+    "No default promotion without meaningful actual whole-circuit speed/parity."
+  ]
+}

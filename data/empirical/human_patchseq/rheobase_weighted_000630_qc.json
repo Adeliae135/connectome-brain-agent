@@ -1,0 +1,172 @@
+{
+  "dataset_id": "DANDI:000630",
+  "prior_inventory": 6,
+  "reacquired_files": 1,
+  "bytes": 40689355,
+  "cells": [
+    {
+      "asset_id": "9c71d6fc-1fea-47a5-b9a5-e3561730cdfd",
+      "prior_status": "not_eligible_passive_criteria",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "a8cf2b9c-cf3f-4193-b04f-181933ca03f3",
+      "bytes": 40689355,
+      "sha256": "1fa20d664dc2adeaceaeff61d08963613951beb3e33e35998b78455e76e680fd",
+      "prior_status": "compared",
+      "status": "compared",
+      "train_bracket_pA": [
+        20,
+        50
+      ],
+      "train_weights": {
+        "20.0": 4,
+        "50.0": 4,
+        "70.0": 1,
+        "90.0": 1
+      },
+      "heldout_inside_bracket": true,
+      "parameters": {
+        "exponential_threshold_mV": -47.715699259327444,
+        "slope_factor_mV": 1.2882193756151028,
+        "reset_potential_mV": -71.71786910924087,
+        "adaptation_coupling_nS": 0.359473732717743,
+        "adaptation_time_constant_ms": 259.6653412179871,
+        "spike_adaptation_pA": 4.742875622462054
+      },
+      "training_loss": 1.0799401491191334,
+      "default_training_loss": 1.6298727797640986,
+      "bound_touched": false,
+      "frozen_baseline": {
+        "sweeps": 3,
+        "missed_firing": 3,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 3,
+        "event_f1": 0,
+        "censored_latency_mae_ms": 894.9866666666667,
+        "voltage_rmse_mV": 6.753718958631733
+      },
+      "candidate": {
+        "sweeps": 3,
+        "missed_firing": 3,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 3,
+        "event_f1": 0,
+        "censored_latency_mae_ms": 894.9866666666667,
+        "voltage_rmse_mV": 5.624024059655059
+      },
+      "candidate_heldout": [
+        {
+          "step_pA": 30,
+          "sweep_number": 13,
+          "actual_spike_count": 4,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 4,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 0,
+          "subthreshold_rmse_mV": 6.022744520409029,
+          "subthreshold_coverage": 0.98392,
+          "observed_first_ms": 83.84,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 916.16
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 58,
+          "actual_spike_count": 3,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 3,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 0,
+          "subthreshold_rmse_mV": 5.523532416639314,
+          "subthreshold_coverage": 0.98794,
+          "observed_first_ms": 114.94,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 885.06
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 60,
+          "actual_spike_count": 2,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 2,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 0,
+          "subthreshold_rmse_mV": 5.325795241916833,
+          "subthreshold_coverage": 0.99196,
+          "observed_first_ms": 116.26,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 883.74
+        }
+      ],
+      "strict_sweep_criteria": [
+        {
+          "step_pA": 30,
+          "sweep_number": 13,
+          "count_ok": false,
+          "latency_ok": false,
+          "latency_not_applicable": false,
+          "event_ok": false,
+          "voltage_ok": false,
+          "pass": false
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 58,
+          "count_ok": false,
+          "latency_ok": false,
+          "latency_not_applicable": false,
+          "event_ok": false,
+          "voltage_ok": false,
+          "pass": false
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 60,
+          "count_ok": true,
+          "latency_ok": false,
+          "latency_not_applicable": false,
+          "event_ok": false,
+          "voltage_ok": false,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "asset_id": "ebd9047f-d4fc-470f-b0be-be926507f268",
+      "prior_status": "not_eligible_passive_criteria",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "be32773a-b3a7-4658-b137-2648097556cd",
+      "prior_status": "insufficient_quality_after_locked_split",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "2cd7c3e3-af74-46d4-8eb1-05765622f7d7",
+      "prior_status": "insufficient_quality_after_locked_split",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "c8e7636e-e9e3-4c3f-9b9b-5b43f874121d",
+      "prior_status": "not_eligible_passive_criteria",
+      "status": "not_reacquired_prior_ineligible"
+    }
+  ],
+  "policy": {
+    "model_promotion": false,
+    "heldout_fit": false,
+    "weight": 4,
+    "same_parameter_bounds": true,
+    "disclosed_prior_cohort": true
+  },
+  "limitations": [
+    "Eligibility-based reacquisition; not new data or blinded validation.",
+    "Rheobase bracket is nominal current, not a uniquely identified threshold; no monotonicity beyond observed levels.",
+    "Weighted objective is exploratory, unchanged acceptance thresholds; no runtime promotion."
+  ]
+}

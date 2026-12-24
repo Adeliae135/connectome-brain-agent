@@ -950,3 +950,17 @@ not justify adoption. PR #377 closed without merging; main retained
 #376, no experimental branch deletion, no additional GPU allocation.
 Return to empirical model validation rather than promoting a scalar
 read reduction on its own.
+
+
+### Equal incoming-degree destination bucket projection (experimental)
+
+After #398's negative spike-timing candidate, focus on full-circuit execution. Test an opt-in `degree_bucket` projection: prepartition each existing delay/polarity group by nonzero incoming degree, exact original edge inventory and stable per-destination row order. Gather spike and fixed or emission-time learned weight vectors, reshape without padding, reduce across incoming edges, and index-copy unique destinations into fresh sums. Original ring addition/clear order, all numerical, static graph and checkpoint checks remain. No active-edge pruning: this reduces scatter conflicts rather than edge arithmetic. When more than eight degrees exist, explicitly use the original dense group. Record bucket coverage and additional static tensor bytes; no claim of memory savings. Floating reduction may reassociate; existing tolerances and exact spike parity apply, including duplicates, multiple batches, variable degree, signed zero, learned weights and restored continuation. Compare full 4,096 and 65,536 circuits fixed/competitive, chunks 8/16 on actual CPU/MPS (no fallback), separate preparation and warm timings, no default promotion without meaningful measured benefit. CUDA later only if free and worthwhile.
+
+
+### Actual degree bucket experiment (PR #399, not merged)
+
+[Workflow 51609692860](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51609692860), artifacts 17778127592 CPU and 17777084186 MPS, branch `adelie/degree-bucket-projection` retained at `d9825f7ec58dbfdc810ca0cdf01ed188972ce583`. All eight PR checks passed. Complete trace differences zero, all checkpoints and restored continuation passed. CPU geometric mean 0.90036x, MPS 0.90296x; CPU 0/8 faster, MPS 3/8 faster. 65,536 chunk 16 fixed CPU 96.91→89.33, MPS108.45→115.75; competitive CPU31.15→29.98 and MPS67.56→61.00 steps/s. Four groups of eight fell back, 209,251/1,048,576 bucketed edges, added 5,339,468 static tensor bytes. No candidate adoption; exact printed reports pinned in evaluation/results/degree_bucket_cpu_qc.json and degree_bucket_mps_qc.json.
+
+### Globally fused active CSR projection (experimental)
+
+Expand outgoing CSR once per batch after emitted spikes, instead of each delay/polarity group. Sort selected original rows, gather only selected edge weights at emission time, map to flat group/destination offsets, one index-add per batch. Preserve existing separate group-to-ring updates, delays/polarities, exact state and validation. No lost edges or active truncation; dynamic sizing still requires a host decision. Unlike degree buckets, projection skips inactive weights/edges. Learning traces still require existing per-edge checks. Global outgoing layout removes per-group CSR pointers and duplicated group-local fixed weights, but flat temporary has group_count*batch*neurons elements. Compare dense, active_csr and fused_active_csr full circuits at 4096/65536 with sparse and stress drives, same data and parity/checkpoints, actual CPU/MPS; report actual event fraction, static layout bytes and warm timings. Default remains dense until meaningful verified benefit; CUDA test only on free available resources after evidence.
