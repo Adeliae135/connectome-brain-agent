@@ -174,7 +174,7 @@ def aggregate(db,schema):
                     k:metric_summary([r[i+2] for r in group],k in POSITIVE)
                     for i,k in enumerate(DYN_METRICS)}}
         totals[sp]=base
-    all_pairs=db.execute("SELECT COUNT(*) FROM pair").fetchone()[0]
+    all_pairs=db.execute("SELECT COUNT(id) FROM pair").fetchone()[0]
     _require(known_total<=all_pairs<=MAX_ROWS,"pair inventory or species joins differ")
     return {"status":"aggregate_verified","all_pair_records":all_pairs,
             "pair_records_outside_human_mouse_join":all_pairs-known_total,"species":totals}
