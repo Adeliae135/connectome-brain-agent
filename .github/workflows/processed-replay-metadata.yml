@@ -1,0 +1,39 @@
+name: Author Processed Replay Metadata
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/hippocampal_replay/discover_processed_replay.py"
+      - "tests/test_processed_replay_metadata.py"
+      - ".github/workflows/processed-replay-metadata.yml"
+permissions:
+  contents: read
+jobs:
+  metadata-only:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 pytest
+      - run: python -m pytest -q tests/test_processed_replay_metadata.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.hippocampal_replay.discover_processed_replay --output artifacts/processed-replay-metadata.json
+      - name: Check metadata limits
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/processed-replay-metadata.json"))
+          assert r["raw_bytes_downloaded"]==0 and r["article_id"]==24919590 and r["version"]==1
+          assert len(r["pins"])<=3 and sum(p["bytes"] for p in r["pins"])<=160000000
+          assert all(p["metadata_checksum_verified"] and 0<p["bytes"]<=80000000 for p in r["pins"])
+          print("No file bytes accessed; eligibility verified only if source fields match.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: processed-replay-metadata
+          path: artifacts/processed-replay-metadata.json
+          if-no-files-found: error
+          retention-days: 14

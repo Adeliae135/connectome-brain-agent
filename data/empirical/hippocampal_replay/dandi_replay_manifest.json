@@ -1,0 +1,61 @@
+{
+  "selection_seed": "20261224-rat-ca1-replay-metadata",
+  "prior_excluded_pin_count": 56,
+  "max_asset_bytes": 120000000,
+  "max_total_bytes_per_source": 240000000,
+  "max_pins_per_source": 2,
+  "raw_bytes_downloaded": 0,
+  "sources": [
+    {
+      "dataset_id": "000115",
+      "version": "0.210914.1732",
+      "doi": "10.48324/dandi.000115/0.210914.1732",
+      "role": "replay_control_cohort",
+      "raw_bytes_downloaded": 0,
+      "pins": [],
+      "status": "release_identity_license_or_access_unverified"
+    },
+    {
+      "dataset_id": "000629",
+      "version": "0.240627.0646",
+      "doi": "10.48324/dandi.000629/0.240627.0646",
+      "role": "replay_neurofeedback_cohort",
+      "raw_bytes_downloaded": 0,
+      "pins": [
+        {
+          "asset_id": "4747ee12-4588-4dc9-a9af-cd26575f14b7",
+          "bytes": 57723464841,
+          "sha256": "51517a6af0ce703dafe2dd16f0e23bd8437fdce62cd5e827d74d1eb76f2c078a",
+          "candidate_access": "range_only_candidate"
+        },
+        {
+          "asset_id": "9db79804-1db6-4195-b870-632a66bc8625",
+          "bytes": 95060444269,
+          "sha256": "137ec543fc042c81a2ebfc7ddcfc3cb5af5ceb206ee7acd29dc49ac3c7a988d4",
+          "candidate_access": "range_only_candidate"
+        }
+      ],
+      "license": "spdx:CC-BY-4.0",
+      "species": "Rattus norvegicus",
+      "source_files": 114,
+      "source_subjects_reported": 4,
+      "source_total_bytes": 16808409955494,
+      "nwb_files": 114,
+      "nwb_min_bytes": 57723464841,
+      "nwb_max_bytes": 212879819407,
+      "distinct_eligible_path_groups": 4,
+      "excluded_prior_path_groups": 0,
+      "bounded_full_file_eligible_groups": 0,
+      "overlap_rejections": 0,
+      "full_file_candidate_bytes": 0,
+      "status": "metadata_pins_ready"
+    }
+  ],
+  "limitations": [
+    "Rat dorsal CA1 release metadata, not human data or validated replay events.",
+    "A source can remain unverified if its published license, access, species or inventory differs.",
+    "Cohort labels from source release descriptions, not inferred causal effects.",
+    "Range-only pins require a separately verified byte-limited reader; no full download.",
+    "Metadata SHA is not verified file integrity. No behavioral or raw signal content read."
+  ]
+}
