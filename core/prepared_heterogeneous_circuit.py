@@ -82,7 +82,9 @@ class PreparedFixedCircuit:
     Experimental fused_dense
     uses one flat reduction and the same group-to-ring additions. Experimental
     compiled_group compiles only fresh group sums with precision casts enabled;
-    separate ring writes and emission-time weights preserve scheduling. Dense remains default.
+    separate ring writes and emission-time weights preserve scheduling. Experimental
+    fused_active_csr expands outgoing edges globally once per batch, rather
+    than per delay/polarity group. Dense remains default.
     """
 
     def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense', dynamics_mode='eager'):
@@ -94,8 +96,8 @@ class PreparedFixedCircuit:
     def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
         if dynamics_mode not in ('eager','compiled','compiled_precise'):
             raise ValueError('dynamics_mode must be eager, compiled or compiled_precise')
-        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group'):
-            raise ValueError('projection_mode must be dense, active_csr, fused_dense or compiled_group')
+        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group', 'fused_active_csr'):
+            raise ValueError('projection_mode must be dense, active_csr, fused_dense, compiled_group or fused_active_csr')
         # The shared compiler guard must not silently change the precision of
         # the original non-precise compiled dynamics mode.
         if projection_mode == 'compiled_group' and dynamics_mode == 'compiled':
@@ -147,7 +149,8 @@ class PreparedFixedCircuit:
         self._outgoing = []
         self._fused_groups = ()
         self._fused_index = None
-        if self._projection_mode == 'fused_dense':
+        self._global_order = self._global_ptr = None
+        if self._projection_mode in ('fused_dense','fused_active_csr'):
             # Build one compact target offset per original edge. Edges retain
             # their original ordering within every delay/polarity group.
             # The number of groups <= 2*ring slots; no per-slot edge copies.
@@ -158,6 +161,11 @@ class PreparedFixedCircuit:
                     group_ids[row] = group
             group_index = torch.tensor(group_ids, dtype=torch.int64, device=graph.device)
             self._fused_index = group_index * graph.n_post + graph.post_indices
+            if self._projection_mode == 'fused_active_csr':
+                source=graph.pre_indices.cpu()
+                self._global_order=torch.argsort(source,stable=True).to(graph.device)
+                counts=torch.bincount(source,minlength=graph.n_pre)
+                self._global_ptr=torch.cat((torch.zeros(1,dtype=torch.int64),counts.cumsum(0))).to(graph.device)
             return
         for (delay, inhibitory), rows in sorted(groups.items()):
             index = torch.tensor(rows, dtype=torch.int64, device=graph.device)
@@ -210,6 +218,32 @@ class PreparedFixedCircuit:
         for group, (delay, inhibitory) in enumerate(self._fused_groups):
             target = pending_inh if inhibitory else pending_exc
             target[(step + delay) % max_delay].add_(grouped[:, group, :])
+
+    def _project_fused_active(self,current,emitted,plasticity,step,pending_exc,pending_inh):
+        """One global outgoing selection per batch; original ring additions.
+
+        No edge is visited for projection unless its source emitted. Expanded
+        global rows are sorted by original edge order and reduced into fresh
+        group sums. Dynamic CSR sizing still involves a host decision.
+        """
+        if not self._fused_groups:
+            return
+        graph=self._config.connectivity
+        batch,count=current.shape
+        flat=current.new_zeros((batch,len(self._fused_groups)*count))
+        for b,emitted_row in enumerate(emitted.unbind(0)):
+            active=emitted_row.nonzero(as_tuple=False).flatten()
+            if active.numel()==0:
+                continue
+            rows=self._active_group_rows(active,self._global_order,self._global_ptr)
+            if rows.numel()==0:
+                continue
+            weights=graph.weights_nS if plasticity is None else plasticity.weights_nS[b]
+            flat[b].index_add_(0,self._fused_index.index_select(0,rows),weights.index_select(0,rows))
+        grouped=flat.view(batch,len(self._fused_groups),count)
+        for group,(delay,inhibitory) in enumerate(self._fused_groups):
+            target=pending_inh if inhibitory else pending_exc
+            target[(step+delay)%pending_exc.shape[0]].add_(grouped[:,group,:])
 
     @staticmethod
     def _active_group_rows(active_pre, order, ptr):
@@ -394,7 +428,7 @@ class PreparedFixedCircuit:
         The existing outer transaction always validates static configuration,
         inputs and checkpoint and rejects the returned device validity flag
         before exposing any result. No public unchecked entry point.
-        Dynamic active_csr selection is not capture-compatible.
+        Dynamic active_csr and fused_active_csr selection is not capture-compatible.
         """
         config = self._config
         graph = config.connectivity
@@ -430,7 +464,9 @@ class PreparedFixedCircuit:
                 neural = AdExState(v_step,w_step)
                 syn = ConductanceState(g_exc,g_inh)
                 synaptic = SynapticCurrent(total,exc_current,inh_current,syn)
-            if self._projection_mode == 'fused_dense':
+            if self._projection_mode == 'fused_active_csr':
+                self._project_fused_active(current,emitted,plasticity,step,pending_exc,pending_inh)
+            elif self._projection_mode == 'fused_dense':
                 self._project_fused_dense(current, emitted, plasticity, step, pending_exc, pending_inh)
             elif self._projection_mode == 'compiled_group':
                 self._project_compiled_group(emitted, plasticity, step, pending_exc, pending_inh)
