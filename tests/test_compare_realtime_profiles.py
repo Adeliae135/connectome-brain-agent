@@ -71,5 +71,17 @@ class ComparisonTests(unittest.TestCase):
             compare(self.base,self.candidate,reduction_modes=("pair","reward","competitive"))
 
 
+    def test_reward_only_reduction_keeps_pair_and_fixed_nonincrease(self):
+        for r in self.candidate["results"]:
+            if r["mode"] in ("fixed","pair") and "instrumentation" in r:
+                r["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=100
+        rows=compare(self.base,self.candidate,reduction_modes=("reward","competitive"))
+        self.assertEqual(sum(r.get("scalar_read_requirement")=="nonincrease" for r in rows),4)
+        row=next(r for r in self.candidate["results"] if r["mode"]=="pair" and r["chunk"]==8)
+        row["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"]=101
+        with self.assertRaisesRegex(ValueError,"regression"):
+            compare(self.base,self.candidate,reduction_modes=("reward","competitive"))
+
+
 if __name__ == "__main__":
     unittest.main()

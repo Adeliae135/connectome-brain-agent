@@ -862,3 +862,60 @@ reduction is required for the three affected learning modes, and
 nonincrease for unaffected fixed mode; generic comparator defaults still
 require strict reduction in all modes. Measure actual wall time; do not
 claim a general acceleration from fewer host reads alone.
+
+
+### Actual native checkpoint aggregation (PR #376)
+
+Exact merged `730beba95654de2ecda17df1e3abd48d02337b8c`; same-runner
+baseline checkout `8192e73ffadb46ffbc065fba5bf98273eb028932`, candidate
+merge checkout `a269f239a050b0d3a4b592ba3647d43e9499e2c0`.
+The [profile workflow](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51558340803)
+verified both checkouts in git, 32 matched cases per device, zero spike
+mismatch and full trace/checkpoint plus applicable restore parity.
+CPU 95 passed/8 actual-MPS cases skipped; actual MPS 103 passed;
+four subtests each.
+
+| Device | All 32 geomean | Learning-only 24 geomean | Learning faster |
+|---|---:|---:|---:|
+| Linux x64 CPU | 1.0142x | 1.0226x | 22/24 |
+| Apple M1 MPS | 1.5029x | 1.6105x | 24/24 |
+
+Large 65,536-neuron, 1,048,576-edge case, chunk eight, host
+`aten::item` scalar reads (not GPU kernel events):
+
+| Mode | CPU before → after | MPS before → after |
+|---|---:|---:|
+| Fixed | 12 → 12 | 32 → 32 |
+| Pair | 18 → 15 | 50 → 35 |
+| Reward | 26 → 20 | 61 → 40 |
+| Competitive | 29 → 23 | 64 → 43 |
+
+Large chunk-sixteen outer steps/s CPU pair 27.52 → 26.96, reward
+26.70 → 26.77, competitive 26.21 → 25.91; MPS pair 70.21 → 92.83,
+reward 74.38 → 79.15, competitive 67.51 → 81.44. For unchanged
+fixed mode, MPS 182.43 → 173.12 at chunk 16, 100.33 → 92.85 at
+chunk eight; timing variability matters even with identical code.
+No material CPU regression in this comparison (minimum ratio 0.9768).
+MPS learning improved in every matched case. The preserved predicates
+and full validation tests justify the shared default change, not a
+claim of general realtime performance or biological equivalence.
+
+### Cross-rule checkpoint success decision
+
+Build pair-checkpoint predicates in the shared implementation, preserving
+every original metadata and numeric check. Pair validation still checks
+its own aggregate exactly as before. For three-factor validation reuse
+those same device-side predicates with native eligibility finite/zero
+checks and the exact original incoming excitatory budget reduction.
+On valid three-factor checkpoints, one final host decision replaces
+separate pair, eligibility and budget decisions. If eligibility metadata
+is invalid, never evaluate it; check pair validity first to preserve
+failure order. On invalid numeric state, read individual predicates in
+the original order: pair, eligibility finite, inhibited zero, budget.
+No relaxation, state/schema changes, training arithmetic changes or
+missing failure checks. Budget helper still validates independently for
+construction and direct checks. Include competing faults and a finite
+within-edge-bounds but over-budget checkpoint on CPU/MPS. Same-run full
+profile baseline/candidate strict host scalar-read reduction for affected
+reward/competitive, no increase for unchanged fixed/pair, generic strict
+comparator default intact. Report measured results before promotion.

@@ -164,3 +164,46 @@ def test_native_mask_predicates_empty_polarity_batch_and_error_priority(device_n
             w[2,graph.is_inhibitory]+=1.
             with pytest.raises(ValueError,match="inhibitory plasticity weights"):
                 learner.validate(replace(state,weights_nS=w),3,learner.max_delay)
+
+
+@pytest.mark.parametrize("device_name",["cpu","mps"])
+def test_three_factor_combined_budget_eligibility_preserves_failure_priority(device_name):
+    if device_name=="mps" and not torch.backends.mps.is_available():
+        pytest.skip("actual MPS unavailable")
+    from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
+    from core.sparse_connectivity import SparseConnectivity
+    from evaluation.heterogeneous_learning_benchmark import REWARD
+    d=torch.device(device_name)
+    g=SparseConnectivity(torch.tensor([0,1,2],device=d,dtype=torch.int64),
+        torch.tensor([1,1,1],device=d,dtype=torch.int64),
+        torch.tensor([.25,.25,.25],device=d),
+        torch.tensor([False,False,True],device=d),3,3)
+    learner=DelayedThreeFactorSTDP(g,(2,2,2),REWARD,excitatory_budget_nS=.5)
+    state=learner.initial_state(2)
+    learner.validate(state,2,2)
+    w=state.weights_nS.clone()
+    w[1,0]=.75  # Individually within bounds, but target receives too much.
+    too_much=replace(state,weights_nS=w)
+    with pytest.raises(ValueError,match="incoming excitatory weights exceed budget"):
+        learner.validate(too_much,2,2)
+    e=state.eligibility.clone()
+    e[1,2]=.1
+    with pytest.raises(ValueError,match="inhibitory eligibility"):
+        learner.validate(replace(too_much,eligibility=e),2,2)
+    e[1,2]=float("nan")
+    with pytest.raises(ValueError,match="eligibility must be finite"):
+        learner.validate(replace(too_much,eligibility=e),2,2)
+    w[1,2]=.75  # Pair inhibitory-weight failure takes precedence over the rest.
+    with pytest.raises(ValueError,match="inhibitory plasticity weights"):
+        learner.validate(replace(too_much,weights_nS=w,eligibility=e),2,2)
+    with pytest.raises(ValueError,match="inhibitory plasticity weights"):
+        learner.validate(replace(too_much,weights_nS=w,eligibility=e[:,:1]),2,2)
+    with pytest.raises(ValueError,match="eligibility must be finite"):
+        learner.validate(replace(too_much,eligibility=e[:,:1]),2,2)
+    # Numeric pair failure precedes even malformed eligibility and budget.
+    w[1,0]=float("nan")
+    with pytest.raises(ValueError,match="finite and non-negative"):
+        learner.validate(replace(too_much,weights_nS=w,eligibility=e[:,:1]),2,2)
+    # Original valid state was not modified by rejected validation.
+    learner.validate(state,2,2)
+    assert torch.equal(state.weights_nS,g.weights_nS.expand(2,-1))

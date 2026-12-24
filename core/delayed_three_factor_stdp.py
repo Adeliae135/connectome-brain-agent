@@ -58,11 +58,14 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
         return values.new_zeros((weights.shape[0], g.n_post)).scatter_add_(
             1, g.post_indices.expand(weights.shape[0], -1), values)
 
-    def _validate_budget(self, weights):
+    def _budget_validity(self, weights):
         totals = self._incoming(weights)
         # A small relative tolerance accounts for floating-point reductions.
         tolerance = self.budget * (16 * torch.finfo(weights.dtype).eps)
-        if not (torch.isfinite(totals).all() & ~(totals - self.budget > tolerance).any()):
+        return torch.isfinite(totals).all() & ~(totals - self.budget > tolerance).any()
+
+    def _validate_budget(self, weights):
+        if not self._budget_validity(weights):
             raise ValueError("incoming excitatory weights exceed budget")
 
     def _apply_budget_unchecked(self, weights, modulator):
@@ -90,20 +93,32 @@ class DelayedThreeFactorSTDP(DelayedPairSTDP):
     def validate(self, state, batch, logical_step):
         if not isinstance(state, DelayedThreeFactorSTDPState):
             raise ValueError("three-factor checkpoint missing eligibility")
-        super().validate(state, batch, logical_step)
+        predicates = self._pair_checkpoint_predicates(state, batch, logical_step)
+        pair_valid = self._pair_checkpoint_valid(predicates)
         e = state.eligibility
         g = self.graph
         if (not torch.is_tensor(e) or e.shape != state.weights_nS.shape
                 or e.device != g.device or e.dtype != g.dtype):
+            # Preserve pair failure priority without evaluating malformed
+            # eligibility on any device.
+            if not pair_valid:
+                self._raise_pair_checkpoint_invalid(predicates)
             raise ValueError("eligibility must be finite and match weight state")
         finite = torch.isfinite(e).all()
         inhibited_zero = torch.where(g.is_inhibitory, e == 0, True).all()
-        if not (finite & inhibited_zero):
+        valid = pair_valid & finite & inhibited_zero
+        if self.budget is not None:
+            valid = valid & self._budget_validity(state.weights_nS)
+        # Exactly the old predicates and full budget reduction, one success
+        # read. Numeric failures retain their original precedence.
+        if not valid:
+            if not pair_valid:
+                self._raise_pair_checkpoint_invalid(predicates)
             if not finite:
                 raise ValueError("eligibility must be finite and match weight state")
-            raise ValueError("inhibitory eligibility must be zero")
-        if self.budget is not None:
-            self._validate_budget(state.weights_nS)
+            if not inhibited_zero:
+                raise ValueError("inhibitory eligibility must be zero")
+            raise ValueError("incoming excitatory weights exceed budget")
 
     @torch.no_grad()
     def step(self, emitted, state, *, logical_step, dt_ms, modulator):

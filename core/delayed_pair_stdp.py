@@ -66,7 +66,7 @@ class DelayedPairSTDP:
             g.weights_nS.expand(edges).clone(), torch.zeros(history, device=g.device, dtype=torch.bool),
         )
 
-    def validate(self, state: DelayedPairSTDPState, batch: int, logical_step: int):
+    def _pair_checkpoint_predicates(self, state: DelayedPairSTDPState, batch: int, logical_step: int):
         if type(logical_step) is not int or logical_step < 0:
             raise ValueError("plasticity logical step must be nonnegative")
         edges, neurons, history = self._shapes(batch)
@@ -92,18 +92,32 @@ class DelayedPairSTDP:
         unchanged = torch.where(inh, state.weights_nS == g.weights_nS, True).all()
         out_of_bounds = (state.weights_nS < self.config.weight_min) | (state.weights_nS > self.config.weight_max)
         bounded = torch.where(inh, True, ~out_of_bounds).all()
+        return numeric, future_clear, unchanged, bounded
+
+    @staticmethod
+    def _pair_checkpoint_valid(predicates):
+        numeric, future_clear, unchanged, bounded = predicates
         valid = numeric & unchanged & bounded
         if future_clear is not None:
             valid = valid & future_clear
-        if not valid:
-            # Failure-only reads preserve the original rejection ordering.
-            if not numeric:
-                raise ValueError("plasticity state must be finite and non-negative")
-            if future_clear is not None and not future_clear:
-                raise ValueError("plasticity history contains future spikes")
-            if not unchanged:
-                raise ValueError("inhibitory plasticity weights must remain unchanged")
-            raise ValueError("learned excitatory weights outside explicit bounds")
+        return valid
+
+    @staticmethod
+    def _raise_pair_checkpoint_invalid(predicates):
+        # Failure-only reads preserve the original rejection ordering.
+        numeric, future_clear, unchanged, bounded = predicates
+        if not numeric:
+            raise ValueError("plasticity state must be finite and non-negative")
+        if future_clear is not None and not future_clear:
+            raise ValueError("plasticity history contains future spikes")
+        if not unchanged:
+            raise ValueError("inhibitory plasticity weights must remain unchanged")
+        raise ValueError("learned excitatory weights outside explicit bounds")
+
+    def validate(self, state: DelayedPairSTDPState, batch: int, logical_step: int):
+        predicates = self._pair_checkpoint_predicates(state, batch, logical_step)
+        if not self._pair_checkpoint_valid(predicates):
+            self._raise_pair_checkpoint_invalid(predicates)
 
     def _local_step(self, emitted: torch.Tensor, state: DelayedPairSTDPState, *, logical_step: int,
                     dt_ms: float):
