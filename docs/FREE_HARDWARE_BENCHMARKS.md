@@ -551,3 +551,51 @@ All standard size/mode prepared comparisons, checkpoint continuation
 and zero-reward ablations passed, zero spike mismatch; MPS competitive
 4096 rounding max 7.63e-6 mV and 3.05e-4 pA excitatory current.
 Fixed-mode comparison exact on every runner and actual MPS.
+
+
+#### Free CircleCI Apple M4 Pro virtual-machine measurement
+
+On 2026-12-24, the repository's public-only CircleCI connection used the
+included free plan and an isolated branch. No payment or private-repo
+access. The hardware diagnostic (pipeline 2) identified arm64,
+VirtualMac2,1, macOS 15.3.2 build 24D81, Apple M4 Pro (Virtual), 6 vCPU,
+30,064,771,072 bytes RAM (28 GiB), and Swift Metal device
+`Apple Paravirtual device`. Successful job duration: 4 s.
+
+[Pipeline 3, job 2](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/3/details?useNewPipelines=true&workflowId=ae8851ac-889c-4870-a01e-6914e69f2e77)
+ran config commit `ca2f3ba8344b444a3d1c39ddb5d8b404e72cc72b` on
+the diagnostic branch, explicitly checking out and asserting exact
+validated source `01518bda8f8400acd6dd7ccbbb166e0c5bf92607`.
+Python 3.13.3, PyTorch 2.16.0, CPU two threads; MPS actual tensor-device
+execution passed with CPU fallback disabled. Same competitive learning
+workload as the previous streaming scale benchmark, seed 20261223,
+batch one float32, 16 edges per neuron, two 8-step chunks at 0.2 ms
+with two substeps. Median of two warm runs, separate parity and memory.
+
+| Neurons | Device | Reference s | Prepared s | Prepared outer steps/s | Neuron-steps/s |
+|---:|---|---:|---:|---:|---:|
+| 4,096 | CPU | 0.390955 | 0.0384713 | 415.894 | 1,703,502 |
+| 4,096 | MPS | 0.762623 | 0.0475635 | 336.392 | 1,377,863 |
+| 65,536 | CPU | 5.438658 | 0.354500 | 45.134 | 2,957,903 |
+| 65,536 | MPS | 5.372772 | 0.146746 | 109.032 | 7,145,523 |
+
+CPU is faster at the smaller size; the MPS large prepared path is
+2.416x faster than same-VM CPU. At 65,536 cells (1,048,576 synapses),
+3.2 ms of model time took 146.746 ms wall time, or 21.806 simulated
+ms/wall s, about 2.18% real time. The 5,000 outer steps/s target
+still requires about 45.86x at this exact workload. This is a virtualized
+M4 Pro CPU and virtual Metal device, not a measurement of all cores
+or the complete physical GPU in a retail Mac.
+
+All four rows had zero trace errors, zero spike mismatches, complete
+checkpoint and restored continuation parity, identical same-size
+configuration fingerprints. Spikes 8,192 / 131,072, changed edges
+50,910 / 816,030 respectively. Large prepared sampled process RSS
+912,097,280 bytes CPU, 724,729,856 bytes MPS; live MPS allocation
+129,937,152 bytes (not peak). GPU and CPU independently matched their
+same-device reference, not an unqualified cross-device bitwise claim.
+The artifact JSON files contain both timing samples and the memory
+passes. Job 1m32s, workflow 1m45s; total account free credit usage
+323/30,000 (16 initial diagnostic, 307 for the benchmark); 29,677
+remaining when checked. No incremental paid cost. No repeat allocation
+for marginal unrelated changes.

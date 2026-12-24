@@ -690,3 +690,62 @@ nonrepresentable inhibited negative zero reject. Compare against
 `compiled_validated` in 8 full matched workloads per CPU/MPS, 2 sizes,
 2 modes, 2 chunks; retain original regression and existing compact
 kernel unit tests. Default unchanged.
+
+
+### Actual full compact eligibility result (PR #373)
+
+Validated main `49ad66292526e4d2663439a986ec61370b94840d`,
+[compiled circuit CI](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51548787518).
+Linux x64 CPU and actual Apple M1 MPS passed 65 tests each, all eight
+full compact workloads per device, and the existing 12-row regression.
+Every compact workload had zero spike mismatches, full trace/checkpoint
+parity, applicable resumed continuation and actual compiler calls with
+no warm recompile. CPU geometric mean speedup 1.01723 (6/8 faster),
+MPS 0.94984 (1/8 faster).
+
+65,536 neurons, 1,048,576 synapses; 16 steps at 0.2 ms:
+
+| Device | Mode | Chunk | Validated steps/s | Compact steps/s |
+|---|---|---:|---:|---:|
+| CPU | Reward | 8 | 38.48 | 40.39 |
+| CPU | Reward | 16 | 55.99 | 57.68 |
+| CPU | Competitive | 8 | 38.80 | 38.70 |
+| CPU | Competitive | 16 | 53.53 | 54.87 |
+| MPS | Reward | 8 | 36.25 | 36.01 |
+| MPS | Reward | 16 | 49.99 | 47.55 |
+| MPS | Competitive | 8 | 33.32 | 32.39 |
+| MPS | Competitive | 16 | 44.60 | 39.49 |
+
+MPS live allocation was exactly unchanged within each matched row:
+231,300,352 bytes reward and 228,024,064 bytes competitive at the
+large scale. Compact eligibility does not establish a total memory
+decrease. Maximum candidate voltage error on CPU was 3.815e-6 mV;
+MPS voltage was exact, maximum excitatory current error 6.104e-5 pA
+in competitive chunk eight. The compact path stays opt-in; no T4
+allocation or production promotion for marginal/negative results.
+
+### Structural attribution before further optimization
+
+The current eager prepared circuit already outperforms several compiled
+candidates on MPS, including the full compact-eligibility experiment.
+Use a bounded separate diagnostic to identify where time remains:
+transaction and numerical-chunk scopes; exact static graph and checkpoint
+checks; conductance and AdEx integration; local delta, zero/active reward
+updates, target budget and intermediate plasticity checks. Nested exclusive
+durations sum to measured synchronized transaction wall time. Remaining
+tensor-chunk exclusive time covers inline projection, ring handling,
+intermediate predicates, trace assembly and synchronization/dispatch; it
+must not be labeled projection alone. Synchronizing around scopes changes
+execution behavior, so report ordinary warmed throughput separately and
+do not compare attribution timings to normal throughput. Require the
+ordinary and instrumented full trace/checkpoint plus restored continuation
+to independently match the reference. No production runtime change.
+
+```sh
+python -m evaluation.prepared_structural_profile --device cpu --output artifacts/structural-cpu.json
+```
+
+Report real hardware measurements before selecting another optimization.
+The 5,000 outer steps/s target remains unmet. Continue Phase 2 held-out
+biophysical validation rather than declaring neural or cognitive fidelity
+from synthetic throughput.
