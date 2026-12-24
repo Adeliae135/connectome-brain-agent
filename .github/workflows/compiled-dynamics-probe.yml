@@ -51,6 +51,11 @@ jobs:
           for x in r:
               assert x["backend"]=="inductor" and x["fullgraph"]
               assert x["steps"]==16 and x["dt_ms"]==.2 and x["substeps"]==2
+              assert x["cuda_no_fp_fusion"] is False
+              if "threshold_parity" in x:
+                  assert x["threshold_voltage_details"]["status"] in ("finite","nonfinite","nonfinite_difference")
+                  if not x["threshold_parity"]["passed"]:
+                      assert x["first_substep_diagnostic"]["status"] in ("measured","compiler_error")
               assert x["eager_timing"]["median_seconds"]>0
               status=x["status"]
               assert status in ("compiled_ok","compiler_error","parity_rejected","recompiled_during_timing")
