@@ -317,3 +317,13 @@ def test_rat_replay_partial_schema_is_not_signal_acquisition():
     assert p["source_assets_partially_read"] == 1 and p["transferred_range_bytes"] == 1310720
     assert p["signal_samples_decoded"] == 0 and p["whole_file_sha256_verified"] is False
     assert r["integration_status"] == "metadata_registered" and p["model_promotion"] is False
+
+def test_rat_replay_partial_signal_keeps_scope():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "dandi-000629-rat-hippocampal-replay-neurofeedback")
+    p = r["partial_signal_verification"]
+    assert p["transferred_range_bytes"] == 6815744 and p["http_range_requests"] == 26
+    assert p["signal_sample_positions"] == p["finite_sample_positions"] == 11984
+    assert p["channels"] == 4 and p["local_timestamp_points"] == 10001
+    assert 29000 < p["local_rate_hz"] < 31000
+    assert p["whole_file_sha256_verified"] is p["model_promotion"] is False
+    assert r["integration_status"] == "metadata_registered"

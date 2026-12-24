@@ -113,3 +113,39 @@ rate, with actual interval duration checked, first four source
 channels, validated conversion and gains. No interpolation or
 reselection on failure; no absolute timestamp or signal publication.
 Original strict 32 MiB/128-request budget and no whole-file fallback.
+
+
+## Actual fixed explicit-time window (PR #392)
+
+[Workflow 51591464069](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51591464069)
+passed 35 tests. Previously verified schema reproduced. Range traffic
+6,815,744 bytes in 26 requests, not a whole-file digest. 10,001 explicit
+timestamps, local median interval 33.3786 µs (29,959.31 Hz), maximum
+interval deviation 0.2384 µs. Fixed window 0.0998669 seconds, 2,996
+samples × four channels = 11,984 finite values, 74 exact zeros.
+Mean 3.9975 µV and RMS 131.7239 µV. No absolute timestamps or raw
+samples released. Exact aggregate:
+`data/empirical/hippocampal_replay/first_explicit_time_qc.json`.
+The local clock estimate is not a full-record sampling-rate claim.
+
+## Predeclared timestamp-aware descriptive ripple-band comparison
+
+The [primary study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11221834/)
+uses 150–250 Hz for offline SWR analysis, with location-verified CA1
+tetrodes, epoch baseline and duration thresholds. Those conditions
+are not established here. Use only the exact previously verified
+0.1-second four-channel window, including the explicit timestamps.
+Reproduce voltage/time summary exactly before projection.
+
+Fixed equal-complexity bands of 10 frequencies (10 Hz multiples):
+50–140 Hz, 150–240 Hz and 250–340 Hz. For each, center sine and
+cosine basis columns at actual relative timestamps, verify rank and
+condition, orthogonally project each demeaned finite nonconstant
+channel, and report mean explained variance fraction. Different
+bands are not necessarily mutually orthogonal; their fractions are
+not additive PSD. Compare 32 fixed-seed time permutations, preserving
+marginal amplitudes and cross-channel correspondence, with no
+selected windows, threshold tuning, event counts or significance
+claim. Unknown electrode location, behavioral epoch and single
+window preclude generalization or replay detection. No raw values
+or timestamp arrays published, same 32 MiB/128-request limits.

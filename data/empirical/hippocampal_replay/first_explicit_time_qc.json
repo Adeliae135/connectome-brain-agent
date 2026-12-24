@@ -1,0 +1,52 @@
+{
+  "dataset_id": "DANDI:000629",
+  "version": "0.240627.0646",
+  "asset_id": "4747ee12-4588-4dc9-a9af-cd26575f14b7",
+  "provider_sha256_metadata": "51517a6af0ce703dafe2dd16f0e23bd8437fdce62cd5e827d74d1eb76f2c078a",
+  "source_file_bytes": 57723464841,
+  "range_accounting": {
+    "reserved_transfer_bytes": 6815744,
+    "http_range_requests": 26,
+    "max_transfer_bytes": 33554432,
+    "max_requests": 128,
+    "range_ledger_sha256": "30f36167c4bbbbd34f0997531e29ea1fa15eb4860a1b69ac4dc59bcf4b73258c",
+    "whole_file_sha256_verified": false
+  },
+  "neural": {
+    "source_shape": [
+      178063048,
+      128
+    ],
+    "dtype": "int16",
+    "series_path_sha256": "80295e3d48cd52b1815498b8cb275dd0cb9a81262f9a70e0bcf556e6057f420a",
+    "local_time": {
+      "timestamp_points": 10001,
+      "median_interval_seconds": 0.00003337860107421875,
+      "local_rate_hz": 29959.314285714285,
+      "maximum_interval_deviation_seconds": 2.384185791015625e-7,
+      "status": "ready",
+      "relative_start_sample": 3502,
+      "samples": 2996,
+      "window_interval_duration_seconds": 0.09986686706542969
+    },
+    "status": "partial_explicit_time_window_verified",
+    "window": {
+      "start_sample": 89030025,
+      "samples": 2996,
+      "channels": 4,
+      "sample_positions": 11984,
+      "finite_positions": 11984,
+      "nan_positions": 0,
+      "inf_positions": 0,
+      "zero_positions": 74,
+      "mean_volts": 0.000003997496662216298,
+      "rms_volts": 0.00013172391361945498
+    }
+  },
+  "model_promotion": false,
+  "limitations": [
+    "Local timestamp regularity evaluated only in one fixed midpoint block, no global rate inference.",
+    "At most one fixed 0.1s window with four channels; no full file hash, replay event or behavioral data.",
+    "No subject fields, raw samples, absolute timestamps, electrode coordinates or model fit."
+  ]
+}
