@@ -218,8 +218,29 @@ void native_cuda("""+ARGS+r"""){
 """
 
 
-@lru_cache(maxsize=2)
-def build_native(cuda=False):
+def byte_history_source(source):
+    """Change only physical binary history storage; retain all arithmetic."""
+    anchors={
+        "const int* spikes":2,"int* spikes":3,"int* sp,":2 if "step_gpu(" in source else 0,
+        "spikes[out]=int(emitted);":1,
+        "check_tensor(spikes,t*n,at::kInt,device)":1,
+        "auto sp=spikes.data_ptr<int>(),va=valid.data_ptr<int>();":1,
+    }
+    if any(source.count(old)!=count for old,count in anchors.items()):
+        raise RuntimeError("native history source anchors changed")
+    return ("#include <cstdint>\n"+source
+        .replace("const int* spikes","const uint8_t* spikes")
+        .replace("int* spikes","uint8_t* spikes")
+        .replace("const int* sp,","const uint8_t* sp,")
+        .replace("int* sp,","uint8_t* sp,")
+        .replace("spikes[out]=int(emitted);","spikes[out]=uint8_t(emitted);")
+        .replace("check_tensor(spikes,t*n,at::kInt,device)","check_tensor(spikes,t*n,at::kByte,device)")
+        .replace("auto sp=spikes.data_ptr<int>(),va=valid.data_ptr<int>();",
+                 "auto sp=spikes.data_ptr<uint8_t>();auto va=valid.data_ptr<int>();"))
+
+
+@lru_cache(maxsize=4)
+def build_native(cuda=False,byte_history=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -227,13 +248,15 @@ def build_native(cuda=False):
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
-    source=CPP_SOURCE
+    source=byte_history_source(CPP_SOURCE) if byte_history else CPP_SOURCE
+    cuda_source=byte_history_source(CUDA_SOURCE) if cuda and byte_history else CUDA_SOURCE
     functions=["native_cpu"]
     if cuda:
         source+="\nvoid native_cuda("+ARGS+");\n"
         functions.append("native_cuda")
-    return load_inline(name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1",
-        cpp_sources=source,cuda_sources=CUDA_SOURCE if cuda else None,functions=functions,
+    name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
+    return load_inline(name=name+("_byte" if byte_history else ""),
+        cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
 
@@ -252,13 +275,22 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
         make_layout=sell_layout if self._mode else incoming_layout
         self._incoming=make_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
         self._table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
-        self._native=build_native(graph.device.type=="cuda")
+        self._native=self._build_native(graph.device.type=="cuda")
         self._native_call=self._native.native_cuda if graph.device.type=="cuda" else self._native.native_cpu
         p=self._config.conductance
         self._constants=(float(self._decay_exc),float(self._decay_inh),p.excitatory_reversal_mV,
                          p.inhibitory_reversal_mV,self._config.dt_ms/self._config.substeps)
         self.last_native_dispatches=0
         self.last_native_host_calls=0
+        self.last_spike_history_bytes=0
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda)
+
+    @staticmethod
+    def _spike_history_dtype():
+        return torch.int32
 
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
@@ -272,7 +304,8 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
             raise ValueError("negative-zero pending checkpoint not supported")
         state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
         seed=torch.stack((pending_exc,pending_inh)).contiguous()
-        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=torch.int32)
+        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=self._spike_history_dtype())
+        self.last_spike_history_bytes=spikes.numel()*spikes.element_size()
         trace=current_pA.new_empty((4,steps,1,n))
         good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
         pending=torch.empty_like(seed)
@@ -284,3 +317,14 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
         valid=(good==1).all()&torch.isfinite(pending).all()&(pending>=0).all()
         return v,w,spikes.bool(),e,i,neural,syn,pending[0],pending[1],None,valid
+
+
+class NativeByteIncomingFixedCircuit(NativeIncomingFixedCircuit):
+    """Exact 0/1 byte spike storage for CPU/CUDA, independent JIT build."""
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True)
+
+    @staticmethod
+    def _spike_history_dtype():
+        return torch.uint8
