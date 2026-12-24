@@ -191,7 +191,10 @@ def aggregate(db,schema):
                     k:metric_summary([r[i+2] for r in group],k in POSITIVE)
                     for i,k in enumerate(DYN_METRICS)}}
         totals[sp]=base
-    all_pairs=db.execute("SELECT COUNT(id) FROM pair").fetchone()[0]
+    # Explicitly reference an allowlisted non-rowid column, avoiding SQLite
+    # count-only shortcut on an INTEGER PRIMARY KEY or unrelated index.
+    inventory=bounded_rows(db,"SELECT p.experiment_id IS NULL,COUNT(p.id) FROM pair p NOT INDEXED GROUP BY p.experiment_id IS NULL")
+    all_pairs=sum(n for _,n in inventory)
     _require(known_total<=all_pairs,"pair inventory or species joins differ")
     return {"status":"aggregate_verified","all_pair_records":all_pairs,
             "pair_records_outside_human_mouse_join":all_pairs-known_total,"species":totals}

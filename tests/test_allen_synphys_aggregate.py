@@ -3,10 +3,12 @@ import pytest
 from data.empirical.allen_synphys import aggregate_database as a
 
 
-def fixture():
+def fixture(realistic=False):
     db=sqlite3.connect(":memory:")
     for table,columns in a.TABLES.items():
-        db.execute(f"CREATE TABLE {table} ("+",".join(sorted(columns))+(",age" if table=="slice" else "")+")")
+        db.execute(f"CREATE TABLE {table} ("+",".join(c+" INTEGER PRIMARY KEY" if realistic and c=="id" else c for c in sorted(columns))+(",age" if table=="slice" else ",unapproved_payload" if realistic and table=="pair" else "")+")")
+    if realistic:
+        db.execute("CREATE INDEX private_pair_index ON pair(unapproved_payload)")
     db.execute("INSERT INTO slice(id,species,age) VALUES(1,'human',99),(2,'mouse',77)")
     db.execute("INSERT INTO experiment(id,slice_id) VALUES(1,1),(2,2)")
     db.execute("INSERT INTO pair(id,experiment_id,has_synapse,has_electrical,n_ex_test_spikes,n_in_test_spikes) VALUES(1,1,1,0,10,0),(2,2,NULL,0,0,0),(3,1,0,0,10,0)")
@@ -41,3 +43,13 @@ def test_grouped_pair_inventory_not_limited_by_row_materialization(monkeypatch):
         result=a.aggregate(db,a.schema_check(db))
         assert result["all_pair_records"]==3
         assert result["species"]["human"]["exc_test_spike_coverage"]["positive"]==2
+
+
+def test_integer_primary_key_and_unapproved_index():
+    with fixture(realistic=True) as db:
+        db.execute("INSERT INTO pair(id,experiment_id) VALUES(4,NULL)")
+        result=a.aggregate(db,a.schema_check(db))
+        assert result["all_pair_records"]==4
+        assert result["pair_records_outside_human_mouse_join"]==1
+        with pytest.raises(sqlite3.DatabaseError):
+            db.execute("SELECT unapproved_payload FROM pair")
