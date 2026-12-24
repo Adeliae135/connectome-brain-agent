@@ -1,0 +1,46 @@
+name: Human Patch-seq 000142 Raw QC
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/000142_cohort.json"
+      - "data/empirical/human_patchseq/raw_000142.py"
+      - "tests/test_human_000142_raw.py"
+      - ".github/workflows/human-000142-raw.yml"
+permissions:
+  contents: read
+jobs:
+  verify-raw-clamp-pairs:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt pytest
+      - run: python -m pytest -q tests/test_human_000142_discovery.py tests/test_human_000142_raw.py tests/test_human_patchseq_additional.py
+      - run: python -m data.empirical.human_patchseq.raw_000142 --output artifacts/human-000142-raw-qc.json
+      - name: Verify integrity and accounting
+        run: |
+          python - <<'PY'
+          import json
+          pins=json.load(open("data/empirical/human_patchseq/000142_cohort.json"))
+          r=json.load(open("artifacts/human-000142-raw-qc.json"))
+          t=r["totals"]
+          assert r["dataset_id"]=="DANDI:000142" and r["version"]==pins["version"]
+          assert [{k:f[k] for k in ("asset_id","bytes","sha256")} for f in r["files"]]==pins["assets"]
+          assert t["integrity_verified_files"]==5 and t["bytes"]==228202999
+          assert t["verified_waveform_files"]+t["no_valid_clamp_files"]+t["invalid_source_inventory_files"]==5
+          assert t["current_clamp_pairs"]+t["voltage_clamp_pairs"]+t["rejected_pairs"]==t["clamp_pair_inventory"]
+          assert sum(t["candidate_duration_sign_counts"].values())==t["candidate_count"]
+          assert r["model_fitted"] is False and r["model_promotion"] is False
+          print("Frozen raw integrity, source quality and aggregate-only report verified.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-000142-raw-qc
+          path: artifacts/human-000142-raw-qc.json
+          if-no-files-found: error
+          retention-days: 14

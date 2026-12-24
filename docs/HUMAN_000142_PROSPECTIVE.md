@@ -27,3 +27,31 @@ current-/voltage-clamp time axes, units, protocol and sample shape before
 any fit. Do not assume that L1 labels or the same one-second stimulation
 protocol apply; inspect eligibility before any heldout calibration, and
 do not pool distinct protocols silently. No model promotion.
+
+
+## Actual metadata-only selection
+
+[PR #378, run 51565091883](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51565091883)
+passed six tests. All 717 published inventory entries checked; 68 eligible
+bounded path groups, no ID-matched path group and no hash overlap with
+45 previous pins. Five selected assets total 228,202,999 bytes, no raw
+access. The exact immutable metadata-only report is now frozen at
+`data/empirical/human_patchseq/000142_cohort.json`.
+
+## Bounded raw source QC
+
+Reproduce the complete metadata selection exactly before reading data.
+Use the existing restricted public DANDI/S3 downloader, exact byte/SHA-256
+checks, explicit human species and paired source sweep/physical-unit/time
+axis validators. Count generic auxiliary TimeSeries without interpreting
+them. Record invalid inventories and excluded pairs without treating
+them as successes. Count square-wave candidates separately by positive/
+negative step and nominal 1-second duration (within 5 ms), without
+assuming an authenticated experimental protocol, cell layer, or eligibility
+for calibration. No model fitting, no raw data publication. Use independent
+public CI with temporary raw files, aggregate-only audit artifact.
+
+```sh
+python -m pip install -r requirements-human-patchseq.txt pytest
+python -m data.empirical.human_patchseq.raw_000142 --output artifacts/human-000142-raw-qc.json
+```

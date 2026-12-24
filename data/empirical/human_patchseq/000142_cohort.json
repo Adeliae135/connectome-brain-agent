@@ -1,0 +1,53 @@
+{
+  "dataset_id": "000142",
+  "version": "0.211007.1926",
+  "doi": "10.48324/dandi.000142/0.211007.1926",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261224-human-patchseq-000142-prospective",
+  "source_files": 717,
+  "source_subjects_reported": 68,
+  "eligible_bounded_path_groups": 68,
+  "excluded_id_matched_path_groups": 0,
+  "excluded_prior_assets_across_releases": 45,
+  "ranked_candidates": 5,
+  "overlap_rejections": 0,
+  "selected_groups": 5,
+  "max_asset_bytes": 80000000,
+  "max_total_bytes": 240000000,
+  "planned_bytes": 228202999,
+  "assets": [
+    {
+      "asset_id": "49d7c047-f684-4ab1-9e97-4bc1b867a41b",
+      "bytes": 75717728,
+      "sha256": "a57531de580600f87ca99e5110d93ff79adfb915dabafc7923f4fff6e4197d32"
+    },
+    {
+      "asset_id": "d2aef238-4f45-4580-8e0c-1e85bbf22840",
+      "bytes": 54049708,
+      "sha256": "22fb887e0b819fc8f121ecd84ae7e789bc6a2a11c909be10a9d66a0d16f50408"
+    },
+    {
+      "asset_id": "fccb8527-398b-40bc-936f-2fc895ed72c5",
+      "bytes": 76385898,
+      "sha256": "3139c210bdc1e7da50b9256b56c1a8d4fa11f29edafb619d958ad301fbea2a3e"
+    },
+    {
+      "asset_id": "6646f2ee-2e53-472c-a3a1-52a906ad07ab",
+      "bytes": 13486304,
+      "sha256": "450249df599bbf14f3f6ccf17696047e393adc9875fcb03970df1fac7d4ce583"
+    },
+    {
+      "asset_id": "bf9f8ba6-3c77-48d0-9495-1cafa53d9353",
+      "bytes": 8563361,
+      "sha256": "407859129077d14e0548502aa970b10c14261366070c98cbee41999e544ff552"
+    }
+  ],
+  "raw_bytes_downloaded": 0,
+  "status": "metadata_pins_ready",
+  "role": "metadata_only_before_trace_access",
+  "limitations": [
+    "Distinct source path groups, not proof of distinct cross-release donors.",
+    "No waveforms inspected; file size is only a selection proxy.",
+    "No clinical, demographic, sequence, or raw signal content in this report."
+  ]
+}
