@@ -5,7 +5,7 @@ import pytest
 import torch
 
 from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
-from core.compiled_plasticity import FactoredArrivalLayout,make_kernel,pack,unpack
+from core.compiled_plasticity import FactoredArrivalLayout,make_kernel,pack,unpack,plasticity_valid,_range_finite
 from core.delayed_pair_stdp import DelayedPairSTDP
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
 from core.sparse_connectivity import SparseConnectivity
@@ -70,7 +70,7 @@ def test_compiled_reward_rejects_overflow_before_clipping():
     cfg,_=condition(base,reward,budget,"reward")
     cfg=replace(cfg,plasticity_parameters=replace(cfg.plasticity_parameters,learning_rate=1e20))
     signal=reward[:2].clone().fill_(1e20)
-    for mode in ("eager","compiled_whole"):
+    for mode in ("eager","compiled_whole","compiled_validated"):
         _,call=make_runtime(cfg,mode,dynamics_mode="eager",projection_mode="dense")
         with pytest.raises(ValueError,match="non-finite|invalid"):
             call(drive[:2],modulator=signal)
@@ -158,3 +158,69 @@ def test_factored_compiled_full_circuit_and_native_checkpoint(mode):
     final=eager(drive[10:],initial_state=medium.final_state,modulator=None if signal is None else signal[10:])
     exact=eager(drive[10:],initial_state=expected.final_state,modulator=None if signal is None else signal[10:])
     _check_prepared(exact,final,cfg)
+
+
+@pytest.mark.parametrize("mode",["pair","reward","competitive"])
+@pytest.mark.parametrize("validation",["reference","range"])
+@pytest.mark.parametrize("empty",[False,True])
+def test_fused_validation_pure_exact_trajectory_and_scalar(mode,validation,empty):
+    learner=shared_source_learner(mode,empty)
+    state=learner.initial_state(2)
+    for step in range(11):
+        emitted=(torch.arange(4)[None,:]+step+torch.arange(2)[:,None])%3==0
+        signal=torch.tensor([.5,-.75]) if step%3==1 else torch.zeros(2)
+        branch="pair" if mode=="pair" else mode+("_active" if step%3==1 else "_zero")
+        write=torch.tensor([step%learner.max_delay],dtype=torch.long)
+        slots=(write-torch.tensor(learner.delays,dtype=torch.long)).remainder(learner.max_delay)
+        args=(emitted,*unpack(state),slots,write,signal)
+        normal=make_kernel(learner,branch,.2)(*args)
+        fused=make_kernel(learner,branch,.2,fused_validation=validation)(*args)
+        for actual,expected in zip((*fused[:5],*fused[6:]),(*normal[:5],*normal[6:]),strict=True):
+            assert torch.equal(actual,expected)
+        state=pack(normal[:5],branch)
+        delta_valid=_range_finite(normal[5]) if validation=="range" else torch.isfinite(normal[5]).all()
+        assert fused[5].shape==() and fused[5].dtype==torch.bool
+        assert torch.equal(fused[5],delta_valid & plasticity_valid(learner,state,
+            weights_changed=not branch.endswith("_zero"),validation_mode=validation))
+        assert fused[5]
+
+
+@pytest.mark.parametrize("validation",["reference","range"])
+def test_fused_validation_rejects_invalid_intermediate_eligibility(validation):
+    learner=shared_source_learner("reward")
+    state=learner.initial_state(2)
+    emitted=torch.zeros((2,4),dtype=torch.bool)
+    write=torch.tensor([0],dtype=torch.long)
+    slots=(write-torch.tensor(learner.delays,dtype=torch.long)).remainder(learner.max_delay)
+    # Private body diagnostic: corrupt excitatory eligibility only, while
+    # zero reward leaves the weight tensor untouched. Scalar must be false.
+    eligibility=state.eligibility.clone()
+    eligibility[0,0]=float("inf")
+    bad=replace(state,eligibility=eligibility)
+    got=make_kernel(learner,"reward_zero",.2,fused_validation=validation)(
+        emitted,*unpack(bad),slots,write,torch.zeros(2))
+    assert got[5].shape==() and not got[5]
+    assert torch.equal(got[2],state.weights_nS)
+
+
+@compile_test
+@pytest.mark.parametrize("mode",["pair","reward","competitive"])
+@pytest.mark.parametrize("validation",["reference","range"])
+def test_fused_compiled_full_circuit(mode,validation):
+    import torch._dynamo as dynamo
+    dynamo.reset()
+    device=torch.device(os.environ.get("COMPILED_TEST_DEVICE","cpu"))
+    base,drive,rewards,budget=learning_workload(32,16,device)
+    cfg,signal=condition(base,rewards,budget,mode)
+    drive=torch.cat((drive,torch.zeros_like(drive)),dim=1)
+    if signal is not None:
+        signal=torch.cat((signal,-signal),dim=1)
+    obj,call=make_runtime(cfg,"compiled_validated",dynamics_mode="eager",projection_mode="dense",
+                          validation_mode=validation)
+    ref=_ref(cfg)(drive,modulator=signal)
+    result=parity(cfg,ref,call,drive,signal,8)
+    assert result["spike_mismatches"]==0 and result["restored_continuation"]=="passed"
+    expected={"pair"} if mode=="pair" else {mode+"_zero",mode+"_active"}
+    calls=obj.learning_backend_compile_calls
+    assert set(calls)==expected and min(calls.values())>=1
+    assert obj._compiled_learning.fused_validation==validation
