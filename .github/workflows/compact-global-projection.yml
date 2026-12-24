@@ -1,0 +1,67 @@
+name: Compact global active projection indices
+on:
+  pull_request:
+    paths:
+      - "evaluation/compact_global_projection_benchmark.py"
+      - "tests/test_compact_global_projection.py"
+      - ".github/workflows/compact-global-projection.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_compact_global_projection.py tests/test_fused_active_projection.py
+      - run: python -m evaluation.compact_global_projection_benchmark --device ${{ matrix.device }} --output artifacts/compact-global.json
+      - name: Check actual compact index parity and memory
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,os,math
+          d=json.load(open("artifacts/compact-global.json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          if os.environ["DEVICE"]=="mps": assert d["environment"]["mps_available"] is True
+          rows=d["rows"]
+          assert len(rows)==8
+          assert {(r["neurons"],r["rule"],r["activity_regime"]) for r in rows}=={(n,m,a) for n in (4096,65536) for m in ("fixed","competitive") for a in ("sparse","stress")}
+          for r in rows:
+              a=r["variants"]["fused_active_csr"]
+              b=r["variants"]["fused_active_csr_i32"]
+              assert a["index_dtype"]=="torch.int64" and b["index_dtype"]=="torch.int32"
+              assert 2*b["layout_bytes"]==a["layout_bytes"]
+              for v in (a,b):
+                  assert v["parity"]["spike_mismatches"]==0 and v["parity"]["full_trace_and_final_checkpoint"]=="passed"
+                  assert v["parity"]["restored_continuation"]=="passed"
+                  assert math.isfinite(v["steps_s"]) and v["steps_s"]>0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-global-${{ matrix.device }}
+          path: artifacts/compact-global.json
+          if-no-files-found: error
+          retention-days: 14

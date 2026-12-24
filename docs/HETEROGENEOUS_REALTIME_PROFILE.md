@@ -964,3 +964,23 @@ After #398's negative spike-timing candidate, focus on full-circuit execution. T
 ### Globally fused active CSR projection (experimental)
 
 Expand outgoing CSR once per batch after emitted spikes, instead of each delay/polarity group. Sort selected original rows, gather only selected edge weights at emission time, map to flat group/destination offsets, one index-add per batch. Preserve existing separate group-to-ring updates, delays/polarities, exact state and validation. No lost edges or active truncation; dynamic sizing still requires a host decision. Unlike degree buckets, projection skips inactive weights/edges. Learning traces still require existing per-edge checks. Global outgoing layout removes per-group CSR pointers and duplicated group-local fixed weights, but flat temporary has group_count*batch*neurons elements. Compare dense, active_csr and fused_active_csr full circuits at 4096/65536 with sparse and stress drives, same data and parity/checkpoints, actual CPU/MPS; report actual event fraction, static layout bytes and warm timings. Default remains dense until meaningful verified benefit; CUDA test only on free available resources after evidence.
+
+
+### Actual globally fused active CSR (#400)
+
+[Workflow 51612452362](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51612452362), CPU artifact 17779680532 (6 pass,5 actual-MPS skip); MPS artifact 17778707319 (11 pass). 16 full matched CPU/MPS cases, all three modes passed trace/checkpoint/restored continuation and exact spike flags; MPS maximum current error 6.1035e-5 pA. CPU geometric mean 1.19735x vs dense, 1.06328x vs per-group active; MPS 0.96229x vs dense, 1.41609x vs per-group active. At 65,536 neurons, explicit projection layout bytes dense 29,360,128, per-group 41,943,104, fused 17,301,512. This is not the entire model's memory. #400 merged opt-in, default dense unchanged. Exact printed CPU/MPS reports in evaluation/results/fused_active_cpu_qc.json and fused_active_mps_qc.json.
+
+Actual free Colab Tesla T4, exact merged source `5e8ffbc434907e86571b90f7fc39f359aed31a2a`, tree `ad3215fc1dbe75161ee15280560c885178742b0c`, PyTorch 2.14.1+cu130, CUDA 13.0, same current code 65,536 / 1,048,576, 16 steps dt0.2 ms chunk8, two warm runs. All 12 variant checks exact zero trace/spike error and restored checkpoint. Saved notebook [cell 18](https://colab.research.google.com/drive/1bwol5kPcaES-fn_OLW47tz9OBqdSHTtV); selected exact printed statistics in evaluation/results/fused_active_cuda_qc.json (compact snapshot, not original byte-identical report). No subscription/compute units, no paid resource, runtime deleted, no active sessions.
+
+| Rule | Activity | Dense steps/s | Per-group active | Global active | Global CUDA peak vs dense bytes |
+|---|---|---:|---:|---:|---:|
+| Fixed | .003719 | 82.30 | 78.97 | 47.24 | 146,018,816 vs 160,224,256 |
+| Fixed | .125 | 83.63 | 43.44 | 89.96 | 152,285,696 vs 155,186,176 |
+| Competitive | .003719 | 46.64 | 69.84 | 78.22 | 214,176,256 vs 226,923,520 |
+| Competitive | .125 | 72.85 | 41.34 | 73.91 | 209,981,952 vs 222,729,216 |
+
+Overall CUDA geometric mean 1.01239x vs dense; 1.25503x vs per-group active. Peak allocator differences include live reference and full circuit; only observed matched cases, not universal. Low-activity fixed CUDA was slower, thus no global default change. Dynamic selection host decision still present; future CUDA kernel should avoid host sizing and preserve validation. No repeated marginal Colab allocation.
+
+### Compact global projection indices (experimental)
+
+The global active layout is entirely integer projection metadata: original row order, outgoing CSR pointer, and flat group/destination index. If every zero-based index/terminal pointer fits signed 32 bits, narrow only those three privately owned tensors. Compute domain bound before conversion with Python integers; reject oversized domains, do not overflow or silently fallback. Original graph, checkpoint, learning edge/weights and delay semantics remain unchanged. New opt-in fused_active_csr_i32; exact comparison with existing int64 global active on actual CPU/MPS sparse/stress 4k/65k fixed/competitive under all original numerical and restore gates. Report actual static layout and warm speed; no default promotion until evidence, no new GPU allocation unless material gain. These indices are not the entire model memory; expected exactly half logical index bytes, verify actual runtime.

@@ -1,0 +1,342 @@
+{
+  "commit": "5e8ffbc434907e86571b90f7fc39f359aed31a2a",
+  "tree": "ad3215fc1dbe75161ee15280560c885178742b0c",
+  "exit": 0,
+  "source": "Colab existing notebook cell 18, saved successfully; no subscription or compute units, T4 runtime disconnected/deleted, no active sessions",
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "timestamp_utc": "2026-12-24T15:35:35.610061+00:00",
+  "config": {
+    "steps": 16,
+    "chunk": 8,
+    "dt_ms": 0.2,
+    "seed": 20261223,
+    "batch": 1,
+    "dtype": "float32",
+    "edges_per_cell": 16,
+    "neurons": 65536,
+    "runs": 2
+  },
+  "rows": [
+    {
+      "rule": "fixed",
+      "activity_regime": "sparse",
+      "potential_outgoing_edge_events": 62397,
+      "spikes": 3894,
+      "potential_outgoing_event_fraction": 0.003719151020050049,
+      "dense_edge_visits": 16777216,
+      "fused_vs_dense": 0.573928989295813,
+      "fused_vs_active": 0.5981257460289986,
+      "variants": {
+        "dense": {
+          "steps_s": 82.30317810301796,
+          "cuda_peak_allocated_bytes": 160224256,
+          "preparation_seconds": 5.709423752000021,
+          "samples_seconds": [
+            0.20183674200001178,
+            0.18696962899997516
+          ],
+          "median_seconds": 0.19440318549999347,
+          "layout_bytes": 29360128,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "active_csr": {
+          "steps_s": 78.97366086998078,
+          "cuda_peak_allocated_bytes": 173438464,
+          "preparation_seconds": 4.383499141000016,
+          "samples_seconds": [
+            0.19623891999998477,
+            0.20895946699999968
+          ],
+          "median_seconds": 0.20259919349999223,
+          "layout_bytes": 41943104,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "fused_active_csr": {
+          "steps_s": 47.236179824498386,
+          "cuda_peak_allocated_bytes": 146018816,
+          "preparation_seconds": 5.850885302999984,
+          "samples_seconds": [
+            0.33522917200002667,
+            0.342217651999988
+          ],
+          "median_seconds": 0.33872341200000733,
+          "layout_bytes": 17301512,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "rule": "fixed",
+      "activity_regime": "stress",
+      "potential_outgoing_edge_events": 2097152,
+      "spikes": 131072,
+      "potential_outgoing_event_fraction": 0.125,
+      "dense_edge_visits": 16777216,
+      "fused_vs_dense": 1.075672785910819,
+      "fused_vs_active": 2.071037250864647,
+      "variants": {
+        "dense": {
+          "steps_s": 83.62910290063527,
+          "cuda_peak_allocated_bytes": 155186176,
+          "preparation_seconds": 4.311593247000019,
+          "samples_seconds": [
+            0.2002283969999894,
+            0.1824135169999863
+          ],
+          "median_seconds": 0.19132095699998786,
+          "layout_bytes": 29360128,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "active_csr": {
+          "steps_s": 43.4359884462687,
+          "cuda_peak_allocated_bytes": 167742464,
+          "preparation_seconds": 5.865648585000031,
+          "samples_seconds": [
+            0.3812748369999781,
+            0.3554414469999756
+          ],
+          "median_seconds": 0.36835814199997685,
+          "layout_bytes": 41943104,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "fused_active_csr": {
+          "steps_s": 89.9575501003489,
+          "cuda_peak_allocated_bytes": 152285696,
+          "preparation_seconds": 5.160420420999969,
+          "samples_seconds": [
+            0.17824614600004907,
+            0.17747719199996936
+          ],
+          "median_seconds": 0.17786166900000921,
+          "layout_bytes": 17301512,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "rule": "competitive",
+      "activity_regime": "sparse",
+      "potential_outgoing_edge_events": 62397,
+      "spikes": 3894,
+      "potential_outgoing_event_fraction": 0.003719151020050049,
+      "dense_edge_visits": 16777216,
+      "fused_vs_dense": 1.677065059144055,
+      "fused_vs_active": 1.1200337313897277,
+      "variants": {
+        "dense": {
+          "steps_s": 46.64234660864332,
+          "cuda_peak_allocated_bytes": 226923520,
+          "preparation_seconds": 5.991975024999988,
+          "samples_seconds": [
+            0.37744745300000204,
+            0.3086243749999653
+          ],
+          "median_seconds": 0.3430359139999837,
+          "layout_bytes": 29360128,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "active_csr": {
+          "steps_s": 69.839191072205,
+          "cuda_peak_allocated_bytes": 239101440,
+          "preparation_seconds": 4.770034977999956,
+          "samples_seconds": [
+            0.22402278999999226,
+            0.2341726660000063
+          ],
+          "median_seconds": 0.22909772799999928,
+          "layout_bytes": 41943104,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "fused_active_csr": {
+          "steps_s": 78.22224977384192,
+          "cuda_peak_allocated_bytes": 214176256,
+          "preparation_seconds": 4.579133088000049,
+          "samples_seconds": [
+            0.2056554089999736,
+            0.20343535599999996
+          ],
+          "median_seconds": 0.20454538249998677,
+          "layout_bytes": 17301512,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "rule": "competitive",
+      "activity_regime": "stress",
+      "potential_outgoing_edge_events": 2097152,
+      "spikes": 131072,
+      "potential_outgoing_event_fraction": 0.125,
+      "dense_edge_visits": 16777216,
+      "fused_vs_dense": 1.0146233288977171,
+      "fused_vs_active": 1.7881356869028229,
+      "variants": {
+        "dense": {
+          "steps_s": 72.84745845097338,
+          "cuda_peak_allocated_bytes": 222729216,
+          "preparation_seconds": 4.635309551000034,
+          "samples_seconds": [
+            0.22947352300002422,
+            0.20980055299997957
+          ],
+          "median_seconds": 0.2196370380000019,
+          "layout_bytes": 29360128,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "active_csr": {
+          "steps_s": 41.335079511380265,
+          "cuda_peak_allocated_bytes": 235912192,
+          "preparation_seconds": 5.872936250999999,
+          "samples_seconds": [
+            0.38300906499995335,
+            0.391151777999994
+          ],
+          "median_seconds": 0.3870804214999737,
+          "layout_bytes": 41943104,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        },
+        "fused_active_csr": {
+          "steps_s": 73.91273079526475,
+          "cuda_peak_allocated_bytes": 209981952,
+          "preparation_seconds": 5.275311560999967,
+          "samples_seconds": [
+            0.21054918200002248,
+            0.22239382600002955
+          ],
+          "median_seconds": 0.21647150400002602,
+          "layout_bytes": 17301512,
+          "parity": {
+            "full_trace_and_final_checkpoint": "passed",
+            "restored_continuation": "passed",
+            "spike_mismatches": 0,
+            "max_abs_trace_errors": {
+              "voltage_mV": 0,
+              "adaptation_pA": 0,
+              "excitatory_current_pA": 0,
+              "inhibitory_current_pA": 0
+            }
+          }
+        }
+      }
+    }
+  ],
+  "geomean_fused_vs_dense": 1.0123909968195015,
+  "geomean_fused_vs_active": 1.2550267860285715,
+  "limitations": [
+    "Selected exact printed report statistics; original full JSON saved as notebook output, not a byte-identical full report.",
+    "Synthetic matched workload only; no universal speed claim. Actual CUDA allocator peak includes live reference and full circuit, not just projection.",
+    "No additional paid cost; opt-in experimental selection only."
+  ]
+}

@@ -30,6 +30,14 @@ from core.compiled_plasticity import (
 )
 
 
+def _projection_index_dtype(n_post,groups,edges,n_pre):
+    """Bound the entire compact index domain before any conversion."""
+    limit=torch.iinfo(torch.int32).max
+    if min(n_post,n_pre)<1 or min(groups,edges)<0 or max(n_pre,edges,groups*n_post)>limit:
+        raise ValueError("compact projection index domain exceeds int32")
+    return torch.int32
+
+
 def _copy(t):
     return t.detach().clone().contiguous()
 
@@ -84,7 +92,8 @@ class PreparedFixedCircuit:
     compiled_group compiles only fresh group sums with precision casts enabled;
     separate ring writes and emission-time weights preserve scheduling. Experimental
     fused_active_csr expands outgoing edges globally once per batch, rather
-    than per delay/polarity group. Dense remains default.
+    than per delay/polarity group. The i32 variant narrows only the private
+    projection indices after range checks, never the canonical graph/learning. Dense remains default.
     """
 
     def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense', dynamics_mode='eager'):
@@ -96,8 +105,8 @@ class PreparedFixedCircuit:
     def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
         if dynamics_mode not in ('eager','compiled','compiled_precise'):
             raise ValueError('dynamics_mode must be eager, compiled or compiled_precise')
-        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group', 'fused_active_csr'):
-            raise ValueError('projection_mode must be dense, active_csr, fused_dense, compiled_group or fused_active_csr')
+        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group', 'fused_active_csr', 'fused_active_csr_i32'):
+            raise ValueError('projection_mode must be dense, active_csr, fused_dense, compiled_group, fused_active_csr or fused_active_csr_i32')
         # The shared compiler guard must not silently change the precision of
         # the original non-precise compiled dynamics mode.
         if projection_mode == 'compiled_group' and dynamics_mode == 'compiled':
@@ -150,7 +159,7 @@ class PreparedFixedCircuit:
         self._fused_groups = ()
         self._fused_index = None
         self._global_order = self._global_ptr = None
-        if self._projection_mode in ('fused_dense','fused_active_csr'):
+        if self._projection_mode in ('fused_dense','fused_active_csr','fused_active_csr_i32'):
             # Build one compact target offset per original edge. Edges retain
             # their original ordering within every delay/polarity group.
             # The number of groups <= 2*ring slots; no per-slot edge copies.
@@ -160,12 +169,14 @@ class PreparedFixedCircuit:
                 for row in groups[key]:
                     group_ids[row] = group
             group_index = torch.tensor(group_ids, dtype=torch.int64, device=graph.device)
-            self._fused_index = group_index * graph.n_post + graph.post_indices
-            if self._projection_mode == 'fused_active_csr':
+            index_dtype=(_projection_index_dtype(graph.n_post,len(self._fused_groups),graph.edge_count,graph.n_pre)
+                         if self._projection_mode=='fused_active_csr_i32' else torch.int64)
+            self._fused_index = (group_index * graph.n_post + graph.post_indices).to(index_dtype)
+            if self._projection_mode in ('fused_active_csr','fused_active_csr_i32'):
                 source=graph.pre_indices.cpu()
-                self._global_order=torch.argsort(source,stable=True).to(graph.device)
+                self._global_order=torch.argsort(source,stable=True).to(device=graph.device,dtype=index_dtype)
                 counts=torch.bincount(source,minlength=graph.n_pre)
-                self._global_ptr=torch.cat((torch.zeros(1,dtype=torch.int64),counts.cumsum(0))).to(graph.device)
+                self._global_ptr=torch.cat((torch.zeros(1,dtype=torch.int64),counts.cumsum(0))).to(device=graph.device,dtype=index_dtype)
             return
         for (delay, inhibitory), rows in sorted(groups.items()):
             index = torch.tensor(rows, dtype=torch.int64, device=graph.device)
@@ -464,7 +475,7 @@ class PreparedFixedCircuit:
                 neural = AdExState(v_step,w_step)
                 syn = ConductanceState(g_exc,g_inh)
                 synaptic = SynapticCurrent(total,exc_current,inh_current,syn)
-            if self._projection_mode == 'fused_active_csr':
+            if self._projection_mode in ('fused_active_csr','fused_active_csr_i32'):
                 self._project_fused_active(current,emitted,plasticity,step,pending_exc,pending_inh)
             elif self._projection_mode == 'fused_dense':
                 self._project_fused_dense(current, emitted, plasticity, step, pending_exc, pending_inh)
