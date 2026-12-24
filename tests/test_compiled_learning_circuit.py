@@ -5,6 +5,11 @@ import pytest
 import torch
 
 from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
+from core.compiled_plasticity import FactoredArrivalLayout,make_kernel,pack,unpack
+from core.delayed_pair_stdp import DelayedPairSTDP
+from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
+from core.sparse_connectivity import SparseConnectivity
+from evaluation.heterogeneous_learning_benchmark import PAIR,REWARD
 from evaluation.compiled_learning_circuit_benchmark import make_runtime
 from evaluation.heterogeneous_learning_benchmark import learning_workload, condition
 from evaluation.heterogeneous_learning_scaling import _ref
@@ -22,6 +27,8 @@ def test_default_and_invalid_learning_mode():
         PreparedLearningCircuit(cfg,learning_mode="invalid")
     with pytest.raises(ValueError,match="compiled_precise"):
         PreparedLearningCircuit(cfg,learning_mode="compiled_whole",dynamics_mode="compiled")
+    with pytest.raises(ValueError,match="compiled_precise"):
+        PreparedLearningCircuit(cfg,learning_mode="compiled_factored",dynamics_mode="compiled")
 
 
 @compile_test
@@ -67,3 +74,87 @@ def test_compiled_reward_rejects_overflow_before_clipping():
         _,call=make_runtime(cfg,mode,dynamics_mode="eager",projection_mode="dense")
         with pytest.raises(ValueError,match="non-finite|invalid"):
             call(drive[:2],modulator=signal)
+
+
+def shared_source_learner(mode,empty=False):
+    pre=[] if empty else [0,0,0,0,1,1,1]
+    post=[] if empty else [1,2,1,3,0,2,3]
+    delays=() if empty else (1,1,3,3,2,2,3)
+    g=SparseConnectivity(torch.tensor(pre,dtype=torch.long),torch.tensor(post,dtype=torch.long),
+        torch.full((len(pre),),.1),torch.tensor([] if empty else
+        [False,True,False,False,False,True,False],dtype=torch.bool),4,4)
+    if mode=="pair":
+        return DelayedPairSTDP(g,delays,PAIR)
+    return DelayedThreeFactorSTDP(g,delays,REWARD,excitatory_budget_nS=.5 if mode=="competitive" else None)
+
+
+@pytest.mark.parametrize("mode",["pair","reward","competitive"])
+@pytest.mark.parametrize("empty",[False,True])
+def test_factored_native_exact_trajectory_and_layout(mode,empty):
+    learner=shared_source_learner(mode,empty)
+    layout=FactoredArrivalLayout(learner)
+    native=learner.initial_state(2)
+    factored=layout.compress(native)
+    assert layout.source.numel()==(0 if empty else 4)
+    assert layout.statistics(2,learner.graph.dtype)["compact_arrival_bytes"]==(0 if empty else 32)
+    # Test multiple ring wraps, both reward signs, zero rows, and two
+    # independent batch histories, while preserving edge order and flags.
+    for step in range(11):
+        emitted=(torch.arange(4)[None,:]+step+torch.arange(2)[:,None])%3==0
+        signal=torch.tensor([.5,-.75]) if step%3==1 else torch.zeros(2)
+        branch="pair" if mode=="pair" else mode+("_active" if step%3==1 else "_zero")
+        write=torch.tensor([step%learner.max_delay],dtype=torch.long)
+        slots=(write-torch.tensor(learner.delays,dtype=torch.long)).remainder(learner.max_delay)
+        compact_slots=(write-layout.delays).remainder(learner.max_delay)
+        expected=make_kernel(learner,branch,.2)(emitted,*unpack(native),slots,write,signal)
+        actual=make_kernel(learner,branch,.2,arrival_layout=layout)(emitted,*unpack(factored),compact_slots,write,signal)
+        native=pack(expected[:5],branch)
+        factored=pack(actual[:5],branch)
+        expanded=layout.expand(factored)
+        for a,b in zip((*unpack(expanded),*actual[5:]),expected,strict=True):
+            assert torch.equal(a,b)
+        learner.validate(expanded,2,step+1)
+        assert torch.equal(layout.compress(expanded).arrival_trace,factored.arrival_trace)
+
+
+def test_factored_rejects_nonrepresentable_valid_native_checkpoint():
+    learner=shared_source_learner("pair")
+    state=learner.initial_state(2)
+    layout=FactoredArrivalLayout(learner)
+    for differing in (1.,-0.):
+        arrival=state.arrival_trace.clone()
+        arrival[1,1]=differing
+        bad=replace(state,arrival_trace=arrival)
+        learner.validate(bad,2,0)  # valid native state need not be factorable
+        with pytest.raises(ValueError,match="not exactly factorable"):
+            layout.compress(bad)
+        assert torch.equal(torch.signbit(bad.arrival_trace),torch.signbit(arrival))
+
+
+@compile_test
+@pytest.mark.parametrize("mode",["pair","reward","competitive"])
+def test_factored_compiled_full_circuit_and_native_checkpoint(mode):
+    import torch._dynamo as dynamo
+    dynamo.reset()
+    device=torch.device(os.environ.get("COMPILED_TEST_DEVICE","cpu"))
+    base,drive,reward,budget=learning_workload(32,16,device)
+    cfg,signal=condition(base,reward,budget,mode)
+    drive=torch.cat((drive,torch.zeros_like(drive)),dim=1)
+    if signal is not None:
+        signal=torch.cat((signal,-signal),dim=1)
+    obj,call=make_runtime(cfg,"compiled_factored",dynamics_mode="eager",projection_mode="dense")
+    ref=_ref(cfg)(drive,modulator=signal)
+    result=parity(cfg,ref,call,drive,signal,8)
+    assert result["spike_mismatches"]==0 and result["restored_continuation"]=="passed"
+    assert all(v>=1 for v in obj.learning_backend_compile_calls.values())
+    # Native eager -> factored -> native eager continuation, with a
+    # non-aligned start and changed input/modulator.
+    _,eager=make_runtime(cfg,"eager",dynamics_mode="eager",projection_mode="dense")
+    first=eager(drive[:5],modulator=None if signal is None else signal[:5])
+    medium=call(drive[5:10],initial_state=first.final_state,modulator=None if signal is None else -signal[5:10])
+    expected=eager(drive[5:10],initial_state=first.final_state,modulator=None if signal is None else -signal[5:10])
+    from evaluation.heterogeneous_learning_benchmark import _check_prepared
+    _check_prepared(expected,medium,cfg)
+    final=eager(drive[10:],initial_state=medium.final_state,modulator=None if signal is None else signal[10:])
+    exact=eager(drive[10:],initial_state=expected.final_state,modulator=None if signal is None else signal[10:])
+    _check_prepared(exact,final,cfg)
