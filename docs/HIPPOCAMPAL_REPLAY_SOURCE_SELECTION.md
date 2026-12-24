@@ -58,3 +58,31 @@ size/file ID, avoiding repeated digest. No indication that these files
 actually contain usable replay event fields until checked separately.
 Processed results are not novel event detection, raw acquisition, or
 biological proof of a simulator's learning mechanism.
+
+
+## Author-processed audit outcome (PR #390)
+
+[Workflow 51588248739](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51588248739)
+passed 31 tests. Exact Figshare article identity/license/access checks
+did not all verify; no candidates, no file bytes. The result is retained
+in `data/empirical/hippocampal_replay/processed_replay_metadata_qc.json`.
+The follow-on public metadata diagnostic reports individual boolean
+checks without relaxing the gate or attempting file access.
+
+## Bounded 000629 first-source neural schema/window probe
+
+Use only first immutable range-only pin from the frozen DANDI metadata.
+Reverify the source release and asset metadata before range access.
+Use the shared strict 206/Content-Range/ETag range reader, 256 KiB
+blocks, 32 MiB and 128 requests total; no full-file fallback. Search
+immediate hard-linked groups of standard acquisition and ecephys/LFP
+containers only, exact ElectricalSeries type. Choose deterministic
+hashed path order before any signal data. Record only path hash,
+source dimensions/dtype and validated rate. Unit schema presence only,
+no spike timestamp values. Accept numeric nonexternal nonvirtual arrays
+with at most 32 MiB decompression chunks. Read at most one fixed
+midpoint 0.1-second window, first four channels, only with verified
+regular time, voltage conversion and finite channel scaling. If
+unsupported, report explicit insufficient status; no source switching
+or hidden fallback. No subject/behavior/position/electrode field access,
+whole-source SHA claim, event detection, or model promotion.
