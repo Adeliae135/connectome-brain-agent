@@ -333,7 +333,6 @@ class PreparedFixedCircuit:
         elif modulator is not None:
             raise ValueError("modulator is only valid for three-factor circuit")
         queue_shape = config.pending_shape(batch)
-        max_delay = queue_shape[0]
         if initial_state is None:
             neural = self._model.initial_state(batch, device=graph.device, dtype=graph.dtype)
             syn = ConductanceState(current_pA.new_zeros((batch, count)), current_pA.new_zeros((batch, count)))
@@ -352,6 +351,36 @@ class PreparedFixedCircuit:
             start = initial_state.neuron.logical_step
             plasticity = initial_state.plasticity
 
+        (v, w, s, exc, inh, neural, syn, pending_exc, pending_inh,
+         plasticity, valid) = self._run_tensor_chunk(
+            current_pA, neural, syn, pending_exc, pending_inh, plasticity,
+            start=start, modulator=modulator, reward_active=reward_active)
+        if not valid:
+            raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
+        state = HeterogeneousCircuitState(
+            self._capture_neuron(neural, start + steps),
+            ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
+            pending_exc, pending_inh, self._fingerprint, plasticity,
+        )
+        self._check_static_graph()
+        self._validate_checkpoint(state)
+        return HeterogeneousCircuitTrace(v, w, s, exc, inh, state)
+
+    def _run_tensor_chunk(self, current_pA, neural, syn, pending_exc, pending_inh,
+                          plasticity, *, start, modulator, reward_active):
+        """Private numerical body; caller owns rings and checks input/output.
+
+        The existing outer transaction always validates static configuration,
+        inputs and checkpoint and rejects the returned device validity flag
+        before exposing any result. No public unchecked entry point.
+        Dynamic active_csr selection is not capture-compatible.
+        """
+        config = self._config
+        graph = config.connectivity
+        learner = self._learner
+        reward_mode = isinstance(learner, DelayedThreeFactorSTDP)
+        _, batch, count = current_pA.shape
+        max_delay = pending_exc.shape[0]
         valid = torch.ones((), dtype=torch.bool, device=graph.device)
         voltages, adaptations, spikes, excitatory, inhibitory = [], [], [], [], []
         for offset, current in enumerate(current_pA.unbind(0)):
@@ -452,16 +481,9 @@ class PreparedFixedCircuit:
         # before exposing any result. Reductions stay on device until one
         # scalar decision at the chunk boundary. Output may not partially commit.
         finite = torch.stack(tuple(torch.isfinite(t).all() for t in (v, w, exc, inh, exc + inh))).all()
-        if not (finite & valid):
-            raise ValueError("non-finite or invalid prepared circuit trace/state; chunk rejected")
-        state = HeterogeneousCircuitState(
-            self._capture_neuron(neural, start + steps),
-            ConductanceState(_copy(syn.excitatory_nS), _copy(syn.inhibitory_nS)),
-            pending_exc, pending_inh, self._fingerprint, plasticity,
-        )
-        self._check_static_graph()
-        self._validate_checkpoint(state)
-        return HeterogeneousCircuitTrace(v, w, s, exc, inh, state)
+        return (v, w, s, exc, inh, neural, syn, pending_exc, pending_inh,
+                plasticity, finite & valid)
+
 
 
 class PreparedLearningCircuit(PreparedFixedCircuit):
