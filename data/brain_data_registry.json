@@ -910,7 +910,8 @@
       "limitations": [
         "Clinical-monitoring cohort and putative sorted units, not complete population or donor census.",
         "Task-aligned descriptive statistics only, no model fit or held-out cognitive validation.",
-        "Two bounded source recordings; no subject demographics, raw stimuli, waveform data or electrode geography decoded."
+        "Two bounded source recordings; no subject demographics, raw stimuli, waveform data or electrode geography decoded.",
+        "Two sessions only; pooled firing-rate Poisson outperformed load-conditioned control on all three aggregate heldout scores."
       ],
       "source_release": "0.240123.1806",
       "pilot_acquisition": {
@@ -924,6 +925,17 @@
         "valid_trials": 243,
         "verified_sternberg_maintenance_sessions": 2,
         "model_promotion": false
+      },
+      "heldout_count_baseline": {
+        "report": "data/empirical/human_activity/sternberg_heldout_qc.json",
+        "compared_sessions": 2,
+        "heldout_trials": 81,
+        "heldout_unit_trial_pairs": 1017,
+        "heldout_spikes": 1417,
+        "pooled_poisson_winning_sessions": 2,
+        "load_conditioned_winning_sessions": 0,
+        "model_promotion": false,
+        "role": "Fixed chronological within-session known-load statistical baseline, not cognitive performance."
       }
     },
     {

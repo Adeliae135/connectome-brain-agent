@@ -1,0 +1,45 @@
+name: Human Sternberg Local History Prediction
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_activity/sternberg_local_history.py"
+      - "data/empirical/human_activity/sternberg_heldout_qc.json"
+      - "tests/test_human_sternberg_local_history.py"
+      - ".github/workflows/human-sternberg-local-history.yml"
+permissions:
+  contents: read
+jobs:
+  compare-local-heldout-predictions:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+      - run: python -m pytest -q tests/test_human_sternberg_local_history.py tests/test_human_sternberg_heldout.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_activity.sternberg_local_history --output artifacts/human-sternberg-local-history.json
+      - name: Check matched controls and frozen held-out scope
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/human-sternberg-local-history.json"))
+          assert r["dataset_id"]=="DANDI:000469" and len(r["sessions"])==2
+          assert r["policy"]["model_promotion"] is False
+          assert r["compared_sessions"]==sum(s["status"]=="compared" for s in r["sessions"])
+          for s in r["sessions"]:
+              assert s["source_raw_qc_reproduced"]
+              if s["status"]=="compared":
+                  assert s["baseline_exact_reproduced"] and s["heldout_unit_trial_pairs"]==s["valid_units"]*s["split"]["heldout_trials"]
+                  assert set(s["scores"])=={"pooled_poisson","load_conditioned_poisson","local_bias_only","local_history"}
+          print("Exact source and controls, local training only, frozen held-out forecasts.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: human-sternberg-local-history
+          path: artifacts/human-sternberg-local-history.json
+          if-no-files-found: error
+          retention-days: 14
