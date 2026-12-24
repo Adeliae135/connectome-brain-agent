@@ -291,3 +291,36 @@ arrival, weight, trace, eligibility, history and reward tensors. Keep
 pre-clipping finite flags and independent original learner trajectory
 checks unchanged. Distinguish actual matched performance from possible
 kernel-only speedup before considering runtime integration.
+
+### Learning split ablation result (PR #363)
+
+All 160 isolated complete learning-step cases passed numerical checks
+and original learner trajectory validation. CPU max error zero, MPS
+max 8.94e-8, exact boolean state. Matched geometric mean speedups:
+
+| Variant | CPU | MPS |
+| --- | ---: | ---: |
+| Whole compiled | 2.310 | 0.493 |
+| Eager flat gather | 0.955 | 1.051 |
+| Compiled math + advanced gather | 1.869 | 0.537 |
+| Compiled math + flat gather | 1.770 | 0.593 |
+
+Flattened slot indexes use 32 MiB additional storage at the 65K workload.
+MPS 65K stress active competition eager/whole 134.89/47.23 steps/s,
+math advanced 143.56/52.10, math flat 154.31/52.43, eager flat
+144.13/143.76. The slowdown persists even when history gather/write
+are outside the compiler, so the whole-learning MPS path should not be
+recommended. CPU 65K active competition whole 47.03→109.09 steps/s.
+These are isolated learning steps, not full circuit rates.
+
+Opt-in `PreparedLearningCircuit(..., learning_mode="compiled_whole")`
+reuses the precise verified kernel with distinct pair and zero/active
+reward branches, O(edges + ring slots) static indexes and live slot
+calculation. It preserves old history, emission-time weights, zero-reward
+skip proof, pre-clipping finite flags, all existing intermediate/boundary
+validation, and checkpoint format. Non-precise compiled dynamics cannot
+be combined with this precise mode. Defaults remain eager; integrated
+CPU/MPS comparison uses identical compiled_precise dynamics and
+compiled_group projection in both paths, verifies complete traces,
+spikes, checkpoints, restore and actual compilation for all used
+learning branches. MPS remains diagnostic, not a recommended default.

@@ -8,8 +8,7 @@ import statistics
 import time
 import torch
 from core.compiled_dynamics import CompiledDynamics
-from core.delayed_pair_stdp import DelayedPairSTDPState
-from core.delayed_three_factor_stdp import DelayedThreeFactorSTDPState
+from core.compiled_plasticity import unpack, pack, finish, make_kernel
 from evaluation.heterogeneous_learning_benchmark import learning_workload, condition
 from evaluation.heterogeneous_circuit_benchmark import _sync
 from evaluation.matched_neural_step_benchmark import _metadata
@@ -17,51 +16,6 @@ from evaluation.matched_neural_step_benchmark import _metadata
 SIZES=(4096,65536)
 MODES=("pair","reward_zero","reward_active","competitive_zero","competitive_active")
 STEPS=16
-
-
-def unpack(state):
-    return (state.arrival_trace,state.post_trace,state.weights_nS,state.spike_history,
-            state.eligibility if isinstance(state,DelayedThreeFactorSTDPState) else state.weights_nS.new_empty((0,)))
-
-
-def pack(values,mode):
-    a,p,w,h,e=values
-    return DelayedPairSTDPState(a,p,w,h) if mode=="pair" else DelayedThreeFactorSTDPState(a,p,w,h,e)
-
-
-def finish(learner,mode,state,arrival,post,delta,history,dt,modulator):
-    # Same existing update methods; retain the pre-clipping finite flags.
-    f=delta.new_ones((),dtype=torch.bool)
-    finite_change=finite_budget=f
-    if mode=="pair":
-        updated=learner._pair_update(state,arrival,post,delta,history)
-    elif mode.endswith("_zero"):
-        updated=learner._zero_reward_update(state,arrival,post,delta,history,dt_ms=dt)
-    else:
-        updated,finite_change,b=learner._reward_update(state,arrival,post,delta,history,dt_ms=dt,modulator=modulator)
-        if b is not None:
-            finite_budget=b
-    return (*unpack(updated),delta,torch.isfinite(delta).all(),finite_change,finite_budget)
-
-
-def make_kernel(learner,mode,dt):
-    """Tensor-only candidate. Slot tensors are explicit fixed-shape inputs."""
-    g,p=learner.graph,learner.config
-    decay_a=math.exp(-dt/p.tau_plus_ms)
-    decay_p=math.exp(-dt/p.tau_minus_ms)
-    def step(emitted,arrival_trace,post_trace,weights,history,eligibility,edge_slots,write_slot,modulator):
-        state=pack((arrival_trace,post_trace,weights,history,eligibility),mode)
-        # Same stable edge order and old history as the independent eager
-        # learner. Read before constructing fresh history; do not mutate.
-        event=history.permute(1,0,2)[:,edge_slots,g.pre_indices].to(g.dtype)
-        post=emitted.to(g.dtype)
-        a=arrival_trace*decay_a
-        p_trace=post_trace*decay_p
-        delta=(p.a_plus*a*post.index_select(1,g.post_indices)
-               -p.a_minus*p_trace.index_select(1,g.post_indices)*event)
-        new_history=history.index_copy(0,write_slot,emitted.unsqueeze(0))
-        return finish(learner,mode,state,a+event,p_trace+post,delta,new_history,dt,modulator)
-    return step
 
 
 def reference(learner,mode,dt,emitted,values,step,modulator):
