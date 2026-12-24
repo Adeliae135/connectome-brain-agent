@@ -224,7 +224,7 @@ def test_actual_cuda_block_size_parity(device):
 
 def test_scaled_benchmark_shard_selection_and_atomic_progress(tmp_path):
     import json
-    from evaluation.native_cuda_scaled_block_benchmark import select_plan,write_report
+    from evaluation.native_cuda_scaled_shard import select_plan,write_report
     assert len(select_plan((65536,131072,262144),("sparse","stress"),None))==12
     assert select_plan((131072,),("stress",),256)==[(131072,512,256,"stress")]
     with pytest.raises(ValueError,match="chunk"):

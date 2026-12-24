@@ -24,7 +24,7 @@ def main():
     p.add_argument("--regime", required=True, choices=("sparse","stress"))
     p.add_argument("--chunk", type=int, required=True, choices=(256,512,1024))
     args = p.parse_args()
-    from evaluation.native_cuda_scaled_block_benchmark import select_plan
+    from evaluation.native_cuda_scaled_shard import select_plan
     select_plan((args.size,),(args.regime,),args.chunk)
     if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():
