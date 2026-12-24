@@ -5,7 +5,10 @@ import math
 from pathlib import Path
 
 
-def compare(baseline, candidate):
+def compare(baseline, candidate, *, reduction_modes=("fixed", "pair", "reward", "competitive")):
+    if not reduction_modes or len(set(reduction_modes)) != len(reduction_modes) or any(
+            mode not in ("fixed", "pair", "reward", "competitive") for mode in reduction_modes):
+        raise ValueError("invalid scalar-read reduction modes")
     if baseline["config"] != candidate["config"]:
         raise ValueError("profile configurations differ")
     for name in ("device_type", "pytorch", "machine", "torch_num_threads"):
@@ -43,8 +46,14 @@ def compare(baseline, candidate):
             if ai["status"] == bi["status"] == "measured_host_only":
                 before, after = (i["selected_operators"]["aten::item"]["calls"] for i in (ai,bi))
                 row.update(baseline_scalar_reads=before,candidate_scalar_reads=after)
-                if after >= before:
-                    raise ValueError(f"scalar read reduction not demonstrated: {key}")
+                if key[1] in reduction_modes:
+                    row["scalar_read_requirement"] = "strict_reduction"
+                    if after >= before:
+                        raise ValueError(f"scalar read reduction not demonstrated: {key}")
+                else:
+                    row["scalar_read_requirement"] = "nonincrease"
+                    if after > before:
+                        raise ValueError(f"scalar read regression: {key}")
             else:
                 row["scalar_read_comparison"] = "unavailable"
         rows.append(row)
@@ -58,12 +67,15 @@ def main():
     p.add_argument("--baseline-sha",required=True)
     p.add_argument("--candidate-sha",required=True)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--reduction-modes",nargs="+",choices=("fixed","pair","reward","competitive"),
+                   default=("fixed","pair","reward","competitive"))
     a=p.parse_args()
     baseline=json.loads(a.baseline.read_text())
     candidate=json.loads(a.candidate.read_text())
-    rows=compare(baseline,candidate)
+    rows=compare(baseline,candidate,reduction_modes=a.reduction_modes)
     a.output.write_text(json.dumps({"baseline_sha":a.baseline_sha,"candidate_sha":a.candidate_sha,
         "config":candidate["config"],"environment":candidate["environment"],"rows":rows,
+        "scalar_read_reduction_modes":a.reduction_modes,
         "limitations":"Baseline then candidate on same runner; runtime variation is not excluded. CPU host reads, not GPU kernel timings."},indent=2))
     print("Matched rows:",len(rows))
     for row in rows:

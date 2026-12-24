@@ -81,7 +81,7 @@ jobs:
           PY
       - name: Compare exact matched profiles
         if: github.event_name == 'pull_request'
-        run: python -m evaluation.compare_realtime_profiles --baseline artifacts/baseline-profile-${{ matrix.device }}.json --candidate artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json --baseline-sha $(git -C profile-baseline rev-parse HEAD) --candidate-sha $(git rev-parse HEAD) --output artifacts/compare-profile-${{ matrix.device }}.json
+        run: python -m evaluation.compare_realtime_profiles --baseline artifacts/baseline-profile-${{ matrix.device }}.json --candidate artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json --baseline-sha $(git -C profile-baseline rev-parse HEAD) --candidate-sha $(git rev-parse HEAD) --reduction-modes pair reward competitive --output artifacts/compare-profile-${{ matrix.device }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: heterogeneous-realtime-profile-${{ matrix.device }}

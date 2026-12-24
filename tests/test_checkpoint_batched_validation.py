@@ -92,3 +92,75 @@ def test_budget_and_valid_continuation():
     state.validate(cfg)
     result = call(drive, initial_state=state, modulator=signal)
     assert result.final_state.neuron.logical_step == 9
+
+
+@pytest.mark.parametrize("device_name",["cpu","mps"])
+@pytest.mark.parametrize("polarity",["empty","all_exc","all_inh","mixed"])
+@pytest.mark.parametrize("mode",["pair","reward"])
+def test_native_mask_predicates_empty_polarity_batch_and_error_priority(device_name,polarity,mode):
+    if device_name=="mps" and not torch.backends.mps.is_available():
+        pytest.skip("actual MPS unavailable")
+    from core.delayed_pair_stdp import DelayedPairSTDP
+    from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
+    from core.sparse_connectivity import SparseConnectivity
+    from evaluation.heterogeneous_learning_benchmark import PAIR, REWARD
+    device=torch.device(device_name)
+    edges=0 if polarity=="empty" else 3
+    mask={"empty":[],"all_exc":[False]*3,"all_inh":[True]*3,
+          "mixed":[True,False,True]}[polarity]
+    graph=SparseConnectivity(torch.arange(edges,device=device,dtype=torch.int64),
+        torch.arange(edges,device=device,dtype=torch.int64),
+        torch.tensor([0.,.5,.25][:edges],device=device),
+        torch.tensor(mask,device=device,dtype=torch.bool),3,3)
+    if mode=="pair":
+        learner=DelayedPairSTDP(graph,(2,)*edges,PAIR)
+    else:
+        learner=DelayedThreeFactorSTDP(graph,(2,)*edges,REWARD)
+    state=learner.initial_state(3)
+    learner.validate(state,3,0)
+    learner.validate(state,3,learner.max_delay)
+    if edges:
+        w=state.weights_nS.clone()
+        w[:,0]=-0.  # torch.equal previously accepted either zero sign.
+        learner.validate(replace(state,weights_nS=w),3,learner.max_delay)
+    if mode=="reward":
+        e=state.eligibility.clone()
+        e[:,graph.is_inhibitory]=-0.
+        e[:,~graph.is_inhibitory]=-.25
+        learner.validate(replace(state,eligibility=e),3,learner.max_delay)
+        if any(mask):
+            e[:,graph.is_inhibitory]=.25
+            with pytest.raises(ValueError,match="inhibitory eligibility"):
+                learner.validate(replace(state,eligibility=e),3,learner.max_delay)
+            e[:,graph.is_inhibitory]=float("nan")
+            with pytest.raises(ValueError,match="eligibility must be finite"):
+                learner.validate(replace(state,eligibility=e),3,learner.max_delay)
+    # All current state checks must be retained, including when the edge
+    # mask is empty and when several independent predicates fail.
+    bad_post=state.post_trace.clone()
+    bad_post[2,2]=float("nan")
+    bad_history=state.spike_history.to(torch.float32)
+    with pytest.raises(ValueError,match="finite and non-negative"):
+        learner.validate(replace(state,post_trace=bad_post,spike_history=bad_history),3,0)
+    with pytest.raises(ValueError,match="history shape"):
+        learner.validate(replace(state,spike_history=bad_history),3,0)
+    future=state.spike_history.clone()
+    future[-1,2,2]=True
+    with pytest.raises(ValueError,match="future spikes"):
+        learner.validate(replace(state,spike_history=future),3,0)
+    if any(mask):
+        w=state.weights_nS.clone()
+        w[2,graph.is_inhibitory]+=1.
+        with pytest.raises(ValueError,match="inhibitory plasticity weights"):
+            learner.validate(replace(state,weights_nS=w),3,learner.max_delay)
+        with pytest.raises(ValueError,match="future spikes"):
+            learner.validate(replace(state,weights_nS=w,spike_history=future),3,0)
+    if edges and not all(mask):
+        w=state.weights_nS.clone()
+        w[2,~graph.is_inhibitory]=10.
+        with pytest.raises(ValueError,match="bounds"):
+            learner.validate(replace(state,weights_nS=w),3,learner.max_delay)
+        if any(mask):
+            w[2,graph.is_inhibitory]+=1.
+            with pytest.raises(ValueError,match="inhibitory plasticity weights"):
+                learner.validate(replace(state,weights_nS=w),3,learner.max_delay)
