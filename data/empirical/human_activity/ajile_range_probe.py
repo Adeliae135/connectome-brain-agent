@@ -20,7 +20,7 @@ WINDOW_SECONDS = 1
 N_CHANNELS = 8
 
 
-def source_pin():
+def source_pin(pin_index=0):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     _require(discovery.discover() == manifest and manifest["raw_bytes_downloaded"] == 0,
              "frozen functional metadata differs")
@@ -28,7 +28,8 @@ def source_pin():
     _require(source["version"] == "0.261123.1703" and len(source["pins"]) == 2
              and all(p["candidate_access"] == "range_only_candidate" for p in source["pins"]),
              "unexpected range candidate")
-    return source, source["pins"][0]
+    _require(type(pin_index) is int and 0 <= pin_index < len(source["pins"]), "invalid frozen pin index")
+    return source, source["pins"][pin_index]
 
 
 def resolve_url(pin):
@@ -73,7 +74,7 @@ def window_stats(values):
     }
 
 
-def inspect(h5):
+def inspect(h5, *, spectral=False):
     data = dataset(h5, ROOT + "/data")
     time = dataset(h5, ROOT + "/starting_time")
     _require(data.ndim == 2 and 0 < data.shape[1] <= 512 and data.shape[0] >= 2000
@@ -103,19 +104,23 @@ def inspect(h5):
         value = np.asarray(data[start:start+size, :nchan], dtype=np.float64)
         _require(value.shape == (size, nchan), "unexpected bounded slice shape")
         value = value * conversion * gains[None, :] + offset
-        rows.append({"start_sample": start, "samples": size, "channels": nchan, **window_stats(value)})
+        row = {"start_sample": start, "samples": size, "channels": nchan, **window_stats(value)}
+        if spectral:
+            from .spectral_summary import spectral_summary
+            row["spectral"] = spectral_summary(value, rate)
+        rows.append(row)
     return {"sampling_rate_hz": rate, "source_shape": list(data.shape), "sampled_windows": rows,
             "finite_positions": sum(r["finite_positions"] for r in rows),
             "sample_positions": sum(r["sample_positions"] for r in rows)}
 
 
-def run():
+def run(pin_index=0, *, spectral=False):
     import h5py
-    source, pin = source_pin()
+    source, pin = source_pin(pin_index)
     url = resolve_url(pin)
     with BoundedRangeReader(url, pin["bytes"]) as reader:
         with h5py.File(reader, mode="r") as h5:
-            data = inspect(h5)
+            data = inspect(h5, spectral=spectral)
         accounting = reader.accounting()
     return {"dataset_id": "DANDI:000055", "version": source["version"], "doi": source["doi"],
             "asset_id": pin["asset_id"], "source_file_bytes": pin["bytes"],

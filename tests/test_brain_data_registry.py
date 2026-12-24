@@ -257,3 +257,12 @@ def test_human_functional_sources_metadata_and_raw_distinct():
     assert p["verified_assets"] == 2 and p["bytes"] == 86922496
     assert p["valid_units"] == 27 and p["valid_spike_timestamps"] == 39869 and p["valid_trials"] == 243
     assert p["model_promotion"] is False
+
+
+def test_ajile_partial_acquisition_does_not_claim_full_file():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "human-intracranial-ajile12-dandi-000055")
+    p = r["partial_acquisition"]
+    assert r["integration_status"] == "metadata_registered"
+    assert p["source_assets_partially_read"] == 1 and p["transferred_range_bytes"] == 19617746
+    assert p["windows"] * p["samples_per_window"] * p["sampled_channels"] == p["finite_sample_positions"] == 12000
+    assert p["whole_file_sha256_verified"] is p["model_promotion"] is False

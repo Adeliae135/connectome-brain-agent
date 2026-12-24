@@ -1,0 +1,73 @@
+{
+  "dataset_id": "DANDI:000055",
+  "version": "0.261123.1703",
+  "doi": "10.48324/dandi.000055/0.261123.1703",
+  "asset_id": "32de40d1-8396-46ad-8842-1513e2a12284",
+  "source_file_bytes": 14686312402,
+  "provider_sha256_metadata": "170e30c7490363f97be3f0976e7529d710e8b394d08d1148615083bd251fafe5",
+  "access": "partial_neural_windows",
+  "range_accounting": {
+    "reserved_transfer_bytes": 19617746,
+    "http_range_requests": 75,
+    "max_transfer_bytes": 33554432,
+    "max_requests": 128,
+    "range_ledger_sha256": "c324877a2c8d90565117b2ea750aa197b3a37b5ef505b6bc6f9976c13da23201",
+    "whole_file_sha256_verified": false
+  },
+  "neural": {
+    "sampling_rate_hz": 500,
+    "source_shape": [
+      43200000,
+      92
+    ],
+    "sampled_windows": [
+      {
+        "start_sample": 10799875,
+        "samples": 500,
+        "channels": 8,
+        "sample_positions": 4000,
+        "finite_positions": 4000,
+        "nan_positions": 0,
+        "inf_positions": 0,
+        "zero_positions": 0,
+        "mean_volts": -0.0000014523979547470814,
+        "rms_volts": 0.000026591120076221813
+      },
+      {
+        "start_sample": 21599750,
+        "samples": 500,
+        "channels": 8,
+        "sample_positions": 4000,
+        "finite_positions": 4000,
+        "nan_positions": 0,
+        "inf_positions": 0,
+        "zero_positions": 0,
+        "mean_volts": -6.779652036093178e-7,
+        "rms_volts": 0.000037418974642709516
+      },
+      {
+        "start_sample": 32399625,
+        "samples": 500,
+        "channels": 8,
+        "sample_positions": 4000,
+        "finite_positions": 4000,
+        "nan_positions": 0,
+        "inf_positions": 0,
+        "zero_positions": 0,
+        "mean_volts": 0.000003970641906656326,
+        "rms_volts": 0.00004253892250989142
+      }
+    ],
+    "finite_positions": 12000,
+    "sample_positions": 12000
+  },
+  "model_fitted": false,
+  "model_promotion": false,
+  "limitations": [
+    "Three deterministic one-second windows from the first eight source channels; not full recording.",
+    "Source channel identity/location unknown; no behavior, pose, clinical data or time-of-day accessed.",
+    "HDF5 metadata/block traffic is bounded; only allowlisted neural array values decoded.",
+    "Whole file SHA-256 remains provider metadata, not independently verified full bytes.",
+    "Descriptive voltage/availability statistics only, not cognition or clinical interpretation."
+  ]
+}

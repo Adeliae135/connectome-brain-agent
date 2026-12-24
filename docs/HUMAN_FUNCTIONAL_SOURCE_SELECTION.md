@@ -128,3 +128,44 @@ clinical states or claim biological representativeness.
 python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
 python -m data.empirical.human_activity.ajile_range_probe --output artifacts/human-ajile-range-qc.json
 ```
+
+
+## Actual first AJILE12 range probe (PR #383)
+
+[Workflow 51575347218](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51575347218)
+passed 28 tests. First pinned 14,686,312,402-byte object: 75 exact
+HTTP 206 ranges, 19,617,746 reserved transfer bytes (18.71 MiB), below
+32 MiB and 128-request hard cap. The provider file SHA remains metadata;
+ordered range ledger verified and no whole-file download. Source
+array was 43,200,000 time samples by 92 source channels at 500 Hz
+(24 hours represented, not acquired). Three fixed 500×8 windows,
+12,000 finite sample positions, zero NaN, infinity or zero positions.
+
+| Start index | RMS voltage (µV) | Mean voltage (µV) |
+|---:|---:|---:|
+| 10,799,875 | 26.591 | −1.452 |
+| 21,599,750 | 37.419 | −0.678 |
+| 32,399,625 | 42.539 | 3.971 |
+
+Exact aggregate report frozen at
+`data/empirical/human_activity/ajile_first_range_qc.json`.
+Registry status remains metadata registered with an explicit partial
+acquisition record to avoid confusing it with an entire verified file.
+
+## Predeclared second-source spectral summary
+
+Read the same predetermined windows on both previously selected source
+objects under independent original byte budgets; first basic voltage
+statistics must reproduce exactly. No filtering or interpolation to hide
+nonfinite channels: exclude those channels from spectral calculations
+and count them, keep finite constant channels visible. Demean each
+finite one-second channel, apply a rectangular one-sided periodogram
+in V²/Hz, 1-Hz bins, verify power/variance agreement (Parseval).
+Aggregate across finite channels and fixed bands [1,4), [4,8), [8,13),
+[13,30), [30,80), [80,150), [150,201) Hz including the 200-Hz bin.
+Report absolute band power, normalized fractions where nonzero, and
+outside-band power. Short rectangular-window leakage and very small
+sample support preclude general conclusions about neural rhythms. No
+behavioral, clinical or anatomical interpretation, and no model match:
+the simulator has not established a validated ECoG observation model.
+No whole-file download or raw signal publication.
