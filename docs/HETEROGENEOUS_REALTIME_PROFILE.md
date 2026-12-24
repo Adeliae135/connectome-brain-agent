@@ -193,3 +193,32 @@ T4 14/16 gains, geomean 1.1615, peak 262.21 MiB, cold 0.213–4.720s; CPU geo1.0
 ## Compiled recurrent projection candidate (isolated probe)
 
 Use the actual stable dense prepared grouping, per-step fixed or changing emission-time weights and boolean spike tensors with periods 256 and 8. Each compiled tensor-only function returns fresh separate delay/polarity group sums. No ring mutation, no production path change. Exact group layout and shape/dtype/device guard, finite/nonnegative and existing numerical tolerance against independent same-device reference, inputs stress sparse/dense active ratios, two sizes 4096 and 65536 (16 edges per cell), 16 steps. Warm comparison requires actual Inductor backend invocation and no recompilation; preserve rejected results without speed claims. CPU/MPS runner scope only; no claims of downstream recurrent state or learned weight equivalence until a future integration test. Group reductions alone are not end-to-end rate.
+
+### Compiled group projection: isolated result and full-circuit gate
+
+On PR #360's actual free runners (PyTorch 2.16.0, 16 steps, eight stable
+delay/polarity groups), every CPU and MPS projection-only case had zero
+maximum group-sum error and one compiler invocation, with no warm recompile.
+The periods 256/8 correspond to 0.39%/12.5% synthetic spike masks.
+
+| Neurons | Weight input | CPU speedup (256/8) | MPS speedup (256/8) |
+| --- | --- | --- | --- |
+| 4,096 | fixed | 0.868 / 0.845 | 2.412 / 1.851 |
+| 4,096 | changing | 1.095 / 1.012 | 2.924 / 2.314 |
+| 65,536 | fixed | 1.223 / 1.049 | 1.805 / 2.011 |
+| 65,536 | changing | 1.387 / 1.369 | 2.104 / 2.077 |
+
+These are isolated fresh reductions, not full simulation throughput.
+The prepared circuit now offers opt-in `projection_mode="compiled_group"`
+with either eager or `compiled_precise` dynamics. Both compiled kernels use
+explicit precision casts; non-precise compiled dynamics cannot be silently
+changed by combining modes. Fresh per-group sums are added separately to the
+original pending slots before any learning update. Emission weights are
+passed anew on every step, and empty graphs skip projection. Default dense
+projection, checkpoint fingerprints, due-event clearing and intermediate
+state validation remain unchanged. The dedicated full-circuit benchmark
+compares precise compiled dynamics with dense versus compiled group
+projection, requiring identical spikes, full trace and checkpoint parity
+against an independent reference, restored continuation, actual compilation
+and no warm recompilation on each device. Results must be measured before
+claiming a full-circuit gain or changing any default.

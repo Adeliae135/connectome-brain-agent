@@ -6,6 +6,7 @@ decays. Separate fixed and learning entry points preserve event semantics.
 """
 from __future__ import annotations
 
+from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import replace
 import torch
@@ -21,6 +22,7 @@ from core.heterogeneous_adex_circuit import (
 from core.sparse_connectivity import SparseConnectivity
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
 from core.compiled_dynamics import CompiledDynamics, make_dynamics_step
+from core.compiled_group_projection import make_group_projection
 
 
 def _copy(t):
@@ -68,7 +70,9 @@ class PreparedFixedCircuit:
     leaves all learning and integrity checks enabled. Opt-in compiled dynamics
     uses the shared numerical kernel only, preserving all caller-side checks.
     Experimental fused_dense
-    uses one flat reduction and the same group-to-ring additions. Dense remains default.
+    uses one flat reduction and the same group-to-ring additions. Experimental
+    compiled_group compiles only fresh group sums with precision casts enabled;
+    separate ring writes and emission-time weights preserve scheduling. Dense remains default.
     """
 
     def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense', dynamics_mode='eager'):
@@ -80,9 +84,14 @@ class PreparedFixedCircuit:
     def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
         if dynamics_mode not in ('eager','compiled','compiled_precise'):
             raise ValueError('dynamics_mode must be eager, compiled or compiled_precise')
-        if projection_mode not in ('dense', 'active_csr', 'fused_dense'):
-            raise ValueError('projection_mode must be dense, active_csr or fused_dense')
+        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group'):
+            raise ValueError('projection_mode must be dense, active_csr, fused_dense or compiled_group')
+        # The shared compiler guard must not silently change the precision of
+        # the original non-precise compiled dynamics mode.
+        if projection_mode == 'compiled_group' and dynamics_mode == 'compiled':
+            raise ValueError('compiled_group requires eager or compiled_precise dynamics')
         self._projection_mode = projection_mode
+        self._compiled_projection = None
         if type(recheck_configuration) is not bool:
             raise TypeError("recheck_configuration must be boolean")
         self._recheck_configuration = recheck_configuration
@@ -152,6 +161,20 @@ class PreparedFixedCircuit:
                 counts = torch.bincount(source, minlength=graph.n_pre)
                 ptr = torch.cat((torch.zeros(1, dtype=torch.int64), counts.cumsum(0)))
                 self._outgoing.append((order.to(graph.device), ptr.to(graph.device)))
+        if self._projection_mode == 'compiled_group' and self._groups:
+            self._compiled_projection = CompiledDynamics(
+                make_group_projection(self._groups, graph.n_post), emulate_precision_casts=True)
+
+    def _project_compiled_group(self, emitted, plasticity, step, pending_exc, pending_inh):
+        if self._compiled_projection is None:
+            # Empty graph: no groups and no ring additions.
+            return
+        graph = self._config.connectivity
+        weights = graph.weights_nS if plasticity is None else plasticity.weights_nS
+        projected = self._compiled_projection(emitted, weights)
+        for (delay, inh, *_), values in zip(self._groups, projected, strict=True):
+            target = pending_inh if inh else pending_exc
+            target[(step + delay) % pending_exc.shape[0]].add_(values)
 
     def _project_fused_dense(self, current, emitted, plasticity, step, pending_exc, pending_inh):
         """Reduce all groups in one index_add without changing ring ordering.
@@ -261,11 +284,19 @@ class PreparedFixedCircuit:
     def dynamics_backend_compile_calls(self):
         return 0 if self._compiled_dynamics is None else self._compiled_dynamics.backend_compile_calls
 
+    @property
+    def projection_backend_compile_calls(self):
+        return 0 if self._compiled_projection is None else self._compiled_projection.backend_compile_calls
+
     def _simulate(self, current_pA, *, initial_state=None, modulator=None):
-        if self._compiled_dynamics is not None:
-            with self._compiled_dynamics.guard():
-                return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
-        return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
+        if self._compiled_dynamics is None and self._compiled_projection is None:
+            return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
+        with ExitStack() as stack:
+            if self._compiled_dynamics is not None:
+                stack.enter_context(self._compiled_dynamics.guard())
+            if self._compiled_projection is not None:
+                stack.enter_context(self._compiled_projection.guard())
+            return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
 
     def _simulate_body(self, current_pA, *, initial_state=None, modulator=None):
         self._check_static_graph()
@@ -343,6 +374,8 @@ class PreparedFixedCircuit:
                 synaptic = SynapticCurrent(total,exc_current,inh_current,syn)
             if self._projection_mode == 'fused_dense':
                 self._project_fused_dense(current, emitted, plasticity, step, pending_exc, pending_inh)
+            elif self._projection_mode == 'compiled_group':
+                self._project_compiled_group(emitted, plasticity, step, pending_exc, pending_inh)
             else:
                 active = None
                 if self._projection_mode == 'active_csr':
