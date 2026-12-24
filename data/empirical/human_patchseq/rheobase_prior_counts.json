@@ -1,0 +1,158 @@
+{
+  "sources": [
+    {
+      "run": 51568909730,
+      "job": "prior 000142 log"
+    },
+    {
+      "run": 51402708772,
+      "job": 158825971007
+    }
+  ],
+  "records": [
+    {
+      "asset_id": "fccb8527-398b-40bc-936f-2fc895ed72c5",
+      "dataset": "000142",
+      "train": [
+        {
+          "step_pA": 10,
+          "sweep_number": 39,
+          "observed_count": 0,
+          "fitted_count": 0
+        },
+        {
+          "step_pA": 10,
+          "sweep_number": 56,
+          "observed_count": 0,
+          "fitted_count": 0
+        },
+        {
+          "step_pA": 40,
+          "sweep_number": 57,
+          "observed_count": 13,
+          "fitted_count": 6
+        },
+        {
+          "step_pA": 60,
+          "sweep_number": 58,
+          "observed_count": 20,
+          "fitted_count": 13
+        },
+        {
+          "step_pA": 80,
+          "sweep_number": 59,
+          "observed_count": 27,
+          "fitted_count": 18
+        }
+      ],
+      "held": [
+        {
+          "step_pA": 20,
+          "sweep_number": 37,
+          "observed_count": 2
+        },
+        {
+          "step_pA": 20,
+          "sweep_number": 55,
+          "observed_count": 1
+        }
+      ]
+    },
+    {
+      "asset_id": "6646f2ee-2e53-472c-a3a1-52a906ad07ab",
+      "dataset": "000142",
+      "train": [
+        {
+          "step_pA": 30,
+          "sweep_number": 9,
+          "observed_count": 0,
+          "fitted_count": 0
+        },
+        {
+          "step_pA": 50,
+          "sweep_number": 8,
+          "observed_count": 2,
+          "fitted_count": 1
+        },
+        {
+          "step_pA": 50,
+          "sweep_number": 11,
+          "observed_count": 2,
+          "fitted_count": 1
+        },
+        {
+          "step_pA": 90,
+          "sweep_number": 12,
+          "observed_count": 7,
+          "fitted_count": 5
+        },
+        {
+          "step_pA": 130,
+          "sweep_number": 13,
+          "observed_count": 35,
+          "fitted_count": 12
+        }
+      ],
+      "held": [
+        {
+          "step_pA": 40,
+          "sweep_number": 10,
+          "observed_count": 0
+        }
+      ]
+    },
+    {
+      "asset_id": "a8cf2b9c-cf3f-4193-b04f-181933ca03f3",
+      "dataset": "000630",
+      "train": [
+        {
+          "step_pA": 20,
+          "sweep_number": 14,
+          "observed_count": 0,
+          "fitted_count": 0
+        },
+        {
+          "step_pA": 20,
+          "sweep_number": 61,
+          "observed_count": 0,
+          "fitted_count": 0
+        },
+        {
+          "step_pA": 50,
+          "sweep_number": 62,
+          "observed_count": 19,
+          "fitted_count": 2
+        },
+        {
+          "step_pA": 70,
+          "sweep_number": 63,
+          "observed_count": 32,
+          "fitted_count": 19
+        },
+        {
+          "step_pA": 90,
+          "sweep_number": 64,
+          "observed_count": 41,
+          "fitted_count": 36
+        }
+      ],
+      "held": [
+        {
+          "step_pA": 30,
+          "sweep_number": 13,
+          "observed_count": 4
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 58,
+          "observed_count": 3
+        },
+        {
+          "step_pA": 30,
+          "sweep_number": 60,
+          "observed_count": 2
+        }
+      ]
+    }
+  ]
+}
