@@ -995,3 +995,54 @@ The global active layout is entirely integer projection metadata: original row o
 The current measured 65,536 / 1,048,576 graph is not a capacity limit. Measure a separate 262,144 / 4,194,304 synthetic graph at fixed mean degree 16 and 16 steps with chunk eight, 0.2 ms timestep. Compare dense versus compact active CSR, fixed and competitive learning, sparse and stress input. Independent full trace and exact spike, checkpoint and restored continuation parity against the reference. Release reference traces before timed runs; each size runs as its own process. Record preparation, logical projection/trace/checkpoint tensor bytes, separate sampled host RSS and live MPS bytes (not peak); preflight insufficient runner memory explicitly skips rather than treating it as performance evidence. No change to production circuit, learning or precision; no cognition claim. Only free CPU and MPS tests, no new CUDA allocation for this diagnostic.
 
 Initial [run 51627080918](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51627080918) had a valid 65,536 full-circuit result on both devices (10 passed/4 skip CPU, 14 passed MPS). CPU compact sparse fixed 66.70→97.41 steps/s, competitive 25.96→31.85. All eight measured conditions exact trace, zero spike mismatches, restore passed. At 262,144 the existing reference competitive eligibility element limit refused the workload (13,893,632 > 10,000,000), not an OOM; MPS preflight rejected host available 3,589,308,416 < 3,670,016,000 planning threshold. No large-scale result from this run. Preserve exact printed reports; test intermediate 131,072 for both rules and 262,144 for fixed only without changing the existing native limit or reducing the memory headroom. General CI does not install optional psutil; import the existing optional dependency and fail closed on its absence, while the dedicated workflow requires it.
+
+### Actual expanded scale (#404)
+
+[Workflow 51628674126](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51628674126), CPU artifact 17786457309 and MPS artifact 17787140244. CPU 12 tests passed/4 actual-MPS skipped; MPS 16 passed. All 20 matched workloads, 40 variants, passed full trace, zero spike mismatches, and exact restored continuation within the original gates. Compact global layout and actual throughputs:
+
+| Device | Neurons | Fixed sparse dense → compact steps/s | Competitive sparse dense → compact steps/s |
+|---|---:|---:|---:|
+| CPU | 65,536 | 66.15 → 97.39 | 26.00 → 31.77 |
+| CPU | 131,072 | 33.25 → 50.66 | 12.31 → 14.84 |
+| CPU | 262,144 | 16.68 → 25.26 | blocked by native eligibility bound |
+| M1 MPS | 65,536 | 93.23 → 51.39 | 54.38 → 53.70 |
+| M1 MPS | 131,072 | 54.61 → 40.63 | 27.38 → 31.22 |
+| M1 MPS | 262,144 | 26.03 → 30.61 | blocked by native eligibility bound |
+
+At 262,144/4,194,304 edges fixed weights, explicit projection layout
+117,440,512 → 34,603,012 bytes, MPS live sparse 447,555,840 →
+360,317,696 bytes; CPU sparse RSS sampled 1,268,244,480 →
+1,420,369,920 bytes (not a broad whole-runtime memory saving).
+131,072 competitive native checkpoint 32,505,856 bytes. Current
+native three-factor guard 10M elements, 262k asks 13,893,632 elements;
+no claim of 262k learning. Six exact reports saved in
+evaluation/results/large_scaling_{cpu,mps}_{65536,131072,262144}.json.
+No production mode changes or extra GPU allocation.
+
+### Implicit packed three-factor state (isolated diagnostic)
+
+Individual factored-arrival and compact-excitatory-eligibility candidates
+did not establish general speed gains. Combine them differently:
+use a dense delay/source arrival table (D*N, not E), with per-edge
+lookups derived from shared native delay and presynaptic indices
+instead of persistent additional group maps. Keep only excitatory
+eligibility and an int32 stable excitatory index, widening transiently
+only where required. All weights, history, post trace, full edge delta,
+pre-clipping overflow flags, inhibitory zero/sign and budget semantics
+remain. Reject nonfactorable native arrival including signed zero,
+and inhibited negative zero. Check each native-expanded step against
+the unchanged original learner, all native predicates plus compact
+predicates, and an explicit native tensor boundary round-trip.
+This diagnostic changes no production code, guard or checkpoint schema.
+
+At 65k and 131k native-bounded graphs, compare matched native and
+packed eager kernel chunks including conversion and validity checks,
+both zero and signed reward, sparse and high activity. Report mutable
+state bytes, additional static index bytes, shared delay cache;
+temporary gather/allocator costs excluded from byte counts. Net bytes
+and speed are experimental, not whole-circuit claims. An extrapolated
+262k packed element count uses the observed excitatory ratio; it does
+not authorize native guard bypass or establish large-state correctness.
+If net bytes are smaller, evaluate actual end-to-end memory/throughput
+at the existing 131k native ceiling before designing a separately
+resource-bounded new state format.
