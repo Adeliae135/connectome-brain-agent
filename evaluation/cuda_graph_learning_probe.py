@@ -46,8 +46,10 @@ def validate_operands(initial,emitted,reward,template,plan):
         raise ValueError("reward differs from captured zero/nonzero schedule or is nonfinite")
 
 
-def make_chunk(learner,mode,dt,start=0):
+def make_chunk(learner,mode,dt,start=0,*,summarize=None,retain_intermediates=True):
     """Prepare slot tensors once for this logical start modulo the history ring."""
+    if summarize is None and not retain_intermediates:
+        raise ValueError("compact output requires per-step validation summaries")
     g=learner.graph
     delays=torch.tensor(learner.delays,dtype=torch.int64,device=g.device)
     # Bounded by 16 steps; only one per actual slot. No cached arrivals.
@@ -63,12 +65,21 @@ def make_chunk(learner,mode,dt,start=0):
     def chunk(initial,emitted,reward):
         values=initial
         outputs=[]
+        checks=[]
         for t,branch in enumerate(branches):
             slots,write=cache[(start+t)%learner.max_delay]
             row=kernels[branch](emitted[t],*values,slots,write,reward[t])
-            outputs.append(row)
+            if retain_intermediates:
+                outputs.append(row)
+            if summarize is not None:
+                checks.append(summarize(row))
             values=row[:5]
-        return tuple(outputs)
+        if summarize is None:
+            return tuple(outputs)
+        # The compact capture does not retain earlier state/delta tensors.
+        # Both variants retain the same ordered per-step validity flags.
+        summary=(torch.stack(checks),)
+        return (*outputs,summary) if retain_intermediates else (values,summary)
     return chunk
 
 
