@@ -1,0 +1,217 @@
+{
+  "dataset_id": "DANDI:000142",
+  "prior_inventory": 5,
+  "reacquired_files": 2,
+  "bytes": 89872202,
+  "cells": [
+    {
+      "asset_id": "49d7c047-f684-4ab1-9e97-4bc1b867a41b",
+      "prior_status": "not_eligible_passive_criteria",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "d2aef238-4f45-4580-8e0c-1e85bbf22840",
+      "prior_status": "insufficient_distinct_positive_levels",
+      "status": "not_reacquired_prior_ineligible"
+    },
+    {
+      "asset_id": "fccb8527-398b-40bc-936f-2fc895ed72c5",
+      "bytes": 76385898,
+      "sha256": "3139c210bdc1e7da50b9256b56c1a8d4fa11f29edafb619d958ad301fbea2a3e",
+      "prior_status": "compared",
+      "status": "compared",
+      "train_bracket_pA": [
+        10,
+        40
+      ],
+      "train_weights": {
+        "10.0": 4,
+        "40.0": 4,
+        "60.0": 1,
+        "80.0": 1
+      },
+      "heldout_inside_bracket": true,
+      "parameters": {
+        "exponential_threshold_mV": -60.49428888194727,
+        "slope_factor_mV": 3.6434848948071683,
+        "reset_potential_mV": -57.07116536549506,
+        "adaptation_coupling_nS": 0.047252155726462075,
+        "adaptation_time_constant_ms": 200.8502124350745,
+        "spike_adaptation_pA": 18.438674668820013
+      },
+      "training_loss": 1.7068532405600176,
+      "default_training_loss": 4.192137520301275,
+      "bound_touched": false,
+      "frozen_baseline": {
+        "sweeps": 2,
+        "missed_firing": 2,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 1.5,
+        "event_f1": 0,
+        "censored_latency_mae_ms": 866.06,
+        "voltage_rmse_mV": 8.687349986463092
+      },
+      "candidate": {
+        "sweeps": 2,
+        "missed_firing": 2,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 1.5,
+        "event_f1": 0,
+        "censored_latency_mae_ms": 866.06,
+        "voltage_rmse_mV": 8.687349893316995
+      },
+      "candidate_heldout": [
+        {
+          "step_pA": 20,
+          "sweep_number": 37,
+          "actual_spike_count": 2,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 2,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 0,
+          "subthreshold_rmse_mV": 9.700092820850495,
+          "subthreshold_coverage": 0.99196,
+          "observed_first_ms": 116.18,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 883.8199999999999
+        },
+        {
+          "step_pA": 20,
+          "sweep_number": 55,
+          "actual_spike_count": 1,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 1,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 0,
+          "subthreshold_rmse_mV": 7.6746069657834965,
+          "subthreshold_coverage": 0.99598,
+          "observed_first_ms": 151.7,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 848.3
+        }
+      ],
+      "strict_sweep_criteria": [
+        {
+          "step_pA": 20,
+          "sweep_number": 37,
+          "count_ok": true,
+          "latency_ok": false,
+          "latency_not_applicable": false,
+          "event_ok": false,
+          "voltage_ok": false,
+          "pass": false
+        },
+        {
+          "step_pA": 20,
+          "sweep_number": 55,
+          "count_ok": true,
+          "latency_ok": false,
+          "latency_not_applicable": false,
+          "event_ok": false,
+          "voltage_ok": false,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "asset_id": "6646f2ee-2e53-472c-a3a1-52a906ad07ab",
+      "bytes": 13486304,
+      "sha256": "450249df599bbf14f3f6ccf17696047e393adc9875fcb03970df1fac7d4ce583",
+      "prior_status": "compared",
+      "status": "compared",
+      "train_bracket_pA": [
+        30,
+        50
+      ],
+      "train_weights": {
+        "30.0": 4,
+        "50.0": 4,
+        "90.0": 1,
+        "130.0": 1
+      },
+      "heldout_inside_bracket": true,
+      "parameters": {
+        "exponential_threshold_mV": -55.349343732729956,
+        "slope_factor_mV": 2.5249691491078465,
+        "reset_potential_mV": -74.10712630173194,
+        "adaptation_coupling_nS": 3.8898010362604603,
+        "adaptation_time_constant_ms": 399.99999999,
+        "spike_adaptation_pA": 20.141911533983627
+      },
+      "training_loss": 1.2608172229460597,
+      "default_training_loss": 2.7480127293416454,
+      "bound_touched": true,
+      "frozen_baseline": {
+        "sweeps": 1,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 0,
+        "event_f1": 1,
+        "censored_latency_mae_ms": 0,
+        "voltage_rmse_mV": 3.978156166781593
+      },
+      "candidate": {
+        "sweeps": 1,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "both_fired": 0,
+        "conditional_latency_mae_ms": null,
+        "count_mae": 0,
+        "event_f1": 1,
+        "censored_latency_mae_ms": 0,
+        "voltage_rmse_mV": 3.7932293261702115
+      },
+      "candidate_heldout": [
+        {
+          "step_pA": 40,
+          "sweep_number": 10,
+          "actual_spike_count": 0,
+          "predicted_spike_count": 0,
+          "count_absolute_error": 0,
+          "first_spike_abs_error_ms": null,
+          "event_f1_5ms": 1,
+          "subthreshold_rmse_mV": 3.7932293261702115,
+          "subthreshold_coverage": 1,
+          "observed_first_ms": null,
+          "predicted_first_ms": null,
+          "censored_latency_error_ms": 0
+        }
+      ],
+      "strict_sweep_criteria": [
+        {
+          "step_pA": 40,
+          "sweep_number": 10,
+          "count_ok": true,
+          "latency_ok": true,
+          "latency_not_applicable": true,
+          "event_ok": true,
+          "voltage_ok": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "asset_id": "bf9f8ba6-3c77-48d0-9495-1cafa53d9353",
+      "prior_status": "not_eligible_passive_criteria",
+      "status": "not_reacquired_prior_ineligible"
+    }
+  ],
+  "policy": {
+    "model_promotion": false,
+    "heldout_fit": false,
+    "weight": 4,
+    "same_parameter_bounds": true,
+    "disclosed_prior_cohort": true
+  },
+  "limitations": [
+    "Eligibility-based reacquisition; not new data or blinded validation.",
+    "Rheobase bracket is nominal current, not a uniquely identified threshold; no monotonicity beyond observed levels.",
+    "Weighted objective is exploratory, unchanged acceptance thresholds; no runtime promotion."
+  ]
+}

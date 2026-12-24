@@ -1,0 +1,64 @@
+name: Degree bucket full circuit projection
+on:
+  pull_request:
+    paths:
+      - "core/degree_bucket_projection.py"
+      - "evaluation/degree_bucket_benchmark.py"
+      - "tests/test_degree_bucket_projection.py"
+      - ".github/workflows/degree-bucket-projection.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_degree_bucket_projection.py
+      - run: python -m evaluation.degree_bucket_benchmark --device ${{ matrix.device }} --output artifacts/degree-bucket.json
+      - name: Verify actual full circuit coverage
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,math,os
+          r=json.load(open("artifacts/degree-bucket.json"))
+          assert r["environment"]["device_type"]==os.environ["DEVICE"]
+          if os.environ["DEVICE"]=="mps": assert r["environment"]["mps_available"] is True
+          assert len(r["rows"])==8
+          assert {(x["neurons"],x["mode"],x["chunk"]) for x in r["rows"]}=={(n,m,c) for n in (4096,65536) for m in ("fixed","competitive") for c in (8,16)}
+          for x in r["rows"]:
+              assert 0<x["layout"]["bucket_edges"]<=x["layout"]["total_edges"]==x["neurons"]*16
+              for k in ("baseline_parity","candidate_parity"):
+                  assert x[k]["spike_mismatches"]==0 and x[k]["full_trace_and_final_checkpoint"]=="passed"
+                  assert x[k]["restored_continuation"]==("passed" if x["chunk"]==8 else "not_applicable_single_chunk")
+              assert math.isfinite(x["speedup"]) and x["speedup"]>0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: degree-bucket-${{ matrix.device }}
+          path: artifacts/degree-bucket.json
+          if-no-files-found: error
+          retention-days: 14

@@ -24,6 +24,7 @@ from core.sparse_connectivity import SparseConnectivity
 from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP
 from core.compiled_dynamics import CompiledDynamics, make_dynamics_step
 from core.compiled_group_projection import make_group_projection
+from core.degree_bucket_projection import build_buckets, project_buckets
 from core.compiled_plasticity import (
     CompiledPlasticity, _range_finite, _range_nonnegative, _range_weight_valid,
     plasticity_valid, pack, unpack,
@@ -82,7 +83,9 @@ class PreparedFixedCircuit:
     Experimental fused_dense
     uses one flat reduction and the same group-to-ring additions. Experimental
     compiled_group compiles only fresh group sums with precision casts enabled;
-    separate ring writes and emission-time weights preserve scheduling. Dense remains default.
+    separate ring writes and emission-time weights preserve scheduling. Experimental
+    degree_bucket groups equal incoming degree for fresh destination sums;
+    reduction reassociation is validated against the dense reference. Dense remains default.
     """
 
     def __init__(self, config: HeterogeneousCircuitConfiguration, *, recheck_configuration=False, projection_mode='dense', dynamics_mode='eager'):
@@ -94,8 +97,8 @@ class PreparedFixedCircuit:
     def _prepare(self, config, recheck_configuration, projection_mode, dynamics_mode):
         if dynamics_mode not in ('eager','compiled','compiled_precise'):
             raise ValueError('dynamics_mode must be eager, compiled or compiled_precise')
-        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group'):
-            raise ValueError('projection_mode must be dense, active_csr, fused_dense or compiled_group')
+        if projection_mode not in ('dense', 'active_csr', 'fused_dense', 'compiled_group', 'degree_bucket'):
+            raise ValueError('projection_mode must be dense, active_csr, fused_dense, compiled_group or degree_bucket')
         # The shared compiler guard must not silently change the precision of
         # the original non-precise compiled dynamics mode.
         if projection_mode == 'compiled_group' and dynamics_mode == 'compiled':
@@ -145,6 +148,7 @@ class PreparedFixedCircuit:
             groups.setdefault((delay, polarity[row]), []).append(row)
         self._groups = []
         self._outgoing = []
+        self._degree_buckets = []
         self._fused_groups = ()
         self._fused_index = None
         if self._projection_mode == 'fused_dense':
@@ -163,6 +167,8 @@ class PreparedFixedCircuit:
             index = torch.tensor(rows, dtype=torch.int64, device=graph.device)
             self._groups.append((delay, inhibitory, index, graph.pre_indices[index],
                                  graph.post_indices[index], graph.weights_nS[index]))
+            if self._projection_mode == 'degree_bucket':
+                self._degree_buckets.append(build_buckets(graph, index))
             if self._projection_mode == 'active_csr':
                 # Build the outgoing index once on CPU, including stable
                 # group-local row IDs. This avoids unsupported device-side
@@ -444,7 +450,10 @@ class PreparedFixedCircuit:
                     # Match reference sum order within each delay group. The
                     # reference sums into an empty buffer first, then adds it to
                     # the pending ring, avoiding a different rounding order.
-                    if active is None:
+                    bucket = self._degree_buckets[group] if self._projection_mode == 'degree_bucket' else None
+                    if bucket is not None:
+                        projected = project_buckets(current, emitted, plasticity, bucket)
+                    elif active is None:
                         if plasticity is not None:
                             weights = plasticity.weights_nS.index_select(1, rows)
                         increments = emitted.index_select(1, pre).to(graph.dtype) * weights

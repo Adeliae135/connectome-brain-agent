@@ -950,3 +950,8 @@ not justify adoption. PR #377 closed without merging; main retained
 #376, no experimental branch deletion, no additional GPU allocation.
 Return to empirical model validation rather than promoting a scalar
 read reduction on its own.
+
+
+### Equal incoming-degree destination bucket projection (experimental)
+
+After #398's negative spike-timing candidate, focus on full-circuit execution. Test an opt-in `degree_bucket` projection: prepartition each existing delay/polarity group by nonzero incoming degree, exact original edge inventory and stable per-destination row order. Gather spike and fixed or emission-time learned weight vectors, reshape without padding, reduce across incoming edges, and index-copy unique destinations into fresh sums. Original ring addition/clear order, all numerical, static graph and checkpoint checks remain. No active-edge pruning: this reduces scatter conflicts rather than edge arithmetic. When more than eight degrees exist, explicitly use the original dense group. Record bucket coverage and additional static tensor bytes; no claim of memory savings. Floating reduction may reassociate; existing tolerances and exact spike parity apply, including duplicates, multiple batches, variable degree, signed zero, learned weights and restored continuation. Compare full 4,096 and 65,536 circuits fixed/competitive, chunks 8/16 on actual CPU/MPS (no fallback), separate preparation and warm timings, no default promotion without meaningful measured benefit. CUDA later only if free and worthwhile.
