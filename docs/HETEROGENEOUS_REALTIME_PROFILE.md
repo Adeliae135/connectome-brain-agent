@@ -621,3 +621,42 @@ compiled learning using both sparse and active masks. Count selected and
 nonzero delta edges; no extrapolation to end-to-end cognition or speed.
 Evaluation only: dynamic support indexing and host proof may outweigh
 the smaller arithmetic cost. No default or checkpoint changes.
+
+
+### Actual event-selected delta result (PR #371)
+
+Exact merged `b266be97f0de9e403ccac2ae4f01b48ecdc7850c`.
+CPU 20/20 and M1 MPS 19/20 exact signed-bit full learning trajectories;
+both 12 unit tests passed. One MPS 4,096-neuron competitive active
+period-8 case differed at step 11 and was rejected, with no sparse speed
+reported; cause not established. Actual dense compiled baselines passed
+all 20 rows on each platform within the existing numerical tolerance.
+
+At 65,536 neurons, the period-256 mask selected 0.718% of edge visits,
+with 3,299 nonzero deltas over 16,777,216 visits; period-8 selected
+21.733% with 2,556,789 nonzero deltas. CPU sparse/eager geomean 0.67958,
+sparse/compiled 0.27423 (zero faster of 20). MPS sparse/eager 0.32826,
+sparse/compiled 0.89669 (10/19 faster than compiled, zero faster than
+eager). Even highly sparse support was not enough to compensate for
+selection/proof/scatter and dense remainder. No production promotion,
+no additional GPU run for this failed isolated experiment.
+
+### Compact excitatory eligibility diagnostic
+
+Three-factor learning holds inhibitory eligibility fixed at zero.
+Store only excitatory entries internally, while retaining exact edge
+order, full weights, arrival traces, delta and history. Validate native
+checkpoint shape and exact positive-zero inhibited eligibility prior to
+compression; expand at native output. A native checkpoint with negative
+inhibited zero is legal yet nonrepresentable and is explicitly rejected,
+not silently normalized. Preserve full delta finite check, including
+inhibited edges. During reward work compute change on excitatory
+eligibility and also explicitly check the dense inhibited zero change
+`factor * 0` when inhibitory edges exist; inf*0 remains a failure.
+Use original full-weight target budget reduction/order. Test empty,
+all excitatory, all inhibitory, mixed polarity, signed zero, overflow
+and multi-batch trajectories. Time native-to-native learning chunks
+including conversion, same dense eager and actual precise compiler
+baselines; report compact eligibility and index bytes separately.
+No default change; no claim of total memory decrease or throughput until
+measured.
