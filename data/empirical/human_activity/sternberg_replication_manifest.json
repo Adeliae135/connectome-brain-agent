@@ -1,0 +1,41 @@
+{
+  "dataset_id": "000469",
+  "version": "0.240123.1806",
+  "doi": "10.48324/dandi.000469/0.240123.1806",
+  "license": "spdx:CC-BY-4.0",
+  "selection_seed": "20261224-sternberg-local-history-independent",
+  "source_files": 41,
+  "source_bytes": 9788560252,
+  "source_path_groups": 21,
+  "excluded_prior_pin_count": 54,
+  "excluded_path_groups": 2,
+  "eligible_independent_sternberg_groups": 4,
+  "ranked_candidates": 2,
+  "overlap_rejections": 0,
+  "max_asset_bytes": 120000000,
+  "max_total_bytes": 240000000,
+  "max_pins": 2,
+  "assets": [
+    {
+      "asset_id": "5d348c68-d45f-4e17-98ed-1eb484c76db1",
+      "bytes": 100155416,
+      "sha256": "d10a9f35bdb32b564fd0316e68886489ce42e149b1d65d6ed1d93ec466b25867",
+      "candidate_access": "bounded_full_file_candidate"
+    },
+    {
+      "asset_id": "d452ea33-5135-47f8-9448-f6293e8fbea7",
+      "bytes": 27268224,
+      "sha256": "9e3d53e94aa7d3b9486c971d320822f1f3d896ad7c7b339595b9db5e81d22356",
+      "candidate_access": "bounded_full_file_candidate"
+    }
+  ],
+  "planned_bytes": 127423640,
+  "raw_bytes_downloaded": 0,
+  "status": "metadata_pins_ready",
+  "limitations": [
+    "Session type inferred from published author naming; verify task-specific neural fields before evaluation.",
+    "Distinct source path groups, not a cross-study donor census. No subject paths or demographics output.",
+    "Selection fixed before raw access; no replacement for low quality or poor scores.",
+    "No whole-file access at this stage; metadata SHA is not byte verification."
+  ]
+}
