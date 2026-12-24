@@ -1,0 +1,379 @@
+{
+  "dataset_id": "DANDI:000142",
+  "summary": {
+    "files": 5,
+    "bytes": 228202999,
+    "statuses": {
+      "not_eligible_passive_criteria": 2,
+      "insufficient_distinct_positive_levels": 1,
+      "compared": 2
+    },
+    "model_promotion": false
+  },
+  "cells": [
+    {
+      "asset_id": "49d7c047-f684-4ab1-9e97-4bc1b867a41b",
+      "comparison": {
+        "status": "not_eligible_passive_criteria",
+        "repeat_pairs": [
+          {
+            "step_pA": 20,
+            "sweeps": [
+              17,
+              23
+            ],
+            "count_difference": 2,
+            "first_abs_ms": null,
+            "near_initial": true,
+            "event_f1_5ms": 0
+          }
+        ]
+      }
+    },
+    {
+      "asset_id": "d2aef238-4f45-4580-8e0c-1e85bbf22840",
+      "comparison": {
+        "status": "insufficient_distinct_positive_levels",
+        "repeat_pairs": []
+      }
+    },
+    {
+      "asset_id": "fccb8527-398b-40bc-936f-2fc895ed72c5",
+      "comparison": {
+        "status": "compared",
+        "train_levels_pA": [
+          10,
+          40,
+          60,
+          80
+        ],
+        "heldout_levels_pA": [
+          20
+        ],
+        "train_sweeps": 5,
+        "heldout_sweeps": 2,
+        "repeat_pairs": [
+          {
+            "step_pA": 10,
+            "sweeps": [
+              39,
+              56
+            ],
+            "count_difference": 0,
+            "first_abs_ms": null,
+            "near_initial": false,
+            "event_f1_5ms": 1
+          },
+          {
+            "step_pA": 20,
+            "sweeps": [
+              37,
+              55
+            ],
+            "count_difference": 1,
+            "first_abs_ms": 35.51999999999998,
+            "near_initial": true,
+            "event_f1_5ms": 0
+          }
+        ],
+        "methods": {
+          "zero_adaptation": {
+            "parameters": {
+              "exponential_threshold_mV": -60.49428888194727,
+              "slope_factor_mV": 3.6434848948071683,
+              "reset_potential_mV": -57.07116536549506,
+              "adaptation_coupling_nS": 0.047252155726462075,
+              "adaptation_time_constant_ms": 200.8502124350745,
+              "spike_adaptation_pA": 18.438674668820013
+            },
+            "training_loss": 2.0863719597847767,
+            "default_training_loss": 5.100424865412437,
+            "bound_touched": false,
+            "heldout": [
+              {
+                "step_pA": 20,
+                "sweep_number": 37,
+                "actual_spike_count": 2,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 2,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 0,
+                "subthreshold_rmse_mV": 9.700092913723509,
+                "subthreshold_coverage": 0.99196,
+                "observed_first_ms": 116.18,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 883.8199999999999
+              },
+              {
+                "step_pA": 20,
+                "sweep_number": 55,
+                "actual_spike_count": 1,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 1,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 0,
+                "subthreshold_rmse_mV": 7.674607059202674,
+                "subthreshold_coverage": 0.99598,
+                "observed_first_ms": 151.7,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 848.3
+              }
+            ],
+            "strict_sweep_criteria": [
+              {
+                "step_pA": 20,
+                "sweep_number": 37,
+                "count_ok": true,
+                "latency_ok": false,
+                "latency_not_applicable": false,
+                "event_ok": false,
+                "voltage_ok": false,
+                "pass": false
+              },
+              {
+                "step_pA": 20,
+                "sweep_number": 55,
+                "count_ok": true,
+                "latency_ok": false,
+                "latency_not_applicable": false,
+                "event_ok": false,
+                "voltage_ok": false,
+                "pass": false
+              }
+            ],
+            "scores": {
+              "sweeps": 2,
+              "missed_firing": 2,
+              "false_firing": 0,
+              "both_fired": 0,
+              "conditional_latency_mae_ms": null,
+              "count_mae": 1.5,
+              "event_f1": 0,
+              "censored_latency_mae_ms": 866.06,
+              "voltage_rmse_mV": 8.687349986463092
+            }
+          },
+          "holding_balance": {
+            "parameters": {
+              "exponential_threshold_mV": -60.49428888194727,
+              "slope_factor_mV": 3.6434848948071683,
+              "reset_potential_mV": -57.07116536549506,
+              "adaptation_coupling_nS": 0.047252155726462075,
+              "adaptation_time_constant_ms": 200.8502124350745,
+              "spike_adaptation_pA": 18.438674668820013
+            },
+            "training_loss": 2.10219477955257,
+            "default_training_loss": 4.845410947848055,
+            "bound_touched": false,
+            "heldout": [
+              {
+                "step_pA": 20,
+                "sweep_number": 37,
+                "actual_spike_count": 2,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 2,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 0,
+                "subthreshold_rmse_mV": 9.356033461835187,
+                "subthreshold_coverage": 0.99196,
+                "observed_first_ms": 116.18,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 883.8199999999999
+              },
+              {
+                "step_pA": 20,
+                "sweep_number": 55,
+                "actual_spike_count": 1,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 1,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 0,
+                "subthreshold_rmse_mV": 7.4164017470161765,
+                "subthreshold_coverage": 0.99598,
+                "observed_first_ms": 151.7,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 848.3
+              }
+            ],
+            "strict_sweep_criteria": [
+              {
+                "step_pA": 20,
+                "sweep_number": 37,
+                "count_ok": true,
+                "latency_ok": false,
+                "latency_not_applicable": false,
+                "event_ok": false,
+                "voltage_ok": false,
+                "pass": false
+              },
+              {
+                "step_pA": 20,
+                "sweep_number": 55,
+                "count_ok": true,
+                "latency_ok": false,
+                "latency_not_applicable": false,
+                "event_ok": false,
+                "voltage_ok": false,
+                "pass": false
+              }
+            ],
+            "scores": {
+              "sweeps": 2,
+              "missed_firing": 2,
+              "false_firing": 0,
+              "both_fired": 0,
+              "conditional_latency_mae_ms": null,
+              "count_mae": 1.5,
+              "event_f1": 0,
+              "censored_latency_mae_ms": 866.06,
+              "voltage_rmse_mV": 8.386217604425681
+            }
+          }
+        }
+      }
+    },
+    {
+      "asset_id": "6646f2ee-2e53-472c-a3a1-52a906ad07ab",
+      "comparison": {
+        "status": "compared",
+        "train_levels_pA": [
+          30,
+          50,
+          90,
+          130
+        ],
+        "heldout_levels_pA": [
+          40
+        ],
+        "train_sweeps": 5,
+        "heldout_sweeps": 1,
+        "repeat_pairs": [
+          {
+            "step_pA": 50,
+            "sweeps": [
+              8,
+              11
+            ],
+            "count_difference": 0,
+            "first_abs_ms": 6.199999999999996,
+            "near_initial": true,
+            "event_f1_5ms": 0.5
+          }
+        ],
+        "methods": {
+          "zero_adaptation": {
+            "parameters": {
+              "exponential_threshold_mV": -55.240825508383914,
+              "slope_factor_mV": 2.846152335907224,
+              "reset_potential_mV": -75.33775942063195,
+              "adaptation_coupling_nS": 4.348532257171971,
+              "adaptation_time_constant_ms": 362.7267822711242,
+              "spike_adaptation_pA": 20.086988644092177
+            },
+            "training_loss": 1.8829020721490588,
+            "default_training_loss": 2.8697138645090985,
+            "bound_touched": false,
+            "heldout": [
+              {
+                "step_pA": 40,
+                "sweep_number": 10,
+                "actual_spike_count": 0,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 0,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 1,
+                "subthreshold_rmse_mV": 3.978156166781593,
+                "subthreshold_coverage": 1,
+                "observed_first_ms": null,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 0
+              }
+            ],
+            "strict_sweep_criteria": [
+              {
+                "step_pA": 40,
+                "sweep_number": 10,
+                "count_ok": true,
+                "latency_ok": true,
+                "latency_not_applicable": true,
+                "event_ok": true,
+                "voltage_ok": true,
+                "pass": true
+              }
+            ],
+            "scores": {
+              "sweeps": 1,
+              "missed_firing": 0,
+              "false_firing": 0,
+              "both_fired": 0,
+              "conditional_latency_mae_ms": null,
+              "count_mae": 0,
+              "event_f1": 1,
+              "censored_latency_mae_ms": 0,
+              "voltage_rmse_mV": 3.978156166781593
+            }
+          },
+          "holding_balance": {
+            "parameters": {
+              "exponential_threshold_mV": -56.693896342210344,
+              "slope_factor_mV": 0.9688253238498812,
+              "reset_potential_mV": -67.09703393703394,
+              "adaptation_coupling_nS": 0.8279435456036833,
+              "adaptation_time_constant_ms": 365.73315779558607,
+              "spike_adaptation_pA": 20.7055686875647
+            },
+            "training_loss": 2.083100225680052,
+            "default_training_loss": 3.426797233021491,
+            "bound_touched": false,
+            "heldout": [
+              {
+                "step_pA": 40,
+                "sweep_number": 10,
+                "actual_spike_count": 0,
+                "predicted_spike_count": 0,
+                "count_absolute_error": 0,
+                "first_spike_abs_error_ms": null,
+                "event_f1_5ms": 1,
+                "subthreshold_rmse_mV": 2.7080830909674565,
+                "subthreshold_coverage": 1,
+                "observed_first_ms": null,
+                "predicted_first_ms": null,
+                "censored_latency_error_ms": 0
+              }
+            ],
+            "strict_sweep_criteria": [
+              {
+                "step_pA": 40,
+                "sweep_number": 10,
+                "count_ok": true,
+                "latency_ok": true,
+                "latency_not_applicable": true,
+                "event_ok": true,
+                "voltage_ok": true,
+                "pass": true
+              }
+            ],
+            "scores": {
+              "sweeps": 1,
+              "missed_firing": 0,
+              "false_firing": 0,
+              "both_fired": 0,
+              "conditional_latency_mae_ms": null,
+              "count_mae": 0,
+              "event_f1": 1,
+              "censored_latency_mae_ms": 0,
+              "voltage_rmse_mV": 2.7080830909674565
+            }
+          }
+        }
+      }
+    },
+    {
+      "asset_id": "bf9f8ba6-3c77-48d0-9495-1cafa53d9353",
+      "comparison": {
+        "status": "not_eligible_passive_criteria",
+        "repeat_pairs": []
+      }
+    }
+  ]
+}

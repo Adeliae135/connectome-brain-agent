@@ -123,7 +123,15 @@ def training_voltage_mask(o,lattice):
     return mask
 
 
-def voltage_training_loss(parameters,rows,*,train_levels,passive,steady_holding=False):
+def weighted_level_mean(values,levels,weights):
+    unique=tuple(sorted(set(levels)))
+    _require(set(weights)==set(unique) and all(np.isfinite(w) and w>0 for w in weights.values()),"invalid training level weights")
+    a=np.asarray(levels)
+    per_level=np.stack([values[...,a==k].mean(axis=-1) for k in unique],axis=-1)
+    return np.average(per_level,axis=-1,weights=[weights[k] for k in unique])
+
+
+def voltage_training_loss(parameters,rows,*,train_levels,passive,steady_holding=False,level_weights=None):
     """Same count objective + fixed observed-only voltage mask + latency term.
 
     Retain model samples at fixed 1ms lattice. Mask cannot depend on
@@ -160,16 +168,19 @@ def voltage_training_loss(parameters,rows,*,train_levels,passive,steady_holding=
         sampled=trace[:-1:SAMPLE_STRIDE]
         voltage=np.stack([np.sqrt(np.mean((sampled[mask,:,j]-target[mask,None])**2,axis=0))
                           for j,(mask,target) in enumerate(prepared)],axis=1)
-        losses.append(model.level_balanced_mean(base+VOLTAGE_WEIGHT*voltage/VOLTAGE_SCALE_MV+
-                                                LATENCY_WEIGHT*tight,levels))
+        per_sweep=base+VOLTAGE_WEIGHT*voltage/VOLTAGE_SCALE_MV+LATENCY_WEIGHT*tight
+        losses.append(model.level_balanced_mean(per_sweep,levels) if level_weights is None
+                      else weighted_level_mean(per_sweep,levels,level_weights))
     return np.concatenate(losses)
 
 
-def fit_voltage(rows,*,train_levels,passive,steady_holding=False):
+def fit_voltage(rows,*,train_levels,passive,steady_holding=False,level_weights=None):
     _require(tuple(sorted({o.level_key for o in rows}))==tuple(train_levels),"missing training level; no reassignment")
     rng=np.random.default_rng(model.SEED)
     candidates=np.vstack([model.DEFAULT,rng.uniform(model.LOW,model.HIGH,(model.SEARCH_COUNT,len(model.NAMES)))])
     options={"steady_holding":True} if steady_holding else {}
+    if level_weights is not None:
+        options["level_weights"]=level_weights
     loss=voltage_training_loss(candidates,rows,train_levels=train_levels,passive=passive,**options)
     best=candidates[int(np.argmin(loss))]
     noise=rng.uniform(-.15,.15,(model.REFINE_COUNT,len(model.NAMES)))*(model.HIGH-model.LOW)
