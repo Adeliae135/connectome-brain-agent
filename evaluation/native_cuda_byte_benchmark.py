@@ -55,6 +55,7 @@ def run(device,*,sizes=(4096,65536),chunks=(64,128,256),runs=3):
                 "Bounded 32-step dense reference streaming checks every trace value and checkpoint.",
                 "Memory headroom is conservative estimate, not allocator peak or hardware capacity.",
                 "No default change or cognition claim."]}
+    report["environment"]["cuda_device_name"]=torch.cuda.get_device_name(device)
     for n in sizes:
         cfg,stress,reward,budget=learning_workload(n,STEPS,device)
         cfg,_=condition(cfg,reward,budget,"fixed")
