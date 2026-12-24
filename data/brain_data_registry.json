@@ -1658,7 +1658,8 @@
         "Two range-only candidates; no full-file acquisition or replay event validation.",
         "Neurofeedback cohort only; DANDI 000115 control metadata verification incomplete.",
         "First 57.7GB NWB header verified by 1.31MB range traffic; explicit timestamp schema, no decoded signal yet.",
-        "A fixed partial 0.1-second four-channel window was decoded; no whole-file SHA, replay events or global rate inferred."
+        "A fixed partial 0.1-second four-channel window was decoded; no whole-file SHA, replay events or global rate inferred.",
+        "One fixed range-sampled window shows stronger lower-flank than ripple-band sinusoidal projection; not a replay event or PSD."
       ],
       "source_release": "0.240627.0646",
       "metadata_verification": {
@@ -1696,6 +1697,19 @@
         "signal_sample_positions": 11984,
         "finite_sample_positions": 11984,
         "channels": 4,
+        "whole_file_sha256_verified": false,
+        "model_promotion": false
+      },
+      "partial_ripple_projection": {
+        "report": "data/empirical/hippocampal_replay/first_ripple_projection_qc.json",
+        "source_assets_partially_read": 1,
+        "transferred_range_bytes": 7340032,
+        "analyzed_channels": 4,
+        "signal_sample_positions": 11984,
+        "shuffle_count": 32,
+        "ripple_band_explained_variance_fraction": 0.022971484024851618,
+        "ripple_band_shuffled_mean_fraction": 0.006477944024210854,
+        "lower_flank_explained_variance_fraction": 0.29285470385815626,
         "whole_file_sha256_verified": false,
         "model_promotion": false
       }

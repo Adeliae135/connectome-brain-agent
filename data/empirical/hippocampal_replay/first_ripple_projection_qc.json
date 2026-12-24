@@ -1,0 +1,79 @@
+{
+  "dataset_id": "DANDI:000629",
+  "version": "0.240627.0646",
+  "asset_id": "4747ee12-4588-4dc9-a9af-cd26575f14b7",
+  "source_file_bytes": 57723464841,
+  "provider_sha256_metadata": "51517a6af0ce703dafe2dd16f0e23bd8437fdce62cd5e827d74d1eb76f2c078a",
+  "range_accounting": {
+    "reserved_transfer_bytes": 7340032,
+    "http_range_requests": 28,
+    "max_transfer_bytes": 33554432,
+    "max_requests": 128,
+    "range_ledger_sha256": "b4ca85650db03c2ccf2d07261e7d4f3fa59a966deaf551eb414d346ba0b47a89",
+    "whole_file_sha256_verified": false
+  },
+  "source_signal_qc_reproduced": true,
+  "signal_window": {
+    "start_sample": 89030025,
+    "samples": 2996,
+    "channels": 4,
+    "sample_positions": 11984,
+    "finite_positions": 11984,
+    "nan_positions": 0,
+    "inf_positions": 0,
+    "zero_positions": 74,
+    "mean_volts": 0.000003997496662216298,
+    "rms_volts": 0.00013172391361945498
+  },
+  "projection": {
+    "finite_channels": 4,
+    "nonfinite_channels": 0,
+    "zero_variance_channels": 0,
+    "analyzed_channels": 4,
+    "shuffle_seed": 20261224,
+    "shuffle_count": 32,
+    "bands": {
+      "lower_flank": {
+        "frequency_low_hz": 50,
+        "frequency_high_exclusive_hz": 150,
+        "frequency_step_hz": 10,
+        "rank": 20,
+        "condition_number": 1.013622144749196,
+        "mean_explained_variance_fraction": 0.29285470385815626,
+        "mean_shuffled_explained_variance_fraction": 0.006590703493575882,
+        "max_shuffled_explained_variance_fraction": 0.01005820509895715,
+        "actual_minus_shuffled_mean": 0.2862640003645804
+      },
+      "ripple": {
+        "frequency_low_hz": 150,
+        "frequency_high_exclusive_hz": 250,
+        "frequency_step_hz": 10,
+        "rank": 20,
+        "condition_number": 1.013601468986193,
+        "mean_explained_variance_fraction": 0.022971484024851618,
+        "mean_shuffled_explained_variance_fraction": 0.006477944024210854,
+        "max_shuffled_explained_variance_fraction": 0.010243487737888201,
+        "actual_minus_shuffled_mean": 0.016493540000640763
+      },
+      "upper_flank": {
+        "frequency_low_hz": 250,
+        "frequency_high_exclusive_hz": 350,
+        "frequency_step_hz": 10,
+        "rank": 20,
+        "condition_number": 1.0135616548688169,
+        "mean_explained_variance_fraction": 0.008826615628144505,
+        "mean_shuffled_explained_variance_fraction": 0.007087842312379874,
+        "max_shuffled_explained_variance_fraction": 0.010552433373143166,
+        "actual_minus_shuffled_mean": 0.0017387733157646305
+      }
+    },
+    "status": "descriptive_projection_verified"
+  },
+  "model_promotion": false,
+  "limitations": [
+    "One previously fixed 0.1-second four-channel recording window, not representative of a session or animal.",
+    "Joint fixed-frequency orthogonal projection relative to centered total variance, not additive PSD or event detection.",
+    "Time shuffle is a descriptive control, not a population significance test.",
+    "Unknown channel location/behavior/epoch baseline; no SWR or replay identification, no raw samples or model fit."
+  ]
+}
