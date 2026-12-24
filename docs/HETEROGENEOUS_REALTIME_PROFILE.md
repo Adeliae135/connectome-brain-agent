@@ -1413,3 +1413,24 @@ All eight rows and three dedicated tests passed, no skips, threshold 1,820/29,12
 ### CUDA native inactive-load validation environment
 
 An initial free Tesla T4 run of `bbd901b35523c44f0fa7e8e464133d79b8c32552` stopped before benchmarking: all ten CUDA native test cases (including the previous int32 and byte paths) failed, and a direct runtime prerequisite check confirmed `ninja` was absent while `nvcc` and `g++` were present. This is not a performance measurement or evidence of numerical failure in the candidate. The runtime was released. For reproducible subsequent validation, install the free `ninja` package in the ephemeral runtime, then invoke `python -m evaluation.native_cuda_skip_runner --output artifacts/native-cuda-skip.json`. The runner checks the actual device and all compiler prerequisites, gates benchmarking on successful CUDA tests, captures both subprocess logs, and emits the original report SHA-256. No production default change.
+
+### Actual CUDA inactive-load candidate (#421)
+
+Free Tesla T4, PyTorch 2.14.1+cu130, actual corrected head `aa3f62bd91ce8fb465c0ad9a3cf38f475b93e9e5` tree `37a37220f60b956f71163a73a84109b8769d3f6e`. All 13 applicable tests passed, 10 CPU-only cases skipped, benchmark and runner exit 0. [Raw report](../evaluation/results/native_cuda_skip_inactive_qc.json), SHA256 `b347646fd71af300a643c881602c3a0f8846451272f69364bc307efcf4dce812`, 35,836 bytes. Retrieved from the saved notebook and verified against runtime's reported digest. GPU returned. No default promotion.
+
+| neurons | activity | chunk | byte CSR | skip CSR | byte SELL | skip SELL |
+|---:|---|---:|---:|---:|---:|---:|
+| 4096 | sparse | 256 | 16228.53 | 16147.32 | 14923.90 | 12655.76 |
+| 4096 | sparse | 512 | 19429.35 | 20760.14 | 18411.81 | 19761.97 |
+| 4096 | stress | 256 | 17079.80 | 13899.16 | 11872.36 | 11653.37 |
+| 4096 | stress | 512 | 15561.18 | 14308.96 | 14138.13 | 14218.49 |
+| 65536 | sparse | 256 | 1224.40 | 1881.57 | 2081.53 | 2245.29 |
+| 65536 | sparse | 512 | 1360.80 | 2338.51 | 3119.39 | 3803.64 |
+| 65536 | stress | 256 | 1241.54 | 1649.01 | 2084.83 | 2180.01 |
+| 65536 | stress | 512 | 1436.01 | 1836.69 | 2358.68 | 2501.26 |
+
+Eight matched conditions, all native spike and analog errors zero, exact checkpoint, restored continuation for two chunks, threshold 1,820/29,126 same spikes. 65K chunk512 low activity 3803.64 steps/s (+21.94%) and stress 2501.26 (+6.04%). Thus the prior 5,000 target remains 1.31×/2.00× away. Fixed weights, full traces; not learning or cognition throughput. CSR geometric mean +17.24%, SELL +3.44%, with mixed 4K results; no default selection.
+
+### Single-pass packed group traversal and longer chunks
+
+Evaluate Metal first, using the existing validated skip-inactive layout and full analog traces. Iterate each packed incoming entry once, flushing the previous nonnegative group to the corresponding seed in original order and checking the active event at the unchanged emitted timestep. Hoist emitted base computation until the group changes. Empty incoming rows never flush. Use matched 1024-step horizons with 512 and 1024 chunk lengths, bounded dense reference, measured memory-headroom checks, no default selection until actual evidence. Preserve all failure and skipped-condition evidence.
