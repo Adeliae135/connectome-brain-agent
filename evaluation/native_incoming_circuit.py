@@ -1,0 +1,286 @@
+"""Native CPU/CUDA incoming history kernels, no production default.
+
+One native host call per chunk, per-step CPU parallel loop or CUDA launch.
+The same fixed recurrent arithmetic and pending reconstruction as Metal.
+"""
+from __future__ import annotations
+
+from dataclasses import fields
+from functools import lru_cache
+import os
+import torch
+
+from core.adaptive_dynamics import AdExParameters,AdExState,ConductanceState
+from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
+from evaluation.metal_incoming_circuit import incoming_layout
+from evaluation.metal_sell_circuit import sell_layout
+
+
+COMMON=r"""
+struct Shape {int n,d,start,t,sub,e,mode;};
+struct Constants {float de,di,er,ir,dt;};
+struct Arrival {float e,h; bool ok;};
+
+#ifdef __CUDACC__
+#define NATIVE_INLINE __device__ __forceinline__
+#define RN_EXP(x) expf(x)
+#define RN_FINITE(x) isfinite(x)
+#else
+#define NATIVE_INLINE inline
+#define RN_EXP(x) std::exp(x)
+#define RN_FINITE(x) std::isfinite(x)
+#endif
+
+NATIVE_INLINE Arrival arrivals(const int* ptr,const int* pre,const int* key,
+    const float* weights,const int* spikes,const float* seed,Shape s,int t,int i) {
+    int slot=(s.start+t)%s.d;
+    float e=t<s.d?seed[slot*s.n+i]:0.0f;
+    float h=t<s.d?seed[(s.d+slot)*s.n+i]:0.0f;
+    if(s.mode==0){
+        int j=ptr[i],end=ptr[i+1];
+        if(j<0||end<j||end>s.e) return {0,0,false};
+        while(j<end){
+            int k=key[j];
+            if(k<0||k>=2*s.d) return {0,0,false};
+            int emitted=t-(s.d-k/2);
+            float sum=0.0f;
+            do{
+                int source=pre[j];
+                if(source<0||source>=s.n) return {0,0,false};
+                if(emitted>=0&&emitted<s.t)
+                    sum=sum+float(spikes[emitted*s.n+source])*weights[j];
+                ++j;
+            }while(j<end&&key[j]==k);
+            if(k%2==0)e=e+sum;else h=h+sum;
+        }
+    }else{
+        int block=i/32,lane=i%32,base=ptr[block],bound=ptr[block+1],end=pre[i],rank=0;
+        if(base<0||bound<base||bound>s.e||(bound-base)%32!=0||end<0||end>(bound-base)/32)
+            return {0,0,false};
+        while(rank<end){
+            int packed=key[base+rank*32+lane],k=packed>>20;
+            if(packed<0||k<0||k>=2*s.d)return {0,0,false};
+            int emitted=t-(s.d-k/2);
+            float sum=0.0f;
+            do{
+                int address=base+rank*32+lane,source=key[address]&1048575;
+                if(source<0||source>=s.n)return {0,0,false};
+                if(emitted>=0&&emitted<s.t)
+                    sum=sum+float(spikes[emitted*s.n+source])*weights[address];
+                ++rank;
+            }while(rank<end&&(key[base+rank*32+lane]>>20)==k);
+            if(k%2==0)e=e+sum;else h=h+sum;
+        }
+    }
+    return {e,h,RN_FINITE(e)&&RN_FINITE(h)&&e>=0.0f&&h>=0.0f};
+}
+
+NATIVE_INLINE void step_one(float* state,const float* drive,const float* params,
+    const int* ptr,const int* pre,const int* key,const float* weights,const float* seed,
+    int* spikes,float* trace,int* valid,Shape s,Constants c,int t,int i){
+    Arrival a=arrivals(ptr,pre,key,weights,spikes,seed,s,t,i);
+    float v=state[i],w=state[s.n+i];
+    float ge=state[2*s.n+i]*c.de+a.e,gi=state[3*s.n+i]*c.di+a.h;
+    float ec=ge*(c.er-v),ic=gi*(c.ir-v),total=ec+ic;
+    float current=drive[t*s.n+i];
+    float cap=params[i],leak=params[s.n+i],rest=params[2*s.n+i];
+    float slope=params[3*s.n+i],threshold=params[4*s.n+i],cutoff=params[5*s.n+i];
+    float reset=params[6*s.n+i],coupling=params[7*s.n+i],tau=params[8*s.n+i],adapt=params[9*s.n+i];
+    bool emitted=false;
+    for(int sub=0;sub<s.sub;++sub){
+        float ex=(v-threshold)/slope;
+        if(ex<-50.0f)ex=-50.0f;else if(ex>20.0f)ex=20.0f;
+        float exponential=(leak*slope)*RN_EXP(ex);
+        float dv=(((-leak*(v-rest)+exponential)-w)+current+total)/cap;
+        float dw=(coupling*(v-rest)-w)/tau;
+        float candidate=v+c.dt*dv;
+        w=w+c.dt*dw;
+        bool crossing=!emitted&&candidate>=cutoff;
+        v=(emitted||crossing)?reset:candidate;
+        if(crossing)w=w+adapt;
+        emitted=emitted||crossing;
+    }
+    state[i]=v;state[s.n+i]=w;state[2*s.n+i]=ge;state[3*s.n+i]=gi;
+    int out=t*s.n+i,stride=s.t*s.n;
+    trace[out]=v;trace[stride+out]=w;trace[2*stride+out]=ec;trace[3*stride+out]=ic;
+    spikes[out]=int(emitted);
+    valid[i]=int(bool(valid[i])&&a.ok&&RN_FINITE(v)&&RN_FINITE(w)&&RN_FINITE(ge)&&RN_FINITE(gi)
+        &&ge>=0.0f&&gi>=0.0f&&RN_FINITE(ec)&&RN_FINITE(ic)&&RN_FINITE(total));
+}
+
+NATIVE_INLINE void pending_one(const int* ptr,const int* pre,const int* key,const float* weights,
+    const int* spikes,const float* seed,float* pending,Shape s,int flat){
+    int i=flat%s.n,slot=flat/s.n,first=(s.start+s.t)%s.d;
+    int t=s.t+(slot-first+s.d)%s.d;
+    Arrival a=arrivals(ptr,pre,key,weights,spikes,seed,s,t,i);
+    // Invalid bounds/numerics must fail the outer checkpoint validator.
+    pending[flat]=a.ok?a.e:-1.0f;pending[s.n*s.d+flat]=a.ok?a.h:-1.0f;
+}
+"""
+
+HOST_CHECK=r"""
+static void check_tensor(const torch::Tensor& x,int64_t size,at::ScalarType dtype,
+                        const c10::Device& device){
+    TORCH_CHECK(x.numel()==size&&x.scalar_type()==dtype&&x.device()==device&&x.is_contiguous(),
+                "native incoming tensor contract violated");
+}
+static Shape check_all(const torch::Tensor& state,const torch::Tensor& drive,const torch::Tensor& params,
+    const torch::Tensor& ptr,const torch::Tensor& pre,const torch::Tensor& key,const torch::Tensor& weights,
+    const torch::Tensor& seed,const torch::Tensor& spikes,const torch::Tensor& trace,
+    const torch::Tensor& valid,const torch::Tensor& pending,int64_t n,int64_t d,
+    int64_t start,int64_t t,int64_t sub,int64_t mode,bool cuda){
+    TORCH_CHECK(n>0&&n<=1000000&&d>0&&d<=1000000&&start>=0&&start<d&&
+        t>0&&t<=1000000&&sub>0&&sub<=1000000&&n*t*4<INT32_MAX&&n*d*2<INT32_MAX&&
+        (mode==0||(mode==1&&n<=(1<<20)&&d<=1024)),
+        "native incoming dimension bounds");
+    auto device=state.device();TORCH_CHECK(device.is_cuda()==cuda&&(cuda||device.is_cpu()),"wrong device");
+    int64_t e=weights.numel();TORCH_CHECK(e<INT32_MAX,"edge index overflow");
+    check_tensor(state,4*n,at::kFloat,device);
+    check_tensor(drive,t*n,at::kFloat,device);
+    check_tensor(params,10*n,at::kFloat,device);
+    check_tensor(ptr,mode==0?n+1:(n+31)/32+1,at::kInt,device);
+    // Empty graph sentinel uses one storage location but zero traversed rows.
+    check_tensor(pre,mode==0?e:n,at::kInt,device);check_tensor(key,e,at::kInt,device);
+    check_tensor(weights,e,at::kFloat,device);
+    check_tensor(seed,2*d*n,at::kFloat,device);
+    check_tensor(spikes,t*n,at::kInt,device);
+    check_tensor(trace,4*t*n,at::kFloat,device);
+    check_tensor(valid,n,at::kInt,device);
+    check_tensor(pending,2*d*n,at::kFloat,device);
+    return {int(n),int(d),int(start),int(t),int(sub),int(e),int(mode)};
+}
+"""
+
+ARGS=r"""torch::Tensor state,torch::Tensor drive,torch::Tensor params,torch::Tensor ptr,
+    torch::Tensor pre,torch::Tensor key,torch::Tensor weights,torch::Tensor seed,
+    torch::Tensor spikes,torch::Tensor trace,torch::Tensor valid,torch::Tensor pending,
+    int64_t n,int64_t d,int64_t start,int64_t t,int64_t sub,int64_t mode,
+    double de,double di,double er,double ir,double dt"""
+
+CPP_SOURCE=r"""
+#include <torch/extension.h>
+#include <ATen/Parallel.h>
+#include <cmath>
+#include <climits>
+"""+COMMON+HOST_CHECK+r"""
+void native_cpu("""+ARGS+r"""){
+    Shape s=check_all(state,drive,params,ptr,pre,key,weights,seed,spikes,trace,valid,pending,n,d,start,t,sub,mode,false);
+    Constants c={float(de),float(di),float(er),float(ir),float(dt)};
+    auto st=state.data_ptr<float>(),dr=drive.data_ptr<float>(),pa=params.data_ptr<float>();
+    auto p=ptr.data_ptr<int>(),pr=pre.data_ptr<int>(),k=key.data_ptr<int>();
+    auto we=weights.data_ptr<float>(),se=seed.data_ptr<float>(),tr=trace.data_ptr<float>(),pn=pending.data_ptr<float>();
+    auto sp=spikes.data_ptr<int>(),va=valid.data_ptr<int>();
+    for(int step=0;step<s.t;++step){
+        at::parallel_for(0,s.n,512,[&](int64_t a,int64_t b){
+            for(int64_t i=a;i<b;++i)step_one(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step,int(i));
+        });
+    }
+    at::parallel_for(0,int64_t(s.n)*s.d,512,[&](int64_t a,int64_t b){
+        for(int64_t i=a;i<b;++i)pending_one(p,pr,k,we,sp,se,pn,s,int(i));
+    });
+}
+"""
+
+CUDA_SOURCE=r"""
+#include <torch/extension.h>
+#include <ATen/cuda/CUDAContext.h>
+#include <c10/cuda/CUDAGuard.h>
+#include <c10/cuda/CUDAException.h>
+#include <climits>
+"""+COMMON+HOST_CHECK+r"""
+__global__ void step_gpu(float* st,const float* dr,const float* pa,const int* p,const int* pr,
+    const int* k,const float* we,const float* se,int* sp,float* tr,int* va,Shape s,Constants c,int step){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<s.n)step_one(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step,i);
+}
+__global__ void pending_gpu(const int* p,const int* pr,const int* k,const float* we,const int* sp,
+    const float* se,float* pn,Shape s){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<s.n*s.d)pending_one(p,pr,k,we,sp,se,pn,s,i);
+}
+void native_cuda("""+ARGS+r"""){
+    Shape s=check_all(state,drive,params,ptr,pre,key,weights,seed,spikes,trace,valid,pending,n,d,start,t,sub,mode,true);
+    c10::cuda::CUDAGuard guard(state.device());
+    cudaStream_t stream=at::cuda::getCurrentCUDAStream();
+    Constants c={float(de),float(di),float(er),float(ir),float(dt)};
+    auto st=state.data_ptr<float>(),dr=drive.data_ptr<float>(),pa=params.data_ptr<float>();
+    auto p=ptr.data_ptr<int>(),pr=pre.data_ptr<int>(),k=key.data_ptr<int>();
+    auto we=weights.data_ptr<float>(),se=seed.data_ptr<float>(),tr=trace.data_ptr<float>(),pn=pending.data_ptr<float>();
+    auto sp=spikes.data_ptr<int>(),va=valid.data_ptr<int>();
+    int threads=128;
+    for(int step=0;step<s.t;++step){
+        step_gpu<<<(s.n+threads-1)/threads,threads,0,stream>>>(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step);
+        C10_CUDA_KERNEL_LAUNCH_CHECK();
+    }
+    pending_gpu<<<(s.n*s.d+threads-1)/threads,threads,0,stream>>>(p,pr,k,we,sp,se,pn,s);
+    C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+"""
+
+
+@lru_cache(maxsize=2)
+def build_native(cuda=False):
+    from torch.utils.cpp_extension import load_inline
+    # Explicit toolchain/compile error, never silent fallback. Build once.
+    os.environ.setdefault("MAX_JOBS","1")
+    if os.name=="nt":
+        cflags=["/O2","/fp:strict"]
+    else:
+        cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    source=CPP_SOURCE
+    functions=["native_cpu"]
+    if cuda:
+        source+="\nvoid native_cuda("+ARGS+");\n"
+        functions.append("native_cuda")
+    return load_inline(name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1",
+        cpp_sources=source,cuda_sources=CUDA_SOURCE if cuda else None,functions=functions,
+        extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
+        with_cuda=cuda,verbose=False)
+
+
+class NativeIncomingFixedCircuit(PreparedFixedCircuit):
+    def __init__(self,config,*,layout='csr'):
+        if layout not in ('csr','sell'):
+            raise ValueError('native layout must be csr or sell')
+        graph=config.connectivity
+        if graph.device.type not in ("cpu","cuda") or (graph.device.type=="cuda" and not torch.cuda.is_available()):
+            raise RuntimeError("actual CPU/CUDA required")
+        if graph.dtype!=torch.float32:
+            raise ValueError("native candidate FP32 only")
+        super().__init__(config)
+        self._mode=int(layout=='sell')
+        make_layout=sell_layout if self._mode else incoming_layout
+        self._incoming=make_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
+        self._table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
+        self._native=build_native(graph.device.type=="cuda")
+        self._native_call=self._native.native_cuda if graph.device.type=="cuda" else self._native.native_cpu
+        p=self._config.conductance
+        self._constants=(float(self._decay_exc),float(self._decay_inh),p.excitatory_reversal_mV,
+                         p.inhibitory_reversal_mV,self._config.dt_ms/self._config.substeps)
+        self.last_native_dispatches=0
+        self.last_native_host_calls=0
+
+    def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
+                          *,start,modulator,reward_active):
+        steps,batch,n=current_pA.shape
+        rings=pending_exc.shape[0]
+        if batch!=1 or n*steps*4>=2**31:
+            raise ValueError("native candidate batch one/int32 bounds")
+        if plasticity is not None or modulator is not None or reward_active is not None:
+            raise ValueError("native candidate fixed only")
+        if bool(torch.stack([torch.signbit(t).any() for t in (pending_exc,pending_inh)]).any()):
+            raise ValueError("negative-zero pending checkpoint not supported")
+        state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
+        seed=torch.stack((pending_exc,pending_inh)).contiguous()
+        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=torch.int32)
+        trace=current_pA.new_empty((4,steps,1,n))
+        good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
+        pending=torch.empty_like(seed)
+        self._native_call(state,current_pA.contiguous(),self._table,*self._incoming,seed,spikes,trace,good,pending,
+            n,rings,start%rings,steps,self._config.substeps,self._mode,*self._constants)
+        self.last_native_dispatches=steps+1
+        self.last_native_host_calls=1
+        v,w,e,i=trace.unbind(0)
+        neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
+        valid=(good==1).all()&torch.isfinite(pending).all()&(pending>=0).all()
+        return v,w,spikes.bool(),e,i,neural,syn,pending[0],pending[1],None,valid
