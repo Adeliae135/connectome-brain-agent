@@ -193,6 +193,7 @@ def test_three_factor_combined_budget_eligibility_preserves_failure_priority(dev
     e[1,2]=float("nan")
     with pytest.raises(ValueError,match="eligibility must be finite"):
         learner.validate(replace(too_much,eligibility=e),2,2)
+    w=w.clone()  # Keep the budget-only fixture independent of later mutations.
     w[1,2]=.75  # Pair inhibitory-weight failure takes precedence over the rest.
     with pytest.raises(ValueError,match="inhibitory plasticity weights"):
         learner.validate(replace(too_much,weights_nS=w,eligibility=e),2,2)
