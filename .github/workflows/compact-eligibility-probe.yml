@@ -1,0 +1,74 @@
+name: Compact Eligibility Probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "evaluation/compact_eligibility_probe.py"
+      - "tests/test_compact_eligibility_probe.py"
+      - ".github/workflows/compact-eligibility-probe.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      TORCHINDUCTOR_COMPILE_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy pytest psutil
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_compact_eligibility_probe.py
+      - run: python -m evaluation.compact_eligibility_probe --device ${{ matrix.device }} --output artifacts/compact-eligibility-${{ matrix.device }}.json
+      - name: Verify compact eligibility evidence
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          python - <<'PY'
+          import json,math,os
+          d=json.load(open("artifacts/compact-eligibility-"+os.environ["DEVICE"]+".json"))
+          assert d["environment"]["device_type"]==os.environ["DEVICE"]
+          rows=d["rows"]
+          assert len(rows)==16 and {(r["neurons"],r["mode"],r["period"]) for r in rows}=={(n,m,p) for n in (4096,65536) for m in ("reward_zero","reward_active","competitive_zero","competitive_active") for p in (256,8)}
+          for r in rows:
+              l=r["layout"]
+              assert l["full_eligibility_bytes"]==4*l["edge_count"]
+              assert l["compact_eligibility_bytes"]==4*l["excitatory_edges"]
+              assert 0<=l["excitatory_edges"]<=l["edge_count"]
+              if "eager_compact" in r:
+                  assert r["eager_parity"]["passed"] and math.isfinite(r["eager_speedup"]) and r["eager_speedup"]>0
+              else:
+                  assert r["eager_diagnostic"] and "eager_speedup" not in r
+                  assert os.environ["DEVICE"]!="cpu"
+              if "compiled_compact" in r:
+                  assert r["compiled_parity"]["passed"] and r["native_compiled_parity"]["passed"]
+                  assert min(r["compile_calls"])>=1 and r["warm_recompile"] is False
+                  assert math.isfinite(r["compiled_speedup"]) and r["compiled_speedup"]>0
+              else:
+                  assert r["compiled_diagnostic"] and "compiled_speedup" not in r
+              print(r["neurons"],r["mode"],r["period"],r.get("eager_speedup"),r.get("compiled_speedup"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-eligibility-${{ matrix.device }}
+          path: artifacts/compact-eligibility-${{ matrix.device }}.json
+          if-no-files-found: error
+          retention-days: 14
