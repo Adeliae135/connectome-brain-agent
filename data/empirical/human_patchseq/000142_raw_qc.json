@@ -1,0 +1,163 @@
+{
+  "dataset_id": "DANDI:000142",
+  "version": "0.211007.1926",
+  "doi": "10.48324/dandi.000142/0.211007.1926",
+  "license": "spdx:CC-BY-4.0",
+  "files": [
+    {
+      "asset_id": "49d7c047-f684-4ab1-9e97-4bc1b867a41b",
+      "bytes": 75717728,
+      "sha256": "a57531de580600f87ca99e5110d93ff79adfb915dabafc7923f4fff6e4197d32",
+      "source_status": "verified",
+      "source_inventory": {
+        "clamp_pair_inventory": 105,
+        "current_clamp_pairs": 96,
+        "voltage_clamp_pairs": 9,
+        "rejected_pair_counts": {},
+        "paired_samples": 29716300,
+        "candidate_count": 18,
+        "waveform_classification_counts": {
+          "candidate": 18,
+          "insufficient_baseline": 5,
+          "no_distinct_step": 1,
+          "too_short": 6,
+          "not_one_sustained_step": 63,
+          "nonflat_step": 3
+        },
+        "candidate_duration_sign_counts": {
+          "nominal_1s_negative": 6,
+          "nominal_1s_positive": 12
+        },
+        "response_auxiliary": {},
+        "stimulus_auxiliary": {}
+      }
+    },
+    {
+      "asset_id": "d2aef238-4f45-4580-8e0c-1e85bbf22840",
+      "bytes": 54049708,
+      "sha256": "22fb887e0b819fc8f121ecd84ae7e789bc6a2a11c909be10a9d66a0d16f50408",
+      "source_status": "verified",
+      "source_inventory": {
+        "clamp_pair_inventory": 66,
+        "current_clamp_pairs": 51,
+        "voltage_clamp_pairs": 6,
+        "rejected_pair_counts": {
+          "ValueError: invalid or oversized sweep shape": 9
+        },
+        "paired_samples": 7607633,
+        "candidate_count": 10,
+        "waveform_classification_counts": {
+          "candidate": 10,
+          "not_one_sustained_step": 41
+        },
+        "candidate_duration_sign_counts": {
+          "nominal_1s_negative": 5,
+          "nominal_1s_positive": 5
+        },
+        "response_auxiliary": {},
+        "stimulus_auxiliary": {}
+      }
+    },
+    {
+      "asset_id": "fccb8527-398b-40bc-936f-2fc895ed72c5",
+      "bytes": 76385898,
+      "sha256": "3139c210bdc1e7da50b9256b56c1a8d4fa11f29edafb619d958ad301fbea2a3e",
+      "source_status": "verified",
+      "source_inventory": {
+        "clamp_pair_inventory": 138,
+        "current_clamp_pairs": 129,
+        "voltage_clamp_pairs": 9,
+        "rejected_pair_counts": {},
+        "paired_samples": 33931583,
+        "candidate_count": 46,
+        "waveform_classification_counts": {
+          "candidate": 46,
+          "insufficient_baseline": 8,
+          "no_distinct_step": 2,
+          "too_short": 9,
+          "not_one_sustained_step": 56,
+          "nonflat_step": 8
+        },
+        "candidate_duration_sign_counts": {
+          "nominal_1s_negative": 33,
+          "nominal_1s_positive": 13
+        },
+        "response_auxiliary": {},
+        "stimulus_auxiliary": {}
+      }
+    },
+    {
+      "asset_id": "6646f2ee-2e53-472c-a3a1-52a906ad07ab",
+      "bytes": 13486304,
+      "sha256": "450249df599bbf14f3f6ccf17696047e393adc9875fcb03970df1fac7d4ce583",
+      "source_status": "verified",
+      "source_inventory": {
+        "clamp_pair_inventory": 28,
+        "current_clamp_pairs": 22,
+        "voltage_clamp_pairs": 6,
+        "rejected_pair_counts": {},
+        "paired_samples": 5571500,
+        "candidate_count": 9,
+        "waveform_classification_counts": {
+          "candidate": 9,
+          "not_one_sustained_step": 12,
+          "nonflat_step": 1
+        },
+        "candidate_duration_sign_counts": {
+          "nominal_1s_negative": 3,
+          "nominal_1s_positive": 6
+        },
+        "response_auxiliary": {},
+        "stimulus_auxiliary": {}
+      }
+    },
+    {
+      "asset_id": "bf9f8ba6-3c77-48d0-9495-1cafa53d9353",
+      "bytes": 8563361,
+      "sha256": "407859129077d14e0548502aa970b10c14261366070c98cbee41999e544ff552",
+      "source_status": "verified",
+      "source_inventory": {
+        "clamp_pair_inventory": 23,
+        "current_clamp_pairs": 19,
+        "voltage_clamp_pairs": 4,
+        "rejected_pair_counts": {},
+        "paired_samples": 3684000,
+        "candidate_count": 19,
+        "waveform_classification_counts": {
+          "candidate": 19
+        },
+        "candidate_duration_sign_counts": {
+          "nominal_1s_negative": 19
+        },
+        "response_auxiliary": {},
+        "stimulus_auxiliary": {}
+      }
+    }
+  ],
+  "totals": {
+    "bytes": 228202999,
+    "integrity_verified_files": 5,
+    "verified_waveform_files": 5,
+    "no_valid_clamp_files": 0,
+    "invalid_source_inventory_files": 0,
+    "clamp_pair_inventory": 360,
+    "current_clamp_pairs": 317,
+    "voltage_clamp_pairs": 34,
+    "paired_samples": 80511016,
+    "candidate_count": 102,
+    "rejected_pairs": 9,
+    "candidate_duration_sign_counts": {
+      "nominal_1s_negative": 66,
+      "nominal_1s_positive": 36
+    }
+  },
+  "model_fitted": false,
+  "model_promotion": false,
+  "limitations": [
+    "Only source-identified clamp pairs; generic auxiliary data not interpreted.",
+    "Waveform shape/sign/duration candidates are not provider protocol or layer labels.",
+    "Nominal one-second candidate tolerance is 5 ms, not a fit eligibility test.",
+    "No raw waveforms, clinical data or sequence data published; no donor census.",
+    "File integrity and waveform validity are distinct; invalid inventories stay visible."
+  ]
+}

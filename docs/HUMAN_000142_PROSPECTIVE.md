@@ -55,3 +55,47 @@ public CI with temporary raw files, aggregate-only audit artifact.
 python -m pip install -r requirements-human-patchseq.txt pytest
 python -m data.empirical.human_patchseq.raw_000142 --output artifacts/human-000142-raw-qc.json
 ```
+
+
+## Actual raw acquisition and quality verification
+
+[PR #379, workflow 51567004094](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51567004094)
+passed 19 tests. All five original NWB files (228,202,999 bytes) passed
+exact source hash, size and human clamp inventory checks; nine paired
+sweeps were rejected for invalid or oversized shape. The exact aggregate
+report is preserved in `data/empirical/human_patchseq/000142_raw_qc.json`.
+
+| Asset prefix | Declared | Valid CC | Valid VC | Rejected | Paired samples | Nominal 1 s neg/pos |
+|---|---:|---:|---:|---:|---:|---:|
+| 49d7c047 | 105 | 96 | 9 | 0 | 29,716,300 | 6/12 |
+| d2aef238 | 66 | 51 | 6 | 9 | 7,607,633 | 5/5 |
+| fccb8527 | 138 | 129 | 9 | 0 | 33,931,583 | 33/13 |
+| 6646f2ee | 28 | 22 | 6 | 0 | 5,571,500 | 3/6 |
+| bf9f8ba6 | 23 | 19 | 4 | 0 | 3,684,000 | 19/0 |
+| Total | 360 | 317 | 34 | 9 | 80,511,016 | 66/36 |
+
+Thus 351 valid pairs, 102 waveform shape candidates. Verified human source
+acquisition across five releases totals 50 original NWB files, 2,994 valid
+pairs and 599,254,057 paired sample positions. This is not a donor census,
+model validation, molecular dataset or complete connectome.
+
+## Predeclared held-out model evaluation on this source
+
+Use the already frozen [prospective protocol](HUMAN_L1_COUNT_DISTRIBUTION_EVALUATION.md)
+as an engineering test on human neocortical cells, without claiming their
+layer or transferring previously fitted L1 parameters. First reproduce
+the frozen raw-source accounting exactly, then fit the same passive
+negative-step model using locked current levels and identical QC/acceptance
+criteria. If passive criteria pass, evaluate the existing voltage-aware
+AdEx on eligible locked positive train/heldout levels and the same
+deterministic and count-distribution baselines, with unchanged search
+ranges, timestep and score weights. Missing levels and quality failures
+remain visible, not replaced or optimized on heldout responses. Record
+all five cells, including insufficient conditions and negative results.
+No model promotion. This is within-cell current-level prediction on a
+new source, not independent donor generalization.
+
+```sh
+python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+python -m data.empirical.human_patchseq.calibrate_000142 --output artifacts/human-000142-calibration.json
+```
