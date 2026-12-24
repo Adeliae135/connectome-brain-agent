@@ -123,7 +123,7 @@ def training_voltage_mask(o,lattice):
     return mask
 
 
-def voltage_training_loss(parameters,rows,*,train_levels,passive):
+def voltage_training_loss(parameters,rows,*,train_levels,passive,steady_holding=False):
     """Same count objective + fixed observed-only voltage mask + latency term.
 
     Retain model samples at fixed 1ms lattice. Mask cannot depend on
@@ -148,7 +148,7 @@ def voltage_training_loss(parameters,rows,*,train_levels,passive):
     batch_size=min(BATCH,max(1,MAX_TRACE_BYTES//((model.N_STEPS+1)*len(rows)*8)))
     for start in range(0,len(parameters),batch_size):
         batch=parameters[start:start+batch_size]
-        counts,first,bins,trace,_=model.simulate(batch,rows,record=True,passive=passive)
+        counts,first,bins,trace,_=model.simulate(batch,rows,record=True,passive=passive,steady_holding=steady_holding)
         count_error=np.abs(counts-actual_counts)/denom
         bin_error=np.abs(bins-actual_bins[:,None,:]).sum(axis=0)/denom
         both=np.isfinite(first)&np.isfinite(actual_first)
@@ -165,16 +165,17 @@ def voltage_training_loss(parameters,rows,*,train_levels,passive):
     return np.concatenate(losses)
 
 
-def fit_voltage(rows,*,train_levels,passive):
+def fit_voltage(rows,*,train_levels,passive,steady_holding=False):
     _require(tuple(sorted({o.level_key for o in rows}))==tuple(train_levels),"missing training level; no reassignment")
     rng=np.random.default_rng(model.SEED)
     candidates=np.vstack([model.DEFAULT,rng.uniform(model.LOW,model.HIGH,(model.SEARCH_COUNT,len(model.NAMES)))])
-    loss=voltage_training_loss(candidates,rows,train_levels=train_levels,passive=passive)
+    options={"steady_holding":True} if steady_holding else {}
+    loss=voltage_training_loss(candidates,rows,train_levels=train_levels,passive=passive,**options)
     best=candidates[int(np.argmin(loss))]
     noise=rng.uniform(-.15,.15,(model.REFINE_COUNT,len(model.NAMES)))*(model.HIGH-model.LOW)
     local=np.clip(best+noise,model.LOW+1e-8,model.HIGH-1e-8)
     more=np.vstack([best,local])
-    scores=voltage_training_loss(more,rows,train_levels=train_levels,passive=passive)
+    scores=voltage_training_loss(more,rows,train_levels=train_levels,passive=passive,**options)
     return more[int(np.argmin(scores))],float(np.min(scores)),float(loss[0])
 
 

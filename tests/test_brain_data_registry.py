@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory", "allen-synphys-human-mouse"}
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
     assert records[0]["species"]==["human"]
     assert records[0]["pilot_acquisition"]["candidate_one_second_pulses"]==116
@@ -348,8 +348,15 @@ def test_second_rat_partial_source_independent_scope():
 
 def test_allen_synphys_metadata_research_only():
     r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "allen-synphys-human-mouse")
-    assert r["species"] == ["human","mouse"] and r["integration_status"] == "metadata_registered"
+    assert r["species"] == ["human","mouse"] and r["integration_status"] == "acquired_verified_not_integrated"
     assert "noncommercial" in r["license"]["label"]
     p = r["metadata_verification"]
     assert p["schema_version"] == "22" and p["selected_database_bytes"] == 176771072
     assert p["database_bytes_downloaded"] == 0
+
+
+def test_allen_synphys_actual_aggregate():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "allen-synphys-human-mouse")
+    q = r["aggregate_verification"]
+    assert q["ordered_pair_records"] == 123506 and q["human_confirmed_synapse_records"] == 487
+    assert q["mouse_confirmed_synapse_records"] == 2810 and q["model_promotion"] is False
