@@ -169,6 +169,10 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
     def _spike_history_dtype():
         return torch.int32
 
+    @staticmethod
+    def _retain_analog_trace():
+        return True
+
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
         steps,batch,n=current_pA.shape
@@ -185,7 +189,10 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
         times=torch.arange(steps,device=current_pA.device,dtype=torch.int32)
         spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=self._spike_history_dtype())
         self.last_spike_history_bytes=spikes.numel()*spikes.element_size()
-        trace=current_pA.new_empty((4,steps,1,n))
+        # A spike-only shader does not write the trace buffer (a one-float
+        # placeholder retains the existing Metal buffer ABI).
+        trace=current_pA.new_empty((4,steps,1,n) if self._retain_analog_trace() else (1,))
+        self.last_analog_trace_bytes=trace.numel()*trace.element_size()
         good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
         drive=current_pA.contiguous()
         ptr,pre,key,weights=self._incoming
@@ -197,7 +204,7 @@ class MetalIncomingFixedCircuit(PreparedFixedCircuit):
         self._library.pending_after(ptr,pre,key,weights,spikes,seed,pending,shape,
             threads=[n*rings,1,1],group_size=[min(n*rings,128),1,1])
         self.last_native_dispatches=steps+1
-        v,w,e,i=trace.unbind(0)
+        v,w,e,i=trace.unbind(0) if self._retain_analog_trace() else (None,None,None,None)
         neural=AdExState(state[0:1],state[1:2])
         syn=ConductanceState(state[2:3],state[3:4])
         valid=(good==1).all() & torch.isfinite(pending).all() & (pending>=0).all()

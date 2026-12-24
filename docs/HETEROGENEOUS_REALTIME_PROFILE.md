@@ -1343,3 +1343,29 @@ Actual free macOS-15 MPS runner, 256 fixed full-circuit outer steps, FP32, 0.2 m
 All 12 matched rows validated, no skipped memory conditions. Near-threshold 4,096/65,536 cases had 1,820/29,126 identical spikes and zero trace error. Streaming full trace comparisons, native checkpoint and restored continuation passed; 12 dedicated tests passed. Byte history is 75% smaller (16 MiB vs 64 MiB at 65,536 × 256); not total memory. Geometric mean byte/int32 1.1457, 11/12 faster; the 65K sparse 64-step chunk was 0.56% slower. At 256, sparse 1282.65 and stress 1253.17 steps/s, 1.218×/1.269× vs matched native int32. Chunk size amortizes boundary costs; no timestep change. Still fixed-weight synthetic benchmark, not learning or human cognition, and no production default switch. Longer chunks increase latency and trace memory.
 
 Next candidate: direct CUDA/CPU byte history preserving the existing checked native arithmetic/ordering. Compare native CSR/SELL int32 and byte plus stock compiled, same 256 steps, exact checkpoint validation, free real GPU only if accessible. No paid allocation or unverified backend promotion.
+
+
+### Native CUDA byte history and extended chunks (#418)
+
+Actual free Colab Tesla T4, PyTorch 2.14.1+cu130, CUDA 13.0. Tested exact head `ccb1912b88f9a539bcacb3fa5a84677b1d14d38e` tree `ac95f40f21a04126fa471a06e31669e009dfb799`. GPU tests 10 passed, 8 CPU-specific skips. Benchmark exit 0; a subsequent notebook wrapper accessed a missing cuda_device_name report field (actual GPU independently printed at cell start); raw result recovered directly from runtime file editor, copied and verified unchanged (51,680 bytes, SHA256 `cd0bcebc28cabf97c7dc5513c9c237f8cc00146402e62818dd8d817ed1ee4bd9`). See [CUDA raw report](../evaluation/results/native_cuda_byte_qc.json). Final result metadata is not retroactively altered. Added device name to future reports only. No new runtime allocation and free GPU was returned.
+
+| neurons | activity | chunk | compiled stock | CSR int32 | CSR byte | SELL int32 | SELL byte |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 4096 | sparse | 64 | 1484.82 | 5351.08 | 5587.29 | 5368.04 | 5414.45 |
+| 4096 | sparse | 128 | 1665.31 | 9440.34 | 10026.76 | 8430.18 | 8693.09 |
+| 4096 | sparse | 256 | 1812.98 | 12498.87 | 13288.21 | 11837.76 | 12355.82 |
+| 4096 | stress | 64 | 1072.60 | 3635.43 | 3788.54 | 3765.79 | 3727.14 |
+| 4096 | stress | 128 | 1719.76 | 8651.61 | 9331.55 | 8432.81 | 8775.58 |
+| 4096 | stress | 256 | 1849.17 | 12033.52 | 13372.77 | 11831.37 | 12342.81 |
+| 65536 | sparse | 64 | 518.73 | 499.50 | 524.30 | 580.27 | 614.52 |
+| 65536 | sparse | 128 | 819.57 | 816.59 | 770.16 | 722.39 | 715.47 |
+| 65536 | sparse | 256 | 819.67 | 919.73 | 1005.49 | 1518.67 | 1543.68 |
+| 65536 | stress | 64 | 524.63 | 505.73 | 542.64 | 632.00 | 642.69 |
+| 65536 | stress | 128 | 854.70 | 816.43 | 875.99 | 1250.37 | 1250.19 |
+| 65536 | stress | 256 | 1248.69 | 1212.16 | 1329.90 | 2232.42 | 2353.09 |
+
+All 12 rows, no skips; exact native spikes and analog trace values, all checkpoints and restored continuation checked; 4K and 65K threshold spike counts 1,820 and 29,126 exact. Byte/32-bit geometric mean CSR 1.0600, SELL 1.0242. Largest 65K 256-step stress result 2353.09 steps/s (SELL byte) against matched int32 2232.42, stock 1248.69; sparse 1543.68. 4K 256-step stress CSR byte 13372.77. Longer chunks amortize boundary overhead, not dt changes. No default promotion. CPU build and test also independently passed 10 tests; [CPU raw report](../evaluation/results/native_cuda_byte_cpu_regression_qc.json) retains old int32 performance regression measurement, not measured byte throughput. CI run [51660094717](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51660094717), archive SHA256 c5b81ae9acfffc78399ca89f114e8925380006abc9a4e1332decb5fa09b6bce2.
+
+### Spike/checkpoint-only output experiment
+
+Explicit opt-in fixed-weight output contract: all neural dynamics, recurrent delivery and per-step finite checks are unchanged; the analog time series is deliberately unreturned. Returns every boolean spike and fully validated canonical checkpoint. Compare matched full native analog path separately with exact spikes and final states at every chunk boundary and with dense streaming reference on every step. Must reject use of the full-trace entry point and invalid inputs. Full trace/default remain available; no speed or fidelity claim before actual benchmarks. Larger 512-step horizon and chunks256/512 bound memory with existing explicit preflight. Distinguish lightweight readout timings from full trace.

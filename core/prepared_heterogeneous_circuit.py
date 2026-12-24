@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import math
 import torch
 
@@ -72,6 +72,13 @@ def _flat_history_local_step(learner, emitted, state, *, logical_step, dt_ms):
     history = state.spike_history.clone()
     history[logical_step % learner.max_delay] = emitted
     return arrival_trace + event, post_trace + post, delta, history
+
+
+@dataclass(frozen=True)
+class PreparedSpikeTrace:
+    """Explicit fixed-circuit spike readout, without analog step traces."""
+    spikes: torch.Tensor
+    final_state: HeterogeneousCircuitState
 
 
 class PreparedFixedCircuit:
@@ -382,12 +389,14 @@ class PreparedFixedCircuit:
                 stack.enter_context(self._compiled_learning.guard())
             return self._simulate_body(current_pA, initial_state=initial_state, modulator=modulator)
 
-    def _simulate_body(self, current_pA, *, initial_state=None, modulator=None):
+    def _simulate_body(self, current_pA, *, initial_state=None, modulator=None, spike_only=False):
         self._check_static_graph()
         config = self._config
         graph = config.connectivity
         learner = self._learner
         reward_mode = isinstance(learner, DelayedThreeFactorSTDP)
+        if spike_only and (learner is not None or modulator is not None):
+            raise ValueError("spike-only result is fixed-weight only")
         if current_pA.ndim != 3 or min(current_pA.shape) < 1 or current_pA.shape[2] != graph.n_pre:
             raise ValueError("current must be [time, batch, ordered neuron]")
         if current_pA.device != graph.device or current_pA.dtype != graph.dtype or not torch.isfinite(current_pA).all():
@@ -452,6 +461,14 @@ class PreparedFixedCircuit:
         )
         self._check_static_graph()
         self._validate_checkpoint(state)
+        if spike_only:
+            if any(t is not None for t in (v,w,exc,inh)):
+                raise ValueError("spike-only kernel returned unexpected analog trace")
+            if s.dtype!=torch.bool or s.shape!=(steps,batch,count):
+                raise ValueError("invalid spike-only trace")
+            return PreparedSpikeTrace(s,state)
+        if any(t is None for t in (v,w,exc,inh)):
+            raise ValueError("full trace requires every analog field")
         return HeterogeneousCircuitTrace(v, w, s, exc, inh, state)
 
     def _run_tensor_chunk(self, current_pA, neural, syn, pending_exc, pending_inh,
