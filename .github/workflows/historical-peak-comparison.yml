@@ -1,0 +1,77 @@
+name: Historical peak same-runner comparison
+on:
+  pull_request:
+    paths:
+      - "evaluation/compare_historical_peak.py"
+      - "tests/test_compare_historical_peak.py"
+      - ".github/workflows/historical-peak-comparison.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            device: cpu
+          - os: macos-15
+            device: mps
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      OLD: "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7"
+      CURRENT: "efd923cd5680d6f34add9689894744f889315d80"
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy psutil pytest
+      - name: CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Apple PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch==2.16.0
+      - run: python -m pytest -q tests/test_compare_historical_peak.py
+      - uses: actions/checkout@v4
+        with:
+          ref: "12a9b6b8a041d5c2ffc2e244b44926ab8f53eec7"
+          path: peak-old
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: "efd923cd5680d6f34add9689894744f889315d80"
+          path: peak-current
+          persist-credentials: false
+      - name: Verify exact code and run counterbalanced profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C peak-old rev-parse HEAD)" = "$OLD"
+          test "$(git -C peak-current rev-parse HEAD)" = "$CURRENT"
+          for path in evaluation/heterogeneous_realtime_profile.py evaluation/heterogeneous_learning_benchmark.py evaluation/heterogeneous_circuit_benchmark.py evaluation/heterogeneous_learning_scaling.py; do
+            test "$(git -C peak-old rev-parse HEAD:$path)" = "$(git -C peak-current rev-parse HEAD:$path)"
+          done
+          mkdir -p artifacts
+          run_profile() {
+            local dir="$1" sha="$2" label="$3"
+            (cd "$dir"; GITHUB_SHA="$sha" python -m evaluation.heterogeneous_realtime_profile --device "$DEVICE" --sizes 65536 --modes fixed competitive --chunks 8 16 --runs 3 --threads 2 --no-profile --output "../artifacts/$label.json")
+          }
+          run_profile peak-old "$OLD" old-a
+          run_profile peak-current "$CURRENT" current-a
+          run_profile peak-current "$CURRENT" current-b
+          run_profile peak-old "$OLD" old-b
+          if [ "$DEVICE" = mps ]; then chip="$(sysctl -n machdep.cpu.brand_string || uname -m)"; else chip="$(uname -m)"; fi
+          python -m evaluation.compare_historical_peak --directory artifacts --device "$DEVICE" --chip "$chip" --output artifacts/peak-comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-peak-${{ matrix.device }}
+          path: artifacts/*.json
+          if-no-files-found: error
+          retention-days: 14
