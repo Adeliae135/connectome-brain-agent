@@ -1,0 +1,1300 @@
+{
+  "status": "insufficient_or_incomplete_metadata",
+  "provider": "Allen Institute Cell Types Database",
+  "license_scope": "noncommercial research only; verify exact release before raw access",
+  "population_human_specimens": 413,
+  "population_l1_specimens": 10,
+  "screen_limit": 32,
+  "screened": 32,
+  "screen_complete": true,
+  "screen_plan": [
+    611598198,
+    596049209,
+    613432942,
+    595568262,
+    613476789,
+    596028822,
+    611617700,
+    596036453,
+    596887423,
+    595999306,
+    539542218,
+    527922515,
+    528643271,
+    539563223,
+    571520445,
+    587770251,
+    488400343,
+    530058283,
+    569844159,
+    526785799,
+    542174958,
+    548425467,
+    561465305,
+    545608578,
+    528612139,
+    614651270,
+    542141883,
+    542137330,
+    531517778,
+    596020931,
+    489315599,
+    611915585
+  ],
+  "seed": "20261224-human-noise-metadata",
+  "results": [
+    {
+      "specimen_id": 611598198,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 37,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 49,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 48,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 50,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2,
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 596049209,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 50,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 49,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 613432942,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 48,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 595568262,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 38,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 613476789,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 38,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 596028822,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 35,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 50,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 52,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 51,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2,
+        "Noise 2:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 611617700,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 29,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 52,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 50,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 596036453,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 72,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 53,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 55,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 54,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 56,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2,
+        "Noise 1:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 596887423,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 41,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 595999306,
+      "layer": "1",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 54,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 44,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 47,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 45,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2,
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 539542218,
+      "layer": "5",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 50,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 56,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 52,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 53,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 57,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2,
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 527922515,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 53,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 49,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 51,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 52,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 48,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 54,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 50,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 4,
+        "Noise 1:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 528643271,
+      "layer": "5",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 95,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 93,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 100,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 94,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 1,
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 539563223,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 103,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 84,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 82,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 86,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 88,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 87,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 85,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2,
+        "Noise 1:qc_or_units_unverified": 4
+      }
+    },
+    {
+      "specimen_id": 571520445,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 47,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 43,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 41,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 44,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 42,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2,
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 587770251,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 104,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 91,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 89,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 88,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 92,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 90,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 3,
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 488400343,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 61,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 59,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 60,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 1,
+        "Noise 2:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 530058283,
+      "layer": "3",
+      "area": "ITG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 57,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 569844159,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 87,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 72,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 526785799,
+      "layer": "3",
+      "area": "TemL",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 103,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 66,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 63,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 65,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 67,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 3,
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 542174958,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 39,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 54,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 59,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 53,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 55,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 3,
+        "Noise 1:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 548425467,
+      "layer": "3",
+      "area": "MFG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 120,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": [
+          {
+            "sweep_number": 82,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 561465305,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 59,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {}
+    },
+    {
+      "specimen_id": 545608578,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 107,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 99,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 97,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 101,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 95,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 100,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 102,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 98,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 96,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 4,
+        "Noise 2:qc_or_units_unverified": 4
+      }
+    },
+    {
+      "specimen_id": 528612139,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 29,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 37,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 39,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 38,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2,
+        "Noise 2:qc_or_units_unverified": 1
+      }
+    },
+    {
+      "specimen_id": 614651270,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 102,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 86,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 84,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 85,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 87,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2,
+        "Noise 1:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 542141883,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 120,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 111,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 109,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 113,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 108,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 114,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 110,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 112,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 3,
+        "Noise 2:qc_or_units_unverified": 4
+      }
+    },
+    {
+      "specimen_id": 542137330,
+      "layer": "4",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 38,
+      "noise_sweeps": {
+        "Noise 1": [],
+        "Noise 2": [
+          {
+            "sweep_number": 44,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 46,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 531517778,
+      "layer": "3",
+      "area": "FroL",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 138,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 131,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 133,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 127,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 129,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 130,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 128,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 134,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 132,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 4,
+        "Noise 2:qc_or_units_unverified": 4
+      }
+    },
+    {
+      "specimen_id": 596020931,
+      "layer": "4",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 83,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 68,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 66,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 69,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 67,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2,
+        "Noise 2:qc_or_units_unverified": 2
+      }
+    },
+    {
+      "specimen_id": 489315599,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 93,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 65,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 71,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 69,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 67,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": [
+          {
+            "sweep_number": 72,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 70,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 68,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 66,
+            "qc_state": null,
+            "units": "Amps",
+            "status": "qc_or_units_unverified"
+          }
+        ]
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 2:qc_or_units_unverified": 4,
+        "Noise 1:qc_or_units_unverified": 4
+      }
+    },
+    {
+      "specimen_id": 611915585,
+      "layer": "3",
+      "area": "MTG",
+      "status": "insufficient_repeat_metadata",
+      "total_sweeps": 37,
+      "noise_sweeps": {
+        "Noise 1": [
+          {
+            "sweep_number": 51,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          },
+          {
+            "sweep_number": 49,
+            "qc_state": null,
+            "units": "pA",
+            "status": "qc_or_units_unverified"
+          }
+        ],
+        "Noise 2": []
+      },
+      "accepted_counts": {
+        "Noise 1": 0,
+        "Noise 2": 0
+      },
+      "noise_status_counts": {
+        "Noise 1:qc_or_units_unverified": 2
+      }
+    }
+  ],
+  "eligible_l1": 0,
+  "eligible_non_l1": 0,
+  "selected": [],
+  "raw_bytes_downloaded": 0,
+  "model_promotion": false,
+  "limitations": [
+    "Separate sweeps by provider metadata, not within-block repetitions; actual waveform equivalence and QC not verified.",
+    "No donor identity/linkage or cross-release independent donor claim.",
+    "Metadata-only; no raw recording, file size/identity or source checksum checked here.",
+    "Prioritize L1; other known layers explicitly separate; no clinical/demographic metadata."
+  ]
+}
