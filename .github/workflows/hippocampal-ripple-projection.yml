@@ -1,0 +1,46 @@
+name: Rat Hippocampal Timestamp-Aware Ripple Band Projection
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/hippocampal_replay/ripple_band_projection.py"
+      - "data/empirical/hippocampal_replay/first_explicit_time_qc.json"
+      - "tests/test_ripple_band_projection.py"
+      - ".github/workflows/hippocampal-ripple-projection.yml"
+permissions:
+  contents: read
+jobs:
+  same-fixed-window-projection:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 h5py==3.16.0 pytest
+      - run: python -m pytest -q tests/test_ripple_band_projection.py tests/test_replay_explicit_time.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.hippocampal_replay.ripple_band_projection --output artifacts/rat-ripple-projection.json
+      - name: Verify matched bounds
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open("artifacts/rat-ripple-projection.json"))
+          assert r["source_signal_qc_reproduced"] and r["model_promotion"] is False
+          assert r["range_accounting"]["reserved_transfer_bytes"]<=32*1024*1024
+          assert r["range_accounting"]["http_range_requests"]<=128
+          assert r["range_accounting"]["whole_file_sha256_verified"] is False
+          p=r["projection"]
+          if p["status"]=="descriptive_projection_verified":
+              assert set(p["bands"])=={"lower_flank","ripple","upper_flank"}
+              assert p["shuffle_count"]==32 and p["analyzed_channels"]<=4
+              assert all(0<=b["mean_explained_variance_fraction"]<=1 for b in p["bands"].values())
+          print("Descriptive projection only, not ripple/replay event identification.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rat-ripple-projection
+          path: artifacts/rat-ripple-projection.json
+          if-no-files-found: error
+          retention-days: 14
