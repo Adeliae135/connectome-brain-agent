@@ -5,6 +5,7 @@ Compiler failure or numerical rejection is reported without eager fallback.
 """
 from __future__ import annotations
 import argparse
+from contextlib import nullcontext
 import json
 import math
 from pathlib import Path
@@ -22,11 +23,15 @@ STEPS=16
 FIELDS=("voltage_mV","adaptation_pA","excitatory_nS","inhibitory_nS","spikes","excitatory_current_pA","inhibitory_current_pA","total_pA")
 
 
-def make_step(cfg):
+def make_step(cfg, *, first_substep=False):
     p=HeterogeneousAdExNeuron(cfg.neurons)._vectors(cfg.connectivity.device,cfg.connectivity.dtype)
     decay_exc=torch.exp(cfg.connectivity.weights_nS.new_tensor(-cfg.dt_ms/cfg.conductance.excitatory_decay_ms))
     decay_inh=torch.exp(cfg.connectivity.weights_nS.new_tensor(-cfg.dt_ms/cfg.conductance.inhibitory_decay_ms))
-    step=make_dynamics_step(p,cfg.conductance,decay_exc,decay_inh,dt_ms=cfg.dt_ms,substeps=cfg.substeps)
+    # Keep the original outer conductance decay, even when diagnosing only
+    # the first Euler substep of the original outer step.
+    step=make_dynamics_step(p,cfg.conductance,decay_exc,decay_inh,
+        dt_ms=cfg.dt_ms/cfg.substeps if first_substep else cfg.dt_ms,
+        substeps=1 if first_substep else cfg.substeps)
     return step,p
 
 
@@ -97,6 +102,68 @@ def threshold_inputs(p,state,cfg):
     return (current.contiguous(),v,w,zero,zero.clone(),zero.clone(),zero.clone())
 
 
+def threshold_voltage_details(reference, candidate, inputs):
+    """Locate finite voltage disagreement independently of the outer spike flag."""
+    x,y=reference[0],candidate[0]
+    if not bool(torch.isfinite(x).all() & torch.isfinite(y).all()):
+        return {"status":"nonfinite"}
+    error=(x-y).abs()
+    if not bool(torch.isfinite(error).all()):
+        return {"status":"nonfinite_difference"}
+    i=int(error.reshape(-1).argmax())
+    n=x.shape[-1]
+    close=torch.isclose(x,y,rtol=1e-4,atol=2e-3)
+    return {"status":"finite","outside_tolerance":int((~close).sum()),
+            "outside_tolerance_same_spike":int(((~close)&(reference[4]==candidate[4])).sum()),
+            "worst":{"batch_index":i//n,"neuron_index":i%n,"perturbation_index":i%n%9-4,
+                     "current_pA":float(inputs[0].reshape(-1)[i]),
+                     "initial_voltage_mV":float(inputs[1].reshape(-1)[i]),
+                     "reference_voltage_mV":float(x.reshape(-1)[i]),
+                     "candidate_voltage_mV":float(y.reshape(-1)[i]),
+                     "reference_spike":bool(reference[4].reshape(-1)[i]),
+                     "candidate_spike":bool(candidate[4].reshape(-1)[i]),
+                     "abs_error_mV":float(error.reshape(-1)[i])}}
+
+
+def compiler_options(cuda_no_fp_fusion):
+    if not cuda_no_fp_fusion:
+        return nullcontext()
+    # This is a strictly scoped diagnostic, not a claim that FMA caused the
+    # observed error. Missing config raises rather than silently ignoring it.
+    from torch._inductor import config
+    if not hasattr(config.triton,"enable_fp_fusion"):
+        raise RuntimeError("Inductor triton.enable_fp_fusion unavailable")
+    return config.patch({"triton.enable_fp_fusion":False})
+
+
+def first_substep_diagnostic(cfg, threshold, cuda_no_fp_fusion):
+    """Separate compilation on the first Euler step, never included in timing."""
+    calls=0
+    try:
+        from torch._dynamo.backends.registry import lookup_backend
+        import torch._dynamo as dynamo
+        eager,_=make_step(cfg,first_substep=True)
+        backend=lookup_backend("inductor")
+        def counted(gm,example_inputs):
+            nonlocal calls
+            calls+=1
+            with compiler_options(cuda_no_fp_fusion):
+                return backend(gm,example_inputs)
+        dynamo.reset()
+        with dynamo.config.patch(suppress_errors=False):
+            compiled=torch.compile(eager,backend=counted,fullgraph=True,dynamic=False)
+            expected=eager(*threshold)
+            actual=compiled(*threshold)
+        if calls<1:
+            raise RuntimeError("first substep compiler backend not invoked")
+        return {"status":"measured","backend_compile_calls":calls,
+                "parity":errors([expected],[actual]),
+                "voltage_details":threshold_voltage_details(expected,actual,threshold)}
+    except Exception as exc:
+        return {"status":"compiler_error","backend_compile_calls":calls,
+                "diagnostic":f"{type(exc).__name__}: {str(exc)[:1600]}"}
+
+
 def measure(step,state,drive,exc,inh,runs):
     vals=[]
     for _ in range(runs):
@@ -107,13 +174,14 @@ def measure(step,state,drive,exc,inh,runs):
             "neuron_steps_s":drive.numel()/statistics.median(vals)}
 
 
-def probe_one(n,device,runs):
+def probe_one(n,device,runs,*,cuda_no_fp_fusion=False):
     cfg,eager,p,state,drive,exc,inh=workload(n,device)
     ref=stream(eager,state,drive,exc,inh,trace=True)
     threshold=threshold_inputs(p,state,cfg)
     threshold_ref=eager(*threshold)
     result={"neurons":n,"steps":STEPS,"dt_ms":cfg.dt_ms,"substeps":cfg.substeps,
             "batch":1,"dtype":str(drive.dtype),"backend":"inductor","fullgraph":True,
+            "cuda_no_fp_fusion":cuda_no_fp_fusion,
             "eager_timing":measure(eager,state,drive,exc,inh,runs)}
     compile_calls=0
     try:
@@ -126,7 +194,8 @@ def probe_one(n,device,runs):
         def counted_backend(gm,example_inputs):
             nonlocal compile_calls
             compile_calls+=1
-            return backend(gm,example_inputs)
+            with compiler_options(cuda_no_fp_fusion):
+                return backend(gm,example_inputs)
         with dynamo.config.patch(suppress_errors=False):
             compiled=torch.compile(eager,backend=counted_backend,fullgraph=True,dynamic=False)
             _sync(device); start=time.perf_counter()
@@ -136,7 +205,9 @@ def probe_one(n,device,runs):
             if compile_calls<1:
                 raise RuntimeError("compiler backend was not invoked")
             result["trajectory_parity"]=errors(ref,stream(compiled,state,drive,exc,inh,trace=True))
-            result["threshold_parity"]=errors([threshold_ref],[compiled(*threshold)])
+            threshold_candidate=compiled(*threshold)
+            result["threshold_parity"]=errors([threshold_ref],[threshold_candidate])
+            result["threshold_voltage_details"]=threshold_voltage_details(threshold_ref,threshold_candidate,threshold)
             if not result["trajectory_parity"]["passed"] or not result["threshold_parity"]["passed"]:
                 result["status"]="parity_rejected"
             else:
@@ -156,17 +227,21 @@ def probe_one(n,device,runs):
         result["status"]="compiler_error"
         result["backend_compile_calls"]=compile_calls
         result["diagnostic"]=f"{type(exc).__name__}: {str(exc)[:1600]}"
+    if result.get("threshold_parity",{}).get("passed") is False:
+        result["first_substep_diagnostic"]=first_substep_diagnostic(cfg,threshold,cuda_no_fp_fusion)
     return result
 
 
 @torch.no_grad()
-def run(device,*,sizes=SIZES,runs=3):
+def run(device,*,sizes=SIZES,runs=3,cuda_no_fp_fusion=False):
+    if type(cuda_no_fp_fusion) is not bool or cuda_no_fp_fusion and device.type!='cuda':
+        raise ValueError('cuda_no_fp_fusion requires CUDA')
     if not sizes or len(sizes)>2 or len(set(sizes))!=len(sizes) or any(n<1 or n>65536 for n in sizes) or not 1<=runs<=5:
         raise ValueError("invalid bounded probe")
     if (device.type=="cuda" and not torch.cuda.is_available()) or (device.type=="mps" and not torch.backends.mps.is_available()):
         raise RuntimeError("requested device unavailable, no fallback")
     d={"benchmark_kind":"compiled_dynamics_probe_v1","environment":_metadata(device),
-       "results":[probe_one(n,device,runs) for n in sizes],
+       "results":[probe_one(n,device,runs,cuda_no_fp_fusion=cuda_no_fp_fusion) for n in sizes],
        "limitations":["Pure AdEx+conductance kernels only: no recurrent projection, local learning, or checkpoint time.",
        "Same input events, trajectory and near-threshold spike parity required before reporting a warm speed.",
        "First call includes compile/cache load; warm timings exclude compilation. No unsupported accelerator fallback.",
@@ -181,10 +256,11 @@ def main():
     p.add_argument("--device",choices=("cpu","mps","cuda"),required=True)
     p.add_argument("--sizes",nargs="+",type=int,default=SIZES)
     p.add_argument("--runs",type=int,default=3)
+    p.add_argument("--cuda-no-fp-fusion",action="store_true",help="CUDA-only diagnostic: disable Triton FP multiply-add contraction")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     torch.set_num_threads(2)
-    d=run(torch.device(a.device),sizes=a.sizes,runs=a.runs)
+    d=run(torch.device(a.device),sizes=a.sizes,runs=a.runs,cuda_no_fp_fusion=a.cuda_no_fp_fusion)
     a.output.parent.mkdir(exist_ok=True,parents=True)
     a.output.write_text(json.dumps(d,allow_nan=False,indent=2)+"\n")
     print(json.dumps(d,allow_nan=False))
