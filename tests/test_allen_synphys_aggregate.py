@@ -33,3 +33,11 @@ def test_aggregate_species_status_and_no_private_columns():
 def test_metric_missing_invalid_and_small_sample():
     r=a.metric_summary([1.,2.,3.,4.,5.,None,float("inf"),-1],positive=True)
     assert r["valid"]==5 and r["median"]==3 and r["missing"]==1 and r["invalid"]==2
+
+
+def test_grouped_pair_inventory_not_limited_by_row_materialization(monkeypatch):
+    monkeypatch.setattr(a,"MAX_ROWS",2)
+    with fixture() as db:
+        result=a.aggregate(db,a.schema_check(db))
+        assert result["all_pair_records"]==3
+        assert result["species"]["human"]["exc_test_spike_coverage"]["positive"]==2

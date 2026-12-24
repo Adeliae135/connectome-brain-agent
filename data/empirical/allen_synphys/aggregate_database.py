@@ -136,15 +136,32 @@ def aggregate(db,schema):
     joined=" FROM pair p JOIN experiment e ON p.experiment_id=e.id JOIN slice sl ON e.slice_id=sl.id "
     known_total=0
     for sp in SPECIES:
-        rows=bounded_rows(db,"SELECT p.has_synapse,p.has_electrical,p.n_ex_test_spikes,p.n_in_test_spikes"+joined+"WHERE sl.species=?",(sp,))
-        known_total+=len(rows)
-        def calls(index):
-            count=Counter("missing" if r[index] is None else
-                          "positive" if r[index]==1 else "negative" if r[index]==0 else "invalid" for r in rows)
-            return {k:count[k] for k in ("positive","negative","missing","invalid")}
-        base={"ordered_pair_records":len(rows),"manual_chemical_calls":calls(0),"manual_electrical_calls":calls(1),
-              "exc_test_spikes":metric_summary([r[2] for r in rows]),
-              "inh_test_spikes":metric_summary([r[3] for r in rows])}
+        clause=joined+"WHERE sl.species=?"
+        # Count all pairs in SQL; never materialize the potentially large pair inventory.
+        pair_count=db.execute("SELECT COUNT(p.id)"+clause,(sp,)).fetchone()[0]
+        known_total+=pair_count
+        def calls(column):
+            _require(column in {"has_synapse","has_electrical"},"invalid manual call field")
+            groups=bounded_rows(db,f"SELECT p.{column},COUNT(p.id)"+clause+f" GROUP BY p.{column}",(sp,))
+            counts=Counter()
+            for value,n in groups:
+                status="missing" if value is None else "positive" if value==1 else "negative" if value==0 else "invalid"
+                counts[status]+=n
+            _require(sum(counts.values())==pair_count,"manual call count differs")
+            return {k:counts[k] for k in ("positive","negative","missing","invalid")}
+        def coverage(column):
+            _require(column in {"n_ex_test_spikes","n_in_test_spikes"},"invalid test spike field")
+            groups=bounded_rows(db,f"SELECT p.{column},COUNT(p.id)"+clause+f" GROUP BY p.{column}",(sp,))
+            result={"zero":0,"positive":0,"missing":0,"invalid":0}
+            for v,n in groups:
+                k="missing" if v is None else ("zero" if v==0 else "positive" if v>0 else "invalid") if type(v) is int else "invalid"
+                result[k]+=n
+            _require(sum(result.values())==pair_count,"test spike coverage differs")
+            return result
+        base={"ordered_pair_records":pair_count,"manual_chemical_calls":calls("has_synapse"),
+              "manual_electrical_calls":calls("has_electrical"),
+              "exc_test_spike_coverage":coverage("n_ex_test_spikes"),
+              "inh_test_spike_coverage":coverage("n_in_test_spikes")}
         syn_join=joined+"JOIN synapse s ON s.pair_id=p.id "
         where="WHERE sl.species=? AND p.has_synapse=1"
         joined_count,distinct_count=db.execute("SELECT COUNT(*),COUNT(DISTINCT p.id)"+syn_join+where,(sp,)).fetchone()
@@ -175,7 +192,7 @@ def aggregate(db,schema):
                     for i,k in enumerate(DYN_METRICS)}}
         totals[sp]=base
     all_pairs=db.execute("SELECT COUNT(id) FROM pair").fetchone()[0]
-    _require(known_total<=all_pairs<=MAX_ROWS,"pair inventory or species joins differ")
+    _require(known_total<=all_pairs,"pair inventory or species joins differ")
     return {"status":"aggregate_verified","all_pair_records":all_pairs,
             "pair_records_outside_human_mouse_join":all_pairs-known_total,"species":totals}
 
