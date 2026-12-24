@@ -1,0 +1,675 @@
+{
+  "source": "Allen Institute Synaptic Physiology",
+  "release_version": "2.1",
+  "declared_schema_version": "22",
+  "database_key": "synphys_r2.1_small.sqlite",
+  "verified_transfer_bytes": 176771072,
+  "provider_etag": "\"46d336fbe4f8200e08d40e64c3dd5093-22\"",
+  "database_sha256": "7372499fdd874f057565080d5769baaf2659ef39d9f3bc3c7147dd1e1c280a53",
+  "disk_roundtrip_sha256_verified": true,
+  "license_scope": "noncommercial research only; Allen Institute Terms of Use",
+  "sqlite_quick_check": "ok",
+  "schema": {
+    "slice": {
+      "status": "ready",
+      "missing_required_columns": []
+    },
+    "experiment": {
+      "status": "ready",
+      "missing_required_columns": []
+    },
+    "pair": {
+      "status": "ready",
+      "missing_required_columns": []
+    },
+    "synapse": {
+      "status": "ready",
+      "missing_required_columns": []
+    },
+    "dynamics": {
+      "status": "ready",
+      "missing_required_columns": []
+    }
+  },
+  "aggregates": {
+    "status": "aggregate_verified",
+    "all_pair_records": 123506,
+    "pair_records_outside_human_mouse_join": 0,
+    "species": {
+      "human": {
+        "ordered_pair_records": 17490,
+        "manual_chemical_calls": {
+          "positive": 487,
+          "negative": 11398,
+          "missing": 5605,
+          "invalid": 0
+        },
+        "manual_electrical_calls": {
+          "positive": 4,
+          "negative": 11881,
+          "missing": 5605,
+          "invalid": 0
+        },
+        "exc_test_spike_coverage": {
+          "zero": 9931,
+          "positive": 7559,
+          "missing": 0,
+          "invalid": 0
+        },
+        "inh_test_spike_coverage": {
+          "zero": 11332,
+          "positive": 6158,
+          "missing": 0,
+          "invalid": 0
+        },
+        "confirmed_with_synapse_records": 487,
+        "other_or_missing_synapse_type": 0,
+        "synaptic_metrics": {
+          "ex": {
+            "records": 376,
+            "latency": {
+              "records": 376,
+              "valid": 304,
+              "missing": 72,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0016387872597327464,
+              "q25": 0.0013329039773093256,
+              "q75": 0.0020883728115280034
+            },
+            "psp_amplitude": {
+              "records": 376,
+              "valid": 242,
+              "missing": 134,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.00041875287420261556,
+              "q25": 0.00018210830823462147,
+              "q75": 0.0009140641611379262
+            },
+            "psp_rise_time": {
+              "records": 376,
+              "valid": 278,
+              "missing": 98,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.003919648618988868,
+              "q25": 0.0028606834595413188,
+              "q75": 0.005386532303986519
+            },
+            "psp_decay_tau": {
+              "records": 376,
+              "valid": 278,
+              "missing": 98,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.020344684024204758,
+              "q25": 0.01355698215539106,
+              "q75": 0.03230971767494466
+            },
+            "psc_amplitude": {
+              "records": 376,
+              "valid": 272,
+              "missing": 104,
+              "invalid": 0,
+              "zero_count": 1,
+              "negative_count": 271,
+              "median": -7.804019173972426e-12,
+              "q25": -1.7199296792315942e-11,
+              "q75": -3.159170811055212e-12
+            },
+            "psc_rise_time": {
+              "records": 376,
+              "valid": 306,
+              "missing": 70,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0021772022360817167,
+              "q25": 0.0015663439462879592,
+              "q75": 0.0028615140974195393
+            },
+            "psc_decay_tau": {
+              "records": 376,
+              "valid": 306,
+              "missing": 70,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.005351883059004858,
+              "q25": 0.0032103798707483595,
+              "q75": 0.00836630553345816
+            }
+          },
+          "in": {
+            "records": 111,
+            "latency": {
+              "records": 111,
+              "valid": 79,
+              "missing": 32,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0013512394205221219,
+              "q25": 0.0009284817581886845,
+              "q75": 0.0030280541985405435
+            },
+            "psp_amplitude": {
+              "records": 111,
+              "valid": 38,
+              "missing": 73,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 38,
+              "median": -0.00028911098698720494,
+              "q25": -0.0007700179366918002,
+              "q75": -0.00013643730457649705
+            },
+            "psp_rise_time": {
+              "records": 111,
+              "valid": 69,
+              "missing": 42,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.00749424790972539,
+              "q25": 0.004531522702006484,
+              "q75": 0.010767733162128822
+            },
+            "psp_decay_tau": {
+              "records": 111,
+              "valid": 69,
+              "missing": 42,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.09272637716652515,
+              "q25": 0.03539835961331777,
+              "q75": 0.4302520451125385
+            },
+            "psc_amplitude": {
+              "records": 111,
+              "valid": 66,
+              "missing": 45,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 5.221461439589429e-12,
+              "q25": 2.973514805135693e-12,
+              "q75": 9.59081058576373e-12
+            },
+            "psc_rise_time": {
+              "records": 111,
+              "valid": 80,
+              "missing": 31,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.002396853875927909,
+              "q25": 0.0013940833906455866,
+              "q75": 0.0036965942406488304
+            },
+            "psc_decay_tau": {
+              "records": 111,
+              "valid": 80,
+              "missing": 31,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.007789852920438623,
+              "q25": 0.0045245728638450165,
+              "q75": 0.01446305313419602
+            }
+          }
+        },
+        "dynamics_status": "ready",
+        "dynamics_records": 487,
+        "dynamics_qc_pass": 284,
+        "dynamics_qc_fail_or_missing": 203,
+        "dynamics_metrics": {
+          "ex": {
+            "qc_pass_records": 246,
+            "n_source_events": {
+              "records": 246,
+              "valid": 246,
+              "missing": 0,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 380,
+              "q25": 211.25,
+              "q75": 456.75
+            },
+            "paired_pulse_ratio_50hz": {
+              "records": 246,
+              "valid": 231,
+              "missing": 15,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 10,
+              "median": 0.7463160093817619,
+              "q25": 0.4768390760119269,
+              "q75": 0.9828149290813136
+            },
+            "stp_initial_50hz": {
+              "records": 246,
+              "valid": 231,
+              "missing": 15,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 117,
+              "median": -0.006478045225345402,
+              "q25": -0.24283819822308686,
+              "q75": 0.15174576929878353
+            },
+            "stp_induction_50hz": {
+              "records": 246,
+              "valid": 231,
+              "missing": 15,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 179,
+              "median": -0.27637013718171083,
+              "q25": -0.5349392168144016,
+              "q75": -0.023073259666198217
+            },
+            "stp_recovery_250ms": {
+              "records": 246,
+              "valid": 218,
+              "missing": 28,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 136,
+              "median": -0.035922246919659374,
+              "q25": -0.11829445690551701,
+              "q75": 0.04211734091307902
+            }
+          },
+          "in": {
+            "qc_pass_records": 38,
+            "n_source_events": {
+              "records": 38,
+              "valid": 38,
+              "missing": 0,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 151,
+              "q25": 80.25,
+              "q75": 270.25
+            },
+            "paired_pulse_ratio_50hz": {
+              "records": 38,
+              "valid": 37,
+              "missing": 1,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 4,
+              "median": 0.6232460157251356,
+              "q25": 0.38285066447025873,
+              "q75": 0.8138901068218012
+            },
+            "stp_initial_50hz": {
+              "records": 38,
+              "valid": 37,
+              "missing": 1,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 24,
+              "median": -0.19655442326240619,
+              "q25": -0.35006813432020545,
+              "q75": 0.12712172074333575
+            },
+            "stp_induction_50hz": {
+              "records": 38,
+              "valid": 36,
+              "missing": 2,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 28,
+              "median": -0.31111525784248545,
+              "q25": -0.6206458517137156,
+              "q75": -0.09946593968537619
+            },
+            "stp_recovery_250ms": {
+              "records": 38,
+              "valid": 35,
+              "missing": 3,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 25,
+              "median": -0.046139806868988956,
+              "q25": -0.11477062496196161,
+              "q75": 0.05498449373240179
+            }
+          }
+        }
+      },
+      "mouse": {
+        "ordered_pair_records": 106016,
+        "manual_chemical_calls": {
+          "positive": 2812,
+          "negative": 67245,
+          "missing": 35959,
+          "invalid": 0
+        },
+        "manual_electrical_calls": {
+          "positive": 384,
+          "negative": 69673,
+          "missing": 35959,
+          "invalid": 0
+        },
+        "exc_test_spike_coverage": {
+          "zero": 72757,
+          "positive": 33259,
+          "missing": 0,
+          "invalid": 0
+        },
+        "inh_test_spike_coverage": {
+          "zero": 78164,
+          "positive": 27852,
+          "missing": 0,
+          "invalid": 0
+        },
+        "confirmed_with_synapse_records": 2810,
+        "other_or_missing_synapse_type": 0,
+        "synaptic_metrics": {
+          "ex": {
+            "records": 1106,
+            "latency": {
+              "records": 1106,
+              "valid": 935,
+              "missing": 165,
+              "invalid": 6,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0013980963471691833,
+              "q25": 0.0010999999999910474,
+              "q75": 0.0018766521756518545
+            },
+            "psp_amplitude": {
+              "records": 1106,
+              "valid": 746,
+              "missing": 360,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.00025850647443906327,
+              "q25": 0.0001036271840187591,
+              "q75": 0.0006313278476762807
+            },
+            "psp_rise_time": {
+              "records": 1106,
+              "valid": 805,
+              "missing": 301,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0032086265296613742,
+              "q25": 0.002095859090917293,
+              "q75": 0.004528391358269943
+            },
+            "psp_decay_tau": {
+              "records": 1106,
+              "valid": 805,
+              "missing": 301,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.013860782096061473,
+              "q25": 0.007621913118371946,
+              "q75": 0.02555059143173625
+            },
+            "psc_amplitude": {
+              "records": 1106,
+              "valid": 850,
+              "missing": 256,
+              "invalid": 0,
+              "zero_count": 1,
+              "negative_count": 849,
+              "median": -4.445977620429478e-12,
+              "q25": -1.0885028803369642e-11,
+              "q75": -1.702081450981928e-12
+            },
+            "psc_rise_time": {
+              "records": 1106,
+              "valid": 903,
+              "missing": 203,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.001270751872057282,
+              "q25": 0.0008558146937475703,
+              "q75": 0.0019086257891621325
+            },
+            "psc_decay_tau": {
+              "records": 1106,
+              "valid": 903,
+              "missing": 203,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.002593711120962426,
+              "q25": 0.0014645041669658775,
+              "q75": 0.004546438153745729
+            }
+          },
+          "in": {
+            "records": 1704,
+            "latency": {
+              "records": 1704,
+              "valid": 1340,
+              "missing": 363,
+              "invalid": 1,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0010505603277150394,
+              "q25": 0.0008374201051927061,
+              "q75": 0.0013508502278472608
+            },
+            "psp_amplitude": {
+              "records": 1704,
+              "valid": 1073,
+              "missing": 631,
+              "invalid": 0,
+              "zero_count": 3,
+              "negative_count": 1070,
+              "median": -0.00029035104906408103,
+              "q25": -0.0006163579252180763,
+              "q75": -0.00015065634063663635
+            },
+            "psp_rise_time": {
+              "records": 1704,
+              "valid": 1223,
+              "missing": 481,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.004687071511881741,
+              "q25": 0.003151499354659976,
+              "q75": 0.006582081807296539
+            },
+            "psp_decay_tau": {
+              "records": 1704,
+              "valid": 1223,
+              "missing": 481,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.023587552036296085,
+              "q25": 0.012647273397375145,
+              "q75": 0.06562813050726637
+            },
+            "psc_amplitude": {
+              "records": 1704,
+              "valid": 976,
+              "missing": 728,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 5.879472768294225e-12,
+              "q25": 2.64862638205835e-12,
+              "q75": 1.1684241484361058e-11
+            },
+            "psc_rise_time": {
+              "records": 1704,
+              "valid": 1078,
+              "missing": 626,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0014372140470235596,
+              "q25": 0.0009590511337420939,
+              "q75": 0.0021804397488426174
+            },
+            "psc_decay_tau": {
+              "records": 1704,
+              "valid": 1078,
+              "missing": 626,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 0.0044059736641534845,
+              "q25": 0.002444305734881983,
+              "q75": 0.007920731635183607
+            }
+          }
+        },
+        "dynamics_status": "ready",
+        "dynamics_records": 2800,
+        "dynamics_qc_pass": 1828,
+        "dynamics_qc_fail_or_missing": 972,
+        "dynamics_metrics": {
+          "ex": {
+            "qc_pass_records": 750,
+            "n_source_events": {
+              "records": 750,
+              "valid": 750,
+              "missing": 0,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 324,
+              "q25": 160,
+              "q75": 440.75
+            },
+            "paired_pulse_ratio_50hz": {
+              "records": 750,
+              "valid": 732,
+              "missing": 18,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 136,
+              "median": 0.4065871260554842,
+              "q25": 0.052179940440036196,
+              "q75": 0.70550403282993
+            },
+            "stp_initial_50hz": {
+              "records": 750,
+              "valid": 732,
+              "missing": 18,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 405,
+              "median": -0.014970193870823618,
+              "q25": -0.20761745106031512,
+              "q75": 0.08191446353426009
+            },
+            "stp_induction_50hz": {
+              "records": 750,
+              "valid": 708,
+              "missing": 42,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 417,
+              "median": -0.10623871777015745,
+              "q25": -0.450115956486967,
+              "q75": 0.09688575328504376
+            },
+            "stp_recovery_250ms": {
+              "records": 750,
+              "valid": 581,
+              "missing": 169,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 340,
+              "median": -0.03132085346378617,
+              "q25": -0.1566131281337509,
+              "q75": 0.060145704511554
+            }
+          },
+          "in": {
+            "qc_pass_records": 1078,
+            "n_source_events": {
+              "records": 1078,
+              "valid": 1078,
+              "missing": 0,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 0,
+              "median": 336,
+              "q25": 181,
+              "q75": 457
+            },
+            "paired_pulse_ratio_50hz": {
+              "records": 1078,
+              "valid": 1038,
+              "missing": 40,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 114,
+              "median": 0.5656284954955536,
+              "q25": 0.27089958029847305,
+              "q75": 0.7420623256878542
+            },
+            "stp_initial_50hz": {
+              "records": 1078,
+              "valid": 1038,
+              "missing": 40,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 779,
+              "median": -0.1711214177239469,
+              "q25": -0.3287584551980587,
+              "q75": -0.0006474009425734219
+            },
+            "stp_induction_50hz": {
+              "records": 1078,
+              "valid": 1031,
+              "missing": 47,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 863,
+              "median": -0.32768591350702414,
+              "q25": -0.5635957221034802,
+              "q75": -0.09376472281183802
+            },
+            "stp_recovery_250ms": {
+              "records": 1078,
+              "valid": 924,
+              "missing": 154,
+              "invalid": 0,
+              "zero_count": 0,
+              "negative_count": 638,
+              "median": -0.08874295622228094,
+              "q25": -0.19232053681903422,
+              "q75": 0.03867530287824886
+            }
+          }
+        }
+      }
+    }
+  },
+  "model_promotion": false,
+  "limitations": [
+    "Complete selected derived database file, not original raw recordings or whole connectomes.",
+    "Human and mouse separately; manual connection labels include unobserved/unknown calls, not a probability of connection.",
+    "Aggregate scalar measurements only; no patient/demographic fields, IDs, coordinates, raw traces, BLOBs or pickle loading.",
+    "Units according to provider schema: PSP volts, PSC amperes, time seconds, ratios dimensionless.",
+    "Short-term dynamics summaries are descriptive, not long-term plasticity or calibrated model parameters."
+  ]
+}

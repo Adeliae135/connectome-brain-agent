@@ -159,7 +159,12 @@ def load_observations(path,asset):
     return accepted,rejected,excluded
 
 
-def simulate(parameters,rows,*,lif=False,record=False,passive=PASSIVE):
+def holding_balance(voltage,holding,vt,delta,g,el):
+    """Experimental initial current balance under the measured pre-step holding."""
+    return -g*(voltage-el)+g*delta*np.exp(np.clip((voltage-vt)/delta,-50.,20.))+holding
+
+
+def simulate(parameters,rows,*,lif=False,record=False,passive=PASSIVE,steady_holding=False):
     """Batched float64 reference matching core's single-step Euler equation.
 
     Main square pulse plus measured holding current. Initial adaptation zero
@@ -176,7 +181,10 @@ def simulate(parameters,rows,*,lif=False,record=False,passive=PASSIVE):
     _require(np.isfinite(passive).all() and c>0 and g>0,"invalid passive parameters")
     cur=np.array([o.holding_pA+o.level_key/1000 for o in rows])[None,:]
     voltage=np.broadcast_to(np.array([o.initial_mV for o in rows]),(len(p),len(rows))).copy()
-    w=np.zeros_like(voltage)
+    _require(not (lif and steady_holding),"holding initialization is AdEx-only")
+    holding=np.array([o.holding_pA for o in rows])[None,:]
+    w=holding_balance(voltage,holding,vt,delta,g,el) if steady_holding else np.zeros_like(voltage)
+    _require(np.isfinite(w).all(),"nonfinite initial adaptation")
     counts=np.zeros(voltage.shape,dtype=np.int32)
     first=np.full(voltage.shape,np.nan)
     bins=np.zeros((10,*voltage.shape),dtype=np.int32)
@@ -260,8 +268,8 @@ def event_f1(real,pred,window_ms=5.):
     return 2*tp/(len(real)+len(pred)) if len(real)+len(pred) else 1.
 
 
-def compare(parameters,rows,*,lif=False,passive=PASSIVE):
-    _,_,_,trace,events=simulate(np.asarray(parameters)[None,:],rows,lif=lif,record=True,passive=passive)
+def compare(parameters,rows,*,lif=False,passive=PASSIVE,steady_holding=False):
+    _,_,_,trace,events=simulate(np.asarray(parameters)[None,:],rows,lif=lif,record=True,passive=passive,steady_holding=steady_holding)
     results=[]
     for j,o in enumerate(rows):
         actual=o.spikes_ms

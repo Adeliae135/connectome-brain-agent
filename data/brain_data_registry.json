@@ -3275,14 +3275,14 @@
         "heldout_positive_sweeps": 3,
         "repeated_heldout_levels": 1,
         "deterministic_cells_passing": 0,
-        "deterministic_count_crps": 3.0,
+        "deterministic_count_crps": 3,
         "training_residual_count_crps": 3.5625,
-        "nearest_training_count_crps": 3.0,
-        "deterministic_any_spike_brier": 1.0,
+        "nearest_training_count_crps": 3,
+        "deterministic_any_spike_brier": 1,
         "training_residual_any_spike_brier": 0.0625,
-        "nearest_training_any_spike_brier": 1.0,
+        "nearest_training_any_spike_brier": 1,
         "deterministic_cell_voltage_rmse_mV": 6.753718958631733,
-        "deterministic_cell_event_f1": 0.0,
+        "deterministic_cell_event_f1": 0,
         "model_promotion": false,
         "role": "Single-cell heldout count-distribution comparison; small sample and in-sample residuals, no promotion or generalization claim."
       }
@@ -3325,7 +3325,7 @@
         "human and mouse parameter validation",
         "short-term plasticity controls"
       ],
-      "integration_status": "metadata_registered",
+      "integration_status": "acquired_verified_not_integrated",
       "priority": "critical",
       "limitations": [
         "Small derived database; not raw voltage traces or complete human connectome.",
@@ -3339,6 +3339,19 @@
         "selected_database_bytes": 176771072,
         "selected_database_key": "synphys_r2.1_small.sqlite",
         "database_bytes_downloaded": 0
+      },
+      "aggregate_verification": {
+        "report": "data/empirical/allen_synphys/aggregate_qc.json",
+        "workflow_run": 51602165689,
+        "artifact_id": 17773459002,
+        "temporary_database_bytes": 176771072,
+        "database_sha256": "7372499fdd874f057565080d5769baaf2659ef39d9f3bc3c7147dd1e1c280a53",
+        "ordered_pair_records": 123506,
+        "human_confirmed_synapse_records": 487,
+        "mouse_confirmed_synapse_records": 2810,
+        "human_dynamics_qc_pass": 284,
+        "mouse_dynamics_qc_pass": 1828,
+        "model_promotion": false
       }
     }
   ],

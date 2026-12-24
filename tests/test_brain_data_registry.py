@@ -348,8 +348,15 @@ def test_second_rat_partial_source_independent_scope():
 
 def test_allen_synphys_metadata_research_only():
     r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "allen-synphys-human-mouse")
-    assert r["species"] == ["human","mouse"] and r["integration_status"] == "metadata_registered"
+    assert r["species"] == ["human","mouse"] and r["integration_status"] == "acquired_verified_not_integrated"
     assert "noncommercial" in r["license"]["label"]
     p = r["metadata_verification"]
     assert p["schema_version"] == "22" and p["selected_database_bytes"] == 176771072
     assert p["database_bytes_downloaded"] == 0
+
+
+def test_allen_synphys_actual_aggregate():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "allen-synphys-human-mouse")
+    q = r["aggregate_verification"]
+    assert q["ordered_pair_records"] == 123506 and q["human_confirmed_synapse_records"] == 487
+    assert q["mouse_confirmed_synapse_records"] == 2810 and q["model_promotion"] is False

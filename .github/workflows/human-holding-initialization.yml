@@ -1,0 +1,35 @@
+name: Human pre-step adaptation initialization QC
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/empirical/human_patchseq/holding_initialization.py"
+      - "data/empirical/human_patchseq/additional_active.py"
+      - "data/empirical/human_patchseq/l1_voltage_calibration.py"
+      - "tests/test_human_holding_initialization.py"
+      - ".github/workflows/human-holding-initialization.yml"
+permissions:
+  contents: read
+jobs:
+  compare-holding:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: ["000142", "000630"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-human-patchseq.txt scipy==1.18.1 pytest
+      - run: python -m pytest -q tests/test_human_holding_initialization.py tests/test_human_000142_calibration.py tests/test_human_count_distribution.py tests/test_human_l1_count_distribution_experiment.py tests/test_brain_data_registry.py
+      - run: python -m data.empirical.human_patchseq.holding_initialization --scope "${{ matrix.scope }}" --output artifacts/holding-initialization.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holding-initialization-${{ matrix.scope }}
+          path: artifacts/holding-initialization.json
+          if-no-files-found: error
+          retention-days: 14

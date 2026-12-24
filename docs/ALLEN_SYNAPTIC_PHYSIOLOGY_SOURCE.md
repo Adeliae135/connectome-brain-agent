@@ -60,3 +60,15 @@ missing/invalid counts, median/IQR for at least five valid records.
 No raw waveform, BLOB, pickle, demographics, clinical, subject IDs,
 coordinates or patient-level output. No new connection probabilities
 inferred from unknown/unprobed pairs, no model promotion.
+
+
+## Actual research-only verification (PR #396)
+
+[Workflow 51602165689](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51602165689), 38 tests, artifact 17773459002. Exact aggregate pinned at `data/empirical/allen_synphys/aggregate_qc.json`. The 176,771,072-byte derived SQLite DB passed disk SHA-256 roundtrip and structural quick check; all five allowlisted table schemas ready.
+
+| Species | Ordered pairs | Known chemical positive / negative / missing | Synapse rows (ex/in) | Dynamics QC pass |
+|---|---:|---:|---:|---:|
+| Human | 17,490 | 487 / 11,398 / 5,605 | 487 (376/111) | 284 |
+| Mouse | 106,016 | 2,812 / 67,245 / 35,959 | 2,810 (1,106/1,704) | 1,828 |
+
+Human median latency 1.639 ms excitatory (304 valid), 1.351 ms inhibitory (79 valid). Mouse 1.398 ms (935 valid), 1.051 ms (1,340 valid). Two mouse positive manual calls have no matching synapse row; do not silently remove from call counts. The database is not retained, and the result is descriptive only, for noncommercial research, no parameter or model promotion.
