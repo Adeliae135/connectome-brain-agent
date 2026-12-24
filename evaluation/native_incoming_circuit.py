@@ -239,8 +239,33 @@ def byte_history_source(source):
                  "auto sp=spikes.data_ptr<uint8_t>();auto va=valid.data_ptr<int>();"))
 
 
-@lru_cache(maxsize=4)
-def build_native(cuda=False,byte_history=False):
+def skip_inactive_source(source):
+    """Only omit zero-event weight loads/products on byte-history variants."""
+    replacements=(
+        ("                if(emitted>=0&&emitted<s.t)\n"
+         "                    sum=sum+float(spikes[emitted*s.n+source])*weights[j];",
+         "                if(emitted>=0&&emitted<s.t){\n"
+         "                    uint8_t event=spikes[emitted*s.n+source];\n"
+         "                    if(event!=0)sum=sum+float(event)*weights[j];\n"
+         "                }"),
+        ("                if(emitted>=0&&emitted<s.t)\n"
+         "                    sum=sum+float(spikes[emitted*s.n+source])*weights[address];",
+         "                if(emitted>=0&&emitted<s.t){\n"
+         "                    uint8_t event=spikes[emitted*s.n+source];\n"
+         "                    if(event!=0)sum=sum+float(event)*weights[address];\n"
+         "                }"),
+    )
+    if "const uint8_t* spikes" not in source:
+        raise ValueError("inactive load elision requires byte history")
+    for old,new in replacements:
+        if source.count(old)!=1:
+            raise RuntimeError("native inactive edge source anchor changed")
+        source=source.replace(old,new)
+    return source
+
+
+@lru_cache(maxsize=6)
+def build_native(cuda=False,byte_history=False,skip_inactive=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -248,14 +273,20 @@ def build_native(cuda=False,byte_history=False):
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if skip_inactive and not byte_history:
+        raise ValueError("inactive load elision requires byte history")
     source=byte_history_source(CPP_SOURCE) if byte_history else CPP_SOURCE
     cuda_source=byte_history_source(CUDA_SOURCE) if cuda and byte_history else CUDA_SOURCE
+    if skip_inactive:
+        source=skip_inactive_source(source)
+        if cuda:
+            cuda_source=skip_inactive_source(cuda_source)
     functions=["native_cpu"]
     if cuda:
         source+="\nvoid native_cuda("+ARGS+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -328,3 +359,10 @@ class NativeByteIncomingFixedCircuit(NativeIncomingFixedCircuit):
     @staticmethod
     def _spike_history_dtype():
         return torch.uint8
+
+
+class NativeSkipInactiveFixedCircuit(NativeByteIncomingFixedCircuit):
+    """Exact zero-event weight load elision, full trace and checkpoint retained."""
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True)

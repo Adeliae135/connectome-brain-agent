@@ -1391,3 +1391,21 @@ All eight rows and five tests passed, no skips; reference analog errors zero, ex
 ### Inactive binary event load elision experiment
 
 Native byte SELL visits incoming entries in the same target/delay order and uses the same active weight multiplication and accumulation. For an absent spike, skip only the weight read and exact zero add; finite nonnegative weights and the +0 group accumulator make this neutral in round-to-nearest, including signed zeros. Always execute group-to-seed addition, delay reconstruction, analog trace and validity. Precisely compare to original byte SELL, both low and high activity, 512 steps with matched 256/512 chunks. No sparse speed claim until actual tests; no default switch.
+
+
+### Actual inactive-weight Metal candidate (#420)
+
+Actual MPS run [51666692467](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51666692467), job159708778052, artifact17801646862 SHA256 `52ec779cfcf1dca80d428f03e2995e0825f433c11cc1382a7055abb6ee31fd9d` (archive). Head `3c30ac40c6a159ebcdb9b2bb6d05f933c5def4c4`, tested synthetic `d490b939470cb3a9348916dd46cacb7399524419`. [Raw MPS report](../evaluation/results/native_metal_skip_inactive_qc.json). Complete analog traces and unchanged fixed-FP32 simulation.
+
+| neurons | activity | chunk | byte SELL steps/s | skip inactive steps/s |
+|---:|---|---:|---:|---:|
+| 4096 | sparse | 256 | 8333.83 | 7694.61 |
+| 4096 | sparse | 512 | 17148.81 | 18555.32 |
+| 4096 | stress | 256 | 7747.75 | 7092.58 |
+| 4096 | stress | 512 | 12264.92 | 16171.38 |
+| 65536 | sparse | 256 | 1193.93 | 1346.20 |
+| 65536 | sparse | 512 | 1459.98 | 1720.98 |
+| 65536 | stress | 256 | 1200.52 | 1239.94 |
+| 65536 | stress | 512 | 1421.69 | 1599.55 |
+
+All eight rows and three dedicated tests passed, no skips, threshold 1,820/29,126 identical spikes, all trace errors zero, checkpoint and restored continuation validated. Actual event fraction approximately 0.331% sparse, 11.133% stress. Geo 1.08083 (6/8 faster), 65K all four improved; chunk512 1720.98 sparse (+17.88%) and 1599.55 stress (+12.51%). 4K chunk512 sparse 18555.32, stress 16171.38, both chunk256 regress. No default promotion. Next native CUDA byte CSR/SELL skip-inactive candidate preserves the checked source bounds and per-step numerical predicates, with separate JIT build, matched 512-step full trace, 256/512 chunks, CPU precision tests and actual CUDA only on free hardware if available.
