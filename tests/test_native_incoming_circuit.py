@@ -7,7 +7,7 @@ import torch
 from core.prepared_heterogeneous_circuit import PreparedFixedCircuit
 from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
 from evaluation.heterogeneous_circuit_benchmark import workload,_assert_sections
-from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,NativeByteIncomingFixedCircuit,NativeSkipInactiveFixedCircuit,NativeSinglePassSellCircuit,NativeCudaBlockTunedSellCircuit,CPP_SOURCE,CUDA_SOURCE,byte_history_source,skip_inactive_source,single_pass_source,SINGLE_PASS_OLD,SINGLE_PASS_NEW,cuda_block_source,ARGS
+from evaluation.native_incoming_circuit import NativeIncomingFixedCircuit,NativeByteIncomingFixedCircuit,NativeSkipInactiveFixedCircuit,NativeSinglePassSellCircuit,NativeCudaBlockTunedSellCircuit,CPP_SOURCE,CUDA_SOURCE,byte_history_source,skip_inactive_source,single_pass_source,SINGLE_PASS_OLD,SINGLE_PASS_NEW,cuda_block_source,ARGS,cuda_bitpacked_source,NativeCudaBitpackedSellCircuit
 from evaluation.metal_incoming_benchmark import threshold_check
 
 
@@ -239,3 +239,47 @@ def test_scaled_benchmark_shard_selection_and_atomic_progress(tmp_path):
     write_report(path,completed)
     assert json.loads(path.read_text())==completed
     assert list(tmp_path.iterdir())==[path]
+
+
+def test_bitpacked_cuda_source_preserves_analog_equations():
+    base=single_pass_source(skip_inactive_source(byte_history_source(CUDA_SOURCE)))
+    candidate=cuda_bitpacked_source(base)
+    assert candidate.count("__ballot_sync(0xffffffffu,event)")==1
+    assert "bool event=false;" in candidate
+    assert "if(i<s.n)event=step_one" in candidate
+    assert "if((threadIdx.x&31)==0&&i<s.n)" in candidate
+    assert "spikes[out]=uint8_t(emitted);" in candidate
+    assert candidate[candidate.index("    float v=state[i]"):candidate.index("    return emitted;")]==base[base.index("    float v=state[i]"):base.index("\n}",base.index("    float v=state[i]"))]+"\n"
+    for n in (1,31,32,33,65,127,128,129,131072):
+        assert NativeCudaBitpackedSellCircuit.private_history_bytes(n,512)==((n+31)//32)*512*4
+
+
+@pytest.mark.parametrize("n,empty",[(31,False),(32,False),(33,False),(65,False),(129,False),(65,True)])
+def test_actual_cuda_bitpacked_tail_threshold_and_restore(device,n,empty):
+    if device.type!="cuda":
+        pytest.skip("actual CUDA required")
+    cfg,drive=workload(n,32,device)
+    g=cfg.connectivity
+    if empty:
+        cfg=replace(cfg,connectivity=replace(g,pre_indices=g.pre_indices[:0],
+            post_indices=g.post_indices[:0],weights_nS=g.weights_nS[:0],
+            is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
+    else:
+        w=torch.linspace(.125,.625,g.edge_count,device=device)
+        w[::5]=-0.;w[1::5]=0.;w[2::5]=torch.finfo(torch.float32).tiny
+        cfg=replace(cfg,connectivity=replace(g,weights_nS=w))
+    drive.fill_(50.)
+    drive[0,0,0]=100000.;drive[3,0,-1]=100000.;drive[17,0,n//2]=100000.
+    base=NativeSinglePassSellCircuit(cfg);candidate=NativeCudaBitpackedSellCircuit(cfg)
+    a=base.simulate(drive);b=candidate.simulate(drive)
+    assert torch.equal(a.spikes,b.spikes)
+    for field in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        torch.testing.assert_close(getattr(a,field),getattr(b,field),rtol=0,atol=0)
+    _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)
+    q=threshold_check(cfg,candidate,PreparedFixedCircuit(cfg))
+    assert q["spike_mismatches"]==q["outside_voltage_tolerance"]==0
+    from evaluation.metal_byte_sell_benchmark import check_streaming
+    r=check_streaming(cfg,base,candidate,drive,16,reference_chunk=4)
+    assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
+    assert all(v==0 for v in r["max_abs_trace_errors"].values())
+    assert candidate.last_spike_history_bytes==n*16
