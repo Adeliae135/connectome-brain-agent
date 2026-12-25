@@ -127,3 +127,27 @@ def test_projection_word_memory_ledger_retains_original_gate():
     assert p["ledger"]["second_static_layout_reserve"]==134217728
     assert p["ledger"]["native_trace_reserve"]==570425344
     with pytest.raises(ValueError):planning_projection_word(384)
+
+def test_projection_word_131k_ledger_no_state_cap_relaxation():
+    from evaluation.native_metal_projection_word import planning_projection_word
+    p=planning_projection_word(512,131072)
+    assert p["required_bytes"]==5806498816
+    assert p["native_state_elements"]==6946816 and p["native_state_limit"]==10000000 and p["state_allowed"]
+    assert p["extra_headroom_bytes"]==268435456 and p["ledger"]["second_static_layout_reserve"]==268435456
+    assert p["ledger"]["native_trace_reserve"]==2281701376 and p["ledger"]["reference_trace_reserve"]==570425344
+    assert planning_projection_word(256,131072)["required_bytes"]==4262990848
+    for n in (0,65535,262144):
+        with pytest.raises(ValueError,match="scale"):planning_projection_word(512,n)
+
+def test_131k_streamed_original_cpu_proof():
+    if os.environ.get("CONNECTOME_M4PRO_SCALE_PROOF")!="1":pytest.skip("bounded large-memory dedicated job only")
+    from evaluation.native_metal_streamed_drive import create_streamed_workload,generated_chunks
+    dev=torch.device("cpu");n=131072;steps=1024
+    cfg,drive,reward,budget=learning_workload(n,steps,dev)
+    candidate,base,b2=create_streamed_workload(n,dev)
+    assert cfg.fingerprint()==candidate.fingerprint() and b2==budget
+    count=0
+    for end,c,r in generated_chunks(base,steps,512,dev):
+        assert torch.equal(c,drive[end-c.shape[0]:end]) and torch.equal(r,reward[end-r.shape[0]:end])
+        count+=c.numel();del c,r
+    assert count==n*steps

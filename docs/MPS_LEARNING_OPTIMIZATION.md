@@ -776,7 +776,7 @@ SHA256 `a278b0caaaac73232929a94fb3ac1db1862e44d76d02028a5f9de47626a602cb`),
 legacy `evaluation/results/native_metal_learning_regression_461.json`
 (4,777 bytes, SHA256 `732a6e739437e958dc85eaa6bea876376119c7412ecd6357861e9f5a038a401e`).
 
-### Paired FP32 arrival and eligibility state (pending)
+### Paired FP32 arrival and eligibility state
 
 Opt-in reward/competitive learning, separate shared-post target-major edge
 kernel only. Interleave private arrival/eligibility as contiguous float2
@@ -790,6 +790,62 @@ independent reference, full state, threshold, five matched timing pairs at
 interleaving and unpacking while retaining existing 3 GiB floor,
 128 MiB headroom, additional static layout reserve and 10M state cap;
 required still 3,355,443,200 bytes. No default change.
+
+Actual #462: 10 dedicated actual tests and 11 legacy full-learning
+regression tests passed. Same 65K1024/256 scalar599.1683→paired590.4528
+steps/s (-1.4546%, one of five matched pairs faster). Full input,
+67,108,864 spike positions and 268,435,456 analog positions compared,
+7,471,104 emitted spikes/839,325 changed edges, threshold29,126
+exact, native final/restore exact. Same 8,388,608 bytes private
+state; MPS boundary live identical, driver1,276,133,376→1,284,521,984.
+Do not promote default or claim speed improvement. Verified reports
+`evaluation/results/native_metal_trace_pair_65k_qc.json` (6,431 bytes,
+SHA256 `7b0f5096a44cc5e11ae151538a4fa3ab03f6a9a472ca9b05ab7c1f9c6d89f7e0`)
+and `evaluation/results/native_metal_learning_regression_462.json`
+(4,750 bytes, SHA256 `1805d9c721f546588482d5564fa3ae3ad405a9f9d2a819a22fde2f96174ceaba`).
+
+### CircleCI free M4 Pro virtual 65K/1024/512 projection
+
+CircleCI project pipeline #284, job4 d5fcd03d-9537-4720-9f7e-e028950b360a
+completed 2026-12-25, actual Apple M4 Pro (Virtual), 6 logical CPUs,
+28 GiB system RAM, macOS 15.3.2 ARM64, Python3.13.3, PyTorch2.16,
+actual MPS. Source `0c2e6a7e034666f46a0ba9d9c8ba70dc1fac0e34`,
+tree `8908b192f2ddbce1ca62f61d4d54784be0481c2f`; isolated config
+`dbf8d93d183db84d6e181686d4c0fa1e293eaf85` not merged. Previous
+65K/512 projection comparison refused on free GitHub MPS memory
+admission; same 3,440,124,928-byte gate now allowed (24,348,393,472
+host available, 20,043,186,176 recommended MPS). Plain2,453.0001→
+packed2,473.9835 steps/s (+0.8554%, four of five paired samples faster).
+162.135M neuron-steps/s, 7,471,104 identical spikes, 839,325 changed,
+29126 exact threshold, full independent reference, native restore and
+checkpoint exact, all input/trace positions and 6144/12/1601 counters.
+Both boundary sampled MPS live1,246,688,512 and driver1,821,392,896
+bytes; not true peaks. This is a distinct virtual hardware test;
+do not attribute the ~3.95x difference vs GitHub MPS peak625.8621
+to the algorithm or claim physical M4 Pro/M1 Max performance.
+Free credits 897→1,605/30,000 (708 used; 28,395 remaining), no paid usage.
+Artifact text copies observed in job UI with original displayed length,
+locally SHA256 verified:
+`evaluation/results/circleci_m4pro_projection_512_manifest.json` (359 bytes,
+SHA256 `b80e07833d3c44f7cf723a7d67b3ab0182a3ce3b59635e237a3bfe87d8178229`),
+`evaluation/results/circleci_m4pro_projection_512_qc.json` (6,386 bytes,
+SHA256 `8259567008a8d59660be906257b14eaa6c9d877eaa08469e1299eb20b0472740`).
+Source: [CircleCI #284](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/284/details?useNewPipelines=true&workflowId=044b7d3f-5f0d-49bf-8b8a-7025cdc0b526).
+
+### Bounded 131K full learning scale (pending actual M4 Pro)
+
+Generalize only the existing projection-word benchmark (default 65K
+unchanged), bounded 131,072 neurons/2,097,152 edges, horizon1024,
+same 512-step chunk, 64-step independent tiles and canonical full
+learning, compare plain/packed with five paired samples. Native-state
+6,946,816 of 10M cap, same 3 GiB floor, existing 131K same-chunk 256 MiB
+headroom, conservatively scale the added static layout reserve to 256 MiB.
+Required 5,806,498,816 bytes; never lower an old gate (65K512 still
+3,440,124,928). Dedicated isolated CPU test proves all 134,217,728 original
+current positions and reward/fingerprint for 131K, only on the larger
+free M4 environment. Actual MPS admission, independent whole traces,
+native exact checkpoint/restore and zero spike mismatch required. No
+paid usage, no default change, no biological or cognitive claim.
 
 ### Future reusable kernel library
 
