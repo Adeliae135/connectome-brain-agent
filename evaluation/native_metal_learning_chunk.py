@@ -1,0 +1,300 @@
+"""Opt-in Metal full recurrent learning, batch-one FP32.
+
+Emission-time learned weights and old arrival/history ordering follow the
+checked CUDA learning chunk. Separate Metal dispatches impose global ordering.
+Full analog traces, canonical checkpoints and all validity gates are retained.
+"""
+from dataclasses import fields
+from functools import lru_cache
+import math
+import os
+
+import torch
+from core.adaptive_dynamics import AdExParameters,AdExState,ConductanceState
+from core.delayed_pair_stdp import DelayedPairSTDPState
+from core.delayed_three_factor_stdp import DelayedThreeFactorSTDP,DelayedThreeFactorSTDPState
+from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
+from evaluation.native_cuda_dynamic_projection import projection_layout
+from evaluation.native_cuda_learning_chunk import budget_layout,checked_int32_learning_index
+
+METAL_SOURCE=r"""
+#include <metal_stdlib>
+using namespace metal;
+#pragma clang fp contract(off)
+kernel void integrate_step(
+    device float* state [[buffer(0)]],
+    const device float* drive [[buffer(1)]],
+    const device float* params [[buffer(2)]],
+    device float* pe [[buffer(3)]],device float* pi [[buffer(4)]],
+    device uchar* spikes [[buffer(5)]],device float* trace [[buffer(6)]],
+    device int* ok [[buffer(7)]],
+    constant int* shape [[buffer(8)]],constant float* c [[buffer(9)]],
+    constant int* time_step [[buffer(10)]],
+    device uchar* history [[buffer(11)]],device float* post [[buffer(12)]],
+    uint tid [[thread_position_in_grid]]) {
+    int n=shape[0], d=shape[1], start=shape[2], steps=shape[3], subs=shape[4];
+    int i=int(tid), t=time_step[0]; if(i>=n)return;
+    // Previous rule and budget have completed globally before this dispatch.
+    // Advance the old post/history only once per step; final step is flushed.
+    if(t>0){
+        uchar previous=spikes[(t-1)*n+i];
+        float p=(post[i]*c[6])+float(previous);
+        post[i]=p;history[((start+t-1)%d)*n+i]=previous;
+        ok[i]=int(bool(ok[i])&&isfinite(p)&&p>=0.0f);
+    }
+    int slot=(start+t)%d,idx=slot*n+i;
+    float ae=pe[idx],ai=pi[idx]; bool aok=isfinite(ae)&&isfinite(ai)&&ae>=0.0f&&ai>=0.0f;
+    pe[idx]=0.0f;pi[idx]=0.0f;
+    float v=state[i],w=state[n+i];
+    float ge=state[2*n+i]*c[0]+ae,gi=state[3*n+i]*c[1]+ai;
+    float ec=ge*(c[2]-v),ic=gi*(c[3]-v),total=ec+ic;
+    float current=drive[t*n+i];
+    float cap=params[i],leak=params[n+i],rest=params[2*n+i];
+    float slope=params[3*n+i],threshold=params[4*n+i],cutoff=params[5*n+i];
+    float reset=params[6*n+i],coupling=params[7*n+i],tau=params[8*n+i],adapt=params[9*n+i];
+    bool emitted=false;
+    for(int sub=0;sub<subs;++sub){
+        float ex=clamp((v-threshold)/slope,-50.0f,20.0f);
+        float exponential=(leak*slope)*precise::exp(ex);
+        float dv=(((-leak*(v-rest)+exponential)-w)+current+total)/cap;
+        float dw=(coupling*(v-rest)-w)/tau;
+        float candidate=v+c[4]*dv;
+        w=w+c[4]*dw;
+        bool crossing=!emitted&&candidate>=cutoff;
+        v=(emitted||crossing)?reset:candidate;
+        if(crossing)w=w+adapt;
+        emitted=emitted||crossing;
+    }
+    state[i]=v;state[n+i]=w;state[2*n+i]=ge;state[3*n+i]=gi;
+    int out=t*n+i,stride=steps*n;
+    trace[out]=v;trace[stride+out]=w;trace[2*stride+out]=ec;trace[3*stride+out]=ic;
+    spikes[out]=uchar(emitted);
+    ok[i]=int(bool(ok[i])&&aok&&isfinite(v)&&isfinite(w)&&isfinite(ge)&&isfinite(gi)&&
+        ge>=0.0f&&gi>=0.0f&&isfinite(ec)&&isfinite(ic)&&isfinite(total));
+}
+
+kernel void emit_project(
+    const device uchar* sp [[buffer(0)]],const device float* weights [[buffer(1)]],
+    const device int* ptr [[buffer(2)]],const device int* degree [[buffer(3)]],
+    const device int* key [[buffer(4)]],const device int* rows [[buffer(5)]],
+    const device uchar* present [[buffer(6)]],
+    device float* pe [[buffer(7)]],device float* pi [[buffer(8)]],
+    device int* ok [[buffer(9)]],constant int* shape [[buffer(10)]],
+    constant int* time_step [[buffer(11)]],uint tid [[thread_position_in_grid]]) {
+    int n=shape[0],d=shape[1],start=shape[2],e=shape[5],slots=shape[6];
+    int t=time_step[0],i=int(tid);if(i>=n)return;
+    int block=i/32,lane=i%32,base=ptr[block],bound=ptr[block+1],end=degree[i],rank=0;
+    if(base<0||bound<base||bound>slots||(bound-base)%32!=0||end<0||end>(bound-base)/32){
+        ok[i]=0;return;
+    }
+    bool valid=true;
+    for(int g=0;g<2*d;++g){
+        float sum=0.0f;
+        while(rank<end){
+            int address=base+rank*32+lane,packed=key[address],group=packed>>20;
+            if(packed<0||group<g||group>=2*d){ok[i]=0;return;}
+            if(group>g)break;
+            if(!present[g]){ok[i]=0;return;}
+            int source=packed&1048575,row=rows[address];
+            if(source<0||source>=n||row<0||row>=e){ok[i]=0;return;}
+            if(sp[t*n+source])sum=sum+weights[row];
+            ++rank;
+        }
+        if(present[g]){
+            int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;
+            device float* ring=g%2?pi:pe;
+            float next=ring[pos]+sum;
+            valid=valid&&isfinite(sum)&&sum>=0.0f&&isfinite(next)&&next>=0.0f;
+            ring[pos]=next;
+        }
+    }
+    ok[i]=int(bool(ok[i])&&valid&&rank==end);
+}
+inline float clip_local(float x,float lo,float hi){return x<lo?lo:(x>hi?hi:x);}
+kernel void update_edge(
+    const device uchar* sp [[buffer(0)]],const device uchar* history [[buffer(1)]],
+    device float* arrival [[buffer(2)]],const device float* post [[buffer(3)]],
+    device float* weights [[buffer(4)]],device float* eligibility [[buffer(5)]],
+    const device float* original [[buffer(6)]],const device int* source [[buffer(7)]],
+    const device int* target [[buffer(8)]],const device int* delay [[buffer(9)]],
+    const device uchar* inhibitory [[buffer(10)]],const device float* reward [[buffer(11)]],
+    device int* valid [[buffer(12)]],constant int* shape [[buffer(13)]],
+    constant float* c [[buffer(14)]],constant int* time_step [[buffer(15)]],
+    constant int* modes [[buffer(16)]],uint tid [[thread_position_in_grid]]) {
+    int n=shape[0],d=shape[1],start=shape[2],e=shape[5],t=time_step[0],j=int(tid);
+    if(j>=e)return;
+    int i=source[j],k=target[j],dl=delay[j],mode=modes[t];
+    if(i<0||i>=n||k<0||k>=n||dl<1||dl>d||mode<0||mode>2){valid[j]=0;return;}
+    int slot=(start+t+d-dl)%d;
+    float event=float(history[slot*n+i]);
+    float a=arrival[j]*c[5],p=post[k]*c[6];
+    float delta=((c[8]*a)*float(sp[t*n+k]))-((c[9]*p)*event);
+    float ar=a+event;arrival[j]=ar;
+    bool ok=isfinite(delta)&&isfinite(ar)&&ar>=0.0f,inh=bool(inhibitory[j]);
+    if(mode==0){
+        float w=inh?weights[j]:clip_local(weights[j]+delta,c[11],c[12]);
+        weights[j]=w;
+        ok=ok&&isfinite(w)&&(inh?w==original[j]:(w>=c[11]&&w<=c[12]));
+    }else{
+        float el=inh?0.0f:(eligibility[j]*c[7])+delta;
+        eligibility[j]=el;ok=ok&&isfinite(el)&&(!inh||el==0.0f);
+        if(mode==2){
+            float change=(c[10]*reward[t])*el;
+            float w=inh?weights[j]:clip_local(weights[j]+change,c[11],c[12]);
+            weights[j]=w;
+            ok=ok&&isfinite(change)&&isfinite(w)&&(inh?w==original[j]:(w>=c[11]&&w<=c[12]));
+        }
+    }
+    valid[j]=int(bool(valid[j])&&ok);
+}
+
+kernel void finish_post_history(
+    const device uchar* sp [[buffer(0)]],device uchar* history [[buffer(1)]],
+    device float* post [[buffer(2)]],device int* ok [[buffer(3)]],
+    constant int* shape [[buffer(4)]],constant float* c [[buffer(5)]],
+    uint tid [[thread_position_in_grid]]) {
+    int n=shape[0],d=shape[1],start=shape[2],t=shape[3]-1,i=int(tid);
+    if(i>=n)return;
+    uchar emitted=sp[t*n+i];
+    float p=(post[i]*c[6])+float(emitted);post[i]=p;
+    history[((start+t)%d)*n+i]=emitted;
+    ok[i]=int(bool(ok[i])&&isfinite(p)&&p>=0.0f);
+}
+
+kernel void apply_budget(
+    device float* weights [[buffer(0)]],const device float* original [[buffer(1)]],
+    const device uchar* inhibitory [[buffer(2)]],const device int* target [[buffer(3)]],
+    const device int* ptr [[buffer(4)]],const device int* rows [[buffer(5)]],
+    const device float* reward [[buffer(6)]],device int* valid [[buffer(7)]],
+    constant int* shape [[buffer(8)]],constant float* c [[buffer(9)]],
+    constant int* time_step [[buffer(10)]],uint tid [[thread_position_in_grid]]) {
+    int n=shape[0],e=shape[5],t=time_step[0],i=int(tid);if(i>=n)return;
+    int begin=ptr[i],end=ptr[i+1];
+    if(begin<0||end<begin||end>e){valid[i]=0;return;}
+    float total=0.0f;
+    for(int j=begin;j<end;++j){
+        int row=rows[j];if(row<0||row>=e||target[row]!=i){valid[i]=0;return;}
+        total=total+(inhibitory[row]?0.0f:weights[row]);
+    }
+    bool ok=isfinite(total);
+    float factor=(total>c[13]&&reward[t]!=0.0f)?c[13]/(total>0?total:1.0f):1.0f;
+    float result=0.0f;
+    for(int j=begin;j<end;++j){
+        int row=rows[j];bool inh=bool(inhibitory[row]);float w=inh?weights[row]:weights[row]*factor;
+        weights[row]=w;
+        ok=ok&&isfinite(w)&&(inh?w==original[row]:(w>=c[11]&&w<=c[12]));
+        result=result+(inh?0.0f:w);
+    }
+    valid[i]=int(bool(valid[i])&&ok&&isfinite(result)&&(result-c[13]<=c[14]));
+}
+"""
+
+
+@lru_cache(maxsize=1)
+def build_metal_learning():
+    if not hasattr(torch.mps,"compile_shader"):
+        raise RuntimeError("Metal shader API unavailable")
+    return torch.mps.compile_shader(METAL_SOURCE)
+
+
+class NativeMetalLearningCircuit(PreparedLearningCircuit):
+    """Experimental device kernels, no default or checkpoint-format changes."""
+    def __init__(self,config,*,skip_zero_reward=True):
+        if config.connectivity.device.type!="mps" or not torch.backends.mps.is_available():
+            raise ValueError("actual MPS required")
+        if config.connectivity.dtype!=torch.float32:
+            raise ValueError("native Metal learning requires FP32")
+        if os.environ.get("PYTORCH_MPS_FAST_MATH","0")!="0" or os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK","0")!="0":
+            raise ValueError("native Metal learning requires precise MPS without fallback")
+        super().__init__(config,skip_zero_reward=skip_zero_reward)
+        g,p=self._learner.graph,self._learner.config
+        layout=projection_layout(g,self._config.delay_steps,self._config.max_delay)
+        self._native_layout=(*layout[:4],layout[4].to(torch.uint8).contiguous())
+        self._budget_layout=budget_layout(g)
+        endpoints=(checked_int32_learning_index(g.pre_indices,0,g.n_pre-1),
+            checked_int32_learning_index(g.post_indices,0,g.n_post-1),
+            checked_int32_learning_index(torch.tensor(self._learner.delays,dtype=torch.int64,device=g.device),1,self._config.max_delay),
+            g.is_inhibitory.to(torch.uint8).contiguous())
+        self._native_endpoints=endpoints
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints))
+        self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
+        self._table_guard=self._native_table.clone()
+        c=self._config.conductance
+        reward=isinstance(self._learner,DelayedThreeFactorSTDP)
+        rp=self._learner.reward_parameters if reward else None
+        self._native_budget=reward and self._learner.budget is not None
+        budget=float(self._learner.budget) if self._native_budget else 0.
+        dt=self._config.dt_ms
+        constants=(float(self._decay_exc),float(self._decay_inh),c.excitatory_reversal_mV,c.inhibitory_reversal_mV,
+            dt/self._config.substeps,math.exp(-dt/p.tau_plus_ms),math.exp(-dt/p.tau_minus_ms),
+            math.exp(-dt/rp.tau_eligibility_ms) if reward else 1.,p.a_plus,p.a_minus,
+            rp.learning_rate if reward else 0.,p.weight_min,p.weight_max,budget,budget*(16*torch.finfo(torch.float32).eps))
+        if not all(math.isfinite(x) and abs(x)<=torch.finfo(torch.float32).max for x in constants):
+            raise ValueError("native learning constants not representable")
+        self._constants=self._native_table.new_tensor(constants)
+        self._constants_guard=self._constants.clone()
+        self._library=build_metal_learning()
+        self.last_native_dispatches=0
+        self.native_chunk_calls=0
+        self.native_steps=0
+
+    def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,*,start,modulator,reward_active):
+        steps,batch,n=current_pA.shape
+        rings=pending_exc.shape[0];g=self._config.connectivity;e=g.edge_count
+        if batch!=1 or not 1<=n<=1048576 or not 1<=steps<=1000000 or n*steps*4>=2**31 or not 1<=rings<=1024 or n*rings*2>=2**31 or not 1<=self._config.substeps<=1000000 or not 0<=e<2**31:
+            raise ValueError("native Metal learning batch one/int32 bounds")
+        reward=isinstance(self._learner,DelayedThreeFactorSTDP)
+        modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints)
+        guarded=(*owned,self._native_table,self._constants)
+        guards=(*self._native_guard,self._table_guard,self._constants_guard)
+        # Structural layout corruption fails before any shader could index it.
+        if any(t.shape!=u.shape or t.dtype!=u.dtype or t.device!=u.device or not t.is_contiguous() for t,u in zip(guarded,guards,strict=True)):
+            raise ValueError("native Metal learning layout metadata mismatch")
+        layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(guarded,guards,strict=True))).all()
+        layout_ok=layout_ok & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all() & (torch.signbit(self._constants)==torch.signbit(self._constants_guard)).all()
+        state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
+        pe=pending_exc.contiguous().clone();pi=pending_inh.contiguous().clone()
+        ar=plasticity.arrival_trace.contiguous().clone()
+        post=plasticity.post_trace.contiguous().clone()
+        weights=plasticity.weights_nS.contiguous().clone()
+        history=plasticity.spike_history.to(torch.uint8).contiguous().clone()
+        el=plasticity.eligibility.contiguous().clone() if reward else current_pA.new_empty((0,))
+        signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
+        out=current_pA.new_empty((4,steps,1,n))
+        spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
+        vn=torch.ones(n,device=g.device,dtype=torch.int32)
+        ve=torch.ones(max(1,e),device=g.device,dtype=torch.int32)
+        ptr,degree,key,rows,present=self._native_layout
+        bptr,brows=self._budget_layout
+        source,target,delay,inh=self._native_endpoints
+        # Metal cannot bind an empty buffer, including pair-rule eligibility.
+        dummy=current_pA.new_zeros(1)
+        warg=weights if e else dummy
+        elarg=el if el.numel() else dummy
+        shape=torch.tensor([n,rings,start%rings,steps,self._config.substeps,e,key.numel()],device=g.device,dtype=torch.int32)
+        times=torch.arange(steps,device=g.device,dtype=torch.int32)
+        mode_table=torch.tensor(modes,device=g.device,dtype=torch.int32)
+        drive=current_pA.contiguous()
+        dispatch=0
+        nt={"threads":[n,1,1],"group_size":[min(n,128),1,1]}
+        et={"threads":[e,1,1],"group_size":[min(e,256),1,1]}
+        for t,mode in enumerate(modes):
+            step=times[t:t+1]
+            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,**nt)
+            self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,**nt)
+            dispatch+=2
+            if e:
+                self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
+                dispatch+=1
+            if e and self._native_budget and mode==2:
+                self._library.apply_budget(weights,g.weights_nS.contiguous(),inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
+                dispatch+=1
+        self._library.finish_post_history(spikes,history,post,vn,shape,self._constants,**nt)
+        self.last_native_dispatches=dispatch+1
+        self.native_chunk_calls+=1;self.native_steps+=steps
+        v,w,ec,ic=out.unbind(0)
+        neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
+        plasticity=(DelayedThreeFactorSTDPState(ar,post,weights,history.bool(),el) if reward else DelayedPairSTDPState(ar,post,weights,history.bool()))
+        valid=layout_ok&(vn==1).all()&(ve==1).all()&torch.isfinite(pe).all()&torch.isfinite(pi).all()&(pe>=0).all()&(pi>=0).all()
+        return v,w,spikes.bool(),ec,ic,neural,syn,pe,pi,plasticity,valid
