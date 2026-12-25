@@ -1,0 +1,216 @@
+{
+  "benchmark_kind": "native_metal_gpu_drive_v1",
+  "generation_backend": "mps",
+  "environment": {
+    "timestamp_utc": "2026-12-25T12:57:52.279900+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "0692caa118c17925c734ef31c9cf6e9b8f9d1762",
+    "github_run_id": "51788425222"
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 768,
+    "native_chunk": 384,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Same exact synthetic workload; generated timing includes native GPU generation.",
+    "Validation bound unchanged from #456; logical drive bytes, not measured peak.",
+    "Separate boundary memory samples not true allocator peaks, no runtime/default change."
+  ],
+  "parity": {
+    "materialized": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00042724609375,
+        "inhibitory_current_pA": 0.0001220703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 5592406,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 50331648,
+      "compared_analog_positions": 201326592,
+      "native_chunks": 2,
+      "reference_tiles": 12,
+      "max_native_trace_bytes": 427819008,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 499122176,
+      "sampled_memory": {
+        "samples": 30,
+        "baseline_bytes": {
+          "rss": 565067776,
+          "mps_live": 421626368,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 705773568,
+          "mps_live": 986022400,
+          "mps_driver": 1267744768
+        }
+      }
+    },
+    "generated": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00042724609375,
+        "inhibitory_current_pA": 0.0001220703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 5592406,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 50331648,
+      "compared_analog_positions": 201326592,
+      "native_chunks": 2,
+      "reference_tiles": 12,
+      "max_native_trace_bytes": 427819008,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 499122176,
+      "sampled_memory": {
+        "samples": 30,
+        "baseline_bytes": {
+          "rss": 690028544,
+          "mps_live": 220299776,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 751632384,
+          "mps_live": 885098496,
+          "mps_driver": 1259356160
+        }
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 3724541952,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "ledger": {
+      "full_drive_reserve": 603979776,
+      "native_trace_reserve": 855638016,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824
+    },
+    "floor_bytes": 3221225472,
+    "estimate_bytes": 3221225472,
+    "extra_headroom_bytes": 67108864,
+    "required_bytes": 3288334336,
+    "host_available_bytes": 3313188864,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "prepared_gpu_base_bytes": 262144,
+  "input_exact": {
+    "drive_positions": 50331648,
+    "reward_positions": 768,
+    "nonzero": 96,
+    "negative": 48,
+    "full_drive_bytes": 201326592,
+    "max_generated_drive_bytes": 100663296,
+    "base_cpu_bytes": 262144
+  },
+  "threshold": {
+    "native": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "timing": {
+    "materialized": {
+      "samples_seconds": [
+        1.5206096670000022,
+        1.369105208999997,
+        1.409456457999994,
+        1.434744416000001,
+        1.7123381250000023
+      ],
+      "median_seconds": 1.434744416000001,
+      "steps_s": 535.2869761578494,
+      "neuron_steps_s": 35080567.26948082
+    },
+    "generated": {
+      "samples_seconds": [
+        1.3783417919999863,
+        1.3951599170000009,
+        1.2855380830000058,
+        1.2926260829999876,
+        1.6311990829999843
+      ],
+      "median_seconds": 1.3783417919999863,
+      "steps_s": 557.1912601486349,
+      "neuron_steps_s": 36516086.42510094
+    }
+  },
+  "paired": {
+    "ratios": [
+      1.1032166882160512,
+      0.9813249307964431,
+      1.0963941688221364,
+      1.1099454319149884,
+      1.049741961508949
+    ],
+    "median_ratio": 1.0963941688221364,
+    "faster_pairs": 4,
+    "median_throughput_ratio": 1.0409206369039814
+  },
+  "native_calls": {
+    "materialized": {
+      "steps": 4608,
+      "chunks": 12,
+      "last_dispatches": 1201
+    },
+    "generated": {
+      "steps": 4608,
+      "chunks": 12,
+      "last_dispatches": 1201
+    }
+  },
+  "sample_orders": [
+    [
+      "materialized",
+      "generated"
+    ],
+    [
+      "generated",
+      "materialized"
+    ],
+    [
+      "materialized",
+      "generated"
+    ],
+    [
+      "generated",
+      "materialized"
+    ],
+    [
+      "materialized",
+      "generated"
+    ]
+  ],
+  "native_exact_checkpoint": "passed"
+}

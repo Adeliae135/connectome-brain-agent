@@ -639,7 +639,7 @@ existing tiled regression also archived
 `evaluation/results/native_metal_tiled_validation_65k_regression_457.json`
 (3,979 bytes SHA256 `a5f3a3113b5e055bdf17b0f0b32cfc404fe0c4112b8a3068e1ed737fd01ad204`).
 
-### Direct GPU exact synthetic drive (pending actual measurement)
+### Direct GPU exact synthetic drive
 
 CPU chunk generation reduced logical drive memory but incurred overhead.
 An opt-in benchmark kernel generates the identical periodic current and
@@ -654,6 +654,39 @@ generation and existing full/tiled reference workflow remain intact,
 no new default or admission change. Synthetic workload only; not a
 generalized biological encoding. Only if validated use a conservative
 streaming-specific memory ledger in the subsequent 65K/1024 experiment.
+
+Actual #458: 14 actual tests and 9 CPU-generation regression tests
+passed; all exact input/learning positions, complete reference/restore,
+threshold29,126 and native endpoint parity passed. Matched GPU generator
+535.2870 to 557.1913 steps/s (+4.09%, 4/5); prior CPU-gen regression
+605.8407 to 572.1852 (-5.55%,0/5) on a separate runner. Materialized
+605.8407 is new measured 65K peak, not a causal cross-run improvement.
+Input logical footprint halved, GPU basis262,144 bytes. GPU-generated
+boundary MPS live986,022,400 to885,098,496, driver1,267,744,768 to
+1,259,356,160; RSS705,773,568 to751,632,384. Samples not true peaks.
+Raw `evaluation/results/native_metal_gpu_drive_65k_qc.json`
+(5,825 bytes SHA256 `2b6a4c3bcf9445513fde084275d494c29c27f1e3f8cbf26be0641cde8e0e1dc9`),
+CPU regression `evaluation/results/native_metal_streamed_drive_65k_regression_458.json`
+(5,842 bytes SHA256 `de0b0ca581b764357f287d395c3fc8ddfa40f12c84295be4cbe390cc7bdae8f1`).
+
+### GPU-streamed 65K horizon1024, chunk256 vs512 (pending)
+
+Use the verified GPU generator only, never a full-horizon drive in the
+actual MPS benchmark. Independent isolated CPU test compares every
+original 1024-step input to the CPU streamed generator; actual MPS
+compares generated chunks to exact CPU chunks at each boundary, both
+chunk sizes. Retain full native analog and spike outputs with independent
+reference tiles64, checkpoint restore and exact final parity, fixed
+inhibition and threshold. Streamed-only ledger reserves three FP32
+current-chunk copies for CPU+GPU input verification, basis and rewards
+(403,448,832 bytes); all other reserves from tiled path, 3 GiB floor,
+64 MiB headroom and 10M state limit remain. Required3,288,334,336
+bytes, same previously validated free runner gate. Full-drive tiled
+estimate3,640,655,872 and original estimate4,496,293,888 remain
+unchanged for their paths; no broad admission change. Exact GPU input
+generation cost included in five paired timing samples; separate
+boundary memory diagnostics, not actual allocator peak. This is an
+isolated synthetic benchmark, no runtime or default changes.
 
 ### Future reusable kernel library
 
