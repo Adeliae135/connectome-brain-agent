@@ -750,7 +750,7 @@ SHA256 `faba2a524d247dff83519aea20e46d09ee74aee4b75afa6b823782ae15bf5bea`),
 legacy `evaluation/results/native_metal_learning_regression_460.json`
 (4,729 bytes, SHA256 `79f17c0e65f78b8ae7738268319971e964e3ca54720bc40e53932267835e5a62`).
 
-### Exact power-of-two delay ring mask (pending)
+### Exact power-of-two delay ring mask
 
 Use compile-time mask d-1 for modulo indexing only on verified power-of-two
 ring depths <=1024. Host checks configured and actual ring size before
@@ -764,6 +764,32 @@ d=1,2,4,8 across pair/reward/competitive and restored state. Matched
 65K1024/256 GPU-generated full learning uses packed projection for both,
 same existing 3,355,443,200B preflight. Five paired timings, independent
 full tiled reference, exact native final/threshold and prior regression.
+
+Actual #461: 13 dedicated tests and 11 legacy regression tests passed.
+Mask vs modulo at 65K1024/256 did not materially accelerate the circuit:
+577.9060→578.6842 steps/s (+0.135%, four of five pairs faster).
+Both exact 7,471,104 spikes, 839,325 changed edges, threshold29,126
+and all full input/analog/checkpoint gates. Same MPS boundary memory,
+default modulo retained; #460 peak625.8621 remains the reference.
+Raw `evaluation/results/native_metal_ring_mask_65k_qc.json` (6,344 bytes,
+SHA256 `a278b0caaaac73232929a94fb3ac1db1862e44d76d02028a5f9de47626a602cb`),
+legacy `evaluation/results/native_metal_learning_regression_461.json`
+(4,777 bytes, SHA256 `732a6e739437e958dc85eaa6bea876376119c7412ecd6357861e9f5a038a401e`).
+
+### Paired FP32 arrival and eligibility state (pending)
+
+Opt-in reward/competitive learning, separate shared-post target-major edge
+kernel only. Interleave private arrival/eligibility as contiguous float2
+per edge, one vector load/store, both FP32 operations unchanged. This is
+not parameter quantization or fewer state positions. Canonical checkpoint
+still exposes separate tensors, exact restore in both directions.
+Pair-only learning rejected; empty graph and both skip-zero-reward modes
+tested. Keep prior verified packed projection, original modulo baseline,
+independent reference, full state, threshold, five matched timing pairs at
+65K1024/256 GPU-generated inputs. Add 32 MiB transient reserve for
+interleaving and unpacking while retaining existing 3 GiB floor,
+128 MiB headroom, additional static layout reserve and 10M state cap;
+required still 3,355,443,200 bytes. No default change.
 
 ### Future reusable kernel library
 
