@@ -567,7 +567,7 @@ are boundary observations, not true peaks. Raw
 `evaluation/results/native_metal_tiled_validation_65k_qc.json`
 (3,977 bytes SHA256 `fbc9d3efcd0c9ca1b4858cbe0e1c802e56593e80326b6aaa7c9fbfbad925d10d`).
 
-### Tiled-reference 65K horizon768, chunk192 vs384 (pending)
+### Tiled-reference 65K horizon768, chunk192 vs384
 
 The validated tile path no longer retains a full-size independent
 reference trace. Use a path-specific conservative allocation ledger:
@@ -590,6 +590,38 @@ native boundary. Same circuit for both chunks, actual MPS, exact native
 final, threshold and five paired timing samples. Boundary memory sampled
 only during validation, not during timing. No default changes, no
 wider admission, no claims until actual pass.
+
+Actual #456: 65K/1.048M horizon768, native chunk192 503.4113 to
+384 576.4497 steps/s (+14.51%, 5/5), 37.778M neuron-steps/s, new
+65K full-learning peak. All five actual tests passed, 5,592,406
+identical spikes, 839,325 changed edges, 50,331,648 spike positions
+and 201,326,592 analog positions compared, threshold29,126 exact
+zero voltage error, both full reference/restore and native exact final.
+Tiled preflight3,288,334,336 passed. Sampled MPS driver 1,267,744,768
+for both; live 771,195,392 to 986,022,400 bytes, not true peaks.
+Raw `evaluation/results/native_metal_tiled_horizon768_65k_qc.json`
+(5,587 bytes SHA256 `7c372686e4d042027f9fb0e257a24340e7e7aca0170f0e44f2357d9c00ad6b77`).
+No default promotion.
+
+### Exact streamed synthetic drive (pending actual measurement)
+
+The synthetic learning workload has a fixed deterministic CPU base row and
+global periodic pulses/rewards. Generate each current chunk from the
+identical base row (50/900 pA), assign 100,000 pA pulses at the original
+global modulo-9 phase, and construct original signed reward schedule.
+Compare all original positions exactly, including arbitrary chunk
+boundaries, and compare the graph/config fingerprint. Reuse the same
+native circuit, full tiled independent ref/restore and native exact final.
+At 65K horizon768/chunk384, complete drive 201,326,592 bytes vs one
+generated drive chunk 100,663,296 bytes plus CPU base262,144 bytes.
+Measure paired end-to-end learning throughput including CPU generation
+and MPS transfer, and separate boundary memory after freeing materialized
+drive. Materialized drive remains resident during paired timing for a
+common baseline. No memory-admission change yet: same validated tiled
+preflight. The separate memory pass determines whether streaming can
+support a later 65K horizon1024 experiment without lowering the
+conservative floor. This generator is only for the exact synthetic
+benchmark workload, not a generic biological input compression method.
 
 ### Future reusable kernel library
 
