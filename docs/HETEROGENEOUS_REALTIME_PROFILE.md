@@ -1449,3 +1449,27 @@ Actual MPS [run 51674395871](https://github.com/Adeliae135/connectome-brain-agen
 | 65536 | stress | 512 | 1576.92 | 2008.34 |
 
 All six measured conditions exact spike and analog errors zero, threshold 1,820/29,126 identical, checkpoint and restore validated where multi-chunk. Two 65K/1024 cases explicitly skipped for measured host memory headroom (2.32–2.37 GB vs 3.59 GB conservative estimate). Geomean 1.36530, all six faster. 65K512 sparse 2327.93 (+29.82%), stress 2008.34 (+27.36%); 4K1024 sparse 31892.32 (+56.95%) and stress 26664.50 (+34.18%). No default promotion. Port to CUDA with validation of packed group and source on every edge, exact seed addition, unchanged history and trace, 1024 horizon at 512/1024 chunks, independent reference and actual free T4 only.
+
+### Actual CUDA single-pass real-time result (#423)
+
+Free Tesla T4, PyTorch 2.14.1+cu130, exact head `50fab6dc92dc7e7c7be7e5d8366f05296a6fd6a0`, tree `6cc80b1e04912eba5a33844252d9c7a641c09b56`. 16 applicable tests passed, 12 CPU-only skipped, benchmark/runner exit 0. [Raw report](../evaluation/results/native_cuda_single_pass_qc.json), runtime SHA256 `78d2c2293770ac2759d14e540a35e0686836fa19f2d7849c9335c048a6fb126c`, 24,187 bytes verified against saved notebook. GPU returned.
+
+| neurons | activity | chunk | skip SELL steps/s | single-pass SELL steps/s |
+|---:|---|---:|---:|---:|
+| 4096 | sparse | 512 | 14495.82 | 17248.72 |
+| 4096 | sparse | 1024 | 17143.88 | 22297.12 |
+| 4096 | stress | 512 | 19089.77 | 20577.54 |
+| 4096 | stress | 1024 | 18475.11 | 23204.17 |
+| 65536 | sparse | 512 | 2414.40 | 2725.66 |
+| 65536 | sparse | 1024 | 4662.17 | 5950.14 |
+| 65536 | stress | 512 | 3019.59 | 3800.75 |
+| 65536 | stress | 1024 | 4188.29 | 5401.67 |
+
+Eight of eight conditions improved, geomean 1.21978, no skips. Exact native spikes/analog, checkpoint and multi-chunk restore, threshold 1,820/29,126. At 65,536 neurons and 1,048,576 synapses, both 1024-chunk measured full-analog fixed-weight rates exceed the 5,000 steps/s real-time target: 5,950.14 (+27.63%, low activity) and 5,401.67 (+28.97%, stress), equivalent to 1.190× and 1.080× real-time at 0.2 ms per step. Single-neuron counts, learning, and general cognition are distinct. No production default promotion.
+
+### CUDA scale and launch tuning
+
+Compare unchanged native single-pass baseline (128 threads) against optional validated 64/128/256-thread launch sizes in one compiled CUDA variant. Keep exact arithmetic, source/shape bounds, and full trace/checkpoint outputs; one dense reference per condition, then exact tuned-versus-validated-native comparisons. Measure 65K, 131K, and 262K neurons (up to 4.19M edges), explicit construction/chunk memory headroom. Compare same size, horizon, and chunk only. No untested resource estimates as throughput; no production default change.
+
+
+Initial free Tesla T4 trial, exact head `c9d459579f14c4ca90c2d5655e90f6c364e21364` / tree `2cdd44d716bd022e6ad8a56abac76194a9733745`: 18 native tests passed, 13 skipped in 516.06 s; the monolithic benchmark timed out after 1500 s without a completed report. No scaled throughput or capacity claim from this attempt; runtime returned. Preserved notebook cell 26 records the failure and tests. The follow-up runner requires one explicit size, activity, and chunk per invocation, atomically writes in-progress versus complete reports, refuses overwriting existing evidence, emits per-stage progress and prints partial evidence on a timeout. Each measured row still uses the same dense reference, exact native parity, full checkpoint/restore and three matched timing repeats; disjoint shards are not combined into same-run speed comparisons. No additional allocation for the original failed attempt.
