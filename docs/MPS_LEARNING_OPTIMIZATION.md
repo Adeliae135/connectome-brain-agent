@@ -72,6 +72,45 @@ at least 3 GiB; failed preflight is a blocked measurement, not a performance res
 No changes to native kernel, precision, timestep, or checkpoint limits.
 Five paired samples and restored checkpoint gates retained.
 
+Actual result #440: public standard macOS-15 arm64, exact HEAD
+`1b269ffd822ecf19bd32650ee5cba88c2f492bd8`, synthetic merge
+`f6b24c7ef2b3b3b019f1e65c45f8dedd26de85c7`, [workflow
+51756744412](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51756744412).
+Two extended tests passed, two prior tests deselected, no skips, 85.39 s.
+Raw artifact 17837561203 ZIP SHA256
+`d148ed8b6ddf862d89278e6661cc2766d1e089a8ecda4bd1b08ca98b5804f959`;
+[raw report](../evaluation/results/native_metal_learning_65k512_qc.json)
+5589 bytes SHA256 `29d65dbfe980b01cd9ce83bd665b71ff58b5b01b97db17784dfaf55986afe729`.
+
+| Method | Median steps/s |
+|---|---:|
+| compact256 | 75.5447 |
+| native128 | 295.2749 |
+| native256 | 340.5108 |
+
+Paired native256/native128 1.1873, native256/compact256 4.5074, all 5/5
+faster. Median throughput ratio 1.1532/4.5074. 3,735,552 identical spikes,
+839,325 changed edges, all three full checkpoints and restored continuation,
+threshold 29,126 exact zero voltage error. Historical #439 367.3887 remains
+the maximum across separate runs; different horizons/runner load make
+cross-run comparisons non-paired. Prioritize structural memory/kernel
+optimization over indefinite chunk extension; no default promotion.
+
+### Packed learning edge index loads
+
+Opt-in private nonnegative int32 encoding holds the canonical source (20
+bits), delay minus one (10 bits), and inhibitory flag (one bit); target
+remains a checked int32. Retain the original graph, immutable layout,
+budget views, full trace/checkpoint and all validity checks. Update-edge
+logical index loads decrease from 13 to 8 bytes per edge; one packed
+4-byte word per edge and its guard are additional storage, not a total
+memory reduction. No claim of measured bandwidth from logical byte counts.
+Matched 65,536/1,048,576 full competitive stress, identical 256-step
+horizon and 128-step chunks, five paired timing samples. Exact same-native
+tests cover pair/reward/competition, empty graph, restored ring and
+corrupted packed indices; independent reference and actual MPS full
+validation required. Pending actual result.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

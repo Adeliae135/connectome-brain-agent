@@ -1,0 +1,210 @@
+{
+  "benchmark_kind": "native_metal_learning_extended_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T08:41:23.485554+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "f6b24c7ef2b3b3b019f1e65c45f8dedd26de85c7",
+    "github_run_id": "51756744412"
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 512,
+    "method_chunks": {
+      "compact256": 256,
+      "native128": 128,
+      "native256": 256
+    },
+    "learning": "competitive",
+    "activity": "stress"
+  },
+  "limitations": [
+    "FP32 synthetic full competitive learning, full analog trace, batch one.",
+    "Same native object and shader across all native chunk lengths. Compact eager control uses identical 256-step chunk.",
+    "Five counterbalanced paired timings; actual boundary validation kept. No default or cognition claim."
+  ],
+  "parity": {
+    "compact256": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 6.103515625e-05,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.00012969970703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 3735552,
+      "spike_fraction": 0.111328125,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 285212672
+    },
+    "native128": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00042724609375,
+        "inhibitory_current_pA": 0.0001220703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 3735552,
+      "spike_fraction": 0.111328125,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 142606336
+    },
+    "native256": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.0003662109375,
+        "inhibitory_current_pA": 0.0001220703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 3735552,
+      "spike_fraction": 0.111328125,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 285212672
+    }
+  },
+  "preflight": {
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "estimate_bytes": 3221225472,
+    "host_available_bytes": 3815014400,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "nonzero_reward_steps": 64,
+  "negative_reward_steps": 32,
+  "threshold": {
+    "native": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "timing": {
+    "compact256": {
+      "samples_seconds": [
+        5.778037291999965,
+        6.220128875,
+        6.928693291999991,
+        6.899006208000003,
+        6.77744787499995
+      ],
+      "median_seconds": 6.77744787499995,
+      "steps_s": 75.54466068099472,
+      "neuron_steps_s": 4950894.88238967
+    },
+    "native128": {
+      "samples_seconds": [
+        1.6943891249999865,
+        1.644630042000017,
+        1.893686124999988,
+        1.7339776250000227,
+        1.7953257080000071
+      ],
+      "median_seconds": 1.7339776250000227,
+      "steps_s": 295.27485973182223,
+      "neuron_steps_s": 19351133.2073847
+    },
+    "native256": {
+      "samples_seconds": [
+        1.4270647499999995,
+        1.4816127500000107,
+        1.5271902920000002,
+        1.528912790999982,
+        1.5036231670000006
+      ],
+      "median_seconds": 1.5036231670000006,
+      "steps_s": 340.5108482210555,
+      "neuron_steps_s": 22315718.949015092
+    }
+  },
+  "paired": {
+    "native256_vs_native128": {
+      "ratios": [
+        1.1873246291031903,
+        1.110026923026955,
+        1.239980462762127,
+        1.1341246114279144,
+        1.193999764969042
+      ],
+      "median_ratio": 1.1873246291031903,
+      "faster_pairs": 5,
+      "median_throughput_ratio": 1.1531995935255646
+    },
+    "native256_vs_compact256": {
+      "ratios": [
+        4.0488963741834185,
+        4.198215002536902,
+        4.5368892981412365,
+        4.512360841384369,
+        4.507411181035592
+      ],
+      "median_ratio": 4.507411181035592,
+      "faster_pairs": 5,
+      "median_throughput_ratio": 4.507411181035592
+    }
+  },
+  "native_calls": {
+    "native128": {
+      "steps": 3072,
+      "chunks": 24,
+      "last_dispatches": 401
+    },
+    "native256": {
+      "steps": 3072,
+      "chunks": 12,
+      "last_dispatches": 801
+    }
+  },
+  "sample_orders": [
+    [
+      "compact256",
+      "native128",
+      "native256"
+    ],
+    [
+      "compact256",
+      "native256",
+      "native128"
+    ],
+    [
+      "native256",
+      "compact256",
+      "native128"
+    ],
+    [
+      "native256",
+      "native128",
+      "compact256"
+    ],
+    [
+      "native128",
+      "native256",
+      "compact256"
+    ]
+  ]
+}
