@@ -1587,3 +1587,43 @@ competitive stress horizon32 chunk16 against prior compiled_precise,
 compiled_group, compiled_validated baseline with complete independent
 reference/restore/threshold, native chunk/step counters, three matched
 samples, no warm recompile, no fixed-weight or cognition claim.
+
+
+### Actual native complete learning chunk (#430)
+
+Free Tesla T4, head `70d689db046ba326fd2ddfc536ab1b0e7b6c4907`, tree `7a4e98b666d1f6f28d69479c854f465e0eb12746`. All12 tests passed (107.55s), no skip, all exits0. [Raw report](../evaluation/results/native_cuda_chunk_65k_stress32_qc.json) SHA256 `0d3f39a9e746a5d60dc415d55e8fe2f10d1bebf7180772233ab9808a842fd03e` (5541 bytes), independently saved notebook verified, GPU returned.
+
+65K/1.05M competitive stress horizon32 chunk16, median compiled96.413→native171.277 steps/s (1.7765x same-run), paired ratios 1.045, 1.777, 1.057. All three pairs favor native, but baseline timing variability substantial; do not claim stable 77% gain or absolute historical best. Complete reference checkpoint/restore passed, zero spike mismatch (240299), 839325 changed weights. Native max voltage/adaptation/inhibitory current error zero, excitatory current1.8311e-4pA. Threshold29126 spikes exact, zero voltage error, checkpoint passed. 128 actual native steps in 8 warm/measured chunks, one native host call per chunk (66 launches in the final16-step chunk), all baseline compiler branches invoked, no warm recompilation. No default change.
+
+### Native learning scale and inactive-projection ablation (candidate)
+
+Reproduce and expand the full native approach to 65K and 131K circuits,
+128-step competitive stress horizon, chunks16 and64. Preserve the original
+10M learner state cap, with actual host/VRAM preflight including staging and
+layout estimates; unmeasured rows explicitly skipped. Compare compiled
+baseline, native full chunk unchanged, and opt-in native skip of inactive
+projection weight loads. Edge mapping/bounds remain checked; initial
+checkpoint and every changed weight are checked, cumulative invalid flag
+never clears, zero reward inherits checked unchanged weights. For valid
+nonnegative finite weights, an inactive product is signed zero and addition
+to the fresh positive-zero/nonnegative group sum is unchanged. No validity
+check is removed and invalid prior state must reject the transaction.
+Run old and new native paths on pair/reward/competitive, empty, signed-zero
+and all-inactive, threshold, corruption/overflow and restored boundaries;
+compare actual full checkpoint/reference and restored continuation on each
+measured row, both 65K and 131K threshold parity. Five counterbalanced
+timings per path, retain individual paired ratios and medians to expose
+runner variability; no default promotion until replicated sustained gain.
+
+
+### Native CUDA learning scale: three completed conditions; fourth isolated after timeout
+
+Actual free Tesla T4, exact candidate commit `58d7ded610592640f40fa59c03e8f8fbae70a2bb`: all 27 selected tests passed (218.40 s, zero skips), full competitive FP32 horizon 128. The matrix runner hit its 1500 s benchmark timeout while validating the final 131,072 / chunk64 active candidate. Three completed rows are preserved verbatim in `evaluation/results/native_cuda_learning_scale_128_partial_qc.json` (SHA-256 `03b2b35b637ce6853a5456cb555f8e8a36743bd0bbbaec4dfa66dbbb045c6e5e`, 23,178 bytes; recovered from a separate saved notebook copy). The report's status remains in_progress and is not a complete matrix pass.
+
+| Neurons | Chunk | Compiled steps/s | Native steps/s | Active steps/s | Active / compiled (paired median) | Faster paired runs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 65,536 | 16 | 133.04 | 141.14 | 147.73 | 1.1099 | 5/5 |
+| 65,536 | 64 | 355.49 | 436.12 | 507.91 | 1.4288 | 5/5 |
+| 131,072 | 16 | 70.32 | 68.90 | 74.56 | 1.0603 | 5/5 |
+
+All completed rows have exact spike counts and zero mismatches in all three methods, full checkpoint and restored continuation passed, positive changed weights, correct native counters, no warm compile. Both sizes passed threshold parity for native and active. Single-condition runner selection now allows the missing 131K/chunk64 test to be independently completed without rerunning finished rows. No execution kernel, validity tolerance, learning rule, trace, repetition or state cap changed; no default promotion. Absolute timings across chunk sizes are not paired speedup measurements.
