@@ -354,7 +354,7 @@ remains the recorded peak. Raw archived report
 (4,453 bytes, SHA256 `8bc28e986e81aacc8ca06a3bb9b8900c6538a0200e6298f2d12f3627262bec97`).
 Excluded from subsequent baseline.
 
-### Failure-only atomic edge-validity latch (pending actual measurement)
+### Failure-only atomic edge-validity latch
 
 Optional `aggregate_edge_validity` replaces the existing per-edge int32
 cumulative flags with one int32 atomic flag initialized to 1 per chunk.
@@ -373,6 +373,36 @@ actual shader faulty-domain, nonfinite arrival, invalid eligibility,
 inhibitory weight and invalid mode tests, and later valid step cannot
 reset; all modes/packed/empty, independent reference/restore/threshold,
 exact native state and five matched warm timings. No default change.
+
+Actual #450: combined 451.5768 to aggregate 471.3103 steps/s
+(+4.37% median throughput, +5.16% paired, 4/5 faster). New measured
+peak 471.3103 (30.888M neuron-steps/s). All 169 actual tests passed
+including direct GPU failure latch tests; 1,878,699 spikes exact,
+839,325 changed edges; native exact final, independent reference/
+checkpoint/restore and threshold 29,126 exact zero voltage error.
+Raw archived `evaluation/results/native_metal_learning_aggregate_edge_65k256_qc.json`
+(4,507 bytes, SHA256 `0d29127ecd24465fd807c93df32a3642ce6d02e605ac224e822e73c526ab8080`).
+No default change.
+
+### Target-major block metadata compression (pending actual measurement)
+
+Optional `target_block` uses the exact stable target-major layout:
+for each contiguous 256-edge block, keep a shared int32 base target.
+Encode source, delay minus one, polarity and target offset in a
+nonnegative 31-bit word, with bit counts derived from n and max delay.
+Verify domain, monotonic target order, offset capacity and exact
+roundtrip of every field on CPU; reject unsupported layouts (not
+approximate or truncate). The shader uses compile-time masks and
+checks the base and reconstructed target; original full endpoint
+table retained for budget/canonical graph, private packed word and
+base guarded before dispatch. Supports edge latch, excludes slow
+fused/ring/arrival paths. At 65K/1.048M, logical distinct edge metadata
+footprint 8,388,608 to 4,210,688 bytes (one word per edge and one base
+per block), extra static base and guard 16,384 bytes each. Not an
+actual bandwidth or total-memory claim. Same 65K256/128 prior
+packed/single/factor/identity/target-major/edge-latch vs target block;
+full reference/restore, threshold, exact native final, five paired
+samples and invalid-base fault tests. Default remains unchanged.
 
 ### Future reusable kernel library
 

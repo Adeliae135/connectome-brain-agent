@@ -475,8 +475,54 @@ def aggregate_edge_validity_source(source):
     if "valid[j]" in candidate:raise RuntimeError("aggregate edge validity residual per-edge flag")
     return source[:start]+candidate+source[end:]
 
+
+def pack_target_block_edges(source,target,delay,inhibitory,n,d):
+    """Stable target-major block base plus exact nonnegative 31-bit word."""
+    if type(n) is not int or type(d) is not int or not 1<=n<=2**20 or not 1<=d<=1024:
+        raise ValueError("target block domain exceeds native bounds")
+    sb=max(1,(n-1).bit_length());db=max(1,(d-1).bit_length())
+    shift=sb+db+1
+    if shift>=31:raise ValueError("target block offset has no available bits")
+    if (source.ndim!=1 or source.dtype not in (torch.int32,torch.int64)
+            or target.dtype not in (torch.int32,torch.int64) or delay.dtype not in (torch.int32,torch.int64)
+            or inhibitory.dtype not in (torch.bool,torch.uint8)
+            or any(t.shape!=source.shape or t.device!=source.device for t in (target,delay,inhibitory))):
+        raise ValueError("target block metadata mismatch")
+    src=source.cpu().long();dst=target.cpu().long();dl=delay.cpu().long();inh=inhibitory.cpu().long()
+    if not bool(((src>=0)&(src<n)&(dst>=0)&(dst<n)&(dl>=1)&(dl<=d)&(inh>=0)&(inh<=1)).all()):
+        raise ValueError("target block endpoint out of bounds")
+    if not bool((dst[1:]>=dst[:-1]).all()):raise ValueError("target block requires stable target-major order")
+    base=dst[::256].contiguous();expanded=base.repeat_interleave(256)[:dst.numel()]
+    off=dst-expanded
+    if not bool(((off>=0)&(off<(1<<(31-shift)))).all()):
+        raise ValueError("target block offset exceeds available bits")
+    word=src|((dl-1)<<sb)|(inh<<(sb+db))|(off<<shift)
+    if not bool(((word>=0)&(word<2**31)).all()):raise ValueError("target block word exceeds 31 bits")
+    if not (torch.equal(word&((1<<sb)-1),src) and torch.equal(((word>>sb)&((1<<db)-1))+1,dl)
+            and torch.equal((word>>(sb+db))&1,inh) and torch.equal(expanded+(word>>shift),dst)):
+        raise ValueError("target block roundtrip failed")
+    return word.to(source.device,dtype=torch.int32).contiguous(),base.to(source.device,dtype=torch.int32).contiguous(),(sb,db)
+
+
+def target_block_edge_source(source,bits):
+    """Compile-time decode, one shared base per 256 contiguous edges."""
+    sb,db=bits
+    if not (type(sb) is int and type(db) is int and 1<=sb<=20 and 1<=db<=10 and sb+db+1<31):
+        raise ValueError("invalid target block bit allocation")
+    shift=sb+db+1
+    old="int i=word&1048575,k=target[j],dl=((word>>20)&1023)+1,mode=modes[t];"
+    new=f"""int base=target_base[j/256];
+    if(base<0||base>=n){{valid[j]=0;return;}}
+    int i=word&{(1<<sb)-1},k=base+(word>>{shift}),dl=((word>>{sb})&{(1<<db)-1})+1,mode=modes[t];"""
+    anchors=(("const device int* target [[buffer(8)]],","const device int* target_base [[buffer(8)]],"),
+             (old,new),("inh=bool((word>>30)&1);",f"inh=bool((word>>{sb+db})&1);"))
+    for a,b in anchors:
+        if source.count(a)!=1:raise RuntimeError("target block source anchor changed")
+        source=source.replace(a,b)
+    return source
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -486,6 +532,10 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if shared_ring_slot:source=shared_ring_slot_source(source)
     if shared_arrival:source=shared_arrival_source(source)
     if fused_emit_learning:source=fused_emit_learning_source(source)
+    if target_block_bits is not None:
+        if not packed_edge_indices or shared_arrival or shared_ring_slot or fused_emit_learning:
+            raise ValueError("target block source requires packed separate edge")
+        source=target_block_edge_source(source,target_block_bits)
     if aggregate_edge_validity:
         if fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
         source=aggregate_edge_validity_source(source)
@@ -571,7 +621,10 @@ def compress_arrival(ar,groups,representative,present):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False):
+        if type(target_block) is not bool:raise TypeError("target_block must be boolean")
+        if target_block and not (packed_edge_indices and target_major and not shared_ring_slot and not shared_arrival and not fused_emit_learning):
+            raise ValueError("target block requires packed target-major separate edge without shared ring/arrival")
         if type(aggregate_edge_validity) is not bool:raise TypeError("aggregate_edge_validity must be boolean")
         if aggregate_edge_validity and fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
         self._aggregate_edge_validity=aggregate_edge_validity
@@ -618,8 +671,15 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             self._target_major_tensors=(device_order,device_inverse,original)
         self._shared_arrival_tensors=dense_arrival_layout(endpoints[0],endpoints[2],g.n_pre,self._config.max_delay) if shared_arrival else ()
         self._native_endpoints=endpoints
-        self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
-        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._shared_arrival_tensors,*self._target_major_tensors))
+        self._target_block_bases=()
+        block_bits=None
+        if target_block:
+            word,base,block_bits=pack_target_block_edges(*endpoints,g.n_pre,self._config.max_delay)
+            self._packed_edges=(word,)
+            self._target_block_bases=(base,)
+        else:
+            self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._target_major_tensors))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -637,7 +697,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -649,7 +709,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
-        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._shared_arrival_tensors,*self._target_major_tensors)
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._target_major_tensors)
         guarded=(*owned,self._native_table,self._constants)
         guards=(*self._native_guard,self._table_guard,self._constants_guard)
         # Structural layout corruption fails before any shader could index it.
@@ -693,6 +753,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         ptr,degree,key,rows,present=self._native_layout
         bptr,brows=self._budget_layout
         source,target,delay,inh=self._native_endpoints
+        edge_target=self._target_block_bases[0] if self._target_block_bases else target
         # Metal cannot bind an empty buffer, including pair-rule eligibility.
         dummy=current_pA.new_zeros(1)
         warg=weights if e else dummy
@@ -713,7 +774,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             dispatch+=2
             if e and not self._fused_emit_learning:
                 if self._packed_edges:
-                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],edge_target,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
                 else:
                     self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
                 dispatch+=1
