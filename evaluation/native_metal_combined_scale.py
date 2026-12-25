@@ -5,7 +5,6 @@ import math
 import statistics
 import time
 
-import psutil
 import torch
 from evaluation.native_metal_learning_chunk import NativeMetalLearningCircuit
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
@@ -38,6 +37,8 @@ def planning(n,steps,chunks):
             "estimate_bytes":estimate,"extra_headroom_bytes":extra,"required_bytes":estimate+extra}
 
 def preflight(n,steps,chunks):
+    # Optional host-memory probe is required only for an actual MPS run.
+    import psutil
     p=planning(n,steps,chunks)
     host=int(psutil.virtual_memory().available)
     recommended=int(torch.mps.recommended_max_memory());used=int(torch.mps.driver_allocated_memory())
