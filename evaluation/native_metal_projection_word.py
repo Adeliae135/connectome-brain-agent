@@ -21,38 +21,43 @@ from evaluation.native_metal_gpu_horizon1024 import planning_gpu_streamed
 from evaluation.matched_neural_step_benchmark import _metadata
 N=65536;STEPS=1024;CHUNK=512;TILE=64
 
-def preflight_projection_word():
-    import psutil
-    p=planning_gpu_streamed(N,STEPS,(CHUNK,CHUNK),TILE)
+def planning_projection_word(chunk):
+    if chunk not in (256,512):raise ValueError("unsupported matched chunk")
+    p=planning_gpu_streamed(N,STEPS,(chunk,chunk),TILE)
     # Two prepared static circuit layouts reside simultaneously. Keep all
     # previous reserves and add 128 MiB for the additional private layout.
     p["ledger"]["second_static_layout_reserve"]=128*1024**2
     p["estimate_bytes"]=max(p["floor_bytes"],sum(p["ledger"].values()))
     p["required_bytes"]=p["estimate_bytes"]+p["extra_headroom_bytes"]
+    return p
+
+def preflight_projection_word(chunk):
+    import psutil
+    p=planning_projection_word(chunk)
     host=int(psutil.virtual_memory().available);recommended=int(torch.mps.recommended_max_memory())
     used=int(torch.mps.driver_allocated_memory())
     return dict(p,host_available_bytes=host,mps_recommended_bytes=recommended,mps_driver_allocated_bytes=used,
                 allowed=p["state_allowed"] and min(host,recommended-used)>=p["required_bytes"])
 
 @torch.no_grad()
-def run(output):
+def run(output,chunk=CHUNK):
     import psutil
     dev=torch.device("mps")
     if not torch.backends.mps.is_available():raise RuntimeError("actual MPS required")
     report={"benchmark_kind":"native_metal_projection_word_v1","environment":_metadata(dev),"status":"in_progress",
-        "condition":{"neurons":N,"edges":N*16,"steps":STEPS,"chunk":CHUNK,"reference_tile":TILE,"learning":"competitive"},
+        "condition":{"neurons":N,"edges":N*16,"steps":STEPS,"chunk":chunk,"reference_tile":TILE,"learning":"competitive"},
         "limitations":["Same exact synthetic GPU-generated input, same horizon/chunk, full independent tiled reference and all native analog/spike outputs.",
                        "One target-local packed word replaces source/group plus per-slot row; existing budget pointer gives row base. All validity checks, precision and traversal order retained.",
                        "Boundary memory samples not peak; no generalized workload or default claim."],"parity":{}}
     def publish():write_report(output,report)
-    report["preflight"]=preflight_projection_word();publish()
+    report["preflight"]=preflight_projection_word(chunk);publish()
     if not report["preflight"]["allowed"]:
         report["status"]="blocked_memory";publish();raise RuntimeError("projection word memory preflight blocked")
     cfg,base,budget=create_streamed_workload(N,dev)
     cfg,_=condition(cfg,None,budget,"competitive")
     gpu=prepare_gpu_base(base,dev)
     assert cfg.connectivity.edge_count==N*16 and cfg.max_delay==4
-    names=("plain","packed");chunk_by=dict.fromkeys(names,CHUNK)
+    names=("plain","packed");chunk_by=dict.fromkeys(names,chunk)
     for k in names:
         count=reward_count=positive=negative=0
         for end,current,r in gpu_chunks(gpu,STEPS,chunk_by[k],dev):
@@ -122,7 +127,7 @@ def run(output):
         native_calls=counts,sample_orders=orders);publish()
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",type=Path,required=True);p.add_argument("--chunk",type=int,choices=(256,512),default=CHUNK);a=p.parse_args()
     if a.output.exists():raise FileExistsError("refuse to overwrite evidence")
-    a.output.parent.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2);run(a.output)
+    a.output.parent.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2);run(a.output,a.chunk)
 if __name__=="__main__":main()

@@ -721,6 +721,20 @@ headroom, and reserve an additional 128 MiB for two prepared layouts
 (required 3,440,124,928 bytes). Existing baseline regression
 workflow must pass; no default change until measured.
 
+Initial #460 actual job: all 11 dedicated tests passed (10.72s), including
+actual Metal exact outputs and injected faults. Full 512-step chunk
+benchmark correctly refused execution: required 3,440,124,928 bytes,
+available 3,419,602,944 (20,521,984 short), no timing or large parity
+claim. Exact blocked report
+`evaluation/results/native_metal_projection_word_512_blocked_qc.json`
+(1,939 bytes, SHA256 `a0eb479c5c5e2c1743e4a6a7797cd2e35d6d0a01caf2977ac0392ba63f66ecee`).
+Retain the original 512-step admission exactly; do not blindly retry.
+For the same 1024-step whole learning workload, compare both methods at
+256-step chunks, independent 64-step tiles. Halve actual current/trace
+buffer maxima, keeping 3 GiB floor, same 128 MiB headroom, state cap and
+additional 128 MiB for the second layout. Required 3,355,443,200 bytes.
+Measure the changed condition separately, not as a 512-step result.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

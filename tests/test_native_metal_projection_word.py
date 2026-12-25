@@ -117,3 +117,13 @@ def test_projection_word_shader_invalid_offset(mps):
         torch.mps.synchronize()
         assert bool((ok==1).all())==want
         assert float(pe)==(.25 if want else 0.)
+
+def test_projection_word_memory_ledger_retains_original_gate():
+    from evaluation.native_metal_projection_word import planning_projection_word
+    assert planning_projection_word(512)["required_bytes"]==3440124928
+    p=planning_projection_word(256)
+    assert p["required_bytes"]==3355443200 and p["native_state_limit"]==10000000
+    assert p["floor_bytes"]==3221225472 and p["extra_headroom_bytes"]==134217728
+    assert p["ledger"]["second_static_layout_reserve"]==134217728
+    assert p["ledger"]["native_trace_reserve"]==570425344
+    with pytest.raises(ValueError):planning_projection_word(384)
