@@ -1,0 +1,64 @@
+name: Native Metal learning stage profile
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_learning_profile.py"
+      - "tests/test_native_metal_learning_profile.py"
+      - ".github/workflows/native-metal-learning-profile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_learning_profile.py
+      - run: python -m evaluation.native_metal_learning_profile --output artifacts/native-metal-learning-profile.json
+      - name: Verify measured modes, counters and exact stage parity
+        run: |
+          python - <<'PY'
+          import json,math
+          d=json.load(open("artifacts/native-metal-learning-profile.json"))
+          assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":65536,"edges":1048576,"steps":256,"chunk":128,"learning":"competitive","activity":"stress"}
+          assert set(d["profile"])==set(d["parity"])==set(d["timing"])==set(d["threshold"])=={"plain","single","combined"}
+          assert d["native_calls"]=={k:{"steps":1536,"chunks":12,"last_dispatches":401} for k in ("plain","single","combined")}
+          stages={"integrate_step":32,"emit_project":32,"update_edge":32,"apply_budget":4,"finish_post_history":1}
+          mode="mps_event" if d["event_capability"]["supported"] else "synchronized_wall"
+          def valid(v):return all(math.isfinite(x) and x>=0 for x in v)
+          assert len(d["marker_control_ms"])==16 and valid(d["marker_control_ms"])
+          for t in d["threshold"].values():
+              assert t["spikes"]==29126 and t["spike_mismatches"]==0 and t["checkpoint"]=="passed" and t["max_abs_voltage_error"]<=2e-3
+          for p in d["parity"].values():
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0
+          assert len({p["spikes"] for p in d["parity"].values()})==len({p["changed_batch_edges"] for p in d["parity"].values()})==1
+          for p in d["timing"].values():
+              assert len(p["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in p["samples_seconds"])
+          for p in d["profile"].values():
+              assert p["mode"]==mode and p["probe_steps"]==32 and p["exact_output"]==p["restored_checkpoint"]=="passed"
+              assert len(p["uninstrumented_chunk_ms"])==3 and valid(p["uninstrumented_chunk_ms"])
+              assert set(p["stages"])==set(stages)
+              for k,n in stages.items():
+                  v=p["stages"][k];assert v["calls_per_probe"]==n and len(v["samples_ms"])==3
+                  assert all(len(x)==n and valid(x) for x in v["samples_ms"])
+                  assert len(v["instrumented_chunk_ms"])==3 and valid(v["instrumented_chunk_ms"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-learning-profile
+          path: artifacts/native-metal-learning-profile.json
+          if-no-files-found: warn
+          retention-days: 14
