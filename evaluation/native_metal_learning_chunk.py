@@ -300,18 +300,40 @@ def single_pass_projection_source(source):
     return source.replace(old,new)
 
 
-@lru_cache(maxsize=4)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False):
+
+def post_factor_source(source):
+    """Share the exact per-target depression coefficient, not the mutable trace."""
+    anchors=(
+        ("device uchar* history [[buffer(11)]],device float* post [[buffer(12)]],",
+         "device uchar* history [[buffer(11)]],device float* post [[buffer(12)]],device float* post_factor [[buffer(13)]],"),
+        ("    int slot=(start+t)%d,idx=slot*n+i;",
+         "    post_factor[i]=c[9]*(post[i]*c[6]);\n    int slot=(start+t)%d,idx=slot*n+i;"),
+        ("device float* arrival [[buffer(2)]],const device float* post [[buffer(3)]],",
+         "device float* arrival [[buffer(2)]],const device float* post_factor [[buffer(3)]],"),
+        ("float a=arrival[j]*c[5],p=post[k]*c[6];",
+         "float a=arrival[j]*c[5];"),
+        ("((c[9]*p)*event)", "(post_factor[k]*event)"),
+    )
+    for old,new in anchors:
+        if source.count(old)!=1:raise RuntimeError("Metal post factor source anchor changed")
+        source=source.replace(old,new)
+    return source
+
+@lru_cache(maxsize=8)
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
     if single_pass_projection:source=single_pass_projection_source(source)
+    if shared_post_factor:source=post_factor_source(source)
     return torch.mps.compile_shader(source)
 
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False):
+        if type(shared_post_factor) is not bool:raise TypeError("shared_post_factor must be boolean")
+        self._shared_post_factor=shared_post_factor
         if type(packed_edge_indices) is not bool:raise TypeError("packed_edge_indices must be boolean")
         if type(single_pass_projection) is not bool:raise TypeError("single_pass_projection must be boolean")
         if config.connectivity.device.type!="mps" or not torch.backends.mps.is_available():
@@ -348,7 +370,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -372,6 +394,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         pe=pending_exc.contiguous().clone();pi=pending_inh.contiguous().clone()
         ar=plasticity.arrival_trace.contiguous().clone()
         post=plasticity.post_trace.contiguous().clone()
+        postarg=current_pA.new_empty((n,)) if self._shared_post_factor else post
+        post_extra=(postarg,) if self._shared_post_factor else ()
         weights=plasticity.weights_nS.contiguous().clone()
         history=plasticity.spike_history.to(torch.uint8).contiguous().clone()
         el=plasticity.eligibility.contiguous().clone() if reward else current_pA.new_empty((0,))
@@ -396,14 +420,14 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         et={"threads":[e,1,1],"group_size":[min(e,256),1,1]}
         for t,mode in enumerate(modes):
             step=times[t:t+1]
-            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,**nt)
+            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,**nt)
             self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,**nt)
             dispatch+=2
             if e:
                 if self._packed_edges:
-                    self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,g.weights_nS.contiguous(),self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
                 else:
-                    self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
                 dispatch+=1
             if e and self._native_budget and mode==2:
                 self._library.apply_budget(weights,g.weights_nS.contiguous(),inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
