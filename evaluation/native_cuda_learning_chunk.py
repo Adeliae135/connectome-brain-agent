@@ -234,19 +234,37 @@ __global__ void apply_budget(float* weights,const float* original,const bool* in
 """
 
 
-@lru_cache(maxsize=1)
-def build_chunk():
+def inactive_projection_source(source):
+    """Skip inactive weight loads, retaining all bounds and prior validity.
+
+    The outer checkpoint validates initial weights; every changed edge is
+    checked before the next emission (and the cumulative flag never clears).
+    Zero reward inherits the prior state. For a valid nonnegative finite
+    weight, 0*w is signed zero; adding it to a fresh +0 or positive group
+    sum has no effect. An invalid prior state still rejects the whole chunk.
+    """
+    anchor="""            float w=weights[b*s.e+row];
+            sum=sum+float(sp[b*s.n+source])*w;"""
+    if source.count(anchor)!=1:
+        raise RuntimeError("dynamic projection multiply anchor changed")
+    return source.replace(anchor,"            if(sp[b*s.n+source])sum=sum+weights[b*s.e+row];")
+
+
+@lru_cache(maxsize=2)
+def build_chunk(skip_inactive_projection=False):
     from torch.utils.cpp_extension import load_inline
     os.environ.setdefault("MAX_JOBS","1")
-    return load_inline(name="connectome_native_cuda_learning_chunk_v1",cpp_sources=SIGNATURE+";",
-        cuda_sources=CUDA_SOURCE,functions=["native_learning_chunk"],with_cuda=True,
+    return load_inline(name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else ""),cpp_sources=SIGNATURE+";",
+        cuda_sources=inactive_projection_source(CUDA_SOURCE) if skip_inactive_projection else CUDA_SOURCE,functions=["native_learning_chunk"],with_cuda=True,
         extra_cflags=["-O3","-ffp-contract=off","-fno-fast-math"],
         extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"],verbose=False)
 
 
 class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
     """Opt-in batch-one CUDA full chunk; all existing boundary checks remain."""
-    def __init__(self,config,*,skip_zero_reward=True):
+    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False):
+        if type(skip_inactive_projection) is not bool:
+            raise TypeError("skip_inactive_projection must be boolean")
         if config.connectivity.device.type!="cuda" or config.connectivity.dtype!=torch.float32:
             raise ValueError("native complete learning requires actual FP32 CUDA")
         super().__init__(config,skip_zero_reward=skip_zero_reward)
@@ -269,7 +287,7 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
             rp.learning_rate if reward else 0.,p.weight_min,p.weight_max,budget,budget*(16*torch.finfo(torch.float32).eps))
         if not all(math.isfinite(x) and abs(x)<=torch.finfo(torch.float32).max for x in self._constants):
             raise ValueError("native learning constants not representable")
-        self._native_chunk=build_chunk()
+        self._native_chunk=build_chunk(skip_inactive_projection)
         self.last_native_host_calls=0
         self.last_native_dispatches=0
         self.native_chunk_calls=0

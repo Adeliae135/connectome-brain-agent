@@ -1587,3 +1587,30 @@ competitive stress horizon32 chunk16 against prior compiled_precise,
 compiled_group, compiled_validated baseline with complete independent
 reference/restore/threshold, native chunk/step counters, three matched
 samples, no warm recompile, no fixed-weight or cognition claim.
+
+
+### Actual native complete learning chunk (#430)
+
+Free Tesla T4, head `70d689db046ba326fd2ddfc536ab1b0e7b6c4907`, tree `7a4e98b666d1f6f28d69479c854f465e0eb12746`. All12 tests passed (107.55s), no skip, all exits0. [Raw report](../evaluation/results/native_cuda_chunk_65k_stress32_qc.json) SHA256 `0d3f39a9e746a5d60dc415d55e8fe2f10d1bebf7180772233ab9808a842fd03e` (5541 bytes), independently saved notebook verified, GPU returned.
+
+65K/1.05M competitive stress horizon32 chunk16, median compiled96.413→native171.277 steps/s (1.7765x same-run), paired ratios 1.045, 1.777, 1.057. All three pairs favor native, but baseline timing variability substantial; do not claim stable 77% gain or absolute historical best. Complete reference checkpoint/restore passed, zero spike mismatch (240299), 839325 changed weights. Native max voltage/adaptation/inhibitory current error zero, excitatory current1.8311e-4pA. Threshold29126 spikes exact, zero voltage error, checkpoint passed. 128 actual native steps in 8 warm/measured chunks, one native host call per chunk (66 launches in the final16-step chunk), all baseline compiler branches invoked, no warm recompilation. No default change.
+
+### Native learning scale and inactive-projection ablation (candidate)
+
+Reproduce and expand the full native approach to 65K and 131K circuits,
+128-step competitive stress horizon, chunks16 and64. Preserve the original
+10M learner state cap, with actual host/VRAM preflight including staging and
+layout estimates; unmeasured rows explicitly skipped. Compare compiled
+baseline, native full chunk unchanged, and opt-in native skip of inactive
+projection weight loads. Edge mapping/bounds remain checked; initial
+checkpoint and every changed weight are checked, cumulative invalid flag
+never clears, zero reward inherits checked unchanged weights. For valid
+nonnegative finite weights, an inactive product is signed zero and addition
+to the fresh positive-zero/nonnegative group sum is unchanged. No validity
+check is removed and invalid prior state must reject the transaction.
+Run old and new native paths on pair/reward/competitive, empty, signed-zero
+and all-inactive, threshold, corruption/overflow and restored boundaries;
+compare actual full checkpoint/reference and restored continuation on each
+measured row, both 65K and 131K threshold parity. Five counterbalanced
+timings per path, retain individual paired ratios and medians to expose
+runner variability; no default promotion until replicated sustained gain.

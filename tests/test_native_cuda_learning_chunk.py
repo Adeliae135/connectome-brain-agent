@@ -10,11 +10,14 @@ from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
 from evaluation.heterogeneous_circuit_benchmark import _assert_sections
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
 from evaluation.metal_incoming_benchmark import threshold_inputs
-from evaluation.native_cuda_learning_chunk import CUDA_SOURCE,budget_layout,NativeCudaChunkLearningCircuit,native_neural_math
+from evaluation.native_cuda_learning_chunk import CUDA_SOURCE,budget_layout,NativeCudaChunkLearningCircuit,native_neural_math,inactive_projection_source
 
 
 def test_native_chunk_source_and_cpu_rejection():
     assert native_neural_math() in CUDA_SOURCE
+    active=inactive_projection_source(CUDA_SOURCE)
+    assert "if(sp[b*s.n+source])sum=sum+weights[b*s.e+row];" in active
+    assert "row<0||row>=s.e" in active and "valid[j]=valid[j]&&ok;" in active
     assert "ok[id]=ok[id]&&valid&&rank==end;" in CUDA_SOURCE
     assert "valid[j]=valid[j]&&ok;" in CUDA_SOURCE
     assert "isfinite(change)" in CUDA_SOURCE
@@ -50,7 +53,8 @@ def compare(cfg,a,b):
 
 
 @pytest.mark.parametrize("mode,empty",[("pair",False),("reward",False),("competitive",False),("pair",True),("reward",True),("competitive",True)])
-def test_native_chunk_full_learning_and_restore(cuda,mode,empty):
+@pytest.mark.parametrize("skip",[False,True])
+def test_native_chunk_full_learning_and_restore(cuda,mode,empty,skip):
     cfg,drive,reward,budget=learning_workload(65,16,cuda)
     if empty:
         g=cfg.connectivity
@@ -58,7 +62,7 @@ def test_native_chunk_full_learning_and_restore(cuda,mode,empty):
             weights_nS=g.weights_nS[:0],is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
     cfg,signal=condition(cfg,reward,budget,mode)
     ref=PreparedLearningCircuit(cfg)
-    c=NativeCudaChunkLearningCircuit(cfg)
+    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
     a=ref.simulate(drive,modulator=signal);b=c.simulate(drive,modulator=signal)
     compare(cfg,a,b)
     assert c.last_native_host_calls==1 and c.last_native_dispatches==16*(3+int(not empty))+(int((signal!=0).sum()) if mode=="competitive" else 0)
@@ -82,11 +86,12 @@ def test_native_chunk_full_learning_and_restore(cuda,mode,empty):
 
 
 @pytest.mark.parametrize("mode",["pair","reward","competitive"])
-def test_native_chunk_threshold(cuda,mode):
+@pytest.mark.parametrize("skip",[False,True])
+def test_native_chunk_threshold(cuda,mode,skip):
     cfg,_,reward,budget=learning_workload(128,8,cuda)
     cfg,_=condition(cfg,reward,budget,mode)
     ref=PreparedLearningCircuit(cfg)
-    native=NativeCudaChunkLearningCircuit(cfg)
+    native=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
     graph=cfg.connectivity
     model=ref._model.initial_state(1,device=graph.device,dtype=graph.dtype)
     current,v,w,ge,gi,exc,inh=threshold_inputs(ref._parameters,(model.voltage_mV,model.adaptation_pA),cfg)
@@ -99,10 +104,11 @@ def test_native_chunk_threshold(cuda,mode):
     compare(cfg,a,b)
 
 
-def test_native_chunk_invalid_state_overflow_and_batch(cuda):
+@pytest.mark.parametrize("skip",[False,True])
+def test_native_chunk_invalid_state_overflow_and_batch(cuda,skip):
     cfg,drive,reward,budget=learning_workload(32,8,cuda)
     cfg,_=condition(cfg,reward,budget,"competitive")
-    c=NativeCudaChunkLearningCircuit(cfg)
+    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
     first=c.simulate(drive[:1],modulator=torch.zeros((1,1),device=cuda)).final_state
     l=c._learner
     el=torch.where(l.graph.is_inhibitory,0.,torch.full_like(first.plasticity.eligibility,1e30))
@@ -113,3 +119,34 @@ def test_native_chunk_invalid_state_overflow_and_batch(cuda):
     _assert_sections(previous,bad.to_sections(cfg),rtol=0,atol=0)
     with pytest.raises(ValueError,match="batch one"):
         c.simulate(drive[:1].expand(-1,2,-1),modulator=torch.zeros((1,2),device=cuda))
+
+
+def test_native_chunk_inactive_signed_zero_equivalence(cuda):
+    cfg,drive,reward,budget=learning_workload(65,16,cuda)
+    cfg,_=condition(cfg,reward,budget,"pair")
+    base=NativeCudaChunkLearningCircuit(cfg)
+    candidate=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)
+    first=base.simulate(torch.zeros_like(drive[:1])).final_state
+    w=first.plasticity.weights_nS.clone()
+    w[:,~cfg.connectivity.is_inhibitory]=-0.
+    state=replace(first,plasticity=replace(first.plasticity,weights_nS=w))
+    before=state.to_sections(cfg)
+    def identical(a,b):
+        for k in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA","spikes"):
+            x,y=getattr(a,k),getattr(b,k)
+            assert torch.equal(x,y)
+            if x.is_floating_point():assert torch.equal(torch.signbit(x),torch.signbit(y))
+        for f in ("arrival_trace","post_trace","weights_nS","spike_history"):
+            x,y=getattr(a.final_state.plasticity,f),getattr(b.final_state.plasticity,f)
+            assert torch.equal(x,y)
+            if x.is_floating_point():assert torch.equal(torch.signbit(x),torch.signbit(y))
+        _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)
+    a=base.simulate(torch.zeros_like(drive[:8]),initial_state=state)
+    b=candidate.simulate(torch.zeros_like(drive[:8]),initial_state=state)
+    assert not bool(a.spikes.any())
+    identical(a,b)
+    a=base.simulate(drive,initial_state=state)
+    b=candidate.simulate(drive,initial_state=state)
+    assert bool(a.spikes.any())
+    identical(a,b)
+    _assert_sections(before,state.to_sections(cfg),rtol=0,atol=0)
