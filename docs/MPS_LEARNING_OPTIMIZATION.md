@@ -1210,6 +1210,31 @@ conditional-store candidate is enabled. The native kernel still lives
 in the evaluation package and is imported only on explicit selection;
 library extraction remains a separate future task.
 
+### Bounded 262K synthetic sparse learning
+
+The existing reference eligibility state guard is 10,000,000 elements.
+At 262,144 neurons, delay depth four and 16 edges/neuron, the canonical
+state requires 13,893,632 elements and **must remain refused**. Instead
+construct a new synthetic eight-edge-average graph (2,097,152 total
+synapses); its three edge fields, post trace and spike history require
+7,602,176 elements, and two pending rings require 2,097,152. Neither
+cap is raised, no real brain graph is pruned, no FP32 state compressed.
+The lower average connectivity is intentionally a different workload,
+not a claim of equivalent expressiveness to 16 edges/neuron.
+
+Compare 128 and 256 step chunks at a common 512-step horizon, same
+packed planar edge256 MPS runtime and generated exact inputs, signed
+rewards, independent tiled reference of ALL analog/spike outputs,
+exact checkpoint/restore, threshold and actual changed synapses.
+Both cases run five alternating matched trials after warmup, using
+the same circuit; no automatic promotion for unqualified speed.
+A separate conservative resource ledger retains previous reserves
+and scale-aware headroom; admission fails before allocating the
+workload. CPU proof builds and validates the actual 262K initial
+state; actual Metal CI validates smaller 4K density/continuation.
+Full finite 262K speed results require a real adequately sized
+free M4 run and must not be inferred from passing smaller tests.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

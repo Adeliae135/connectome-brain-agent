@@ -24,8 +24,8 @@ PAIR = PairSTDPParameters(a_plus=.03, a_minus=.02, weight_max=1.)
 REWARD = ThreeFactorSTDPParameters(a_plus=.03, a_minus=.02, tau_eligibility_ms=20., weight_max=1.)
 
 
-def learning_workload(count, steps, device):
-    base, drive = workload(count, steps, torch.device("cpu"))
+def learning_workload(count, steps, device, *, edges_per_neuron=16):
+    base, drive = workload(count, steps, torch.device("cpu"), edges_per_neuron=edges_per_neuron)
     # Identical deterministic pulsed stimulation across modes, on top of
     # the heterogeneous fixed benchmark background. Sufficient events to
     # exercise arrival traces and reward modulation even in small cases.
