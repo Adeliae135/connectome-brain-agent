@@ -31,9 +31,11 @@ DT_MS = .2
 SIZES = (128, 1024, 4096)
 
 
-def workload(count: int, steps: int, device: torch.device):
+def workload(count: int, steps: int, device: torch.device, *, edges_per_neuron: int = 16):
+    if type(edges_per_neuron) is not int or not 1 <= edges_per_neuron <= 16:
+        raise ValueError("synthetic edges_per_neuron must be 1..16")
     rng = torch.Generator(device="cpu").manual_seed(SEED + count)
-    edges = count * 16
+    edges = count * edges_per_neuron
     pre = torch.randint(count, (edges,), generator=rng)
     post = torch.randint(count, (edges,), generator=rng)
     weights = torch.full((edges,), .25)
