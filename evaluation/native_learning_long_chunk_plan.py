@@ -2,6 +2,7 @@
 from core.delayed_pair_stdp import MAX_PLASTICITY_ELEMENTS
 
 NEURONS=65536
+LARGE_NEURONS=131072
 STEPS=256
 REPEATS=5
 METHOD_CHUNKS={"compiled128":128,"active64":64,"active128":128}
@@ -18,13 +19,17 @@ def methods_for_steps(steps):
     raise ValueError("outside bounded long learning chunk horizon")
 
 
-def conditions(steps=STEPS):
-    return {"neurons":NEURONS,"steps":steps,"edges":NEURONS*16,
+def conditions(steps=STEPS,neurons=NEURONS):
+    if neurons!=NEURONS and (neurons,steps)!=(LARGE_NEURONS,EXTENDED_STEPS):
+        raise ValueError("outside bounded learning size/horizon")
+    return {"neurons":neurons,"steps":steps,"edges":neurons*16,
             "activity_regime":"stress","learning":"competitive","method_chunks":methods_for_steps(steps)}
 
 
 def planning_bytes(neurons,steps,chunk,edges,delay):
-    if (neurons,edges,delay)!=(NEURONS,NEURONS*16,4) or steps not in (STEPS,EXTENDED_STEPS,LONGER_STEPS) or chunk not in methods_for_steps(steps).values():
+    if ((neurons!=NEURONS and (neurons,steps)!=(LARGE_NEURONS,EXTENDED_STEPS))
+            or (edges,delay)!=(neurons*16,4) or steps not in (STEPS,EXTENDED_STEPS,LONGER_STEPS)
+            or chunk not in methods_for_steps(steps).values()):
         raise ValueError("outside bounded long learning chunk plan")
     if steps%chunk or chunk>=steps:
         raise ValueError("at least one restored boundary required")
