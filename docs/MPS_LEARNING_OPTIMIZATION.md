@@ -477,7 +477,7 @@ Corrected immutable outputs are archived as
 `evaluation/results/native_metal_combined_scale_131k_qc.json`,
 `evaluation/results/native_metal_combined_long_65k_qc.json`.
 
-### Grouped native static layout guard (pending actual measurement)
+### Grouped native static layout guard
 
 Longer chunks reduce repeated static guard and private-layout preparation
 overhead; investigate the guard portion without dropping any checks.
@@ -494,6 +494,35 @@ expected three grouped guard dispatches per chunk in addition to unchanged
 401 runtime dispatches. Independent reference/restore, exact native
 state, threshold, five paired samples and faults in all owned tensors
 required before interpreting measured speed.
+
+Actual #453: 65K/1.048M full competitive 256/128, original guard
+494.2182 vs grouped 491.7095 steps/s (-0.51%, 1/5 faster).
+All 199 actual tests passed; 18 static tensors (59,180,108 bytes per
+snapshot), three additional explicit grouped guard dispatches, same
+runtime counters, 1,878,699 identical spikes and 839,325 changed edges,
+threshold 29,126 exact zero voltage error, independent full reference and
+restore and bit-exact native state. No measured speed advantage or
+default promotion; leave the validated experimental path disabled.
+Raw `evaluation/results/native_metal_layout_guard_65k256_qc.json`
+(4,576 bytes, SHA256 `2c7f60228ec0605a84369d595349b59c4729967efaa5c73b5fb78f471797deee`).
+
+### Longer chunk at 32K, horizon1024 (pending actual measurement)
+
+The actual 65K horizon512 experiment reproduced ~29% gain from chunk128
+to chunk256. For horizon1024 with chunk512, the existing conservative
+memory estimate at 65K is 4,496,293,888 bytes, exceeding the free macOS
+runner's previously observed available ~3.3 GB. Do not lower the gate.
+Measure 32,768 neurons, 524,288 synapses, horizon1024, chunks256 vs512
+on the same target-block circuit, with all previously validated flags
+and native grouped guard disabled. The unchanged preflight requires
+3,288,334,336 bytes and state 1,736,704 elements (limit 10M); if
+unavailable, record blocked_memory and do not report a rate. Both
+methods retain full analog outputs, independent reference/restore and
+exact native final, positive exact threshold spikes, signed rewards128/64,
+five paired samples, expected 6,144 steps with 24/12 chunks and
+801/1,601 last actual runtime dispatches. Compare within the same runner
+only; 32K is a smaller circuit than the 65K benchmark. No runtime or
+default change.
 
 ### Future reusable kernel library
 
