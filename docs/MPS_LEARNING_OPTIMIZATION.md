@@ -703,7 +703,7 @@ not allocator peaks. Verified raw report
 `evaluation/results/native_metal_gpu_horizon1024_65k_qc.json` (6,036 bytes,
 SHA256 `47fa5c9fe87163d299307248c5ad783d60baf019de06ad2cd0bf93357142c8b0`).
 
-### Target-local packed projection word (pending actual test)
+### Target-local packed projection word
 
 Reduce repeated synapse-delivery metadata reads, not the workload or
 precision. Stable target-major row IDs lie in a contiguous target range.
@@ -734,6 +734,36 @@ For the same 1024-step whole learning workload, compare both methods at
 buffer maxima, keeping 3 GiB floor, same 128 MiB headroom, state cap and
 additional 128 MiB for the second layout. Required 3,355,443,200 bytes.
 Measure the changed condition separately, not as a 512-step result.
+
+Actual #460 256-step matched run passed all 12 dedicated tests and 11
+legacy full learning regression tests. Plain 585.4953→packed625.8621
+steps/s (+6.894%, five matched pairs all faster), new 65K MPS full
+learning peak41.016M neuron-steps/s. Projection key+row logical bytes
+13,018,112→6,771,204 including shared target pointer (unique word
+6,509,056, exactly half old key+row); no claim of whole-process memory
+halving. Boundary MPS live/driver identical with both methods resident.
+All 67,108,864 input/spike positions, 268,435,456 analog positions,
+7,471,104 exact emitted spikes, 839,325 changed edges, threshold29,126
+and exact native final/restore passed. Default unchanged. Actual raw
+`evaluation/results/native_metal_projection_word_65k_qc.json` (6,410 bytes,
+SHA256 `faba2a524d247dff83519aea20e46d09ee74aee4b75afa6b823782ae15bf5bea`),
+legacy `evaluation/results/native_metal_learning_regression_460.json`
+(4,729 bytes, SHA256 `79f17c0e65f78b8ae7738268319971e964e3ca54720bc40e53932267835e5a62`).
+
+### Exact power-of-two delay ring mask (pending)
+
+Use compile-time mask d-1 for modulo indexing only on verified power-of-two
+ring depths <=1024. Host checks configured and actual ring size before
+dispatch, rejects unsupported depth and shared/fused ring paths. The
+previous history index is only evaluated for t>0, arrival index always
+nonnegative since 1<=delay<=d; step/ring bounds protect int32. Preserve
+the same chronological summation, learning, precision, state and gates.
+No extra per-edge metadata, no extra dispatch, no default change.
+Test all power-of-two depths through 1024 arithmetically and real MPS
+d=1,2,4,8 across pair/reward/competitive and restored state. Matched
+65K1024/256 GPU-generated full learning uses packed projection for both,
+same existing 3,355,443,200B preflight. Five paired timings, independent
+full tiled reference, exact native final/threshold and prior regression.
 
 ### Future reusable kernel library
 
