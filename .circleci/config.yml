@@ -1,0 +1,45 @@
+version: 2.1
+jobs:
+  m4pro-launch-geometry:
+    macos:
+      xcode: "16.4.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Screen five precise packed Metal launch geometries and validate winner
+          no_output_timeout: 12m
+          command: |
+            set -eu
+            SOURCE=96c0945ab8aa630a5b7064f6be1b6d664ec62c10
+            git fetch --no-tags origin "$SOURCE"
+            git checkout --detach "$SOURCE"
+            test "$(git rev-parse HEAD)" = "$SOURCE"
+            uname -m
+            sw_vers
+            sysctl -n machdep.cpu.brand_string
+            sysctl -n hw.ncpu
+            sysctl -n hw.memsize
+            python3 --version
+            python3 -m venv .venv
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","numpy","psutil","pytest","torch==2.16.0"],check=True,timeout=120)'
+            export PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=0
+            .venv/bin/python -c 'import torch; assert torch.backends.mps.is_available() and hasattr(torch.mps,"compile_shader"),"actual Metal shader API required"; x=torch.arange(8,device="mps",dtype=torch.float32); y=(x*x).sum(); torch.mps.synchronize(); assert y.item()==140; print("MPS_TENSOR_EXECUTION=PASS",flush=True)'
+            mkdir -p artifacts
+            .venv/bin/python -c 'import json,subprocess,os; from pathlib import Path; r={"source_head":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"source_tree":subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip(),"circle_workflow":os.environ.get("CIRCLE_WORKFLOW_ID"),"circle_build_num":os.environ.get("CIRCLE_BUILD_NUM"),"circle_branch":os.environ.get("CIRCLE_BRANCH"),"cpu":subprocess.check_output(["sysctl","-n","machdep.cpu.brand_string"],text=True).strip(),"memsize":int(subprocess.check_output(["sysctl","-n","hw.memsize"],text=True)),"logical_cpu_count":int(subprocess.check_output(["sysctl","-n","hw.ncpu"],text=True))}; Path("artifacts/m4pro-manifest.json").write_text(json.dumps(r,indent=2)+"\n"); print("SOURCE_MANIFEST",json.dumps(r),flush=True)'
+            echo "Independent CPU original 65K input proof starts"
+            CONNECTOME_M4PRO_LONG_PROOF=1 .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_metal_packed_long2048.py","-k","test_full_original_65k_cpu_isolated"],check=True,timeout=180)'
+            echo "Full 65K matched geometry screen and independent validation starts; 600s hard limit"
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.native_metal_launch_geometry","--neurons","65536","--output","artifacts/m4pro-launch-geometry.json"],check=True,timeout=600)'
+            .venv/bin/python -c 'import json; from evaluation.native_metal_launch_geometry import validate_report; d=json.load(open("artifacts/m4pro-launch-geometry.json")); validate_report(d,65536); assert all(t["spikes"]==29126 for t in d["threshold"].values()); print("M4PRO_LAUNCH_GEOMETRY",json.dumps({"timing":d["timing"],"paired":d["paired"],"selection":d["selection"]}),flush=True)'
+      - store_artifacts:
+          path: artifacts
+workflows:
+  one-time-free-m4pro-launch-geometry:
+    jobs:
+      - m4pro-launch-geometry:
+          filters:
+            branches:
+              only: adelie/circleci-m4pro-launch-geometry
+            tags:
+              ignore: /.*/
