@@ -235,7 +235,7 @@ Raw archived report `evaluation/results/native_metal_learning_budget_identity_65
 (4,335 bytes, SHA256 `171af45ac49166927baf3db55f861d881c00cd468686d30191f0b868ade8f27b`).
 No default change.
 
-### Shared ring slot (pending actual measurement)
+### Shared ring slot
 
 Opt-in host-constructed int32 table stores the current cyclic slot with
 each existing chunk step index. For delays in [1,d], delayed read
@@ -249,6 +249,36 @@ packed+single+factor+identity vs candidate, full matched 65K/1.048M
 competitive 256/128, exact native final, independent full reference/restore,
 threshold, five pairs; additional non-power-of-two rings and restored
 offsets as actual tests.
+
+Actual #446: combined 425.6068 to slot 425.4207 steps/s (-0.044% median
+throughput, -1.72% paired, 2/5 faster). No material benefit; not used as
+the next baseline. All 88 actual tests passed, 1,878,699 identical
+spikes, 839,325 changed edges, full reference/checkpoint/restore and
+exact native state; threshold 29,126 exact. Raw archived report
+`evaluation/results/native_metal_learning_ring_slot_65k256_qc.json`
+(4,358 bytes, SHA256 `d7c859d48f00e2856c3d06e97e749b07f87174b1f51b03a32243c20c81e9d06b`).
+Previous peak 432.0397 unchanged.
+
+### Stable private target-major edge order (pending actual measurement)
+
+The stress graph's canonical edges have random source/target order.
+Opt-in `target_major` stably sorts private edge arrays by target while
+preserving original within-target order. Both projection and budget
+row IDs are remapped in place, preserving each traversal position.
+The canonical adjacency, config and checkpoints are unchanged. Gather
+arrival, weights and eligibility into the private order at chunk entry;
+inverse gather at exit; original inhibitory weights and metadata follow
+the same permutation. Explicit bijection, stable sorting, domain and
+row remap validation on CPU; private tensor guards checked before
+device gathers, with a synchronized decision for this candidate only.
+Shader math unchanged. 20 bytes extra per edge for two int64 maps and
+FP32 originals, another 20 bytes per edge for their guard clones.
+Six edge-value reorders per competitive chunk plus temporary buffers;
+adjacent-equal-target fraction is a locality proxy, not GPU cache or
+bandwidth measurement. Compare previous packed/single/factor/identity
+flags (without slot) vs target-major on same 65K/1.048M 256/128; 128 MiB
+extra memory headroom preflight; actual parity, full reference, restored
+checkpoint and five paired warm timings. Default remains unchanged.
 
 ### Future reusable kernel library
 
