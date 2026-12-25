@@ -13,7 +13,7 @@ from evaluation.native_metal_large_sparse import (N,STEPS,CHUNKS,TILE,FANOUT,dim
 from evaluation.native_metal_combined_scale import expected_calls
 from evaluation.native_metal_launch_geometry import sample_orders,paired_selection
 from evaluation.native_metal_streamed_drive import make_chunk
-from evaluation.native_metal_learning_profile import exact_signed
+from evaluation.native_metal_vector_output import exact_signed
 
 
 def test_scale_state_limit_unchanged():
