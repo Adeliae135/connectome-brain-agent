@@ -332,3 +332,81 @@ def test_actual_cuda_spike_only_contract(device,n,empty):
     with pytest.raises(ValueError,match="current must be finite"):
         spike.simulate_spikes(invalid,initial_state=state)
     _assert_sections(before,state.to_sections(cfg),rtol=0,atol=0)
+
+
+@pytest.mark.parametrize("window",[64,128,256,512])
+def test_degree_balanced_sell_canonical_rows(window):
+    from evaluation.native_degree_balanced_layout import degree_balanced_layout,degree_permutation
+    from evaluation.metal_sell_circuit import sell_layout
+    cfg,_=workload(129,16,torch.device("cpu"))
+    g=cfg.connectivity
+    g=replace(g,weights_nS=torch.linspace(.125,.625,g.edge_count))
+    n=g.n_post
+    p,d,k,w=sell_layout(g,cfg.delay_steps,cfg.max_delay)
+    pp,pre,kk,ww=degree_balanced_layout(g,cfg.delay_steps,cfg.max_delay,window=window)
+    degree,forward,inverse=pre.split(n)
+    assert torch.equal(inverse[forward.long()].long(),torch.arange(n))
+    assert bool((torch.arange(n)//window==forward.long()//window).all())
+    assert kk.numel()<=k.numel()
+    for i in range(n):
+        row=int(inverse[i]);count=int(d[i])
+        assert forward[row]==i and degree[row]==count
+        original=p[i//32]+torch.arange(count)*32+i%32
+        sorted_row=pp[row//32]+torch.arange(count)*32+row%32
+        assert torch.equal(k[original],kk[sorted_row])
+        assert torch.equal(w[original],ww[sorted_row])
+    forward,inverse=degree_permutation(torch.zeros(n,dtype=torch.long),window)
+    assert torch.equal(forward,torch.arange(n)) and torch.equal(inverse,torch.arange(n))
+
+
+def test_degree_balanced_cuda_source_keeps_checked_canonical_state():
+    from evaluation.native_incoming_circuit import cuda_degree_balanced_source
+    base=single_pass_source(skip_inactive_source(byte_history_source(CUDA_SOURCE)))
+    candidate=cuda_degree_balanced_source(base)
+    assert "check_tensor(pre,3*n,at::kInt,device)" in candidate
+    assert "pr[2*s.n+i]!=row" in candidate and "pre[2*s.n+i]!=row" in candidate
+    assert "valid[row]=int(bool(valid[row])" in candidate
+    assert "pending[canonical]=a.ok?a.e:-1.0f" in candidate
+    assert candidate[candidate.index("    float v=state[i]"):candidate.index("    valid[row]")]==base[base.index("    float v=state[i]"):base.index("    valid[i]")]
+    assert "source>=s.n" in candidate and "base<0||bound<base" in candidate
+
+
+@pytest.mark.parametrize("n,empty",[(65,False),(129,False),(257,False),(65,True)])
+def test_actual_cuda_degree_balanced_canonical_checkpoint(device,n,empty):
+    if device.type!="cuda":
+        pytest.skip("actual CUDA required")
+    from evaluation.native_incoming_circuit import NativeCudaDegreeBalancedCircuit
+    cfg,drive=workload(n,32,device)
+    g=cfg.connectivity
+    if empty:
+        cfg=replace(cfg,connectivity=replace(g,pre_indices=g.pre_indices[:0],
+            post_indices=g.post_indices[:0],weights_nS=g.weights_nS[:0],
+            is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
+    else:
+        w=torch.linspace(.125,.625,g.edge_count,device=device)
+        w[::5]=-0.;w[1::5]=0.;w[2::5]=torch.finfo(torch.float32).tiny
+        cfg=replace(cfg,connectivity=replace(g,weights_nS=w))
+    drive.fill_(50.);drive[0,0,0]=100000.;drive[3,0,-1]=100000.;drive[17,0,n//2]=100000.
+    full=NativeSinglePassSellCircuit(cfg);candidate=NativeCudaDegreeBalancedCircuit(cfg,window=128)
+    a=full.simulate(drive);b=candidate.simulate(drive)
+    assert torch.equal(a.spikes,b.spikes)
+    for k in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        torch.testing.assert_close(getattr(a,k),getattr(b,k),rtol=0,atol=0)
+    _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)
+    q=threshold_check(cfg,candidate,PreparedFixedCircuit(cfg))
+    assert q["spike_mismatches"]==q["outside_voltage_tolerance"]==0
+    from evaluation.metal_byte_sell_benchmark import check_streaming
+    r=check_streaming(cfg,full,candidate,drive,16,reference_chunk=4)
+    assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
+    assert all(v==0 for v in r["max_abs_trace_errors"].values())
+    assert candidate._incoming[2].numel()<=full._incoming[2].numel()
+    state=b.final_state;before=state.to_sections(cfg)
+    # Corrupt private forward map; device validity must fail closed.
+    original=int(candidate._incoming[1][n])
+    candidate._incoming[1][n]=-1
+    try:
+        with pytest.raises(ValueError,match="chunk rejected"):
+            candidate.simulate(drive[:2],initial_state=state)
+        _assert_sections(before,state.to_sections(cfg),rtol=0,atol=0)
+    finally:
+        candidate._incoming[1][n]=original

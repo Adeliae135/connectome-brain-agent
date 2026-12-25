@@ -1495,3 +1495,14 @@ Same-run 131072 neurons / 2097152 edges, sparse horizon512 chunk512: 2179.94→2
 ### CUDA explicit spike/checkpoint readout
 
 Port the previously verified Metal lightweight readout contract to the native bitpacked CUDA circuit. Retain every step's spike and exact complete canonical checkpoint, all FP32 integration, synaptic delivery, per-step validity checks, input/graph integrity, and restore. Only intermediate analog output writes and their allocation are omitted. At 131K chunk512, the analog buffer is 1 GiB → 4-byte dummy; public spikes and private bitset still allocated. Benchmark against identical bitpacked full-analog path and independently checked dense reference. No default change; separate throughput contract, not a faster full-trace claim or proof of cognition. 
+
+
+### Actual CUDA lightweight readout (#426)
+
+Free Tesla T4, exact head `bd4585f337031bbc05f0373be8c66348dd386266`, tree `5b041815a379b138f95b2a762c306ebc40559faf`. 5 selected tests passed, 4 skipped, 45 deselected, 209.01s. Runner/test/benchmark exit 0. [Raw report](../evaluation/results/native_cuda_spikes_131k_sparse512_qc.json), SHA256 `38184dfb313316e27b235872c9777d930e73f766c61eacdc54a392f3c4cd8129` (3525 bytes), verified saved notebook, GPU returned.
+
+131K neurons / 2.097M synapses, sparse horizon512 chunk512: full analog 2396.01 vs spike/checkpoint 2373.14 steps/s (-0.95% same-run). Analog output allocation 1 GiB→4B dummy, all spikes/final canonical checkpoint exact, dense full analog errors zero, threshold 58252. Small tail/empty/restore/invalid tests passed. No claim of faster full circuit; memory saving can support scaling. No default change.
+
+### CUDA degree-balanced local SELL rows
+
+Sort target rows stably by in-degree within 256-neuron windows, preserving per-target stable group/edge order and canonical source IDs. Both forward/inverse mapping checks in kernels, canonical trace/state/checkpoint output and fail-closed validity. Candidate keeps byte history, separate from warp bitset (which assumes canonical lane groups), adds mapping arrays and initialized invalid-output sentinels. Compare actual padding and throughput versus exact native single-pass byte baseline on identical full analog 131K sparse workload. No default promotion; no speed estimate from padding. 
