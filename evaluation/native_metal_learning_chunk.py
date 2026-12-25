@@ -619,9 +619,69 @@ def compress_arrival(ar,groups,representative,present):
         raise ValueError("checkpoint arrival traces are not exactly factorable by source and delay")
     return values.contiguous()
 
+# Verify immutable private tensors with exact, failure-only device latches.
+# Groups limit argument bindings; the caller still synchronizes before gathers.
+_GUARD_TYPES={torch.uint8:"u8",torch.int32:"i32",torch.int64:"i64",torch.float32:"f32"}
+
+def native_layout_guard_source(kinds):
+    if not 1<=len(kinds)<=8 or any(k not in ("u8","i32","i64","f32") for k in kinds):
+        raise ValueError("unsupported native guard group")
+    params=[];checks=[]
+    for i,k in enumerate(kinds):
+        ty={"u8":"uchar","i32":"uint","i64":"uint","f32":"float"}[k]
+        params += [f"const device {ty}* a{i} [[buffer({2*i})]]",
+                   f"const device {ty}* b{i} [[buffer({2*i+1})]]"]
+        if k=="i64":
+            eq=f"a{i}[2*j]==b{i}[2*j] && a{i}[2*j+1]==b{i}[2*j+1]"
+        elif k=="f32":
+            eq=f"a{i}[j]==b{i}[j] && as_type<uint>(a{i}[j])==as_type<uint>(b{i}[j])"
+        else: eq=f"a{i}[j]==b{i}[j]"
+        checks.append(f"if(j<uint(lengths[{i}]) && !({eq})) invalid=true;")
+    params += [f"const device int* lengths [[buffer({2*len(kinds)})]]",
+               f"device atomic_int* ok [[buffer({2*len(kinds)+1})]]",
+               "uint j [[thread_position_in_grid]]"]
+    return ("#include <metal_stdlib>\nusing namespace metal;\n"
+            "kernel void check_guard("+", ".join(params)+"){\n"
+            "bool invalid=false;\n"+"\n".join(checks)+
+            "\nif(invalid)atomic_store_explicit(ok,0,memory_order_relaxed);\n}\n")
+
+@lru_cache(maxsize=32)
+def build_native_layout_guard(kinds):
+    if not hasattr(torch.mps,"compile_shader"):raise RuntimeError("Metal shader API unavailable")
+    return torch.mps.compile_shader(native_layout_guard_source(kinds))
+
+def native_layout_guard(guarded,guards):
+    """Verify every original element, including float equality and signed zero.
+    Empty pairs have no elements to compare; host metadata has already matched.
+    No cached device validity. Each call starts a new failure-only flag.
+    """
+    if len(guarded)!=len(guards) or not guarded:raise ValueError("native guard length mismatch")
+    for a,b in zip(guarded,guards,strict=True):
+        if (a.dtype not in _GUARD_TYPES or a.shape!=b.shape or a.dtype!=b.dtype
+            or a.device!=b.device or a.device.type!="mps" or not a.is_contiguous() or not b.is_contiguous()
+            or a.numel()>=2**30 or a.device!=guarded[0].device):
+            raise ValueError("native guard metadata mismatch")
+    pairs=[(a,b) for a,b in zip(guarded,guards,strict=True) if a.numel()]
+    ok=torch.ones(1,device=guarded[0].device,dtype=torch.int32)
+    calls=0
+    for start in range(0,len(pairs),8):
+        group=pairs[start:start+8]
+        kinds=tuple(_GUARD_TYPES[a.dtype] for a,b in group)
+        lengths=torch.tensor([a.numel() for a,b in group],dtype=torch.int32,device=ok.device)
+        count=max(a.numel() for a,b in group)
+        build_native_layout_guard(kinds).check_guard(*(x for pair in group for x in pair),lengths,ok,
+            threads=[count,1,1],group_size=[min(count,256),1,1])
+        calls+=1
+    return (ok==1).all(),calls
+
+
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False):
+        if type(native_guard) is not bool:raise TypeError("native_guard must be boolean")
+        if native_guard and not target_major:raise ValueError("native guard requires target-major pre-gather validation")
+        self._native_guard_enabled=native_guard
+        self.last_native_guard_dispatches=0
         if type(target_block) is not bool:raise TypeError("target_block must be boolean")
         if target_block and not (packed_edge_indices and target_major and not shared_ring_slot and not shared_arrival and not fused_emit_learning):
             raise ValueError("target block requires packed target-major separate edge without shared ring/arrival")
@@ -715,11 +775,16 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         # Structural layout corruption fails before any shader could index it.
         if any(t.shape!=u.shape or t.dtype!=u.dtype or t.device!=u.device or not t.is_contiguous() for t,u in zip(guarded,guards,strict=True)):
             raise ValueError("native Metal learning layout metadata mismatch")
-        layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(guarded,guards,strict=True))).all()
-        layout_ok=layout_ok & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all() & (torch.signbit(self._constants)==torch.signbit(self._constants_guard)).all()
+        self.last_native_guard_dispatches=0
+        if self._native_guard_enabled:
+            layout_ok,self.last_native_guard_dispatches=native_layout_guard(guarded,guards)
+        else:
+            layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(guarded,guards,strict=True))).all()
+            layout_ok=layout_ok & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all() & (torch.signbit(self._constants)==torch.signbit(self._constants_guard)).all()
+            if self._target_major_tensors:
+                layout_ok=layout_ok & (torch.signbit(self._target_major_tensors[2])==torch.signbit(self._native_guard[-1])).all()
         if self._target_major_tensors:
             # New permutation indices must be checked before device gathers.
-            layout_ok=layout_ok & (torch.signbit(self._target_major_tensors[2])==torch.signbit(self._native_guard[-1])).all()
             if not bool(layout_ok):raise ValueError("native Metal chunk rejected: target-major layout corrupted")
             order,inverse,original=self._target_major_tensors
         else:

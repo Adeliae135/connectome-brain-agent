@@ -459,6 +459,42 @@ Different scale jobs use separate free runners, so cross-run ratios
 are descriptive, not causal. Longer chunks are a promising next step,
 subject to full trace memory and independent checkpoint validation.
 
+Corrected #452 matrix (head `f991e5f3b29553f1572512dc67f8c6e658e79400`,
+synthetic checkout `53ec6da455c0a92493282a883b24667574a4d3d8`,
+run 51777881695): actual MPS, PR and push architecture (Linux,
+Windows, macOS) and safe audit all passed. No runtime changes.
+65K 128/64 combined 298.1721 to block 342.3792 (+14.83%, 4/5),
+131K 128/64 199.8636 to 206.4071 (+3.27%, 5/5, 27.054M
+neuron-steps/s); 65K 512 horizon chunk128 414.1869 to chunk256
+536.6479 (+29.57%, 5/5). Both long-chunk experiments thus reproduced
+~29% within-run improvement; earlier 556.8272 remains the independent
+peak. The shorter 65K target-block benefit is inconsistent across runs,
+so no automatic selection or default change is warranted.
+All three exact native final and six reference/restore checks passed,
+zero spike mismatches and 29,126/58,252 threshold spikes exact.
+Corrected immutable outputs are archived as
+`evaluation/results/native_metal_combined_scale_65k_qc.json`,
+`evaluation/results/native_metal_combined_scale_131k_qc.json`,
+`evaluation/results/native_metal_combined_long_65k_qc.json`.
+
+### Grouped native static layout guard (pending actual measurement)
+
+Longer chunks reduce repeated static guard and private-layout preparation
+overhead; investigate the guard portion without dropping any checks.
+Optional target-major-only `native_guard=True` directly compares all
+immutable guard pairs on MPS in groups of up to eight pairs with an
+atomic failure-only latch; synchronous pre-gather rejection remains.
+Compare original dtype, shape, device, contiguity and all element values.
+FP32 equality plus identical bit patterns preserve both signs of zero
+and reject NaN; int64 compares both words; uint8/int32 compare exactly.
+No cached validity, no new persistent tensor storage, no default change.
+Full competitive FP32 learning 65K/1.048M horizon256/chunk128 same
+target-block configuration in both methods; 18 guarded tensors,
+expected three grouped guard dispatches per chunk in addition to unchanged
+401 runtime dispatches. Independent reference/restore, exact native
+state, threshold, five paired samples and faults in all owned tensors
+required before interpreting measured speed.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
