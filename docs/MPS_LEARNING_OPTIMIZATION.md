@@ -832,7 +832,7 @@ SHA256 `b80e07833d3c44f7cf723a7d67b3ab0182a3ce3b59635e237a3bfe87d8178229`),
 SHA256 `8259567008a8d59660be906257b14eaa6c9d877eaa08469e1299eb20b0472740`).
 Source: [CircleCI #284](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/284/details?useNewPipelines=true&workflowId=044b7d3f-5f0d-49bf-8b8a-7025cdc0b526).
 
-### Bounded 131K full learning scale (pending actual M4 Pro)
+### Bounded 131K full learning scale
 
 Generalize only the existing projection-word benchmark (default 65K
 unchanged), bounded 131,072 neurons/2,097,152 edges, horizon1024,
@@ -846,6 +846,68 @@ current positions and reward/fingerprint for 131K, only on the larger
 free M4 environment. Actual MPS admission, independent whole traces,
 native exact checkpoint/restore and zero spike mismatch required. No
 paid usage, no default change, no biological or cognitive claim.
+
+Actual CircleCI #288: source `1fa4420f769afda7714b226450f80b9abef83dd6`,
+tree `bfae19befbf4101c66c1cafd335f9dd82bfa3c03`, job5
+9908d024-99f0-42ed-9020-edcc304c80a8, actual Apple M4 Pro (Virtual),
+6 logical CPUs, 28 GiB RAM, macOS15.3.2 ARM64, Torch2.16 MPS.
+Independent original CPU proof passed (1 passed, 13 deselected, 7.66s).
+At 131K/1024/512, plain1,239.5437→packed1,265.1241 steps/s
+(+2.0637%, five of five pairs faster), 165.822M neuron-steps/s. This
+is close to the distinct 65K M4 test's 162.135M neuron-steps/s, not a
+same-run hardware comparison. 134,217,728 drive and spike positions,
+536,870,912 analog positions, 14,942,208 spikes and 1,678,500 changed
+batch edges, threshold58,252 with zero mismatch and zero threshold voltage
+error; exact native checkpoint and restore, independent trace voltage
+max 1.90735e-5 mV within unchanged tolerance. Native counters6144/12/1601.
+Packed projection26,062,848→13,555,716 bytes including shared pointer.
+Boundary MPS live2,487,151,360 and packed driver3,465,560,064 bytes,
+not allocator peaks. Required5,806,498,816, host24,515,067,904 and
+recommended MPS20,043,186,176. Free credits1,605→2,831/30,000
+(1,226 used, 27,169 remaining), no paid usage. No default change.
+Source [CircleCI #288](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/288/details?useNewPipelines=true).
+Exact displayed artifact text copies, locally hashed:
+`evaluation/results/circleci_m4pro_projection_131k_manifest.json` (360 bytes,
+SHA256 `ff9e37ef9e6627081c0e85b13a6bb8e9be530b2604adfbaaf087fffed1f870b5`),
+`evaluation/results/circleci_m4pro_projection_131k_qc.json` (6,401 bytes,
+SHA256 `92827f7661858d6f40c775fdcf3df9f84ed6edbfd791cc898c251ef0f452003c`).
+GitHub MPS 65K/1024/256 regression #463 separately passed 13 tests,
+one intentional skip; plain593.6642→packed625.4663 steps/s (+5.357%,
+5/5 faster) with full parity. Archive
+`evaluation/results/native_metal_projection_regression_463.json` (6,412 bytes,
+SHA256 `124776389a8c39f18c9f2056c75b9d016c3756caa0468c05552a75448ec46ee0`).
+
+### Packed projection longer-chunk experiment
+
+Compare exactly the existing packed full FP32 competitive learning
+backend at a common 2,048-step horizon, chunks 512 and 1,024,
+with identical inputs/learning, full independent 64-step reference
+tiles, restored continuation and exact native final checkpoints.
+Potential gain comes from amortizing chunk validation, state permutation,
+packing and host submission; this is never an accuracy shortcut.
+5 paired alternating timings and one warmup each, all spike and analog
+positions, 128 positives/128 negatives and identical changed weights.
+New benchmark only: existing runtime, projection-word default and
+prior conditions remain unchanged. Dedicated actual GitHub MPS at
+4,096 neurons precedes any 65K full M4 Pro run. Large 65K case
+requires 4,983,636,992 bytes; small 4K requires unchanged 3 GiB floor
+plus 128 MiB headroom (3,355,443,200). Equal-chunk headroom and added
+128 MiB static-layout reserve retained, 10M state cap unchanged,
+no use of physical M4 Pro or biological equivalence claim. A large
+independent CPU original-input proof must pass before the large run.
+Do not promote or repeat resource usage without measured gain.
+
+Initial #464 GitHub actual 4K attempt: 9 tests passed and one intentional
+large CPU proof skip. The actual benchmark refused memory admission:
+3,355,443,200 required, 3,327,197,184 host available (28,246,016 bytes
+short), so no timings or circuit parity were produced. Unchanged gate.
+The updated workflow recognizes and explicitly marks only verified
+admission refusal, not a runtime failure or incomplete report; required
+actual 4K and 65K comparisons must both pass on an admitted free M4 Pro
+virtual resource before acceptance. Do not repeatedly rerun the limited
+GitHub host. Raw blocked report
+`evaluation/results/native_metal_packed_long2048_464_blocked.json`
+(1,972 bytes, SHA256 `22846c6704a37aa2667018dd1e9eed00cce30647007357739748c75f9cedfd14`).
 
 ### Future reusable kernel library
 

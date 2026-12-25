@@ -1,0 +1,57 @@
+name: Native Metal packed long 2048
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_packed_long2048.py"
+      - "tests/test_native_metal_packed_long2048.py"
+      - ".github/workflows/native-metal-packed-long2048.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_packed_long2048.py
+      - name: Run admitted actual Metal comparison (report memory refusal separately)
+        run: |
+          if python -m evaluation.native_metal_packed_long2048 --neurons 4096 --output artifacts/native-metal-packed-long2048.json; then
+            echo "Actual full Metal comparison executed"
+          else
+            python - <<'PY'
+          import json
+          from evaluation.native_metal_packed_long2048 import verify_memory_blocked
+          verify_memory_blocked(json.load(open("artifacts/native-metal-packed-long2048.json")),4096)
+          PY
+            echo "::warning title=GPU memory admission refused::Full actual benchmark NOT executed; a larger admitted MPS run remains required before acceptance."
+          fi
+      - name: Verify actual full comparison or explicit admission refusal
+        run: |
+          python - <<'PY'
+          import json
+          from evaluation.native_metal_packed_long2048 import verify_report,verify_memory_blocked
+          d=json.load(open("artifacts/native-metal-packed-long2048.json"))
+          if d["status"]=="blocked_memory":
+              verify_memory_blocked(d,4096)
+              print("BLOCKED_MEMORY: no actual timings or parity, external admitted MPS verification required")
+          else:
+              verify_report(d,4096)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-packed-long2048
+          path: artifacts/native-metal-packed-long2048.json
+          if-no-files-found: warn
+          retention-days: 14
