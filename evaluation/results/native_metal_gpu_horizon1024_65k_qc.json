@@ -1,0 +1,226 @@
+{
+  "benchmark_kind": "native_metal_gpu_horizon1024_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T13:13:48.266333+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "24f13b40bc4e238ed0c54d13f80e9941ec4a3d28",
+    "github_run_id": "51790477507"
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 1024,
+    "chunks": {
+      "short": 256,
+      "long": 512
+    },
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Only exact synthetic GPU-generated inputs, full independent tiled reference and all native analog/spike outputs.",
+    "Streamed-specific reserve includes three current-drive copies for input parity, basis and rewards; old full-drive estimate and safety floor retained.",
+    "Boundary memory samples not peak; no generalized workload or default claim."
+  ],
+  "parity": {
+    "short": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.00012969970703125
+      },
+      "spike_mismatches": 0,
+      "spikes": 7471104,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 67108864,
+      "compared_analog_positions": 268435456,
+      "native_chunks": 4,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 285212672,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 356515840,
+      "sampled_memory": {
+        "samples": 42,
+        "baseline_bytes": {
+          "rss": 793198592,
+          "mps_live": 219903488,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 795672576,
+          "mps_live": 708540928,
+          "mps_driver": 1267744768
+        }
+      }
+    },
+    "long": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00042724609375,
+        "inhibitory_current_pA": 0.0001983642578125
+      },
+      "spike_mismatches": 0,
+      "spikes": 7471104,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 67108864,
+      "compared_analog_positions": 268435456,
+      "native_chunks": 2,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 570425344,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 641728512,
+      "sampled_memory": {
+        "samples": 38,
+        "baseline_bytes": {
+          "rss": 689504256,
+          "mps_live": 219903488,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 732741632,
+          "mps_live": 1060863488,
+          "mps_driver": 1804615680
+        }
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 4496293888,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 67108864,
+    "full_drive_tiled_required_bytes": 3640655872,
+    "ledger": {
+      "native_trace_reserve": 1140850688,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 403448832
+    },
+    "estimate_bytes": 3221225472,
+    "required_bytes": 3288334336,
+    "host_available_bytes": 3650273280,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "input_exact": {
+    "short": {
+      "drive_positions": 67108864,
+      "reward_positions": 1024,
+      "positive": 64,
+      "negative": 64,
+      "max_generated_drive_bytes": 67108864
+    },
+    "long": {
+      "drive_positions": 67108864,
+      "reward_positions": 1024,
+      "positive": 64,
+      "negative": 64,
+      "max_generated_drive_bytes": 134217728
+    }
+  },
+  "basis_bytes": 524288,
+  "threshold": {
+    "native": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed",
+  "timing": {
+    "short": {
+      "samples_seconds": [
+        1.7553942920000054,
+        1.809201666999968,
+        1.8379466249999723,
+        1.8707105830000046,
+        1.8038012910000134
+      ],
+      "median_seconds": 1.809201666999968,
+      "steps_s": 565.9954988312633,
+      "neuron_steps_s": 37093081.01140567
+    },
+    "long": {
+      "samples_seconds": [
+        1.5782273749999831,
+        1.5704321250000248,
+        1.6831747080000241,
+        1.677417165999941,
+        1.6690267919999542
+      ],
+      "median_seconds": 1.6690267919999542,
+      "steps_s": 613.5311936922029,
+      "neuron_steps_s": 40208380.30981221
+    }
+  },
+  "paired": {
+    "ratios": [
+      1.1122569027799458,
+      1.1520406633301261,
+      1.091952378005876,
+      1.1152327643462725,
+      1.080750350830835
+    ],
+    "median_ratio": 1.1122569027799458,
+    "faster_pairs": 5,
+    "median_throughput_ratio": 1.083985994516029
+  },
+  "native_calls": {
+    "short": {
+      "steps": 6144,
+      "chunks": 24,
+      "last_dispatches": 801
+    },
+    "long": {
+      "steps": 6144,
+      "chunks": 12,
+      "last_dispatches": 1601
+    }
+  },
+  "sample_orders": [
+    [
+      "short",
+      "long"
+    ],
+    [
+      "long",
+      "short"
+    ],
+    [
+      "short",
+      "long"
+    ],
+    [
+      "long",
+      "short"
+    ],
+    [
+      "short",
+      "long"
+    ]
+  ]
+}

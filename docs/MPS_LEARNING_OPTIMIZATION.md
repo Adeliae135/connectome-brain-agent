@@ -669,7 +669,7 @@ Raw `evaluation/results/native_metal_gpu_drive_65k_qc.json`
 CPU regression `evaluation/results/native_metal_streamed_drive_65k_regression_458.json`
 (5,842 bytes SHA256 `de0b0ca581b764357f287d395c3fc8ddfa40f12c84295be4cbe390cc7bdae8f1`).
 
-### GPU-streamed 65K horizon1024, chunk256 vs512 (pending)
+### GPU-streamed 65K horizon1024, chunk256 vs512
 
 Use the verified GPU generator only, never a full-horizon drive in the
 actual MPS benchmark. Independent isolated CPU test compares every
@@ -687,6 +687,53 @@ unchanged for their paths; no broad admission change. Exact GPU input
 generation cost included in five paired timing samples; separate
 boundary memory diagnostics, not actual allocator peak. This is an
 isolated synthetic benchmark, no runtime or default changes.
+
+Actual #459: all seven dedicated tests, full independent tiled reference and
+native checkpoint/restore passed, including zero spike mismatches across
+67,108,864 spike and 268,435,456 analog positions per method, 7,471,104
+identical emitted spikes and 839,325 changed synapses. Threshold29,126
+exact, full native final bitwise exact, no default change.
+65K whole competitive learning 565.9955→613.5312 steps/s (+8.40% median
+throughput), all 5 matched pairs faster; 40.208M neuron-steps/s.
+This is the highest measured 65K full learning MPS rate so far, not a
+fixed-weight inference or biological/cognitive measurement. Direct GPU
+generation included. 512-step trace still larger than 256; boundary MPS
+live708,540,928→1,060,863,488 and driver1,267,744,768→1,804,615,680 bytes,
+not allocator peaks. Verified raw report
+`evaluation/results/native_metal_gpu_horizon1024_65k_qc.json` (6,036 bytes,
+SHA256 `47fa5c9fe87163d299307248c5ad783d60baf019de06ad2cd0bf93357142c8b0`).
+
+### Target-local packed projection word (pending actual test)
+
+Reduce repeated synapse-delivery metadata reads, not the workload or
+precision. Stable target-major row IDs lie in a contiguous target range.
+Pack source, delay/polarity group and target-local weight offset into a
+single nonnegative int32 word for each SELL slot. Retrieve the row base
+from the existing target budget pointer. Validate every live slot,
+round-trip source/group/row, bijection and domain; reject unsupported
+bit widths rather than truncate. Preserve ordered single-pass sums,
+globally-present zero additions, range checks, finite checks, guards,
+all checkpoint contracts. Opt-in only. Same GPU-generated 65K/1024/
+512-step chunks and 64-step independent reference, compare five paired
+full learning timings, full native outputs, restore and threshold.
+Keep the 3 GiB floor and 10M state cap, the existing same-chunk 128 MiB
+headroom, and reserve an additional 128 MiB for two prepared layouts
+(required 3,440,124,928 bytes). Existing baseline regression
+workflow must pass; no default change until measured.
+
+Initial #460 actual job: all 11 dedicated tests passed (10.72s), including
+actual Metal exact outputs and injected faults. Full 512-step chunk
+benchmark correctly refused execution: required 3,440,124,928 bytes,
+available 3,419,602,944 (20,521,984 short), no timing or large parity
+claim. Exact blocked report
+`evaluation/results/native_metal_projection_word_512_blocked_qc.json`
+(1,939 bytes, SHA256 `a0eb479c5c5e2c1743e4a6a7797cd2e35d6d0a01caf2977ac0392ba63f66ecee`).
+Retain the original 512-step admission exactly; do not blindly retry.
+For the same 1024-step whole learning workload, compare both methods at
+256-step chunks, independent 64-step tiles. Halve actual current/trace
+buffer maxima, keeping 3 GiB floor, same 128 MiB headroom, state cap and
+additional 128 MiB for the second layout. Required 3,355,443,200 bytes.
+Measure the changed condition separately, not as a 512-step result.
 
 ### Future reusable kernel library
 

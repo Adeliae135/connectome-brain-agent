@@ -521,8 +521,68 @@ def target_block_edge_source(source,bits):
         source=source.replace(a,b)
     return source
 
+def pack_projection_word(ptr,degree,key,rows,bptr,n,d,e):
+    """Pack exact source/group and target-local edge row into one signed word.
+
+    The stable target-major budget pointer defines each target's contiguous
+    weight range. Padding is never read; verify every live slot and row.
+    """
+    if not 1<=n<=2**20 or not 1<=d<=1024 or not 0<=e<2**31:
+        raise ValueError("projection word domain")
+    if any(t.ndim!=1 or t.dtype!=torch.int32 or t.device!=key.device for t in (ptr,degree,key,rows,bptr)):
+        raise ValueError("projection word metadata")
+    q,deg,k,r,b=(t.cpu().long() for t in (ptr,degree,key,rows,bptr))
+    if q.numel()!=(n+31)//32+1 or deg.numel()!=n or b.numel()!=n+1 or k.shape!=r.shape:
+        raise ValueError("projection word shapes")
+    if not (int(q[0])==int(b[0])==0 and int(b[-1])==e and int(q[-1])==(k.numel() if e else 0) and (e or k.numel()==1)
+            and bool((deg>=0).all()) and torch.equal(b[1:]-b[:-1],deg)
+            and bool((q[1:]>=q[:-1]).all()) and bool(((q[1:]-q[:-1])%32==0).all())):
+        raise ValueError("projection word pointer mismatch")
+    sb=max(1,(n-1).bit_length());gb=max(1,(2*d-1).bit_length());shift=sb+gb
+    rb=max(1,(max(0,int(deg.max())-1)).bit_length())
+    if shift+rb>31:raise ValueError("projection word bit domain")
+    word=torch.zeros_like(k)
+    if e:
+        target=torch.repeat_interleave(torch.arange(n),deg)
+        rank=torch.arange(e)-b[target]
+        addr=q[target//32]+rank*32+target%32
+        if not bool(((addr>=q[target//32])&(addr<q[target//32+1])&(addr>=0)&(addr<k.numel())).all()):
+            raise ValueError("projection word address mismatch")
+        live=k[addr];row=r[addr]
+        src=live&1048575;grp=live>>20;off=row-b[target]
+        if not (bool(((live>=0)&(src<n)&(grp>=0)&(grp<2*d)&(off>=0)&(off<deg[target])).all())
+                and torch.equal(row.sort().values,torch.arange(e)) and int((r>=0).sum())==e):
+            raise ValueError("projection word row mismatch")
+        value=src|(grp<<sb)|(off<<shift)
+        if not bool(((value>=0)&(value<2**31)).all()):raise ValueError("projection word overflow")
+        if not (torch.equal(value&((1<<sb)-1),src) and torch.equal((value>>sb)&((1<<gb)-1),grp)
+                and torch.equal(b[target]+(value>>shift),row)):
+            raise ValueError("projection word roundtrip failed")
+        word[addr]=value
+    elif bool((r>=0).any()):raise ValueError("projection word unexpected empty row")
+    return word.to(key.device,dtype=torch.int32).contiguous(),(sb,gb)
+
+
+def projection_word_source(source,bits):
+    sb,gb=bits
+    if not (type(sb) is int and type(gb) is int and 1<=sb<=20 and 1<=gb<=11 and sb+gb<31):
+        raise ValueError("invalid projection word bits")
+    start=source.index("kernel void emit_project(");end=source.index("inline float clip_local",start)
+    s=source[start:end]
+    changes=(
+        ("const device int* rows [[buffer(5)]]","const device int* target_ptr [[buffer(5)]]"),
+        ("    bool valid=true;","    int row_base=target_ptr[i],row_end=target_ptr[i+1];\n    if(row_base<0||row_end<row_base||row_end>e||row_end-row_base!=end){ok[i]=0;return;}\n    bool valid=true;"),
+        ("group=packed>>20",f"group=(packed>>{sb})&{(1<<gb)-1}"),
+        ("int source=packed&1048575,row=rows[address];",f"int source=packed&{(1<<sb)-1},offset=packed>>{sb+gb};\n        if(offset<0||offset>=row_end-row_base){{ok[i]=0;return;}}\n        int row=row_base+offset;"),
+    )
+    for a,b in changes:
+        if s.count(a)!=1:raise RuntimeError("projection word source anchor changed")
+        s=s.replace(a,b)
+    return source[:start]+s+source[end:]
+
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -536,6 +596,9 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
         if not packed_edge_indices or shared_arrival or shared_ring_slot or fused_emit_learning:
             raise ValueError("target block source requires packed separate edge")
         source=target_block_edge_source(source,target_block_bits)
+    if projection_word_bits is not None:
+        if not single_pass_projection or fused_emit_learning or shared_ring_slot:raise ValueError("projection word requires separate single-pass projection")
+        source=projection_word_source(source,projection_word_bits)
     if aggregate_edge_validity:
         if fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
         source=aggregate_edge_validity_source(source)
@@ -677,7 +740,10 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False):
+        if type(projection_word) is not bool:raise TypeError("projection_word must be boolean")
+        if projection_word and not (target_major and single_pass_projection and not fused_emit_learning and not shared_ring_slot):
+            raise ValueError("projection word requires target-major separate single-pass projection")
         if type(native_guard) is not bool:raise TypeError("native_guard must be boolean")
         if native_guard and not target_major:raise ValueError("native guard requires target-major pre-gather validation")
         self._native_guard_enabled=native_guard
@@ -729,6 +795,12 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
                 original=g.weights_nS.index_select(0,device_order).contiguous()
             else:original=g.weights_nS.contiguous().clone()
             self._target_major_tensors=(device_order,device_inverse,original)
+        projection_bits=None
+        if projection_word:
+            ptr,degree,key,rows,present=self._native_layout
+            bptr,_=self._budget_layout
+            key,projection_bits=pack_projection_word(ptr,degree,key,rows,bptr,g.n_pre,self._config.max_delay,g.edge_count)
+            self._native_layout=(ptr,degree,key,bptr,present)
         self._shared_arrival_tensors=dense_arrival_layout(endpoints[0],endpoints[2],g.n_pre,self._config.max_delay) if shared_arrival else ()
         self._native_endpoints=endpoints
         self._target_block_bases=()
@@ -757,7 +829,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0

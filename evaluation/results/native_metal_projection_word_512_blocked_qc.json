@@ -1,0 +1,57 @@
+{
+  "benchmark_kind": "native_metal_projection_word_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T13:28:40.344968+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "201ba40f6a3c39af818b880f00e4bc39088d687e",
+    "github_run_id": "51792338666"
+  },
+  "status": "blocked_memory",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 1024,
+    "chunk": 512,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Same exact synthetic GPU-generated input, same horizon/chunk, full independent tiled reference and all native analog/spike outputs.",
+    "One target-local packed word replaces source/group plus per-slot row; existing budget pointer gives row base. All validity checks, precision and traversal order retained.",
+    "Boundary memory samples not peak; no generalized workload or default claim."
+  ],
+  "parity": {},
+  "preflight": {
+    "old_required_bytes": 4563402752,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "full_drive_tiled_required_bytes": 3707764736,
+    "ledger": {
+      "native_trace_reserve": 1140850688,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 403448832,
+      "second_static_layout_reserve": 134217728
+    },
+    "estimate_bytes": 3305907200,
+    "required_bytes": 3440124928,
+    "host_available_bytes": 3419602944,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": false
+  }
+}

@@ -1,0 +1,65 @@
+name: Native Metal target-local projection word
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_projection_word.py"
+      - "tests/test_native_metal_projection_word.py"
+      - ".github/workflows/native-metal-projection-word.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_projection_word.py
+      - run: python -m evaluation.native_metal_projection_word --chunk 256 --output artifacts/native-metal-projection-word.json
+      - name: Verify exact packed projection and complete learning
+        run: |
+          python - <<'PY'
+          import json,math,statistics
+          d=json.load(open("artifacts/native-metal-projection-word.json"))
+          assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":65536,"edges":1048576,"steps":1024,"chunk":256,"reference_tile":64,"learning":"competitive"}
+          p=d["preflight"]
+          assert p["allowed"] and p["required_bytes"]==3355443200 and p["state_allowed"]
+          assert p["floor_bytes"]==3221225472 and p["extra_headroom_bytes"]==134217728 and p["native_state_limit"]==10000000
+          assert p["ledger"]["second_static_layout_reserve"]==134217728 and d["basis_bytes"]==524288
+          p=d["projection_bytes"]
+          assert p["plain_key_rows"]==2*p["packed_unique_word"] and p["packed_word_and_shared_pointer"]==p["packed_unique_word"]+p["shared_pointer"] and p["packed_word_and_shared_pointer"]<p["plain_key_rows"]
+          assert d["native_exact_checkpoint"]=="passed"
+          assert d["native_calls"]==dict.fromkeys(("plain","packed"),{"steps":6144,"chunks":24,"last_dispatches":801})
+          for k in ("plain","packed"):
+              t=d["threshold"][k]
+              assert t["spikes"]==29126 and t["spike_mismatches"]==0 and t["checkpoint"]=="passed" and t["max_abs_voltage_error"]==0
+              assert d["input_exact"][k]=={"drive_positions":67108864,"reward_positions":1024,"positive":64,"negative":64,"max_generated_drive_bytes":67108864}
+              p=d["parity"][k]
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0
+              assert p["compared_spike_positions"]==67108864 and p["compared_analog_positions"]==268435456
+              assert p["native_chunks"]==4 and p["reference_tiles"]==16 and p["max_reference_trace_bytes"]==71303168
+              assert p["max_native_trace_bytes"]==285212672 and p["max_simultaneous_trace_bytes"]==356515840 and p["sampled_memory"]["samples"]>0
+              t=d["timing"][k]
+              assert len(t["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in t["samples_seconds"])
+              assert math.isclose(t["steps_s"],1024/statistics.median(t["samples_seconds"]))
+          a,b=d["parity"].values()
+          assert a["spikes"]==b["spikes"] and a["changed_batch_edges"]==b["changed_batch_edges"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-projection-word
+          path: artifacts/native-metal-projection-word.json
+          if-no-files-found: warn
+          retention-days: 14
