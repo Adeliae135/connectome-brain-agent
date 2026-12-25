@@ -190,16 +190,65 @@ kernel void apply_budget(
 """
 
 
-@lru_cache(maxsize=1)
-def build_metal_learning():
+def packed_edge_source(source):
+    """Only alter the learning edge index loads; budget and dynamics unchanged."""
+    changes=(
+        ("""const device float* original [[buffer(6)]],const device int* source [[buffer(7)]],
+    const device int* target [[buffer(8)]],const device int* delay [[buffer(9)]],
+    const device uchar* inhibitory [[buffer(10)]],const device float* reward [[buffer(11)]],
+    device int* valid [[buffer(12)]],constant int* shape [[buffer(13)]],
+    constant float* c [[buffer(14)]],constant int* time_step [[buffer(15)]],
+    constant int* modes [[buffer(16)]]""",
+         """const device float* original [[buffer(6)]],const device int* packed [[buffer(7)]],
+    const device int* target [[buffer(8)]],const device float* reward [[buffer(9)]],
+    device int* valid [[buffer(10)]],constant int* shape [[buffer(11)]],
+    constant float* c [[buffer(12)]],constant int* time_step [[buffer(13)]],
+    constant int* modes [[buffer(14)]]"""),
+        ("int i=source[j],k=target[j],dl=delay[j],mode=modes[t];",
+         """int word=packed[j];
+    if(word<0){valid[j]=0;return;}
+    int i=word&1048575,k=target[j],dl=((word>>20)&1023)+1,mode=modes[t];"""),
+        ("bool ok=isfinite(delta)&&isfinite(ar)&&ar>=0.0f,inh=bool(inhibitory[j]);",
+         "bool ok=isfinite(delta)&&isfinite(ar)&&ar>=0.0f,inh=bool((word>>30)&1);"),
+    )
+    for old,new in changes:
+        if source.count(old)!=1:raise RuntimeError("Metal packed edge source anchor changed")
+        source=source.replace(old,new)
+    return source
+
+
+def pack_metal_learning_edges(source,delay,inhibitory,n,d):
+    """Checked private 31-bit source/delay/polarity encoding, canonical graph unchanged."""
+    if type(n) is not int or type(d) is not int or not 1<=n<=2**20 or not 1<=d<=1024:
+        raise ValueError("packed edge domain exceeds 31 bits")
+    if (source.dtype not in (torch.int32,torch.int64) or delay.dtype not in (torch.int32,torch.int64)
+            or inhibitory.dtype not in (torch.uint8,torch.bool) or source.ndim!=1
+            or source.shape!=delay.shape or source.shape!=inhibitory.shape
+            or source.device!=delay.device or source.device!=inhibitory.device):
+        raise ValueError("packed edge metadata mismatch")
+    src=source.cpu().long();dl=delay.cpu().long();inh=inhibitory.cpu().long()
+    if not bool(((src>=0)&(src<n)&(dl>=1)&(dl<=d)&(inh>=0)&(inh<=1)).all()):
+        raise ValueError("packed edge outside canonical bounds")
+    word=src|((dl-1)<<20)|(inh<<30)
+    if not bool(((word>=0)&(word<2**31)).all()):
+        raise ValueError("packed edge exceeds nonnegative int32")
+    if not (torch.equal(word&1048575,src) and torch.equal(((word>>20)&1023)+1,dl)
+            and torch.equal((word>>30)&1,inh)):
+        raise ValueError("packed edge roundtrip failed")
+    return word.to(device=source.device,dtype=torch.int32).contiguous()
+
+
+@lru_cache(maxsize=2)
+def build_metal_learning(packed_edge_indices=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
-    return torch.mps.compile_shader(METAL_SOURCE)
+    return torch.mps.compile_shader(packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE)
 
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False):
+        if type(packed_edge_indices) is not bool:raise TypeError("packed_edge_indices must be boolean")
         if config.connectivity.device.type!="mps" or not torch.backends.mps.is_available():
             raise ValueError("actual MPS required")
         if config.connectivity.dtype!=torch.float32:
@@ -216,7 +265,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             checked_int32_learning_index(torch.tensor(self._learner.delays,dtype=torch.int64,device=g.device),1,self._config.max_delay),
             g.is_inhibitory.to(torch.uint8).contiguous())
         self._native_endpoints=endpoints
-        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints))
+        self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -233,7 +283,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning()
+        self._library=build_metal_learning(packed_edge_indices)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -245,7 +295,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
-        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints)
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges)
         guarded=(*owned,self._native_table,self._constants)
         guards=(*self._native_guard,self._table_guard,self._constants_guard)
         # Structural layout corruption fails before any shader could index it.
@@ -285,7 +335,10 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,**nt)
             dispatch+=2
             if e:
-                self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
+                if self._packed_edges:
+                    self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
+                else:
+                    self._library.update_edge(spikes,history,ar,post,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
                 dispatch+=1
             if e and self._native_budget and mode==2:
                 self._library.apply_budget(weights,g.weights_nS.contiguous(),inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
