@@ -506,7 +506,7 @@ default promotion; leave the validated experimental path disabled.
 Raw `evaluation/results/native_metal_layout_guard_65k256_qc.json`
 (4,576 bytes, SHA256 `2c7f60228ec0605a84369d595349b59c4729967efaa5c73b5fb78f471797deee`).
 
-### Longer chunk at 32K, horizon1024 (pending actual measurement)
+### Longer chunk at 32K, horizon1024
 
 The actual 65K horizon512 experiment reproduced ~29% gain from chunk128
 to chunk256. For horizon1024 with chunk512, the existing conservative
@@ -523,6 +523,35 @@ five paired samples, expected 6,144 steps with 24/12 chunks and
 801/1,601 last actual runtime dispatches. Compare within the same runner
 only; 32K is a smaller circuit than the 65K benchmark. No runtime or
 default change.
+
+Actual #454: 32K/524288 horizon1024, chunk256 899.0204 to chunk512
+1,114.0459 steps/s (+23.92%, 5/5; 36.505M neuron-steps/s).
+This is a smaller circuit, not a new 65K speed record. All four actual
+tests, 3,735,552 identical spikes, 419,454 changed edges, threshold
+14,563 exact zero voltage error, both full independent reference/restore
+and native exact checkpoint passed. Trace per chunk doubled from
+142,606,336 to 285,212,672 bytes; memory gate passed without change.
+Raw `evaluation/results/native_metal_horizon1024_32k_qc.json`
+(4,559 bytes SHA256 `e01977df85dced9925542e80684951544ed2c07af22c64f6da9a387e8cd7d42c`).
+65K previous peak 556.8272 steps/s; no default or scale claim.
+
+### Tiled full-reference validation memory (pending actual measurement)
+
+Larger native chunks retain the complete four analog traces and spikes.
+Validation previously simultaneously retained an equally large independent
+reference trace and compared the tensors at each chunk boundary.
+Compare native chunk256 at 65K/1.048M horizon512 to independent reference
+tiles256 vs64, advancing the reference only through its own prior
+checkpoint. Check every original analog/spike position, native checkpoint
+restore, reference state at each native boundary, exact native endpoints
+and unchanged inhibition. Same full native result in both paths; never
+drop or reduce precision of outputs. The current conservative preflight
+is unchanged (3,288,334,336 bytes); no bigger circuit is admitted by
+this experiment. Logical simultaneous trace bytes expected 570,425,344
+to 356,515,840 (-37.5%); actual synchronized boundary host RSS, MPS live
+and driver allocation sampled for evidence (not true peak or speed).
+No CPU fallback or runtime/default change. A successful result supports
+revising an evidence-based memory budget, not bypassing it.
 
 ### Future reusable kernel library
 

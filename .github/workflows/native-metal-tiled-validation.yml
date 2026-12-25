@@ -1,0 +1,60 @@
+name: Native Metal tiled reference validation
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_tiled_validation.py"
+      - "tests/test_native_metal_tiled_validation.py"
+      - ".github/workflows/native-metal-tiled-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_tiled_validation.py
+      - run: python -m evaluation.native_metal_tiled_validation --output artifacts/native-metal-tiled-validation.json
+      - name: Verify complete trace and sampled memory
+        run: |
+          python - <<'PY'
+          import json,math
+          d=json.load(open("artifacts/native-metal-tiled-validation.json"))
+          assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":65536,"edges":1048576,"steps":512,"native_chunk":256,"reference_tiles":[256,64],"learning":"competitive"}
+          assert d["preflight"]["allowed"] and d["preflight"]["required_bytes"]==3288334336
+          assert d["native_exact_checkpoint"]=="passed"
+          assert d["threshold"]["native"]["spikes"]==29126 and d["threshold"]["native"]["spike_mismatches"]==0 and d["threshold"]["native"]["checkpoint"]=="passed"
+          assert d["threshold"]["native"]["max_abs_voltage_error"]==0
+          a,b=d["passes"]["whole"],d["passes"]["tiled"]
+          for p in (a,b):
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]==3735552 and p["changed_batch_edges"]==839325
+              assert p["compared_spike_positions"]==33554432 and p["compared_analog_positions"]==134217728
+              assert p["native_chunks"]==2 and p["max_native_trace_bytes"]==285212672
+              assert p["sampled_memory"]["samples"]>0
+              for k,v in p["sampled_memory"]["baseline_bytes"].items():
+                  assert v>=0 and p["sampled_memory"]["boundary_peak_bytes"][k]>=v
+              assert math.isfinite(p["instrumented_validation_seconds"]) and p["instrumented_validation_seconds"]>0
+          assert (a["reference_tiles"],b["reference_tiles"])==(2,8)
+          assert (a["max_reference_trace_bytes"],b["max_reference_trace_bytes"])==(285212672,71303168)
+          assert (a["max_simultaneous_trace_bytes"],b["max_simultaneous_trace_bytes"])==(570425344,356515840)
+          assert d["logical_pair_bytes_reduction"]==.375
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-tiled-validation
+          path: artifacts/native-metal-tiled-validation.json
+          if-no-files-found: warn
+          retention-days: 14
