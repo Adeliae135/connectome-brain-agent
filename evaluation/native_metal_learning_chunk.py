@@ -381,8 +381,46 @@ def ring_step_table(start,steps,rings,device):
     t=torch.arange(steps,dtype=torch.int32,device="cpu")
     return torch.stack((t,(t+first).remainder(rings)),dim=1).to(device).contiguous()
 
-@lru_cache(maxsize=32)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False):
+
+def shared_arrival_source(source):
+    """Update same-source/delay arrival groups once, inside source integration."""
+    # Transform last, after independent source variants have been applied.
+    post_factor="device float* post_factor [[buffer(13)]]" in source
+    integrate_anchor=("device float* post_factor [[buffer(13)]]," if post_factor
+                      else "device float* post [[buffer(12)]],")
+    first=14 if post_factor else 13
+    if source.count(integrate_anchor)!=1:raise RuntimeError("shared arrival integrate anchor changed")
+    source=source.replace(integrate_anchor,integrate_anchor+
+        f"device float* arrival_groups [[buffer({first})]],device float* decayed_groups [[buffer({first+1})]],")
+    slot_anchor=("    int slot=now,idx=slot*n+i;" if "int slot=now,idx=slot*n+i;" in source
+                 else "    int slot=(start+t)%d,idx=slot*n+i;")
+    loop="""    // This source thread owns the previous-history write and every
+    // delay group for that source. All edge readers run after integrate.
+    for(int dl=1;dl<=d;++dl){
+        int group=(dl-1)*n+i,read_slot=(start+t+d-dl)%d;
+        float event=float(history[read_slot*n+i]);
+        float a=arrival_groups[group]*c[5];
+        decayed_groups[group]=a;
+        arrival_groups[group]=a+event;
+    }
+"""
+    if source.count(slot_anchor)!=1:raise RuntimeError("shared arrival history anchor changed")
+    source=source.replace(slot_anchor,loop+slot_anchor)
+    mode_anchor=("constant int* modes [[buffer(14)]]," if "constant int* modes [[buffer(14)]]" in source
+                 else "constant int* modes [[buffer(16)]],")
+    idx=15 if "buffer(14)" in mode_anchor else 17
+    if source.count(mode_anchor)!=1:raise RuntimeError("shared arrival edge signature changed")
+    source=source.replace(mode_anchor,mode_anchor+f"const device float* decayed_groups [[buffer({idx})]],")
+    anchors=(("device float* arrival [[buffer(2)]]","const device float* arrival [[buffer(2)]]"),
+             ("float a=arrival[j]*c[5]","int group=(dl-1)*n+i;float a=decayed_groups[group]"),
+             ("float ar=a+event;arrival[j]=ar;","float ar=arrival[group];"))
+    for old,new in anchors:
+        if source.count(old)!=1:raise RuntimeError("shared arrival edge anchor changed")
+        source=source.replace(old,new)
+    return source
+
+@lru_cache(maxsize=64)
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -390,6 +428,7 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if shared_post_factor:source=post_factor_source(source)
     if budget_identity:source=budget_identity_source(source)
     if shared_ring_slot:source=shared_ring_slot_source(source)
+    if shared_arrival:source=shared_arrival_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -435,9 +474,45 @@ def remap_edge_rows(rows,order,inverse):
     r[use]=new.to(torch.int32)
     return r.to(rows.device).contiguous()
 
+
+def dense_arrival_layout(source,delay,n,d):
+    """Private native-edge-order group IDs, representatives and presence."""
+    if not 1<=n<=1048576 or not 1<=d<=1024 or 2*n*d>10000000:
+        raise ValueError("shared arrival group table exceeds native state bound")
+    if source.shape!=delay.shape or source.ndim!=1 or source.dtype not in (torch.int32,torch.int64) or delay.dtype not in (torch.int32,torch.int64) or source.device!=delay.device:
+        raise ValueError("shared arrival endpoint metadata mismatch")
+    pre=source.cpu().long();dl=delay.cpu().long()
+    if not bool(((pre>=0)&(pre<n)&(dl>=1)&(dl<=d)).all()):
+        raise ValueError("shared arrival endpoint out of bounds")
+    groups=(dl-1)*n+pre
+    order=torch.argsort(groups,stable=True)
+    ids=groups[order]
+    first=torch.ones(ids.shape,dtype=torch.bool)
+    first[1:]=ids[1:]!=ids[:-1]
+    present=torch.zeros(n*d,dtype=torch.bool)
+    representative=torch.zeros(n*d,dtype=torch.int64)
+    representative[ids[first]]=order[first]
+    present[ids[first]]=True
+    if groups.numel() and not torch.equal(groups[representative[groups]],groups):
+        raise ValueError("shared arrival representatives invalid")
+    return tuple(t.to(source.device).contiguous() for t in (groups,representative,present))
+
+
+def compress_arrival(ar,groups,representative,present):
+    """Only exact equal traces, including the zero sign, are shareable."""
+    if ar.ndim!=2 or ar.shape[1]!=groups.numel() or representative.shape!=present.shape:
+        raise ValueError("shared arrival state shape mismatch")
+    if not groups.numel():return ar.new_zeros((ar.shape[0],representative.numel()))
+    values=torch.where(present.unsqueeze(0),ar.index_select(1,representative),0.)
+    expanded=values.index_select(1,groups)
+    if not bool(((expanded==ar)&(torch.signbit(expanded)==torch.signbit(ar))).all()):
+        raise ValueError("checkpoint arrival traces are not exactly factorable by source and delay")
+    return values.contiguous()
+
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False):
+        if type(shared_arrival) is not bool:raise TypeError("shared_arrival must be boolean")
         if type(target_major) is not bool:raise TypeError("target_major must be boolean")
         if type(shared_ring_slot) is not bool:raise TypeError("shared_ring_slot must be boolean")
         self._shared_ring_slot=shared_ring_slot
@@ -475,9 +550,10 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
                 original=g.weights_nS.index_select(0,device_order).contiguous()
             else:original=g.weights_nS.contiguous().clone()
             self._target_major_tensors=(device_order,device_inverse,original)
+        self._shared_arrival_tensors=dense_arrival_layout(endpoints[0],endpoints[2],g.n_pre,self._config.max_delay) if shared_arrival else ()
         self._native_endpoints=endpoints
         self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
-        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_major_tensors))
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._shared_arrival_tensors,*self._target_major_tensors))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -494,7 +570,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -506,7 +582,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
-        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_major_tensors)
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._shared_arrival_tensors,*self._target_major_tensors)
         guarded=(*owned,self._native_table,self._constants)
         guards=(*self._native_guard,self._table_guard,self._constants_guard)
         # Structural layout corruption fails before any shader could index it.
@@ -527,6 +603,15 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
         pe=pending_exc.contiguous().clone();pi=pending_inh.contiguous().clone()
         ar=copy_edge(plasticity.arrival_trace)
+        arrival_extra=edge_extra=()
+        if self._shared_arrival_tensors:
+            if not self._target_major_tensors and not bool(layout_ok):
+                raise ValueError("native Metal chunk rejected: shared arrival layout corrupted")
+            groups,representative,present_groups=self._shared_arrival_tensors
+            ar=compress_arrival(ar,groups,representative,present_groups)
+            decayed=current_pA.new_empty(ar.shape)
+            arrival_extra=(ar,decayed)
+            edge_extra=(decayed,)
         post=plasticity.post_trace.contiguous().clone()
         postarg=current_pA.new_empty((n,)) if self._shared_post_factor else post
         post_extra=(postarg,) if self._shared_post_factor else ()
@@ -555,14 +640,14 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         et={"threads":[e,1,1],"group_size":[min(e,256),1,1]}
         for t,mode in enumerate(modes):
             step=times[t:t+1]
-            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,**nt)
+            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,**nt)
             self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,**nt)
             dispatch+=2
             if e:
                 if self._packed_edges:
-                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
                 else:
-                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
                 dispatch+=1
             if e and self._native_budget and mode==2:
                 self._library.apply_budget(weights,original,inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
@@ -572,6 +657,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self.native_chunk_calls+=1;self.native_steps+=steps
         v,w,ec,ic=out.unbind(0)
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
+        if self._shared_arrival_tensors:
+            ar=ar.index_select(1,groups).contiguous() if e else ar.new_empty((1,0))
         if inverse is not None and e:
             ar=ar.index_select(-1,inverse).contiguous()
             weights=weights.index_select(-1,inverse).contiguous()
