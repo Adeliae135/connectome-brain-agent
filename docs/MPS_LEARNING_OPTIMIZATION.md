@@ -259,7 +259,7 @@ exact native state; threshold 29,126 exact. Raw archived report
 (4,358 bytes, SHA256 `d7c859d48f00e2856c3d06e97e749b07f87174b1f51b03a32243c20c81e9d06b`).
 Previous peak 432.0397 unchanged.
 
-### Stable private target-major edge order (pending actual measurement)
+### Stable private target-major edge order
 
 The stress graph's canonical edges have random source/target order.
 Opt-in `target_major` stably sorts private edge arrays by target while
@@ -279,6 +279,40 @@ bandwidth measurement. Compare previous packed/single/factor/identity
 flags (without slot) vs target-major on same 65K/1.048M 256/128; 128 MiB
 extra memory headroom preflight; actual parity, full reference, restored
 checkpoint and five paired warm timings. Default remains unchanged.
+
+Actual #447: combined 337.5632 to target-major 384.4982 steps/s
+(+13.90% median throughput, +7.75% paired, 5/5 faster), 103 actual
+tests, 1,878,699 spikes exact, 839,325 changed edges, independent full
+reference/checkpoint/restore and exact native final state. Threshold
+29,126 exact zero voltage error. Adjacent-equal-target fraction
+0.00124% to 93.75009%, not cache hit rate. Extra static and guard
+20,971,520 bytes each and 6,291,456 values reordered per chunk.
+Previous independently measured 432.0397 remains peak. Raw archived
+`evaluation/results/native_metal_learning_target_major_65k256_qc.json`
+(4,641 bytes, SHA256 `eac307788e28b19931f81d2eeb72062d7c98e04e94d4b6c5ff16699463b8c20e`).
+
+### Shared source/delay arrival trace (pending actual measurement)
+
+Opt-in dense (delay-1)*n+source groups, bounded by the state element
+limit, reuse identical arrival values only if the incoming canonical
+checkpoint is exactly factorable (including signed zero); fail closed
+for arbitrary nonfactorable checkpoints, as the existing compiled
+factored variant does. At integration, a source thread owns its previous
+history write and its delay-group updates. Store the decayed and new
+trace per group before the edge rule reads them. Edge delta and all
+finite, nonnegative, weight, eligibility, graph and budget checks stay
+unchanged. Canonical traces are expanded at each chunk boundary and
+target-major inverse mapping restores original order. All other
+shader stages unchanged. At 65K x 4 delays, group update count
+262,144 instead of 1,048,576 per step, two FP32 group buffers total
+2,097,152 bytes instead of 4,194,304 native trace bytes; added signed
+exact boundary checks, static maps/guards and gather cost, not a total
+memory or bandwidth claim. Full prior packed/single/factor/identity/
+target-major baseline (slot disabled) vs shared arrival, same
+65K/1.048M competitive 256/128, 256 MiB additional preflight headroom.
+Test odd ring sizes, nonfactorable and signed zero checkpoint refusal,
+all rule modes, empty graph, restored state, threshold and full reference
+and exact native checkpoint, five paired warm timings.
 
 ### Future reusable kernel library
 
