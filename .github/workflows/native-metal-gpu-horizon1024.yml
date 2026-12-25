@@ -1,0 +1,67 @@
+name: Native Metal 65K GPU-streamed 1024-step horizon
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_gpu_horizon1024.py"
+      - "tests/test_native_metal_gpu_horizon1024.py"
+      - ".github/workflows/native-metal-gpu-horizon1024.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_gpu_drive.py tests/test_native_metal_gpu_horizon1024.py
+      - run: python -m evaluation.native_metal_gpu_horizon1024 --output artifacts/native-metal-gpu-horizon1024.json
+      - name: Verify streamed inputs and full reference
+        run: |
+          python - <<'PY'
+          import json,math,statistics
+          d=json.load(open("artifacts/native-metal-gpu-horizon1024.json"))
+          assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":65536,"edges":1048576,"steps":1024,"chunks":{"short":256,"long":512},"reference_tile":64,"learning":"competitive"}
+          p=d["preflight"]
+          assert p["allowed"] and p["required_bytes"]==3288334336 and p["old_required_bytes"]==4496293888 and p["full_drive_tiled_required_bytes"]==3640655872
+          assert p["floor_bytes"]==3221225472 and p["extra_headroom_bytes"]==67108864 and p["native_state_limit"]==10000000
+          assert p["ledger"]["bounded_drive_and_basis_reserve"]==403448832 and d["basis_bytes"]==524288
+          assert d["native_exact_checkpoint"]=="passed"
+          assert d["native_calls"]=={"short":{"steps":6144,"chunks":24,"last_dispatches":801},"long":{"steps":6144,"chunks":12,"last_dispatches":1601}}
+          t=d["threshold"]["native"]
+          assert t["spikes"]==29126 and t["spike_mismatches"]==0 and t["checkpoint"]=="passed" and t["max_abs_voltage_error"]==0
+          for k,c in (("short",256),("long",512)):
+              i=d["input_exact"][k]
+              assert i=={"drive_positions":67108864,"reward_positions":1024,"positive":64,"negative":64,"max_generated_drive_bytes":65536*c*4}
+              p=d["parity"][k]
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0
+              assert p["compared_spike_positions"]==67108864 and p["compared_analog_positions"]==268435456
+              assert p["reference_tiles"]==16 and p["max_reference_trace_bytes"]==71303168
+              assert p["sampled_memory"]["samples"]>0
+          a,b=d["parity"]["short"],d["parity"]["long"]
+          assert a["spikes"]==b["spikes"] and a["changed_batch_edges"]==b["changed_batch_edges"]
+          assert (a["native_chunks"],b["native_chunks"])==(4,2)
+          assert (a["max_native_trace_bytes"],b["max_native_trace_bytes"])==(285212672,570425344)
+          assert (a["max_simultaneous_trace_bytes"],b["max_simultaneous_trace_bytes"])==(356515840,641728512)
+          for p in d["timing"].values():
+              assert len(p["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in p["samples_seconds"])
+              assert math.isclose(p["steps_s"],1024/statistics.median(p["samples_seconds"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-gpu-horizon1024
+          path: artifacts/native-metal-gpu-horizon1024.json
+          if-no-files-found: warn
+          retention-days: 14
