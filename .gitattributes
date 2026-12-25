@@ -1,2 +1,4 @@
 # Preserve exact SHA-256-pinned source report bytes across checkouts.
 data/empirical/human_patchseq/exploratory_passive_report.json -text
+evaluation/results/circleci_m4pro_launch_geometry.json -text
+evaluation/results/circleci_m4pro_launch_geometry_manifest.json -text
