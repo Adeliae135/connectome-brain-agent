@@ -59,13 +59,13 @@ def stream_generated(c,source):
 
 N=65536;STEPS=768;CHUNK=384;TILE=64
 @torch.no_grad()
-def run(output):
+def run(output,*,generation_backend="cpu",prepare_base=lambda b,d:b,source_fn=generated_chunks):
     import psutil
     dev=torch.device("mps")
     if not torch.backends.mps.is_available():raise RuntimeError("actual MPS required")
-    report={"benchmark_kind":"native_metal_streamed_drive_v1","environment":_metadata(dev),"status":"in_progress",
+    report={"benchmark_kind":"native_metal_streamed_drive_v1" if generation_backend=="cpu" else "native_metal_gpu_drive_v1","generation_backend":generation_backend,"environment":_metadata(dev),"status":"in_progress",
         "condition":{"neurons":N,"edges":N*16,"steps":STEPS,"native_chunk":CHUNK,"reference_tile":TILE,"learning":"competitive"},
-        "limitations":["Same exact synthetic workload; generated timing includes CPU generation and GPU transfer.",
+        "limitations":["Same exact synthetic workload; generated timing includes "+("CPU generation and GPU transfer." if generation_backend=="cpu" else "native GPU generation."),
                        "Validation bound unchanged from #456; logical drive bytes, not measured peak.",
                        "Separate boundary memory samples not true allocator peaks, no runtime/default change."],"parity":{}}
     def publish():write_report(output,report)
@@ -77,8 +77,10 @@ def run(output):
     raw_cfg,_=condition(raw_cfg,signal,raw_budget,"competitive")
     assert raw_budget==budget and raw_cfg.fingerprint()==cfg.fingerprint()
     del raw_cfg
+    prepared_base=prepare_base(base,dev)
+    report["prepared_gpu_base_bytes"]=prepared_base.numel()*prepared_base.element_size() if prepared_base.device.type=="mps" else 0
     matched=nonzero=negative=0
-    for end,c,r in generated_chunks(base,STEPS,CHUNK,dev):
+    for end,c,r in source_fn(prepared_base,STEPS,CHUNK,dev):
         assert torch.equal(c,full[end-c.shape[0]:end]) and torch.equal(r,signal[end-r.shape[0]:end])
         matched+=c.numel();nonzero+=int((r!=0).sum());negative+=int((r<0).sum());del c,r
     assert matched==N*STEPS and (nonzero,negative)==(96,48)
@@ -107,7 +109,7 @@ def run(output):
     def execute(k):
         before=(c.native_steps,c.native_chunk_calls)
         if k=="materialized":state=_stream(c.simulate,full,signal,CHUNK)
-        else:state=stream_generated(c.simulate,generated_chunks(base,STEPS,CHUNK,dev))
+        else:state=stream_generated(c.simulate,source_fn(prepared_base,STEPS,CHUNK,dev))
         _sync(dev);dc=dict(steps=c.native_steps-before[0],chunks=c.native_chunk_calls-before[1],last_dispatches=c.last_native_dispatches)
         assert dc==expected_calls(STEPS,CHUNK,1)
         counts[k]["steps"]+=dc["steps"];counts[k]["chunks"]+=dc["chunks"];counts[k]["last_dispatches"]=dc["last_dispatches"]
@@ -128,7 +130,7 @@ def run(output):
     gc.collect();_sync(dev);torch.mps.empty_cache();_sync(dev)
     a=validate("materialized",_chunks(full,signal,CHUNK))
     del full,signal;gc.collect();_sync(dev);torch.mps.empty_cache();_sync(dev)
-    b=validate("generated",generated_chunks(base,STEPS,CHUNK,dev))
+    b=validate("generated",source_fn(prepared_base,STEPS,CHUNK,dev))
     assert_exact_sections(a,b);report["native_exact_checkpoint"]="passed"
     for key in ("spikes","changed_batch_edges","compared_spike_positions","compared_analog_positions"):
         assert report["parity"]["materialized"][key]==report["parity"]["generated"][key]

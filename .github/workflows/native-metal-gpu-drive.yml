@@ -1,0 +1,57 @@
+name: Native Metal direct GPU synthetic drive
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_gpu_drive.py"
+      - "tests/test_native_metal_gpu_drive.py"
+      - ".github/workflows/native-metal-gpu-drive.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_tiled_validation.py tests/test_native_metal_streamed_drive.py tests/test_native_metal_gpu_drive.py
+      - run: python -m evaluation.native_metal_gpu_drive --output artifacts/native-metal-gpu-drive.json
+      - name: Verify exact drive and full learning
+        run: |
+          python - <<'PY'
+          import json,math,statistics
+          d=json.load(open("artifacts/native-metal-gpu-drive.json"))
+          assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":65536,"edges":1048576,"steps":768,"native_chunk":384,"reference_tile":64,"learning":"competitive"}
+          assert d["preflight"]["allowed"] and d["preflight"]["required_bytes"]==3288334336
+          assert d["input_exact"]=={"drive_positions":50331648,"reward_positions":768,"nonzero":96,"negative":48,"full_drive_bytes":201326592,"max_generated_drive_bytes":100663296,"base_cpu_bytes":262144}
+          assert d["generation_backend"]=="mps" and d["prepared_gpu_base_bytes"]==262144
+          assert d["native_exact_checkpoint"]=="passed"
+          assert d["native_calls"]=={k:{"steps":4608,"chunks":12,"last_dispatches":1201} for k in ("materialized","generated")}
+          t=d["threshold"]["native"];assert t["spikes"]==29126 and t["spike_mismatches"]==0 and t["checkpoint"]=="passed" and t["max_abs_voltage_error"]==0
+          for p in d["parity"].values():
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]==5592406 and p["changed_batch_edges"]==839325
+              assert p["compared_spike_positions"]==50331648 and p["compared_analog_positions"]==201326592
+              assert p["reference_tiles"]==12 and p["native_chunks"]==2
+              assert p["max_simultaneous_trace_bytes"]==499122176 and p["sampled_memory"]["samples"]>0
+          for p in d["timing"].values():
+              assert len(p["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in p["samples_seconds"])
+              assert math.isclose(p["steps_s"],768/statistics.median(p["samples_seconds"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-gpu-drive
+          path: artifacts/native-metal-gpu-drive.json
+          if-no-files-found: warn
+          retention-days: 14
