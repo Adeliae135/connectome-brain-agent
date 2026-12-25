@@ -1657,3 +1657,10 @@ Actual free Tesla T4 #434 exact HEAD `8b87ab0ad5e96e9a09eb60f4d9cd55ca2d9a73a8`:
 ### 1024-step matched extension
 
 Explicit `--steps 1024` extends the same harness: compiled512, active256, active512, identical deterministic stress drive and competitive reward, same existing native module, all analog/reference/restore predicates unchanged. Previous 256 and 512 experiments remain selectable. Conservative memory and state guard, five matched samples, at least two chunks. Actual T4 gate pending.
+
+
+Actual free Tesla T4 #435 exact HEAD `56365358593e03d16855055e5b56f4aa6d77d8c7`: six targeted CUDA tests passed (157.58s, twelve prior deselected, no skips). 65,536 neurons/1,048,576 edges, FP32 competitive stress horizon1024. Compiled512 611.652, active256 906.264, active512 **1062.686 steps/s** (69.644M neuron-steps/s). Paired median +18.46% vs active256, +71.01% vs compiled512, both 5/5 faster. All three full reference/checkpoint/restore passed, 7,471,104 spikes each, zero mismatch, 839,325 changed edges; thresholds each 29,126 exact spikes and zero voltage error. Active module identical, 24 vs12 native calls across 6144 steps, unchanged compiler counts. Raw `evaluation/results/native_cuda_learning_long_65k1024_qc.json` SHA256 `cbe71f3821a4cf69984b62ac26a9fe6f6e10dd3409045b6cc47d5b8ab81bcff0` (7002 bytes), independently verified. This is a tested throughput milestone, not cognition or general biological fidelity.
+
+### 131K longer learning chunk scale validation
+
+Explicit `--neurons 131072 --steps 512` uses the same bounded harness and native module with 2,097,152 edges. Compare compiled256, active128 and active256 over one common signed-reward workload. Maintain full analog/reference/checkpoint/restore parity, no tolerance or 10M state guard relaxation, conservative memory preflight and five paired timings. Previous 65K configurations remain selectable. Actual free T4 result pending.

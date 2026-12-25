@@ -21,7 +21,10 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-device", default="T4")
     p.add_argument("--steps",type=int,choices=(256,512,1024),default=256)
+    p.add_argument("--neurons",type=int,choices=(65536,131072),default=65536)
     args = p.parse_args()
+    from evaluation.native_learning_long_chunk_plan import conditions
+    conditions(args.steps,args.neurons)
     if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
     device=torch.cuda.get_device_name(0)
@@ -34,7 +37,7 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with log.open("w",encoding="utf-8") as f:
         test=subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_learning_long_chunk_plan.py",
-            "-k",{256:"not extended and not longer",512:"extended",1024:"longer"}[args.steps]],
+            "-k","large" if args.neurons==131072 else {256:"not extended and not longer and not large",512:"extended",1024:"longer"}[args.steps]],
             env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
     print(log.read_text(encoding="utf-8"),flush=True)
     print("CUDA tests exit:",test.returncode,flush=True)
@@ -42,7 +45,7 @@ def main():
     bench_log=args.output.with_suffix(".benchmark.log")
     try:
         with bench_log.open("w",encoding="utf-8") as f:
-            bench=subprocess.run([sys.executable,"-m","evaluation.native_cuda_learning_long_chunk_benchmark","--output",str(args.output),"--steps",str(args.steps)],
+            bench=subprocess.run([sys.executable,"-m","evaluation.native_cuda_learning_long_chunk_benchmark","--output",str(args.output),"--steps",str(args.steps),"--neurons",str(args.neurons)],
                 env=env,stdout=f,stderr=subprocess.STDOUT,timeout=1500)
         print("CUDA benchmark exit:",bench.returncode,flush=True)
     except subprocess.TimeoutExpired:
@@ -57,7 +60,7 @@ def main():
     from evaluation.native_learning_long_chunk_plan import conditions,expected_counts,methods_for_steps
     raw=args.output.read_bytes();report=json.loads(raw)
     assert report["environment"]["cuda_device_name"]==device and report["status"]=="complete"
-    assert report["condition"]==conditions(args.steps) and set(report["parity"])==set(report["timing"])==set(methods_for_steps(args.steps))
+    assert report["condition"]==conditions(args.steps,args.neurons) and set(report["parity"])==set(report["timing"])==set(methods_for_steps(args.steps))
     for k,c in expected_counts(args.steps).items():
         assert all(report["native_calls"][k][key]==value for key,value in c.items())
     print("Report SHA256:",hashlib.sha256(raw).hexdigest(),"bytes:",len(raw),flush=True)
