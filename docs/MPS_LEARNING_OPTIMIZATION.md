@@ -1030,6 +1030,48 @@ count for every variant. No runtime/default change even if promising;
 a future promotion needs broader checks. No claim about physical M4
 device, general cognition, or speed without measured results.
 
+### Measured geometry winner: CircleCI #304
+
+Apple M4 Pro (Virtual), actual MPS, 65,536 neurons / 1,048,576
+synapses, full competitive FP32 learning 2,048 steps with 1,024-step
+chunks. Same checked proxy across all five candidates:
+
+| Geometry | Steps/s | Paired wins |
+| --- | ---: | ---: |
+| baseline edge256 | 2,829.2208 | — |
+| edge128 | 2,846.8954 | 3/5 |
+| edge512 | 3,077.8030 | 5/5 |
+| neuron64 | 2,847.7988 | 3/5 |
+| neuron256 | 2,815.9631 | 1/5 |
+
+Only edge512 qualifies (+8.7862% paired median and throughput;
+201.707M neuron-steps/s). All five native output and checkpoint checks
+exact; independent tiled control and edge512 each had zero mismatched
+spikes, 14,920,363 spikes, 839,325 changed edges, exact threshold
+29,126 spikes, exact native canonical final and checkpoint restore.
+Full 134,217,728 spike and 536,870,912 analog positions. Independent
+analog differences remain within the existing numeric tolerance.
+No production default change or comparison to nonproxy peak.
+CPU original proof 1 passed, 10 deselected; free used 1,365,
+22,876 remaining. Exact displayed JSON reconstructed, matching
+UI text length, local SHA256:
+`evaluation/results/circleci_m4pro_launch_geometry_manifest.json`
+(360 bytes, `17629c1857e0694f771fe2158d325c597fe2f2d2b23b48da7161f12047b91a1d`),
+`evaluation/results/circleci_m4pro_launch_geometry.json`
+(9,498 bytes, `60806ed505eb4b9babaccc72999794133f10c272269ff5248f885b42e50d5a03`).
+[CircleCI #304](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/304/details?useNewPipelines=true).
+
+### Bounded cross-scale geometry verification
+
+Compare only base and edge512 with identical proxy overhead, five
+alternating paired trials, at 4K/2,048/1,024 and 131K/1,024/512.
+Use existing 3,355,443,200 and 5,806,498,816 byte admission ledgers
+respectively, including original reserves and 10M native state cap.
+Both routes independently validate whole analog/spike traces, threshold,
+restore and canonical final even if the candidate is slower. No
+default promotion in this screen. Prior 65K comparison remains
+separate; do not infer same-horizon scale scaling from different chunks.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
