@@ -535,7 +535,7 @@ Raw `evaluation/results/native_metal_horizon1024_32k_qc.json`
 (4,559 bytes SHA256 `e01977df85dced9925542e80684951544ed2c07af22c64f6da9a387e8cd7d42c`).
 65K previous peak 556.8272 steps/s; no default or scale claim.
 
-### Tiled full-reference validation memory (pending actual measurement)
+### Tiled full-reference validation memory
 
 Larger native chunks retain the complete four analog traces and spikes.
 Validation previously simultaneously retained an equally large independent
@@ -552,6 +552,44 @@ to 356,515,840 (-37.5%); actual synchronized boundary host RSS, MPS live
 and driver allocation sampled for evidence (not true peak or speed).
 No CPU fallback or runtime/default change. A successful result supports
 revising an evidence-based memory budget, not bypassing it.
+
+Actual #455: all four tests passed. At 65K horizon512/native chunk256,
+whole reference vs 64-step reference tiles retained 570,425,344 vs
+356,515,840 logical trace bytes (-37.5%). Synchronized sampled MPS live
+989,298,176 to 775,388,672 bytes, driver 2,635,087,872 to
+1,267,744,768 bytes. Host RSS sampled peak 884,195,328 to 913,244,160
+bytes (higher; second baseline also higher). Instrumented validation
+65.28 to 99.19s, not a throughput comparison. All 33,554,432 spike
+and 134,217,728 analog positions compared, 3,735,552 spikes exactly,
+839,325 changed edges, threshold 29,126 zero error, both full
+reference/restore and identical native final state. Memory samples
+are boundary observations, not true peaks. Raw
+`evaluation/results/native_metal_tiled_validation_65k_qc.json`
+(3,977 bytes SHA256 `fbc9d3efcd0c9ca1b4858cbe0e1c802e56593e80326b6aaa7c9fbfbad925d10d`).
+
+### Tiled-reference 65K horizon768, chunk192 vs384 (pending)
+
+The validated tile path no longer retains a full-size independent
+reference trace. Use a path-specific conservative allocation ledger:
+two complete native trace copies plus four complete reference tile
+copies (reference list/stack and comparison scratch allowances).
+Retain original full-drive 12 bytes/position, graph 256 bytes/edge,
+1 GiB fixed reserve, 3 GiB minimum and 64 MiB extra headroom; unchanged
+10M state bound. For 65K horizon768/native maxchunk384/reference tile64
+the ledger totals 3,087,007,744 bytes before floor (exact values from code:
+603,979,776 + 855,638,016 + 285,212,672 + 268,435,456 +
+1,073,741,824 = 3,087,007,744); floor plus headroom requires the same
+3,288,334,336 bytes as the validated #455 condition. Previous full-reference
+estimate 3,724,541,952 bytes stays in force for that original path.
+This is an algorithm-specific bounded benchmark only, not removal of
+preflight. 65K horizon1024/chunk512 still needs 3,640,655,872 bytes
+under tiled ledger, not admitted to previously observed free runner.
+Retain all native outputs and compare every spike and analog position
+against the independent 64-step reference tiles; checkpoint restored at
+native boundary. Same circuit for both chunks, actual MPS, exact native
+final, threshold and five paired timing samples. Boundary memory sampled
+only during validation, not during timing. No default changes, no
+wider admission, no claims until actual pass.
 
 ### Future reusable kernel library
 
