@@ -23,8 +23,11 @@ def main():
     from evaluation.native_learning_scale_plan import SIZES,CHUNKS,conditions
     p.add_argument("--neurons",type=int,choices=SIZES)
     p.add_argument("--chunk",type=int,choices=CHUNKS)
+    p.add_argument("--compact-ablation",action="store_true")
     args = p.parse_args()
     selected=conditions(args.neurons,args.chunk)
+    if args.compact_ablation and selected!=conditions(131072,64):
+        p.error("compact ablation requires --neurons 131072 --chunk 64")
     if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():
         raise RuntimeError("actual CUDA required")
@@ -53,6 +56,7 @@ def main():
     cmd=[sys.executable,"-m","evaluation.native_cuda_learning_scale_benchmark","--output",str(args.output)]
     if args.neurons is not None:cmd += ["--neurons",str(args.neurons)]
     if args.chunk is not None:cmd += ["--chunk",str(args.chunk)]
+    if args.compact_ablation:cmd += ["--compact-ablation"]
     try:
         with bench_log.open("w", encoding="utf-8") as f:
             bench = subprocess.run(cmd,
@@ -73,6 +77,10 @@ def main():
     assert report["environment"]["cuda_device_name"] == device
     assert report["status"]=="complete" and report["rows"]
     assert report["selected_conditions"]==selected
+    if args.compact_ablation:
+        assert report["benchmark_kind"]=="native_cuda_learning_compact_indices_v1"
+        assert report["index_load_layout"]["active_bytes"]==2*report["index_load_layout"]["compact_bytes"]
+        assert report["index_load_layout"]["roundtrip"]=="exact"
     got=[(r["neurons"],r["chunk"]) for r in report["rows"]+report["skipped"]]
     assert len(got)==len(set(got))==len(selected) and set(got)=={(r["neurons"],r["chunk"]) for r in selected}
     print("Report SHA256:", hashlib.sha256(raw).hexdigest(), "bytes:", len(raw), flush=True)

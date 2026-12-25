@@ -1627,3 +1627,12 @@ Actual free Tesla T4, exact candidate commit `58d7ded610592640f40fa59c03e8f8fbae
 | 131,072 | 16 | 70.32 | 68.90 | 74.56 | 1.0603 | 5/5 |
 
 All completed rows have exact spike counts and zero mismatches in all three methods, full checkpoint and restored continuation passed, positive changed weights, correct native counters, no warm compile. Both sizes passed threshold parity for native and active. Single-condition runner selection now allows the missing 131K/chunk64 test to be independently completed without rerunning finished rows. No execution kernel, validity tolerance, learning rule, trace, repetition or state cap changed; no default promotion. Absolute timings across chunk sizes are not paired speedup measurements.
+
+
+### Completed 131K learning scale shard (PR #431)
+
+Corrected selection-only head `a7b4bffbeb89a15652ebd521b7e8ffbbff6a5db8`: actual Tesla T4 30 tests passed, 221.40 s, zero skips. Remaining 131,072-neuron / 2,097,152-edge competitive stress horizon128/chunk64: compiled **240.082 steps/s**, native 195.273, active 239.538. Active is +22.67% vs native (5/5 paired), but −0.23% against compiled by median throughput (3/5 pairs, paired median 1.0071). 1,878,699 spikes exactly match, 1,678,500 changed edges, both threshold paths exact 58,252 spikes and zero voltage difference, full checkpoint/restore and compiler/call-count validation passed. All four planned conditions now have validated evidence across two runs, not one uninterrupted matrix. Raw `evaluation/results/native_cuda_learning_scale_131k64_qc.json` SHA-256 `680dade21ac367a68bad6a97db2eb0480759cf9160999d6b98b0f8a81e73505f` (8670 bytes). No default promotion.
+
+### Compact canonical index load experiment (opt-in)
+
+The native FP32 learning edge update currently reads three int64 index arrays; a checked int32 private representation halves the logical index load footprint from 24 to 12 bytes per edge per step. The original graph and checkpoints are unchanged; all shape, range, guard, intermediate, cumulative validity and restore checks remain. This is not a claim of whole-model memory reduction: private copies and guards have construction/storage cost. The original unmodified default remains. Compare compiled, active (int64), and compact active (int32) in a single bounded 131K/chunk64 horizon128 run with five counterbalanced samples and full reference/restore/threshold validation. Actual benchmark pending.

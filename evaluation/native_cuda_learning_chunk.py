@@ -250,21 +250,56 @@ def inactive_projection_source(source):
     return source.replace(anchor,"            if(sp[b*s.n+source])sum=sum+weights[b*s.e+row];")
 
 
-@lru_cache(maxsize=2)
-def build_chunk(skip_inactive_projection=False):
+def compact_learning_indices_source(source):
+    """Narrow only the checked canonical edge index loads, not arithmetic."""
+    changes=(
+        ("const int64_t* source","const int32_t* source",1),
+        ("const int64_t* target","const int32_t* target",2),
+        ("const int64_t* delay","const int32_t* delay",1),
+        ("source.data_ptr<int64_t>()","source.data_ptr<int32_t>()",1),
+        ("target.data_ptr<int64_t>()","target.data_ptr<int32_t>()",2),
+        ("delay.data_ptr<int64_t>()","delay.data_ptr<int32_t>()",1),
+        ("check_projection_tensor(source,{e},at::kLong,device)","check_projection_tensor(source,{e},at::kInt,device)",1),
+        ("check_projection_tensor(target,{e},at::kLong,device)","check_projection_tensor(target,{e},at::kInt,device)",1),
+        ("check_projection_tensor(delay,{e},at::kLong,device)","check_projection_tensor(delay,{e},at::kInt,device)",1),
+    )
+    for old,new,count in changes:
+        if source.count(old)!=count:
+            raise RuntimeError("native compact learning index anchor changed")
+        source=source.replace(old,new)
+    return source
+
+
+def checked_int32_learning_index(values,lower,upper):
+    """Check the canonical domain before narrowing, including empty layouts."""
+    if values.dtype!=torch.int64 or values.ndim!=1 or not 0<=lower<=upper<2**31:
+        raise ValueError("unsupported compact learning index domain")
+    if not bool(((values>=lower)&(values<=upper)).all()):
+        raise ValueError("compact learning index outside canonical bounds")
+    narrowed=values.to(dtype=torch.int32).contiguous()
+    if not torch.equal(narrowed.to(dtype=torch.int64),values):
+        raise ValueError("compact learning index roundtrip failed")
+    return narrowed
+
+
+@lru_cache(maxsize=4)
+def build_chunk(skip_inactive_projection=False,compact_indices=False):
     from torch.utils.cpp_extension import load_inline
     os.environ.setdefault("MAX_JOBS","1")
-    return load_inline(name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else ""),cpp_sources=SIGNATURE+";",
-        cuda_sources=inactive_projection_source(CUDA_SOURCE) if skip_inactive_projection else CUDA_SOURCE,functions=["native_learning_chunk"],with_cuda=True,
+    source=inactive_projection_source(CUDA_SOURCE) if skip_inactive_projection else CUDA_SOURCE
+    if compact_indices:source=compact_learning_indices_source(source)
+    name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else "")+("_i32" if compact_indices else "")
+    return load_inline(name=name,cpp_sources=SIGNATURE+";",
+        cuda_sources=source,functions=["native_learning_chunk"],with_cuda=True,
         extra_cflags=["-O3","-ffp-contract=off","-fno-fast-math"],
         extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"],verbose=False)
 
 
 class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
     """Opt-in batch-one CUDA full chunk; all existing boundary checks remain."""
-    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False):
-        if type(skip_inactive_projection) is not bool:
-            raise TypeError("skip_inactive_projection must be boolean")
+    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False,compact_indices=False):
+        if type(skip_inactive_projection) is not bool or type(compact_indices) is not bool:
+            raise TypeError("native index/projection options must be boolean")
         if config.connectivity.device.type!="cuda" or config.connectivity.dtype!=torch.float32:
             raise ValueError("native complete learning requires actual FP32 CUDA")
         super().__init__(config,skip_zero_reward=skip_zero_reward)
@@ -272,7 +307,15 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
         self._native_layout=projection_layout(g,self._config.delay_steps,self._config.max_delay)
         self._budget_layout=budget_layout(g)
         self._native_delay=torch.tensor(self._learner.delays,dtype=torch.int64,device=g.device)
-        self._native_layout_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,self._native_delay))
+        self._native_compact_endpoints=()
+        if compact_indices:
+            self._native_compact_endpoints=(
+                checked_int32_learning_index(g.pre_indices,0,g.n_pre-1),
+                checked_int32_learning_index(g.post_indices,0,g.n_post-1),
+            )
+            self._native_delay=checked_int32_learning_index(self._native_delay,1,self._config.max_delay)
+        self._native_layout_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,
+            self._native_delay,*self._native_compact_endpoints))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -287,7 +330,7 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
             rp.learning_rate if reward else 0.,p.weight_min,p.weight_max,budget,budget*(16*torch.finfo(torch.float32).eps))
         if not all(math.isfinite(x) and abs(x)<=torch.finfo(torch.float32).max for x in self._constants):
             raise ValueError("native learning constants not representable")
-        self._native_chunk=build_chunk(skip_inactive_projection)
+        self._native_chunk=build_chunk(skip_inactive_projection,compact_indices)
         self.last_native_host_calls=0
         self.last_native_dispatches=0
         self.native_chunk_calls=0
@@ -302,7 +345,8 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0
                for i in range(steps)]
         layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(
-            (*self._native_layout,*self._budget_layout,self._native_delay),self._native_layout_guard,strict=True))).all()
+            (*self._native_layout,*self._budget_layout,self._native_delay,*self._native_compact_endpoints),
+            self._native_layout_guard,strict=True))).all()
         layout_ok=layout_ok & (self._native_table==self._table_guard).all() & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all()
         # Never mutate checkpoint input; all mutable tensors here have private storage.
         state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
@@ -313,8 +357,9 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
         out=current_pA.new_empty((4,steps,1,n));spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.bool)
         vn=torch.ones(n,device=g.device,dtype=torch.bool);ve=torch.ones(g.edge_count,device=g.device,dtype=torch.bool)
+        endpoints=self._native_compact_endpoints or (g.pre_indices.contiguous(),g.post_indices.contiguous())
         self._native_chunk.native_learning_chunk(state,current_pA.contiguous(),self._native_table,pe,pi,spikes,out,
-            ar,post,weights,history,el,g.weights_nS.contiguous(),g.pre_indices.contiguous(),g.post_indices.contiguous(),
+            ar,post,weights,history,el,g.weights_nS.contiguous(),*endpoints,
             self._native_delay,g.is_inhibitory.contiguous(),*self._native_layout,*self._budget_layout,signal,vn,ve,
             modes,start%rings,self._config.substeps,self._native_budget,list(self._constants))
         self.last_native_host_calls=1
