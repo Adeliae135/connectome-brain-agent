@@ -28,11 +28,23 @@ from evaluation.matched_neural_step_benchmark import _metadata
 N=262144
 STEPS=512
 CHUNKS={"base":128,"long":256}
+LONG_STEPS=1024
+LONG_CHUNKS={"base":256,"long":512}
 TILE=64
 FANOUT=8
 DELAY=4
 GIB=1024**3
 MIB=1024**2
+
+
+def horizon_spec(long_horizon=False):
+    if type(long_horizon) is not bool:raise TypeError("long_horizon must be boolean")
+    return (LONG_STEPS,LONG_CHUNKS) if long_horizon else (STEPS,CHUNKS)
+
+
+def benchmark_kind(long_horizon=False):
+    horizon_spec(long_horizon)
+    return "native_metal_large_sparse_long_v1" if long_horizon else "native_metal_large_sparse_v1"
 
 
 def dimensions(n,edges_per_neuron=FANOUT):
@@ -49,13 +61,14 @@ def dimensions(n,edges_per_neuron=FANOUT):
             "state_allowed":state<=MAX_PLASTICITY_ELEMENTS and pending<=MAX_PENDING_ELEMENTS}
 
 
-def planning(n):
+def planning(n,long_horizon=False):
     dim=dimensions(n)
+    steps,chunks=horizon_spec(long_horizon)
     # Retain the former tiled GPU-generated reserve formulas: two complete
     # native traces, four reference tiles, 256B/edge, 1GiB fixed, three drive
     # copies/basis. Scale prior second static reserve and headroom with n,
     # even though both variants reuse one checked native circuit.
-    size=max(CHUNKS.values())
+    size=max(chunks.values())
     ledger={"native_trace_reserve":2*n*size*17,"reference_trace_reserve":4*n*TILE*17,
             "edge_reserve":dim["edges"]*256,"fixed_reserve":GIB,
             "bounded_drive_and_basis_reserve":12*n*(size+1)+16*size+1024,
@@ -67,9 +80,9 @@ def planning(n):
                 extra_headroom_bytes=extra,required_bytes=estimate+extra)
 
 
-def preflight(n):
+def preflight(n,long_horizon=False):
     import psutil
-    p=planning(n)
+    p=planning(n,long_horizon)
     host=int(psutil.virtual_memory().available)
     recommended=int(torch.mps.recommended_max_memory())
     used=int(torch.mps.driver_allocated_memory())
@@ -91,52 +104,55 @@ def create_sparse_workload(n,device):
     return cfg,base
 
 
-def condition_report(n):
+def condition_report(n,long_horizon=False):
     d=dimensions(n)
+    steps,chunks=horizon_spec(long_horizon)
     return {"neurons":n,"edges":d["edges"],"edges_per_neuron":FANOUT,
-            "steps":STEPS,"chunks":CHUNKS,"reference_tile":TILE,
+            "steps":steps,"chunks":chunks,"reference_tile":TILE,
             "learning":"competitive","edge_group_size":256}
 
 
-def validate_report(d,n):
-    p=d["preflight"];plan=planning(n)
-    assert d["benchmark_kind"]=="native_metal_large_sparse_v1" and d["status"]=="complete"
+def validate_report(d,n,long_horizon=False):
+    steps,chunks=horizon_spec(long_horizon)
+    p=d["preflight"];plan=planning(n,long_horizon)
+    assert d["benchmark_kind"]==benchmark_kind(long_horizon) and d["status"]=="complete"
     assert d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
-    assert d["condition"]==condition_report(n) and p["allowed"] and all(p[k]==v for k,v in plan.items())
+    assert d["condition"]==condition_report(n,long_horizon) and p["allowed"] and all(p[k]==v for k,v in plan.items())
     assert min(p["host_available_bytes"],p["mps_recommended_bytes"]-p["mps_driver_allocated_bytes"])>=p["required_bytes"]
     assert d["basis_bytes"]==n*8 and d["native_exact_checkpoint"]=="passed"
     th=d["threshold"]["native"]
     assert th["spikes"]>0 and th["spike_mismatches"]==0 and th["max_abs_voltage_error"]==0 and th["checkpoint"]=="passed"
-    for k,c in CHUNKS.items():
-        assert d["input_exact"][k]=={"drive_positions":n*STEPS,"reward_positions":STEPS,
-            "positive":STEPS//16,"negative":STEPS//16,"max_generated_drive_bytes":n*c*4}
+    for k,c in chunks.items():
+        assert d["input_exact"][k]=={"drive_positions":n*steps,"reward_positions":steps,
+            "positive":steps//16,"negative":steps//16,"max_generated_drive_bytes":n*c*4}
         a=d["parity"][k]
         assert a["full_checkpoint_parity"]==a["checkpoint_restore_continuation"]=="passed"
         assert a["spike_mismatches"]==0 and a["spikes"]>0 and a["changed_batch_edges"]>0
-        assert a["compared_spike_positions"]==n*STEPS and a["compared_analog_positions"]==4*n*STEPS
-        assert a["native_chunks"]==STEPS//c and a["reference_tiles"]==STEPS//TILE
+        assert a["compared_spike_positions"]==n*steps and a["compared_analog_positions"]==4*n*steps
+        assert a["native_chunks"]==steps//c and a["reference_tiles"]==steps//TILE
         assert a["max_native_trace_bytes"]==n*c*17 and a["max_reference_trace_bytes"]==n*TILE*17
         assert a["max_simultaneous_trace_bytes"]==n*(c+TILE)*17
-        assert d["native_calls"][k]==expected_calls(STEPS,c,6)
+        assert d["native_calls"][k]==expected_calls(steps,c,6)
         t=d["timing"][k];v=t["samples_seconds"]
         assert len(v)==5 and all(math.isfinite(x) and x>0 for x in v)
         assert math.isclose(t["median_seconds"],statistics.median(v))
-        assert math.isclose(t["steps_s"],STEPS/statistics.median(v))
+        assert math.isclose(t["steps_s"],steps/statistics.median(v))
         assert math.isclose(t["neuron_steps_s"],n*t["steps_s"])
     a,b=d["parity"]["base"],d["parity"]["long"]
     assert all(a[k]==b[k] for k in ("spikes","changed_batch_edges","compared_spike_positions","compared_analog_positions","checkpoint_tensor_bytes"))
-    assert all(set(d[k])==set(CHUNKS) for k in ("parity","input_exact","timing","native_calls"))
-    assert d["sample_orders"]==sample_orders(tuple(CHUNKS))
-    paired,selection=paired_selection(d["timing"],tuple(CHUNKS))
+    assert all(set(d[k])==set(chunks) for k in ("parity","input_exact","timing","native_calls"))
+    assert d["sample_orders"]==sample_orders(tuple(chunks))
+    paired,selection=paired_selection(d["timing"],tuple(chunks))
     assert d["paired"]==paired and d["selection"]==selection
 
 
 @torch.no_grad()
-def run(output,n=N):
+def run(output,n=N,*,long_horizon=False):
+    steps,chunks=horizon_spec(long_horizon)
     if not torch.backends.mps.is_available():raise RuntimeError("actual MPS required")
     dev=torch.device("mps")
-    report={"benchmark_kind":"native_metal_large_sparse_v1","environment":_metadata(dev),
-            "status":"in_progress","condition":condition_report(n),"preflight":preflight(n),
+    report={"benchmark_kind":benchmark_kind(long_horizon),"environment":_metadata(dev),
+            "status":"in_progress","condition":condition_report(n,long_horizon),"preflight":preflight(n,long_horizon),
             "limitations":["New synthetic graph with 8 edges/neuron on average; not a pruned or equivalent 16-edge brain circuit.",
                            "No cap relaxation. Same packed planar FP32 edge256 circuit, full native/independent reference trace, only temporal chunk length changes."],
             "parity":{}}
@@ -149,53 +165,53 @@ def run(output,n=N):
     assert c._edge_group_size==256 and not c._vector_output
     report["basis_bytes"]=base.numel()*base.element_size()+gpu.numel()*gpu.element_size()
     report["input_exact"]={}
-    for k,chunk in CHUNKS.items():
+    for k,chunk in chunks.items():
         count=rewards=pos=neg=0
-        for end,current,r in gpu_chunks(gpu,STEPS,chunk,dev):
+        for end,current,r in gpu_chunks(gpu,steps,chunk,dev):
             expected,s=make_chunk(base,end-chunk,chunk,dev)
             assert torch.equal(current,expected) and torch.equal(r,s)
             count+=current.numel();rewards+=r.numel()
             pos+=int((r>0).sum());neg+=int((r<0).sum())
             del current,r,expected,s
-        assert (count,rewards,pos,neg)==(n*STEPS,STEPS,STEPS//16,STEPS//16)
+        assert (count,rewards,pos,neg)==(n*steps,steps,steps//16,steps//16)
         report["input_exact"][k]={"drive_positions":count,"reward_positions":rewards,"positive":pos,"negative":neg,
                                  "max_generated_drive_bytes":n*chunk*4}
     report["threshold"]=threshold(cfg,{"native":c},dev);publish()
     final=None
-    for k,chunk in CHUNKS.items():
-        p,state=check_tiled_chunks(cfg,gpu_chunks(gpu,STEPS,chunk,dev),STEPS,n*STEPS,TILE,_ref(cfg),c.simulate)
+    for k,chunk in chunks.items():
+        p,state=check_tiled_chunks(cfg,gpu_chunks(gpu,steps,chunk,dev),steps,n*steps,TILE,_ref(cfg),c.simulate)
         sections=cpu_sections(state.to_sections(cfg));del state
         if final is None:final=sections
         else:assert_exact_sections(final,sections)
         report["parity"][k]=p;publish()
     del final,sections
     report["native_exact_checkpoint"]="passed"
-    calls={k:dict(steps=0,chunks=0,last_dispatches=0) for k in CHUNKS}
+    calls={k:dict(steps=0,chunks=0,last_dispatches=0) for k in chunks}
     def execute(k):
         start=(c.native_steps,c.native_chunk_calls)
-        state=stream_generated(c.simulate,gpu_chunks(gpu,STEPS,CHUNKS[k],dev));torch.mps.synchronize()
+        state=stream_generated(c.simulate,gpu_chunks(gpu,steps,chunks[k],dev));torch.mps.synchronize()
         dc=dict(steps=c.native_steps-start[0],chunks=c.native_chunk_calls-start[1],last_dispatches=c.last_native_dispatches)
-        assert dc==expected_calls(STEPS,CHUNKS[k],1)
+        assert dc==expected_calls(steps,chunks[k],1)
         calls[k]["steps"]+=dc["steps"];calls[k]["chunks"]+=dc["chunks"];calls[k]["last_dispatches"]=dc["last_dispatches"]
         del state
-    for k in CHUNKS:execute(k)
-    orders=sample_orders(tuple(CHUNKS));samples={k:[] for k in CHUNKS}
+    for k in chunks:execute(k)
+    orders=sample_orders(tuple(chunks));samples={k:[] for k in chunks}
     for order in orders:
         for k in order:
             torch.mps.synchronize();start=time.perf_counter();execute(k)
             elapsed=time.perf_counter()-start;assert math.isfinite(elapsed) and elapsed>0;samples[k].append(elapsed)
     report["timing"]={k:{"samples_seconds":v,"median_seconds":statistics.median(v),
-                          "steps_s":STEPS/statistics.median(v),"neuron_steps_s":n*STEPS/statistics.median(v)}
+                          "steps_s":steps/statistics.median(v),"neuron_steps_s":n*steps/statistics.median(v)}
                       for k,v in samples.items()}
     report["sample_orders"]=orders;report["native_calls"]=calls
-    report["paired"],report["selection"]=paired_selection(report["timing"],tuple(CHUNKS))
-    report["status"]="complete";validate_report(report,n);publish()
+    report["paired"],report["selection"]=paired_selection(report["timing"],tuple(chunks))
+    report["status"]="complete";validate_report(report,n,long_horizon);publish()
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",type=Path,required=True)
-    p.add_argument("--neurons",type=int,choices=(4096,N),default=N);a=p.parse_args()
+    p.add_argument("--neurons",type=int,choices=(4096,N),default=N);p.add_argument("--long-horizon",action="store_true");a=p.parse_args()
     if a.output.exists():raise FileExistsError("refuse to overwrite evidence")
-    a.output.parent.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2);run(a.output,a.neurons)
+    a.output.parent.mkdir(parents=True,exist_ok=True);torch.set_num_threads(2);run(a.output,a.neurons,long_horizon=a.long_horizon)
 
 if __name__=="__main__":main()

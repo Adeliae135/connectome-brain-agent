@@ -1235,6 +1235,41 @@ state; actual Metal CI validates smaller 4K density/continuation.
 Full finite 262K speed results require a real adequately sized
 free M4 run and must not be inferred from passing smaller tests.
 
+### 262K sparse learning result: CircleCI #329
+
+Actual M4 Pro (Virtual), 262,144 neurons / 2,097,152 synthetic edges
+(average eight), FP32 complete competitive learning 512 steps.
+Matched 128→256 native chunk: 633.8597→888.2031 steps/s
+(+40.1261% throughput, +40.3429% paired median, 5/5 faster).
+Qualified; 232.84M neuron-steps/s. Both all 134,217,728 spike /
+536,870,912 analog positions, 14,942,208 spikes, 1,678,378 changed
+edges, 116,508 threshold spikes, zero mismatch, independent complete
+state/restore and native exact final checkpoint. CPU 262K canonical
+state passed; unchanged 10M cap (7,602,176) and admission ledger
+6,915,363,840 bytes. This does not establish an equivalent 16-edge
+network or biological fidelity. Free 1,040 credits, 17,696 remaining.
+Pinned JSON reconstruction:
+`evaluation/results/circleci_m4pro_large_sparse.json`
+(5,529 bytes, `3f80463f48e4e61f114aa026757ddaa24bd261294937c746438497d3702e28a4`),
+`evaluation/results/circleci_m4pro_large_sparse_manifest.json`
+(358 bytes, `7a889653ff100d8f2bf1c92be3d0d84b7e9d89d9370bf1a2427caa39c7a0abf0`).
+[CircleCI #329](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/329/details?useNewPipelines=true).
+
+### Larger matched temporal chunks
+
+The significant 128→256 improvement supports testing one longer
+matched horizon at the same synthetic graph density. Explicit
+`--long-horizon` uses 1,024 steps, 256 versus 512 native chunk;
+the previous 512/128/256 experiment and strict decoder are unchanged.
+The new report kind is separate. Admission recomputes the full
+larger native-trace and bounded drive reserves, retains all state
+caps, four reference tiles, topology, static reserve and headroom;
+no omitted analog traces, no reduced precision, same reference
+comparison/restore and five alternating pairs. No speed claim
+before actual admitted MPS measurement. If not qualified retain 256.
+After the temporal gain plateaus, use the separate large stage
+diagnostic to determine the real computational bottleneck.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

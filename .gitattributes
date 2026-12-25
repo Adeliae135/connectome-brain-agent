@@ -9,3 +9,5 @@ evaluation/results/circleci_m4pro_conditional_store.json -text
 evaluation/results/circleci_m4pro_conditional_store_manifest.json -text
 evaluation/results/circleci_m4pro_vector_output.json -text
 evaluation/results/circleci_m4pro_vector_output_manifest.json -text
+evaluation/results/circleci_m4pro_large_sparse.json -text
+evaluation/results/circleci_m4pro_large_sparse_manifest.json -text
