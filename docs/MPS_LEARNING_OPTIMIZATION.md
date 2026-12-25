@@ -897,6 +897,18 @@ no use of physical M4 Pro or biological equivalence claim. A large
 independent CPU original-input proof must pass before the large run.
 Do not promote or repeat resource usage without measured gain.
 
+Initial #464 GitHub actual 4K attempt: 9 tests passed and one intentional
+large CPU proof skip. The actual benchmark refused memory admission:
+3,355,443,200 required, 3,327,197,184 host available (28,246,016 bytes
+short), so no timings or circuit parity were produced. Unchanged gate.
+The updated workflow recognizes and explicitly marks only verified
+admission refusal, not a runtime failure or incomplete report; required
+actual 4K and 65K comparisons must both pass on an admitted free M4 Pro
+virtual resource before acceptance. Do not repeatedly rerun the limited
+GitHub host. Raw blocked report
+`evaluation/results/native_metal_packed_long2048_464_blocked.json`
+(1,972 bytes, SHA256 `22846c6704a37aa2667018dd1e9eed00cce30647007357739748c75f9cedfd14`).
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

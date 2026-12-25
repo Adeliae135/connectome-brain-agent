@@ -50,3 +50,21 @@ def test_full_original_65k_cpu_isolated():
     if os.environ.get("CONNECTOME_M4PRO_LONG_PROOF")!="1":
         pytest.skip("bounded large-memory dedicated M4 job only")
     original_proof(N)
+
+def test_memory_refusal_has_no_execution_evidence():
+    from evaluation.native_metal_packed_long2048 import verify_memory_blocked
+    from copy import deepcopy
+    n=4096
+    p=planning_packed_long(n)
+    p.update(host_available_bytes=p["required_bytes"]-1,mps_recommended_bytes=2*p["required_bytes"],mps_driver_allocated_bytes=0,allowed=False)
+    d={"status":"blocked_memory","environment":{"device_type":"mps","mps_available":True},
+       "condition":{"neurons":n,"edges":n*16,"steps":STEPS,"chunks":{"short":512,"long":1024},"reference_tile":TILE,"learning":"competitive"},
+       "parity":{},"preflight":p}
+    verify_memory_blocked(d,n)
+    for key,value in (("status","in_progress"),("timing",{}),("parity",{"short":{}})):
+        bad=deepcopy(d);bad[key]=value
+        with pytest.raises(AssertionError):
+            verify_memory_blocked(bad,n)
+    bad=deepcopy(d);bad["preflight"]["host_available_bytes"]=p["required_bytes"]
+    with pytest.raises(AssertionError):
+        verify_memory_blocked(bad,n)

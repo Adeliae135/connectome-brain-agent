@@ -119,6 +119,15 @@ def run(output,neurons=N):
         "faster_pairs":sum(v>1 for v in ratios),"median_throughput_ratio":rates["long"]["steps_s"]/rates["short"]["steps_s"]},
         native_calls=counts,sample_orders=orders);publish()
 
+def verify_memory_blocked(d,n):
+    """Recognize only admission refusal, never a failed or incomplete run."""
+    assert d["status"]=="blocked_memory" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+    assert d["condition"]=={"neurons":n,"edges":n*16,"steps":STEPS,"chunks":{"short":512,"long":1024},"reference_tile":TILE,"learning":"competitive"}
+    p=d["preflight"];plan=planning_packed_long(n)
+    assert all(p[k]==v for k,v in plan.items()) and p["state_allowed"] and p["allowed"] is False
+    assert min(p["host_available_bytes"],p["mps_recommended_bytes"]-p["mps_driver_allocated_bytes"])<p["required_bytes"]
+    assert d["parity"]=={} and all(k not in d for k in ("timing","threshold","input_exact","native_exact_checkpoint","native_calls"))
+
 def verify_report(d,n):
     """Fail closed for incomplete, unmatched, or CPU-fallback results."""
     assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
