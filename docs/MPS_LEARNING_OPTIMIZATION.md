@@ -138,7 +138,39 @@ change learning arithmetic, checkpoint, layout, or packed-edge default.
 Benchmark identical 65K FP32 competitive learning horizon256/chunk128
 against native plain projection, five paired samples and full independent
 reference/restore plus exact native checkpoint. Count logical key visits
-from the checked layout, not actual memory bandwidth. Pending MPS result.
+from the checked layout, not actual memory bandwidth.
+
+Actual #442 MPS result: exact HEAD `96d774f8a763657b8a230717937a442e4538de6d`,
+synthetic `056b8c5a160b9a2eb121a2302d028a93143aeee2`, [workflow
+51760232857](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51760232857).
+34 actual tests passed in 16.80s, no skips; baseline full learning workflow
+also passed. Raw artifact 17838678124 ZIP SHA256
+`ccd155da498889c5c575f64dbb0772efd21784d8ef7d359451bfa10bae5a49e0`;
+[raw report](../evaluation/results/native_metal_single_pass_learning_65k256_qc.json)
+4397 bytes SHA256 `a4062f1b430da3d432c9f22a4e5ab454637c7460c2fb04ee60b9f1a6dce1a421`.
+65K/1.048M FP32, full competitive stress horizon256/chunk128 plain
+354.2757→single 377.3106 steps/s (24.727M neuron-steps/s).
+Paired median +4.85% (4/5 faster), throughput +6.50%. Logical key visits
+1,476,148→1,048,576 per step (-28.96%). Exact native checkpoint,
+1,878,699 spikes each, 839,325 changed edges, both threshold29,126
+exact zero voltage difference; independent full reference/restore.
+Default unchanged.
+
+### Measured stage diagnosis and combined candidate
+
+Measure warm full learning separately for plain, single-pass and
+combined single-pass+packed, same 256-step workload and 128-step chunk.
+In a separate 32-step probe with a restored checkpoint, wrap only one
+actual shader dispatch type at a time. Use [PyTorch 2.16 MPS Event
+timing](https://docs.pytorch.org/docs/2.16/generated/torch.mps.event.Event.html)
+after a real capability check, or explicitly synchronized wall intervals
+when events are unavailable. Repeat each stage three times, compare each
+instrumented result against exact uninstrumented output, report marker
+control and complete chunk wall times. Markers and synchronization can
+perturb scheduling: stage sums are not uninstrumented wall decomposition
+or direct bandwidth measurements, and control latency is not blindly
+subtracted. Preserve full independent reference/threshold/checkpoint
+gates, no underlying runtime, default or precision change. Pending result.
 
 ### Future reusable kernel library
 

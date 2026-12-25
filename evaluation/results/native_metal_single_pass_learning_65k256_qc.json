@@ -1,0 +1,172 @@
+{
+  "benchmark_kind": "native_metal_learning_single_pass_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T09:07:32.609402+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "056b8c5a160b9a2eb121a2302d028a93143aeee2",
+    "github_run_id": "51760232857"
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 256,
+    "chunk": 128,
+    "learning": "competitive",
+    "activity": "stress"
+  },
+  "limitations": [
+    "Full synthetic FP32 competitive learning, full analog, same chunk and workload.",
+    "Logical packed-key visits from stable group layout, not measured bandwidth.",
+    "Same emission-time learned weights and +0 adds for global group gaps; no cognition claim.",
+    "No default promotion."
+  ],
+  "parity": {
+    "plain": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 3.0517578125e-05,
+        "excitatory_current_pA": 0.00042724609375,
+        "inhibitory_current_pA": 9.1552734375e-05
+      },
+      "spike_mismatches": 0,
+      "spikes": 1878699,
+      "spike_fraction": 0.11197918653488159,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 142606336
+    },
+    "single": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 3.0517578125e-05,
+        "excitatory_current_pA": 0.0003662109375,
+        "inhibitory_current_pA": 0.0001068115234375
+      },
+      "spike_mismatches": 0,
+      "spikes": 1878699,
+      "spike_fraction": 0.11197918653488159,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 142606336
+    }
+  },
+  "preflight": {
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "estimate_bytes": 2684354560,
+    "host_available_bytes": 3361177600,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "nonzero_reward_steps": 32,
+  "negative_reward_steps": 16,
+  "logical_key_reads_per_step": {
+    "plain": 1476148,
+    "single": 1048576,
+    "target_rows": 65536
+  },
+  "threshold": {
+    "plain": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "single": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed",
+  "timing": {
+    "plain": {
+      "samples_seconds": [
+        0.7114039590000232,
+        0.7292655830000001,
+        0.6935533330000112,
+        0.740104916000007,
+        0.722601166000004
+      ],
+      "median_seconds": 0.722601166000004,
+      "steps_s": 354.2756530785872,
+      "neuron_steps_s": 23217809.20015829
+    },
+    "single": {
+      "samples_seconds": [
+        0.6784861670000168,
+        0.6547097920000056,
+        0.6947636660000001,
+        0.6518341670000041,
+        0.7038454160000072
+      ],
+      "median_seconds": 0.6784861670000168,
+      "steps_s": 377.3105664510823,
+      "neuron_steps_s": 24727425.28293813
+    }
+  },
+  "paired": {
+    "ratios": [
+      1.0485165263509426,
+      1.1138760896980657,
+      0.998257921277091,
+      1.1354190275208487,
+      1.0266475415959755
+    ],
+    "median_ratio": 1.0485165263509426,
+    "faster_pairs": 4,
+    "median_throughput_ratio": 1.0650197471159142
+  },
+  "sample_orders": [
+    [
+      "plain",
+      "single"
+    ],
+    [
+      "single",
+      "plain"
+    ],
+    [
+      "plain",
+      "single"
+    ],
+    [
+      "single",
+      "plain"
+    ],
+    [
+      "plain",
+      "single"
+    ]
+  ],
+  "native_calls": {
+    "plain": {
+      "steps": 1536,
+      "chunks": 12,
+      "last_dispatches": 401
+    },
+    "single": {
+      "steps": 1536,
+      "chunks": 12,
+      "last_dispatches": 401
+    }
+  }
+}
