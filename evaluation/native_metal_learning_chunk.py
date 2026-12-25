@@ -603,8 +603,27 @@ def ring_mask_source(source,size):
     return source
 
 
+def paired_trace_source(source):
+    """One float2 load/store for FP32 arrival and eligibility in reward mode."""
+    start=source.index("kernel void update_edge(");end=source.index("kernel void finish_post_history(")
+    x=source[start:end]
+    changes=(
+        ("device float* arrival [[buffer(2)]]","device float2* arrival [[buffer(2)]]"),
+        ("mode<0||mode>2","mode<1||mode>2"),
+        ("float a=arrival[j]*c[5];","float2 prior=arrival[j];float a=prior.x*c[5];"),
+        ("float ar=a+event;arrival[j]=ar;","float ar=a+event;"),
+        ("float el=inh?0.0f:(eligibility[j]*c[7])+delta;","float el=inh?0.0f:(prior.y*c[7])+delta;"),
+        ("eligibility[j]=el;ok=","arrival[j]=float2(ar,el);ok="),
+    )
+    for a,b in changes:
+        if x.count(a)!=1:raise RuntimeError("paired trace source anchor changed")
+        x=x.replace(a,b)
+    if "eligibility[j]" in x:raise RuntimeError("paired trace residual scalar access")
+    return source[:start]+x+source[end:]
+
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -621,6 +640,9 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if projection_word_bits is not None:
         if not single_pass_projection or fused_emit_learning or shared_ring_slot:raise ValueError("projection word requires separate single-pass projection")
         source=projection_word_source(source,projection_word_bits)
+    if paired_trace:
+        if not shared_post_factor or shared_arrival or fused_emit_learning:raise ValueError("paired trace requires separate shared-post edge kernel")
+        source=paired_trace_source(source)
     if aggregate_edge_validity:
         if fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
         source=aggregate_edge_validity_source(source)
@@ -765,7 +787,11 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False):
+        if type(paired_trace) is not bool:raise TypeError("paired_trace must be boolean")
+        if paired_trace and not (target_major and shared_post_factor and not shared_arrival and not fused_emit_learning):
+            raise ValueError("paired trace requires target-major separate shared-post kernel")
+        self._paired_trace=paired_trace
         if type(ring_mask) is not bool:raise TypeError("ring_mask must be boolean")
         if ring_mask and (not power_two_ring_size(config.max_delay) or shared_ring_slot or shared_arrival or fused_emit_learning):
             raise ValueError("ring mask requires power-of-two depth and separate nonshared ring kernels")
@@ -845,6 +871,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
+        if self._paired_trace and not reward:raise ValueError("paired trace requires reward plasticity")
         rp=self._learner.reward_parameters if reward else None
         self._native_budget=reward and self._learner.budget is not None
         budget=float(self._learner.budget) if self._native_budget else 0.
@@ -858,7 +885,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -913,6 +940,11 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         weights=copy_edge(plasticity.weights_nS)
         history=plasticity.spike_history.to(torch.uint8).contiguous().clone()
         el=copy_edge(plasticity.eligibility) if reward else current_pA.new_empty((0,))
+        if self._paired_trace:
+            # Owning private contiguous float2 elements; canonical state
+            # stays as separate tensors at every public checkpoint.
+            ar=torch.stack((ar,el),dim=-1).contiguous()
+            el=current_pA.new_empty((0,))
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
         out=current_pA.new_empty((4,steps,1,n))
         spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
@@ -956,6 +988,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
         if self._shared_arrival_tensors:
             ar=ar.index_select(1,groups).contiguous() if e else ar.new_empty((1,0))
+        if self._paired_trace:
+            ar,el=ar.unbind(-1)
         if inverse is not None and e:
             ar=ar.index_select(-1,inverse).contiguous()
             weights=weights.index_select(-1,inverse).contiguous()
