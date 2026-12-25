@@ -393,9 +393,52 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     return torch.mps.compile_shader(source)
 
 
+
+def target_major_permutation(target,n):
+    """Stable private layout and inverse; canonical edge order is not changed."""
+    if target.ndim!=1 or target.dtype not in (torch.int32,torch.int64) or not 1<=n<=1048576:
+        raise ValueError("invalid target-major endpoint domain")
+    t=target.cpu().long()
+    e=t.numel()
+    if e>=2**31 or not bool(((t>=0)&(t<n)).all()):
+        raise ValueError("target-major endpoint out of bounds")
+    order=torch.argsort(t,stable=True)
+    index=torch.arange(e,dtype=torch.long)
+    inverse=torch.empty_like(order)
+    inverse.index_copy_(0,order,index)
+    if not torch.equal(order[inverse],index) or not torch.equal(inverse[order],index):
+        raise ValueError("target-major permutation not bijective")
+    sorted_target=t[order]
+    if not bool((sorted_target[1:]>=sorted_target[:-1]).all()):
+        raise ValueError("target-major target order changed")
+    same=sorted_target[1:]==sorted_target[:-1]
+    if not bool((order[1:][same]>order[:-1][same]).all()):
+        raise ValueError("target-major stable order changed")
+    return order,inverse
+
+
+def remap_edge_rows(rows,order,inverse):
+    """Remap only row IDs; preserve every traversal position and -1 pad."""
+    if rows.dtype!=torch.int32 or rows.ndim!=1:
+        raise ValueError("invalid target-major rows")
+    r=rows.cpu().clone()
+    e=order.numel()
+    if not bool(((r>=-1)&(r<e)).all()):
+        raise ValueError("target-major row out of bounds")
+    use=r>=0
+    old=r[use].long()
+    if old.numel()!=e or not torch.equal(torch.sort(old).values,torch.arange(e,dtype=torch.long)):
+        raise ValueError("target-major row map not bijective")
+    new=inverse[old]
+    if not torch.equal(order[new],old):
+        raise ValueError("target-major row remap failed")
+    r[use]=new.to(torch.int32)
+    return r.to(rows.device).contiguous()
+
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False):
+        if type(target_major) is not bool:raise TypeError("target_major must be boolean")
         if type(shared_ring_slot) is not bool:raise TypeError("shared_ring_slot must be boolean")
         self._shared_ring_slot=shared_ring_slot
         if type(budget_identity) is not bool:raise TypeError("budget_identity must be boolean")
@@ -418,9 +461,23 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             checked_int32_learning_index(g.post_indices,0,g.n_post-1),
             checked_int32_learning_index(torch.tensor(self._learner.delays,dtype=torch.int64,device=g.device),1,self._config.max_delay),
             g.is_inhibitory.to(torch.uint8).contiguous())
+        self._target_major_tensors=()
+        if target_major:
+            order,inverse=target_major_permutation(g.post_indices,g.n_post)
+            ptr,degree,key,rows,present=self._native_layout
+            bptr,brows=self._budget_layout
+            self._native_layout=(ptr,degree,key,remap_edge_rows(rows,order,inverse),present)
+            self._budget_layout=(bptr,remap_edge_rows(brows,order,inverse))
+            device_order=order.to(g.device).contiguous()
+            device_inverse=inverse.to(g.device).contiguous()
+            if device_order.numel():
+                endpoints=tuple(t.index_select(0,device_order).contiguous() for t in endpoints)
+                original=g.weights_nS.index_select(0,device_order).contiguous()
+            else:original=g.weights_nS.contiguous().clone()
+            self._target_major_tensors=(device_order,device_inverse,original)
         self._native_endpoints=endpoints
         self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
-        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges))
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_major_tensors))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -449,7 +506,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
-        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges)
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_major_tensors)
         guarded=(*owned,self._native_table,self._constants)
         guards=(*self._native_guard,self._table_guard,self._constants_guard)
         # Structural layout corruption fails before any shader could index it.
@@ -457,15 +514,25 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native Metal learning layout metadata mismatch")
         layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(guarded,guards,strict=True))).all()
         layout_ok=layout_ok & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all() & (torch.signbit(self._constants)==torch.signbit(self._constants_guard)).all()
+        if self._target_major_tensors:
+            # New permutation indices must be checked before device gathers.
+            layout_ok=layout_ok & (torch.signbit(self._target_major_tensors[2])==torch.signbit(self._native_guard[-1])).all()
+            if not bool(layout_ok):raise ValueError("native Metal chunk rejected: target-major layout corrupted")
+            order,inverse,original=self._target_major_tensors
+        else:
+            order=inverse=None
+            original=g.weights_nS.contiguous()
+        def copy_edge(t):
+            return t.contiguous().clone() if order is None or not e else t.index_select(-1,order).contiguous()
         state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
         pe=pending_exc.contiguous().clone();pi=pending_inh.contiguous().clone()
-        ar=plasticity.arrival_trace.contiguous().clone()
+        ar=copy_edge(plasticity.arrival_trace)
         post=plasticity.post_trace.contiguous().clone()
         postarg=current_pA.new_empty((n,)) if self._shared_post_factor else post
         post_extra=(postarg,) if self._shared_post_factor else ()
-        weights=plasticity.weights_nS.contiguous().clone()
+        weights=copy_edge(plasticity.weights_nS)
         history=plasticity.spike_history.to(torch.uint8).contiguous().clone()
-        el=plasticity.eligibility.contiguous().clone() if reward else current_pA.new_empty((0,))
+        el=copy_edge(plasticity.eligibility) if reward else current_pA.new_empty((0,))
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
         out=current_pA.new_empty((4,steps,1,n))
         spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
@@ -493,18 +560,22 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             dispatch+=2
             if e:
                 if self._packed_edges:
-                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,g.weights_nS.contiguous(),self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,**et)
                 else:
-                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,g.weights_nS.contiguous(),source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
+                    self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,source,target,delay,inh,signal,ve,shape,self._constants,step,mode_table,**et)
                 dispatch+=1
             if e and self._native_budget and mode==2:
-                self._library.apply_budget(weights,g.weights_nS.contiguous(),inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
+                self._library.apply_budget(weights,original,inh,target,bptr,brows,signal,vn,shape,self._constants,step,**nt)
                 dispatch+=1
         self._library.finish_post_history(spikes,history,post,vn,shape,self._constants,**nt)
         self.last_native_dispatches=dispatch+1
         self.native_chunk_calls+=1;self.native_steps+=steps
         v,w,ec,ic=out.unbind(0)
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
+        if inverse is not None and e:
+            ar=ar.index_select(-1,inverse).contiguous()
+            weights=weights.index_select(-1,inverse).contiguous()
+            if reward:el=el.index_select(-1,inverse).contiguous()
         plasticity=(DelayedThreeFactorSTDPState(ar,post,weights,history.bool(),el) if reward else DelayedPairSTDPState(ar,post,weights,history.bool()))
         valid=layout_ok&(vn==1).all()&(ve==1).all()&torch.isfinite(pe).all()&torch.isfinite(pi).all()&(pe>=0).all()&(pi>=0).all()
         return v,w,spikes.bool(),ec,ic,neural,syn,pe,pi,plasticity,valid
