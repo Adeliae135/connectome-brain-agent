@@ -603,7 +603,7 @@ Raw `evaluation/results/native_metal_tiled_horizon768_65k_qc.json`
 (5,587 bytes SHA256 `7c372686e4d042027f9fb0e257a24340e7e7aca0170f0e44f2357d9c00ad6b77`).
 No default promotion.
 
-### Exact streamed synthetic drive (pending actual measurement)
+### Exact streamed synthetic drive
 
 The synthetic learning workload has a fixed deterministic CPU base row and
 global periodic pulses/rewards. Generate each current chunk from the
@@ -622,6 +622,38 @@ preflight. The separate memory pass determines whether streaming can
 support a later 65K horizon1024 experiment without lowering the
 conservative floor. This generator is only for the exact synthetic
 benchmark workload, not a generic biological input compression method.
+
+Actual #457: 9 tests and existing tiled regression (4 tests) passed.
+65K/768/chunk384, 50,331,648 current and 768 reward positions exact,
+same configuration fingerprint, 5,592,406 matched spikes,
+839,325 changed edges, full reference/restore and exact native final,
+threshold29,126 zero error. Logical simultaneous drive201,326,592 to
+100,663,296 bytes plus CPU base262,144. Boundary MPS live985,760,256
+to884,836,352 bytes; driver1,267,744,768 to1,276,133,376 bytes, RSS
+750,665,728 to854,671,360 bytes. Timed materialized579.4117 to
+CPU-generated525.5784 steps/s (-9.29%,0/5), generation and transfer
+included. New materialized peak 579.4117; generated path not promoted.
+Raw `evaluation/results/native_metal_streamed_drive_65k_qc.json`
+(5,780 bytes SHA256 `f38c80ef57dfcfb3087853ed3e2de08426b3b9f0ba58fdf6524559ca72c82428`);
+existing tiled regression also archived
+`evaluation/results/native_metal_tiled_validation_65k_regression_457.json`
+(3,979 bytes SHA256 `a5f3a3113b5e055bdf17b0f0b32cfc404fe0c4112b8a3068e1ed737fd01ad204`).
+
+### Direct GPU exact synthetic drive (pending actual measurement)
+
+CPU chunk generation reduced logical drive memory but incurred overhead.
+An opt-in benchmark kernel generates the identical periodic current and
+reward directly on Metal from a 262,144-byte FP32 GPU basis. Checked
+integer domain and original global phases; a single GPU dispatch per
+chunk, no full CPU drive copy/transfer in the generated path. Exact
+original drive/reward comparison over all positions, graph fingerprint,
+independent reference/restore, native exact state, five matched
+samples with generation included. Same 65K horizon768/chunk384/tile64
+and unchanged tiled preflight; measure separate boundary memory. CPU
+generation and existing full/tiled reference workflow remain intact,
+no new default or admission change. Synthetic workload only; not a
+generalized biological encoding. Only if validated use a conservative
+streaming-specific memory ledger in the subsequent 65K/1024 experiment.
 
 ### Future reusable kernel library
 
