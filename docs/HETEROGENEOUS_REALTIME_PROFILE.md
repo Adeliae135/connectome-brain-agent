@@ -1532,3 +1532,31 @@ projection with compiled_validated baseline versus native local fusion.
 Actual compiler invocation and no warm recompile, full trace and restored
 checkpoint acceptance, three counterbalanced samples. No fixed-weight or
 cognition claim.
+
+
+### Actual native CUDA local learning (#428)
+
+Free Tesla T4, exact head `08589f396e6f93bb7fa7202655c806c2df4a3069`, tree `736efa44dba9dcc867dc1c605fb6a4d52048d9db`. All nine targeted tests passed (118.68s), tests/benchmark/runner exit0; [raw report](../evaluation/results/native_cuda_learning_65k_stress32_qc.json) SHA256 `8c4e5942900621fb147905d52709598bc6aa622ec700e0af5e5db40090802074` (5344 bytes), independently verified notebook and returned GPU.
+
+65K / 1.05M edges, competitive stress horizon32 chunk16. Compiled159.30→native155.08 steps/s (-2.65%). Both full trace/reference checkpoint and restored continuation passed, zero spike mismatches (240299 spikes), 839325 changed weights, native maximum voltage error 1.1444e-5mV, exc current 1.2207e-4 pA. Four nonzero, two negative modulation steps; compiler counts unchanged during warm samples, 128 native calls. Small exact signed-bit, mixed batch, empty, restore and invalid/overflow gates passed. No speed gain/default change; full learning is distinct from fixed-only 5950 steps/s.
+
+### Native dynamic emission-time projection (candidate)
+
+Do not use static-weight arrival-time lookup for mutable learning weights:
+the original rule captures weights at emission. Create target-owned SELL-C32
+rows with exact canonical edge IDs, stable order within delay/polarity, and
+explicit globally-present groups. One CUDA kernel adds freshly summed
+group events to original delayed queues, using the current learned weight
+at emission and retaining +0 additions to targets without local edges in
+present groups. Full original multiplication (including signed-zero and
+nonfinite behavior), no FMA/FTZ; bound checks, immutable derived-layout
+guard and per-step validity folded into the existing transaction; no default
+or checkpoint/guard changes. Verify mapping, old queue signed zero, multiple
+emissions with changed weights, batch and empty graph, full local learning
+and restored boundary, bad map rejection with unchanged input state.
+Compare 65K/1.05M competitive stress horizon32 chunk16, same
+compiled_precise dynamics and compiled_validated learner on both paths,
+compiled_group projection vs native emission projection. Require actual
+compiler invocation and native 128 calls, unchanged warm compilation,
+independent full reference/checkpoint parity and three counterbalanced
+samples. No inference from fixed-weight results.
