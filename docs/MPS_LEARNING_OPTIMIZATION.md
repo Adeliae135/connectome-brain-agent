@@ -1072,6 +1072,58 @@ restore and canonical final even if the candidate is slower. No
 default promotion in this screen. Prior 65K comparison remains
 separate; do not infer same-horizon scale scaling from different chunks.
 
+### Measured cross-scale result: CircleCI #310
+
+Apple M4 Pro (Virtual), actual MPS, same checked proxy geometry for each
+matched pair, complete competitive FP32 learning:
+
+| Scale (neurons / synapses) | Horizon / chunk | Base edge256 | Edge512 | Throughput gain | Qualification |
+| --- | --- | ---: | ---: | ---: | --- |
+| 4,096 / 65,536 | 2,048 / 1,024 | 19,350.2747 | 20,513.2914 | +6.0103% | pass (paired +5.9278%, 5/5) |
+| 131,072 / 2,097,152 | 1,024 / 512 | 1,269.7894 | 1,321.3120 | +4.0576% | below 5% gate (paired +3.9908%, 5/5) |
+
+Units are full-circuit steps/s, not neuron-only performance. 4K output
+8,388,608 spike and 33,554,432 analog positions, 932,523 spikes,
+52,392 changed batch edges; 131K output 134,217,728 spike and
+536,870,912 analog positions, 14,942,208 spikes, 1,678,500 changed
+edges. Both variants at both scales have exact native traces and
+canonical final state, independent tiled reference and restore,
+zero spike mismatches, exact threshold 1,820 and 58,252 spikes,
+respectively. CPU original proof passed at each scale. Preserve
+the 131K base because it misses the predeclared gain threshold;
+no runtime default change for either scale in the screen.
+Free credits 7,124→8,686 (1,562 free used; 21,314 remaining).
+Exact displayed JSON reconstruction with matching text length and local SHA256:
+`evaluation/results/circleci_m4pro_geometry_scale_manifest.json`
+(359 bytes, `759cf96a885e3ac9c7075e59a1d385c3a5ffde63222f51149df72106a2d2d265`),
+`evaluation/results/circleci_m4pro_geometry_scale_4k.json`
+(6,071 bytes, `047fe76be96926f26279257ebe5de778812b8125eed91be02f81691cb6b46c78`),
+`evaluation/results/circleci_m4pro_geometry_scale_131k.json`
+(6,106 bytes, `62ff485a1c7ce460e50c78ef50ad3203b0d897f3dedef73061088960cdaaf450`).
+Exact-path Git attributes preserve SHA-pinned bytes on Windows.
+[CircleCI #310](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/310/details?useNewPipelines=true).
+
+### Conditional identical-bit arrival store
+
+An opt-in packed scalar separate learning kernel keeps the original
+arrival multiplication/addition, eligibility, all validity checks and
+memory layout. It retains the original FP32 arrival load in a local
+register and only writes when the computed arrival bits differ, not
+when floating-point values merely compare unequal. This includes signed
+zero, which may need a write. Do not skip the decay or assume that
+an inactive edge is zero. No shared arrival, fused emission, ring
+experiment or paired trace combination; default remains unchanged.
+Test pair/reward/competitive, empty/nonempty, zero reward skip on/off,
+signed-zero restored state, corrupt packed metadata, independent
+reference and exact continuation. Benchmark two full native layouts
+under the existing packed-long admission reserve (including second
+layout), same checked edge512 geometry for both; 65K, 2,048-step
+horizon, 1,024-step chunk. Five alternating matched trials and
+independent full reference/threshold/restore on both, even if slower.
+A possible write reduction is not a measured bandwidth claim;
+actual throughput must improve by at least 5% in both paired median
+and throughput with at least 4/5 faster before further adoption.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
