@@ -109,7 +109,36 @@ Matched 65,536/1,048,576 full competitive stress, identical 256-step
 horizon and 128-step chunks, five paired timing samples. Exact same-native
 tests cover pair/reward/competition, empty graph, restored ring and
 corrupted packed indices; independent reference and actual MPS full
-validation required. Pending actual result.
+validation required.
+
+Actual #441 MPS result: exact HEAD `caf270aec4a80bb58f1f87ee7abc96936bc3b28c`,
+synthetic `22a805c76dcb802c771e5487fc3ed32d987622c6`, [workflow
+51758683318](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51758683318).
+All 20 actual tests passed (16.69s), default regression workflow also passed.
+Raw artifact 17838401654 ZIP SHA256
+`720156336574702eb1920288e272bb17408493340be945bd4dd9730a16195efc`;
+[raw report](../evaluation/results/native_metal_packed_learning_65k256_qc.json)
+4447 bytes SHA256 `e15043fb76be76bace8ece70d8f90eb549fde9f80a565f39e7b6d7ca6a0980fd`.
+65K/1.048M competitive stress horizon256/chunk128: plain 358.9922,
+packed 368.5084 steps/s. Five paired runs, 3/5 faster, paired median
++3.47% and median throughput +2.65%. Logical read footprint
+13,631,488→8,388,608 bytes, plus 4,194,304 new packed bytes and same guard bytes.
+1,878,699 exact spikes and 839,325 changed edges; both threshold 29,126
+exact zero voltage, full native exact checkpoint and independent full
+reference/restored continuation. Marginal improvement, not promoted.
+
+### Single-pass dynamic emission projection
+
+Opt-in only: scan each incoming packed key once instead of reading the
+first row of a future group again at every skipped/finished group.
+Preserve ascending delay/polarity groups and canonical within-group order,
+each globally present +0 ring add for an empty target/group, all key/row
+bounds and intermediate finite checks, and weight at emission. Do not
+change learning arithmetic, checkpoint, layout, or packed-edge default.
+Benchmark identical 65K FP32 competitive learning horizon256/chunk128
+against native plain projection, five paired samples and full independent
+reference/restore plus exact native checkpoint. Count logical key visits
+from the checked layout, not actual memory bandwidth. Pending MPS result.
 
 ### Future reusable kernel library
 
