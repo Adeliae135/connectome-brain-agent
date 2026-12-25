@@ -622,8 +622,30 @@ def paired_trace_source(source):
     return source[:start]+x+source[end:]
 
 
+def conditional_arrival_store_source(source):
+    """Skip a scalar arrival store only if the computed FP32 bits are identical.
+
+    Keep the original arithmetic, all reads needed by delta, and every
+    validity predicate. Bit comparison (not float ==) preserves signed zero.
+    """
+    start=source.index("kernel void update_edge(")
+    end=source.index("kernel void finish_post_history(",start)
+    edge=source[start:end]
+    anchors=(
+        ("float a=arrival[j]*c[5];","float prior_arrival=arrival[j];float a=prior_arrival*c[5];"),
+        ("float ar=a+event;arrival[j]=ar;",
+         "float ar=a+event;if(as_type<uint>(prior_arrival)!=as_type<uint>(ar))arrival[j]=ar;"),
+    )
+    if "device float* arrival" not in edge or "atomic_store_explicit" not in edge:
+        raise ValueError("conditional arrival requires separate scalar aggregate edge shader")
+    for old,new in anchors:
+        if edge.count(old)!=1:raise RuntimeError("conditional arrival store anchor changed")
+        edge=edge.replace(old,new)
+    return source[:start]+edge+source[end:]
+
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -649,6 +671,13 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if ring_mask_size is not None:
         if shared_ring_slot or shared_arrival or fused_emit_learning:raise ValueError("ring mask requires separate nonshared ring kernels")
         source=ring_mask_source(source,ring_mask_size)
+    if type(conditional_arrival_store) is not bool:raise TypeError("conditional_arrival_store must be boolean")
+    if conditional_arrival_store:
+        if not (shared_post_factor and aggregate_edge_validity and target_block_bits is not None
+                and projection_word_bits is not None and not shared_arrival and not fused_emit_learning and not paired_trace
+                and not shared_ring_slot and ring_mask_size is None):
+            raise ValueError("conditional arrival requires packed scalar separate edge shader")
+        source=conditional_arrival_store_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -787,7 +816,13 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False):
+        if type(conditional_arrival_store) is not bool:raise TypeError("conditional_arrival_store must be boolean")
+        if conditional_arrival_store and not (packed_edge_indices and single_pass_projection and shared_post_factor
+                and budget_identity and target_major and aggregate_edge_validity and target_block and projection_word
+                and not shared_arrival and not shared_ring_slot and not fused_emit_learning and not paired_trace and not ring_mask):
+            raise ValueError("conditional arrival requires packed scalar separate edge shader")
+        self._conditional_arrival_store=conditional_arrival_store
         if type(paired_trace) is not bool:raise TypeError("paired_trace must be boolean")
         if paired_trace and not (target_major and shared_post_factor and not shared_arrival and not fused_emit_learning):
             raise ValueError("paired trace requires target-major separate shared-post kernel")
@@ -885,7 +920,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
