@@ -238,17 +238,82 @@ def pack_metal_learning_edges(source,delay,inhibitory,n,d):
     return word.to(device=source.device,dtype=torch.int32).contiguous()
 
 
-@lru_cache(maxsize=2)
-def build_metal_learning(packed_edge_indices=False):
+def single_pass_projection_source(source):
+    """Load each packed incoming key once; keep every original group flush."""
+    old="""    bool valid=true;
+    for(int g=0;g<2*d;++g){
+        float sum=0.0f;
+        while(rank<end){
+            int address=base+rank*32+lane,packed=key[address],group=packed>>20;
+            if(packed<0||group<g||group>=2*d){ok[i]=0;return;}
+            if(group>g)break;
+            if(!present[g]){ok[i]=0;return;}
+            int source=packed&1048575,row=rows[address];
+            if(source<0||source>=n||row<0||row>=e){ok[i]=0;return;}
+            if(sp[t*n+source])sum=sum+weights[row];
+            ++rank;
+        }
+        if(present[g]){
+            int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;
+            device float* ring=g%2?pi:pe;
+            float next=ring[pos]+sum;
+            valid=valid&&isfinite(sum)&&sum>=0.0f&&isfinite(next)&&next>=0.0f;
+            ring[pos]=next;
+        }
+    }
+    ok[i]=int(bool(ok[i])&&valid&&rank==end);"""
+    new="""    bool valid=true;
+    int g=0;
+    float sum=0.0f;
+    for(;rank<end;++rank){
+        int address=base+rank*32+lane,packed=key[address],group=packed>>20;
+        if(packed<0||group<g||group>=2*d){ok[i]=0;return;}
+        // Finish the previous group and +0 for globally-present local gaps.
+        while(g<group){
+            if(present[g]){
+                int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;
+                device float* ring=g%2?pi:pe;
+                float next=ring[pos]+sum;
+                valid=valid&&isfinite(sum)&&sum>=0.0f&&isfinite(next)&&next>=0.0f;
+                ring[pos]=next;
+            }
+            ++g;sum=0.0f;
+        }
+        if(!present[group]){ok[i]=0;return;}
+        int source=packed&1048575,row=rows[address];
+        if(source<0||source>=n||row<0||row>=e){ok[i]=0;return;}
+        if(sp[t*n+source])sum=sum+weights[row];
+    }
+    // Includes the empty-row case: preserve all globally-present +0 adds.
+    for(;g<2*d;++g){
+        if(present[g]){
+            int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;
+            device float* ring=g%2?pi:pe;
+            float next=ring[pos]+sum;
+            valid=valid&&isfinite(sum)&&sum>=0.0f&&isfinite(next)&&next>=0.0f;
+            ring[pos]=next;
+        }
+        sum=0.0f;
+    }
+    ok[i]=int(bool(ok[i])&&valid&&rank==end);"""
+    if source.count(old)!=1:raise RuntimeError("Metal single-pass projection source anchor changed")
+    return source.replace(old,new)
+
+
+@lru_cache(maxsize=4)
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
-    return torch.mps.compile_shader(packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE)
+    source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
+    if single_pass_projection:source=single_pass_projection_source(source)
+    return torch.mps.compile_shader(source)
 
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False):
         if type(packed_edge_indices) is not bool:raise TypeError("packed_edge_indices must be boolean")
+        if type(single_pass_projection) is not bool:raise TypeError("single_pass_projection must be boolean")
         if config.connectivity.device.type!="mps" or not torch.backends.mps.is_available():
             raise ValueError("actual MPS required")
         if config.connectivity.dtype!=torch.float32:
@@ -283,7 +348,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
