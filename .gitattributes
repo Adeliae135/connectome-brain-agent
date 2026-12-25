@@ -13,3 +13,5 @@ evaluation/results/circleci_m4pro_large_sparse.json -text
 evaluation/results/circleci_m4pro_large_sparse_manifest.json -text
 evaluation/results/circleci_m4pro_large_long.json -text
 evaluation/results/circleci_m4pro_large_long_manifest.json -text
+evaluation/results/circleci_m4pro_large_stage.json -text
+evaluation/results/circleci_m4pro_large_stage_manifest.json -text
