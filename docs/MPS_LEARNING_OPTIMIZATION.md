@@ -1124,6 +1124,50 @@ A possible write reduction is not a measured bandwidth claim;
 actual throughput must improve by at least 5% in both paired median
 and throughput with at least 4/5 faster before further adoption.
 
+### Conditional arrival-store result: CircleCI #315
+
+Actual Apple M4 Pro (Virtual) MPS, 65,536 neurons / 1,048,576
+synapses, complete competitive FP32 learning 2,048 steps, 1,024
+native chunk, identical checked edge512 geometry. Base
+3,127.2758 versus conditional 3,114.0492 steps/s (-0.4229%
+throughput, -0.6598% paired median, 2/5 faster): **not qualified**.
+Both passed exact native full trace/checkpoint, independent tiled
+reference and restore, zero mismatched spikes; 134,217,728 spike and
+536,870,912 analog positions, 14,920,363 spikes, 839,325 changed
+edges, exact threshold 29,126. CPU original proof passed. Preserve
+the base, no new default and no bandwidth claim. Free credits
+8,686→9,975 (1,289 free used; 20,025 remaining).
+Exact displayed JSON reconstruction and local SHA256:
+`evaluation/results/circleci_m4pro_conditional_store_manifest.json`
+(363 bytes, `b8db985fb8633eb3be96074fcb901bba017f9ff2c09dd83737bd50f95fbc10e7`),
+`evaluation/results/circleci_m4pro_conditional_store.json`
+(5,916 bytes, `8d196b97d91ccca266b339c415abf52244f421c6aba922f487cb1bb196708555`).
+[CircleCI #315](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/315/details?useNewPipelines=true).
+
+### Direct edge512 option and vector analog output
+
+Expose the measured edge512 geometry as an explicit native
+`edge_group_size=512` option (default 256, only the verified packed
+separate path). This avoids the Python benchmark proxy in a native
+execution while retaining grid, arguments and FP32 operations.
+The opt-in `vector_output=True` changes only the integrate shader
+output from four planar scalar stores to one FP32 float4 per
+neuron-step. The public HeterogeneousCircuitTrace fields are tensors
+of unchanged shape/dtype and sequence; the explicit vector option
+returns strided lane views (last stride 4) rather than materializing
+four new contiguous tensors. Default outputs remain contiguous.
+PreparedLearningCircuit's public trace contract contains fields but
+no mandatory strides; do not assume contiguous views in opt-in mode.
+Test reshape, concatenation, per-lane storage offsets, canonical state,
+signed bits, pair/reward/competitive, empty/nonempty and skip-zero modes.
+Verify direct edge512 matches prior checked proxy's exact outputs.
+Compare planar versus interleaved with **direct edge512 both routes**,
+unchanged full FP32 spike/analog output, same memory ledger and state cap,
+strict native and independent tiled reference/threshold/restore, five
+paired runs on 65K/2,048/1,024. No default or memory-bandwidth claim,
+and no omission of analog outputs. Preserve the baseline unless both
+5% qualification ratios and 4/5 wins hold.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

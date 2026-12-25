@@ -1,0 +1,228 @@
+{
+  "benchmark_kind": "native_metal_conditional_store_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T17:14:46.548409+00:00",
+    "python": "3.13.3",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.3.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 6,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": null,
+    "github_run_id": null
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 2048,
+    "chunk": 1024,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "geometry": [
+    128,
+    512
+  ],
+  "limitations": [
+    "Only scalar arrival store elision; all arithmetic, validity, precision, state and other buffers unchanged.",
+    "Both variants use identical checked edge512 geometry. No hardware write-traffic counter or production default claim."
+  ],
+  "exact_native": {
+    "base": {
+      "full_outputs": "passed",
+      "checkpoint": "passed",
+      "spike_positions": 134217728,
+      "analog_positions": 536870912,
+      "native_calls": {
+        "steps": 2048,
+        "chunks": 2,
+        "last_dispatches": 3201
+      }
+    },
+    "conditional": {
+      "full_outputs": "passed",
+      "checkpoint": "passed",
+      "spike_positions": 134217728,
+      "analog_positions": 536870912,
+      "native_calls": {
+        "steps": 2048,
+        "chunks": 2,
+        "last_dispatches": 3201
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 7650410496,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "full_drive_tiled_required_bytes": 5653921792,
+    "ledger": {
+      "native_trace_reserve": 2281701376,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 806110208,
+      "second_static_layout_reserve": 134217728
+    },
+    "estimate_bytes": 4849419264,
+    "required_bytes": 4983636992,
+    "host_available_bytes": 24121131008,
+    "mps_recommended_bytes": 20043186176,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "input_exact": {
+    "drive_positions": 134217728,
+    "reward_positions": 2048,
+    "positive": 128,
+    "negative": 128
+  },
+  "timing": {
+    "base": {
+      "samples_seconds": [
+        0.6499142920000054,
+        0.6583124999999939,
+        0.6513020419999975,
+        0.6548830830000014,
+        0.6553053339999906
+      ],
+      "median_seconds": 0.6548830830000014,
+      "steps_s": 3127.275773590254,
+      "neuron_steps_s": 204949145.0980109
+    },
+    "conditional": {
+      "samples_seconds": [
+        0.649012667000008,
+        0.6630770419999976,
+        0.6576646249999953,
+        0.6543216670000049,
+        0.6596579160000005
+      ],
+      "median_seconds": 0.6576646249999953,
+      "steps_s": 3114.049200989052,
+      "neuron_steps_s": 204082328.43601853
+    }
+  },
+  "sample_orders": [
+    [
+      "base",
+      "conditional"
+    ],
+    [
+      "conditional",
+      "base"
+    ],
+    [
+      "base",
+      "conditional"
+    ],
+    [
+      "conditional",
+      "base"
+    ],
+    [
+      "base",
+      "conditional"
+    ]
+  ],
+  "native_calls": {
+    "base": {
+      "steps": 12288,
+      "chunks": 12,
+      "last_dispatches": 3201
+    },
+    "conditional": {
+      "steps": 12288,
+      "chunks": 12,
+      "last_dispatches": 3201
+    }
+  },
+  "paired": {
+    "conditional": {
+      "ratios": [
+        1.0013892255819368,
+        0.9928144971123827,
+        0.9903254899866358,
+        1.000858012241243,
+        0.9934017588594967
+      ],
+      "median_ratio": 0.9934017588594967,
+      "faster_pairs": 2,
+      "median_throughput_ratio": 0.9957705768346687
+    }
+  },
+  "selection": {
+    "selected": "base",
+    "qualified": false,
+    "min_gain": 1.05,
+    "min_wins": 4
+  },
+  "independent_parity": {
+    "base": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.000244140625,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.0001373291015625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14920363,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 2,
+      "reference_tiles": 32,
+      "max_native_trace_bytes": 1140850688,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 1212153856
+    },
+    "conditional": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.000244140625,
+        "excitatory_current_pA": 0.0006103515625,
+        "inhibitory_current_pA": 0.0001373291015625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14920363,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 2,
+      "reference_tiles": 32,
+      "max_native_trace_bytes": 1140850688,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 1212153856
+    }
+  },
+  "threshold": {
+    "base": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "conditional": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed"
+}
