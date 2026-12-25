@@ -1168,6 +1168,48 @@ paired runs on 65K/2,048/1,024. No default or memory-bandwidth claim,
 and no omission of analog outputs. Preserve the baseline unless both
 5% qualification ratios and 4/5 wins hold.
 
+### Vector analog output result: CircleCI #320
+
+Matched direct edge512 on actual M4 Pro (Virtual), 65K neurons,
+1,048,576 edges; 2,048 steps, 1,024 native chunk. Planar 3,116.0575
+versus vector 3,075.9759 steps/s (-1.2863% throughput; -1.4508%
+paired median, 1/5 faster). **Not qualified**, no default promotion.
+Both retained full independent/reference and exact native parity and
+canonical restore: 134,217,728 spike / 536,870,912 analog positions,
+14,920,363 emitted spikes, 839,325 changed edges, threshold 29,126,
+zero mismatches. Original CPU proof passed. Free balance 18,736.
+Pinned displayed JSON reconstruction:
+`evaluation/results/circleci_m4pro_vector_output.json`
+(5,976 bytes, `39060acb6e66854a7c9b84ac9370f528c1f4a994b6520b0ec4642ce5c7b6557c`),
+`evaluation/results/circleci_m4pro_vector_output_manifest.json`
+(359 bytes, `0334a81a94323b64432fa3bfdedabf5c050aebda6b7b76fc3a8f66ef000b97a7`).
+[CircleCI #320](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/320/details?useNewPipelines=true).
+
+### Explicit public prepared-learning execution profiles
+
+Use the same prepared circuit trace and checkpoint API:
+
+```python
+from core.learning_execution import prepare_learning_circuit
+
+circuit = prepare_learning_circuit(config, profile="metal-measured")
+trace = circuit.simulate(current_pA, initial_state=checkpoint, modulator=reward)
+```
+
+The default `reference` is unchanged. `metal-packed` selects the
+checked scalar planar packed native implementation with edge256.
+Explicit `metal-measured` additionally selects edge512 for competitive
+learning at 4,096 or 65,536 neurons and exactly 16 edges per neuron
+in aggregate, as in validated matched workloads. Other sizes, including
+131K, or pair/reward-only modes keep 256. This is a bounded opt-in
+policy, not a general speed guarantee or automatic default. Both Metal
+profiles require actual precise MPS, FP32, compatible packed layout;
+they fail closed, never silently switch to CPU. All analog traces,
+canonical state and original numerical checks remain. No vector or
+conditional-store candidate is enabled. The native kernel still lives
+in the evaluation package and is imported only on explicit selection;
+library extraction remains a separate future task.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
