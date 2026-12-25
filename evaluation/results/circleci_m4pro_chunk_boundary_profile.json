@@ -1,0 +1,275 @@
+{
+  "benchmark_kind": "native_metal_chunk_boundary_profile_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T15:50:20.543139+00:00",
+    "python": "3.13.3",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.3.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 6,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": null,
+    "github_run_id": null
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 2048,
+    "chunks": {
+      "short": 512,
+      "long": 1024
+    },
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "baseline_warm_report_verified": true,
+  "baseline_sha256": "de185dae94d902f511417ef21f2362df09baad1a16431cfe9d53f3c78af4c9b2",
+  "baseline_timing": {
+    "short": {
+      "samples_seconds": [
+        0.8447560829999929,
+        0.8503698749999558,
+        0.8546183749999727,
+        0.848232457999984,
+        0.856362708000006
+      ],
+      "median_seconds": 0.8503698749999558,
+      "steps_s": 2408.363772293917,
+      "neuron_steps_s": 157834528.18105415
+    },
+    "long": {
+      "samples_seconds": [
+        0.7225465420000319,
+        0.7195915000000923,
+        0.7825791249999838,
+        0.7349641670000437,
+        0.7805948330000092
+      ],
+      "median_seconds": 0.7349641670000437,
+      "steps_s": 2786.5304078149406,
+      "neuron_steps_s": 182618056.80655995
+    }
+  },
+  "baseline_paired": {
+    "ratios": [
+      1.1691372581504316,
+      1.1817397440073245,
+      1.0920536309986424,
+      1.1541140317932446,
+      1.097064279440338
+    ],
+    "median_ratio": 1.1541140317932446,
+    "faster_pairs": 5,
+    "median_throughput_ratio": 1.1570222239146322
+  },
+  "limitations": [
+    "Separate diagnostic pass; warm paired throughput is the uninstrumented baseline.",
+    "Synchronized wall phases partition profiled public latency only; preparation includes GPU work, submission includes driver backpressure, tail wait is not total GPU time.",
+    "MPS event interval, when available, is an observed stream interval including scheduling/marker effects, not exclusive kernel or command-buffer time. No per-step synchronization, no bandwidth inference.",
+    "Input-generation wall time is separate; numerical comparisons are outside phase timings."
+  ],
+  "profile": {
+    "short": {
+      "chunks": [
+        {
+          "wall_ms": {
+            "public_setup": 23.97079100001065,
+            "native_guard_and_pack": 3.763749999961874,
+            "submission": 8.443792000093708,
+            "tail_wait": 185.4005000000143,
+            "native_unpack_and_validity": 1.7202079999378839,
+            "public_finish": 20.929874999978892
+          },
+          "profiled_public_ms": 244.2289159999973,
+          "mps_event_stream_ms": 193.62987500005602,
+          "mps_event_error": null,
+          "logical_end": 512,
+          "steps": 512,
+          "input_generation_ms": 93.74745800005257
+        },
+        {
+          "wall_ms": {
+            "public_setup": 45.9065830000327,
+            "native_guard_and_pack": 2.579875000037646,
+            "submission": 4.0897079999240304,
+            "tail_wait": 175.5179589999898,
+            "native_unpack_and_validity": 1.706791000060548,
+            "public_finish": 24.02012499999273
+          },
+          "profiled_public_ms": 253.82104100003744,
+          "mps_event_stream_ms": 179.3924583333819,
+          "mps_event_error": null,
+          "logical_end": 1024,
+          "steps": 512,
+          "input_generation_ms": 10.63687500004562
+        },
+        {
+          "wall_ms": {
+            "public_setup": 41.535292000048685,
+            "native_guard_and_pack": 2.335457999947721,
+            "submission": 3.682292000007692,
+            "tail_wait": 183.68779200000063,
+            "native_unpack_and_validity": 1.74400000003061,
+            "public_finish": 27.110458000038307
+          },
+          "profiled_public_ms": 260.09529200007364,
+          "mps_event_stream_ms": 187.1219583333641,
+          "mps_event_error": null,
+          "logical_end": 1536,
+          "steps": 512,
+          "input_generation_ms": 12.173291000067366
+        },
+        {
+          "wall_ms": {
+            "public_setup": 47.749542000019574,
+            "native_guard_and_pack": 2.8881660000479314,
+            "submission": 4.290542000035202,
+            "tail_wait": 192.07537499994487,
+            "native_unpack_and_validity": 1.7777919999844016,
+            "public_finish": 24.742541000023266
+          },
+          "profiled_public_ms": 273.52395800005525,
+          "mps_event_stream_ms": 196.07762499992987,
+          "mps_event_error": null,
+          "logical_end": 2048,
+          "steps": 512,
+          "input_generation_ms": 12.674749999973756
+        }
+      ],
+      "summary": {
+        "wall_ms": {
+          "public_setup": 159.1622080001116,
+          "native_guard_and_pack": 11.567248999995172,
+          "submission": 20.506334000060633,
+          "tail_wait": 736.6816259999496,
+          "native_unpack_and_validity": 6.948791000013443,
+          "public_finish": 96.8029990000332
+        },
+        "profiled_public_ms": 1031.6692070001636,
+        "input_generation_ms": 129.23237400013932,
+        "mps_event_stream_ms": 756.2219166667319,
+        "mps_event_valid_chunks": 4
+      },
+      "exact_full_outputs": "passed",
+      "input_positions": 134217728,
+      "native_calls": {
+        "steps": 4096,
+        "chunks": 8,
+        "last_dispatches": 1601
+      }
+    },
+    "long": {
+      "chunks": [
+        {
+          "wall_ms": {
+            "public_setup": 29.37570799997502,
+            "native_guard_and_pack": 3.3388750000540313,
+            "submission": 7.762624999941181,
+            "tail_wait": 364.8043330000519,
+            "native_unpack_and_validity": 2.27562499992473,
+            "public_finish": 23.93175000008796
+          },
+          "profiled_public_ms": 431.4889160000348,
+          "mps_event_stream_ms": 372.3174583333275,
+          "mps_event_error": null,
+          "logical_end": 1024,
+          "steps": 1024,
+          "input_generation_ms": 14.91750000002412
+        },
+        {
+          "wall_ms": {
+            "public_setup": 48.33629099994141,
+            "native_guard_and_pack": 2.874792000056914,
+            "submission": 6.694832999983191,
+            "tail_wait": 338.9837920000218,
+            "native_unpack_and_validity": 2.1070829999416674,
+            "public_finish": 22.649584000077994
+          },
+          "profiled_public_ms": 421.646375000023,
+          "mps_event_stream_ms": 345.4090416666986,
+          "mps_event_error": null,
+          "logical_end": 2048,
+          "steps": 1024,
+          "input_generation_ms": 17.697792000035406
+        }
+      ],
+      "summary": {
+        "wall_ms": {
+          "public_setup": 77.71199899991643,
+          "native_guard_and_pack": 6.213667000110945,
+          "submission": 14.457457999924372,
+          "tail_wait": 703.7881250000737,
+          "native_unpack_and_validity": 4.382707999866398,
+          "public_finish": 46.58133400016595
+        },
+        "profiled_public_ms": 853.1352910000578,
+        "input_generation_ms": 32.615292000059526,
+        "mps_event_stream_ms": 717.7265000000261,
+        "mps_event_valid_chunks": 2
+      },
+      "exact_full_outputs": "passed",
+      "input_positions": 134217728,
+      "native_calls": {
+        "steps": 4096,
+        "chunks": 4,
+        "last_dispatches": 3201
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 7650410496,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "full_drive_tiled_required_bytes": 5653921792,
+    "ledger": {
+      "native_trace_reserve": 2281701376,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 806110208,
+      "second_static_layout_reserve": 134217728
+    },
+    "estimate_bytes": 4849419264,
+    "required_bytes": 4983636992,
+    "host_available_bytes": 23923195904,
+    "mps_recommended_bytes": 20043186176,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "event_capability": {
+    "supported": true,
+    "reason": null
+  },
+  "marker_control_ms": [
+    0.008374999993066012,
+    0.012999999967178155,
+    0.011916666608158266,
+    0.022958333374845097,
+    0.023166666665019875,
+    0.006374999998115527,
+    0.006583333288290305,
+    0.005125000029693183,
+    0.018250000039188308,
+    0.0068749999400097295,
+    0.005500000042957254,
+    0.03216666664229706,
+    0.012333333415881498,
+    0.04275000003417517,
+    0.004749999902742275,
+    0.006125000027168426
+  ],
+  "profile_order": [
+    "short",
+    "long"
+  ],
+  "native_exact_checkpoint": "passed"
+}

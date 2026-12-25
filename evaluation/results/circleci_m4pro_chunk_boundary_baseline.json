@@ -1,0 +1,227 @@
+{
+  "benchmark_kind": "native_metal_packed_long2048_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T15:44:36.339982+00:00",
+    "python": "3.13.3",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.3.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 6,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": null,
+    "github_run_id": null
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 2048,
+    "chunks": {
+      "short": 512,
+      "long": 1024
+    },
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Only exact synthetic GPU-generated inputs, full independent tiled reference and all native analog/spike outputs.",
+    "Same target-local packed projection and full precision; only chunk length changes. Larger chunk retains the same-chunk reserve, independent tiled reference, original state cap and floor.",
+    "Boundary memory samples not peak; no generalized workload or default claim."
+  ],
+  "parity": {
+    "short": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.000244140625,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.0001373291015625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14920363,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 4,
+      "reference_tiles": 32,
+      "max_native_trace_bytes": 570425344,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 641728512,
+      "sampled_memory": {
+        "samples": 74,
+        "baseline_bytes": {
+          "rss": 844988416,
+          "mps_live": 207058688,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 1070317568,
+          "mps_live": 1049460480,
+          "mps_driver": 2341486592
+        }
+      }
+    },
+    "long": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.000244140625,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.0001373291015625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14920363,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 2,
+      "reference_tiles": 32,
+      "max_native_trace_bytes": 1140850688,
+      "max_reference_trace_bytes": 71303168,
+      "max_simultaneous_trace_bytes": 1212153856,
+      "sampled_memory": {
+        "samples": 70,
+        "baseline_bytes": {
+          "rss": 1070022656,
+          "mps_live": 207058688,
+          "mps_driver": 1133527040
+        },
+        "boundary_peak_bytes": {
+          "rss": 1110704128,
+          "mps_live": 1754105600,
+          "mps_driver": 2341486592
+        }
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 7650410496,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "full_drive_tiled_required_bytes": 5653921792,
+    "ledger": {
+      "native_trace_reserve": 2281701376,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 806110208,
+      "second_static_layout_reserve": 134217728
+    },
+    "estimate_bytes": 4849419264,
+    "required_bytes": 4983636992,
+    "host_available_bytes": 24329568256,
+    "mps_recommended_bytes": 20043186176,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "input_exact": {
+    "short": {
+      "drive_positions": 134217728,
+      "reward_positions": 2048,
+      "positive": 128,
+      "negative": 128,
+      "max_generated_drive_bytes": 134217728
+    },
+    "long": {
+      "drive_positions": 134217728,
+      "reward_positions": 2048,
+      "positive": 128,
+      "negative": 128,
+      "max_generated_drive_bytes": 268435456
+    }
+  },
+  "basis_bytes": 524288,
+  "threshold": {
+    "native": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed",
+  "timing": {
+    "short": {
+      "samples_seconds": [
+        0.8447560829999929,
+        0.8503698749999558,
+        0.8546183749999727,
+        0.848232457999984,
+        0.856362708000006
+      ],
+      "median_seconds": 0.8503698749999558,
+      "steps_s": 2408.363772293917,
+      "neuron_steps_s": 157834528.18105415
+    },
+    "long": {
+      "samples_seconds": [
+        0.7225465420000319,
+        0.7195915000000923,
+        0.7825791249999838,
+        0.7349641670000437,
+        0.7805948330000092
+      ],
+      "median_seconds": 0.7349641670000437,
+      "steps_s": 2786.5304078149406,
+      "neuron_steps_s": 182618056.80655995
+    }
+  },
+  "paired": {
+    "ratios": [
+      1.1691372581504316,
+      1.1817397440073245,
+      1.0920536309986424,
+      1.1541140317932446,
+      1.097064279440338
+    ],
+    "median_ratio": 1.1541140317932446,
+    "faster_pairs": 5,
+    "median_throughput_ratio": 1.1570222239146322
+  },
+  "native_calls": {
+    "short": {
+      "steps": 12288,
+      "chunks": 24,
+      "last_dispatches": 1601
+    },
+    "long": {
+      "steps": 12288,
+      "chunks": 12,
+      "last_dispatches": 3201
+    }
+  },
+  "sample_orders": [
+    [
+      "short",
+      "long"
+    ],
+    [
+      "long",
+      "short"
+    ],
+    [
+      "short",
+      "long"
+    ],
+    [
+      "long",
+      "short"
+    ],
+    [
+      "short",
+      "long"
+    ]
+  ]
+}

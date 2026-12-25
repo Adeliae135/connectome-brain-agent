@@ -1,0 +1,10 @@
+{
+  "source_head": "6b7c670da649338cc912c74491669a991352d66c",
+  "source_tree": "28540e0a0ad85a95c02c58b9f3e0252120ba747e",
+  "circle_workflow": "6e965b78-29e1-4a1d-aa01-0bce459fb0df",
+  "circle_build_num": "7",
+  "circle_branch": "adelie/circleci-m4pro-chunk-boundary-profile",
+  "cpu": "Apple M4 Pro (Virtual)",
+  "memsize": 30064771072,
+  "logical_cpu_count": 6
+}
