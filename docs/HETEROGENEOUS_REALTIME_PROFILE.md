@@ -1560,3 +1560,30 @@ compiled_group projection vs native emission projection. Require actual
 compiler invocation and native 128 calls, unchanged warm compilation,
 independent full reference/checkpoint parity and three counterbalanced
 samples. No inference from fixed-weight results.
+
+
+### Actual native dynamic projection (#429)
+
+Free Tesla T4, head `1332bbe33df764ce1ea2eb41a212cb97bfa890d0`, tree `ba5ce022f940b07752d9ea85f4b37bf75df5577b`. All 8 tests passed, no skips, 115.16s; runner/test/benchmark exit0. [Raw report](../evaluation/results/native_cuda_projection_65k_stress32_qc.json) SHA256 `782d0bd118957443a6e4f21efedfb3e3fd9e418e789a63cd65278f87ba9ff0b4` (5569 bytes), saved and independently verified, GPU returned. 65K/1.05M competitive stress horizon32/chunk16: compiled151.71→native149.30 steps/s (-1.59%). Both checkpoint/restore passed, zero spike mismatch (240299), 839325 changed weights, identical max reference trace errors. Actual compiler branches, 128 native calls, no warm recompile. No speed gain or default promotion.
+
+### Native complete learning chunk (candidate)
+
+Individual native learning and projection replacements did not materially
+improve full recurrent speed (#428/#429). Integrate the verified FP32 AdEx
+arithmetic, emission-time delayed queue update, arrival-timed local rule,
+post/history advance and per-target competition into ordered native CUDA
+kernel launches inside a single host call per complete chunk. Batch-one
+only, no state-cap or checkpoint-format changes. Mutable state is privately
+copied; original pending weights captured at emission and history read
+before update. Stable budget CSR in original target-edge order, finite
+pre-budget and post-budget sums, finite pre-clipping delta/change,
+individual weight/inhibited eligibility/trace validity and full
+intermediate neural/current/queue checks, cumulative device validity and
+outer native checkpoint validation; no validation suppression. FP32
+no FMA/FTZ, explicit layout/index and launch bounds. Candidate only:
+test pair, signed reward, competitive, empty, near-threshold, split/restore,
+corrupt index, overflow and invalid-batch gates. Compare actual 65K/1.05M
+competitive stress horizon32 chunk16 against prior compiled_precise,
+compiled_group, compiled_validated baseline with complete independent
+reference/restore/threshold, native chunk/step counters, three matched
+samples, no warm recompile, no fixed-weight or cognition claim.
