@@ -319,19 +319,47 @@ def post_factor_source(source):
         source=source.replace(old,new)
     return source
 
-@lru_cache(maxsize=8)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False):
+
+def budget_identity_source(source):
+    """Keep ordered reduction and checks; avoid a redundant identity rewrite."""
+    anchors=(
+        ("float total=0.0f;\n    for(int j=begin;j<end;++j){",
+         "float total=0.0f;bool identity_ok=true;\n    for(int j=begin;j<end;++j){"),
+        ("        total=total+(inhibitory[row]?0.0f:weights[row]);",
+         """        bool inh=bool(inhibitory[row]);float w=weights[row];
+        total=total+(inh?0.0f:w);
+        identity_ok=identity_ok&&isfinite(w)&&(inh?w==original[row]:(w>=c[11]&&w<=c[12]));"""),
+        ("    float result=0.0f;\n    for(int j=begin;j<end;++j){",
+         """    if(factor==1.0f){
+        // Multiplication by exactly +1 preserves all finite FP32 values,
+        // including signed zero. The ordered result is the same total.
+        valid[i]=int(bool(valid[i])&&ok&&identity_ok&&(total-c[13]<=c[14]));
+        return;
+    }
+    // Validate scaled weights below. Identity-only validity does not apply.
+    float result=0.0f;
+    for(int j=begin;j<end;++j){"""),
+    )
+    for old,new in anchors:
+        if source.count(old)!=1:raise RuntimeError("Metal budget identity source anchor changed")
+        source=source.replace(old,new)
+    return source
+
+@lru_cache(maxsize=16)
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
     if single_pass_projection:source=single_pass_projection_source(source)
     if shared_post_factor:source=post_factor_source(source)
+    if budget_identity:source=budget_identity_source(source)
     return torch.mps.compile_shader(source)
 
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False):
+        if type(budget_identity) is not bool:raise TypeError("budget_identity must be boolean")
         if type(shared_post_factor) is not bool:raise TypeError("shared_post_factor must be boolean")
         self._shared_post_factor=shared_post_factor
         if type(packed_edge_indices) is not bool:raise TypeError("packed_edge_indices must be boolean")
@@ -370,7 +398,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0

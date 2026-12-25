@@ -185,7 +185,7 @@ are not additive or uninstrumented kernel times. Raw archived report
 `evaluation/results/native_metal_learning_stage_profile_65k256_qc.json`
 (45,217 bytes, SHA256 `6f71392dfcc06917a119b3003c1541c5b82b8888b296178cdc9bbd2db5ea0170`).
 
-### Shared per-target depression factor (pending actual measurement)
+### Shared per-target depression factor
 
 Use an opt-in extra transient per-neuron FP32 buffer populated in
 integrate after the old post trace update: `c[9]*(post[i]*c[6])`.
@@ -199,6 +199,32 @@ not a measured GPU FLOP or bandwidth claim. Test modes, empty graph,
 1-step/restore and invalid layout; same full reference and threshold;
 five paired warm measurements combined vs combined+factor.
 Do not promote as default without measured speed and numerical integrity.
+
+Actual #444: 65K/1.048M competitive 256/128, combined 399.2677 to
+factor 420.3344 steps/s (+5.28% throughput, +4.86% paired, 3/5 faster).
+Previous independently measured 432.0397 is still the peak. 48 actual
+tests passed, both full reference/checkpoint/restore, 1,878,699 spikes
+exact and 839,325 changed edges, threshold 29,126 exact zero voltage;
+native final state bit-exact. Raw archived report
+`evaluation/results/native_metal_learning_post_factor_65k256_qc.json`
+(4,494 bytes, SHA256 `bd4dd270e1a9ae4f1a8b08450a4eaac33872efac4b37088454d91cfce356d85c`).
+No default promotion.
+
+### Budget identity fast path (pending actual measurement)
+
+Optional `budget_identity` checks each identity weight during the first
+ordered total reduction. If the computed factor is exactly +1, multiplying
+a finite FP32 weight by it is bit exact (including negative zero) and
+the resulting ordered total is unchanged. Skip only redundant second
+traversal and writes, keeping the original inhibitory, bounds, finite,
+metadata, cumulative validity and budget tolerance checks. If factor
+differs, use the original scaling and scaled-weight validation; validity
+of unscaled weights is not imposed in that case. No canonical state
+change, no approximation and no published row-hit rate. Compare same
+full competitive 65K/1.048M 256/128 with packed/single/factor flags for
+both candidates. Direct identity/clipped/invalid/empty fixtures, all
+rule modes, threshold, independent reference/restore, full exact native
+state and five paired warm timings required.
 
 ### Future reusable kernel library
 
