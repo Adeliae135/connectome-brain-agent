@@ -345,20 +345,59 @@ def budget_identity_source(source):
         source=source.replace(old,new)
     return source
 
-@lru_cache(maxsize=16)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False):
+
+def shared_ring_slot_source(source):
+    """Use the trusted per-step slot table, valid for non-power-of-two rings."""
+    anchors=(
+        ("int i=int(tid), t=time_step[0]; if(i>=n)return;",
+         """int i=int(tid), t=time_step[0],now=time_step[1]; if(i>=n)return;
+    if(now<0||now>=d){ok[i]=0;return;}"""),
+        ("history[((start+t-1)%d)*n+i]=previous;",
+         "history[(now>0?now-1:d-1)*n+i]=previous;"),
+        ("int slot=(start+t)%d,idx=slot*n+i;",
+         "int slot=now,idx=slot*n+i;"),
+        ("int t=time_step[0],i=int(tid);if(i>=n)return;",
+         """int t=time_step[0],i=int(tid),now=time_step[1];if(i>=n)return;
+    if(now<0||now>=d){ok[i]=0;return;}"""),
+        ("int slot=(start+t+d-dl)%d;",
+         """int now=time_step[1];
+    if(now<0||now>=d){valid[j]=0;return;}
+    int raw=now+d-dl,slot=raw>=d?raw-d:raw;"""),
+    )
+    for old,new in anchors:
+        if source.count(old)!=1:raise RuntimeError("Metal ring slot source anchor changed")
+        source=source.replace(old,new)
+    old="int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;"
+    expected=2 if "while(g<group)" in source else 1
+    if source.count(old)!=expected:raise RuntimeError("Metal ring slot projection anchor changed")
+    return source.replace(old,"int delay=1+g/2,raw=now+delay,slot=raw>=d?raw-d:raw,pos=slot*n+i;")
+
+
+def ring_step_table(start,steps,rings,device):
+    """Host-constructed contiguous (logical chunk index, cyclic slot) table."""
+    if not 1<=steps<=1000000 or not 1<=rings<=1024 or start<0:
+        raise ValueError("invalid ring step table domain")
+    first=start%rings
+    t=torch.arange(steps,dtype=torch.int32,device="cpu")
+    return torch.stack((t,(t+first).remainder(rings)),dim=1).to(device).contiguous()
+
+@lru_cache(maxsize=32)
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
     if single_pass_projection:source=single_pass_projection_source(source)
     if shared_post_factor:source=post_factor_source(source)
     if budget_identity:source=budget_identity_source(source)
+    if shared_ring_slot:source=shared_ring_slot_source(source)
     return torch.mps.compile_shader(source)
 
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False):
+        if type(shared_ring_slot) is not bool:raise TypeError("shared_ring_slot must be boolean")
+        self._shared_ring_slot=shared_ring_slot
         if type(budget_identity) is not bool:raise TypeError("budget_identity must be boolean")
         if type(shared_post_factor) is not bool:raise TypeError("shared_post_factor must be boolean")
         self._shared_post_factor=shared_post_factor
@@ -398,7 +437,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -440,7 +479,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         warg=weights if e else dummy
         elarg=el if el.numel() else dummy
         shape=torch.tensor([n,rings,start%rings,steps,self._config.substeps,e,key.numel()],device=g.device,dtype=torch.int32)
-        times=torch.arange(steps,device=g.device,dtype=torch.int32)
+        times=(ring_step_table(start,steps,rings,g.device) if self._shared_ring_slot else
+               torch.arange(steps,device=g.device,dtype=torch.int32))
         mode_table=torch.tensor(modes,device=g.device,dtype=torch.int32)
         drive=current_pA.contiguous()
         dispatch=0
