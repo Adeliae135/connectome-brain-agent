@@ -325,7 +325,7 @@ boundary checks do not provide a throughput gain. Raw archived
 (4,660 bytes, SHA256 `253d379e2d597a04136a9ec904daa84b0793b2bfc3c09c6179e62e2e539f44f2`).
 Not included in subsequent performance baseline.
 
-### Fused target-owned emission and edge learning (pending actual measurement)
+### Fused target-owned emission and edge learning
 
 Optional `fused_emit_learning` requires verified stable target-major,
 packed indices, single pass, shared post factor and identity budget,
@@ -343,6 +343,36 @@ whole-circuit throughput, including boundary checks. A single target
 thread now performs several edge updates, so lower launch count does
 not guarantee higher speed. Full ref/restore, native exact final,
 threshold and 5 matched samples required. No default change.
+
+Actual #449: combined 415.5301 to fused 210.1909 steps/s
+(-49.42% throughput, 0/5 faster), despite verified dispatch 401 to 273.
+143 actual tests passed, all 1,878,699 spikes exact and 839,325 changed
+edges; exact native final, both independent full reference/checkpoint/
+restore, threshold 29,126 exact zero voltage error. Prior 438.5118
+remains the recorded peak. Raw archived report
+`evaluation/results/native_metal_learning_fused_emit_65k256_qc.json`
+(4,453 bytes, SHA256 `8bc28e986e81aacc8ca06a3bb9b8900c6538a0200e6298f2d12f3627262bec97`).
+Excluded from subsequent baseline.
+
+### Failure-only atomic edge-validity latch (pending actual measurement)
+
+Optional `aggregate_edge_validity` replaces the existing per-edge int32
+cumulative flags with one int32 atomic flag initialized to 1 per chunk.
+Every original domain, delayed arrival, finite, weight, eligibility and
+inhibitory predicate still evaluates each step; invalid early exits and
+failed predicates atomically store 0 (relaxed, monotonic, no resets).
+The same final all-valid condition rejects the whole chunk. Neuron
+validity, budget and private configuration guards unchanged. No edge
+location was exposed by the existing all-reduction. No correctness
+predicate is removed or deferred. Logical edge-flag storage 4,194,304
+to 4 bytes at 1.048M edges, and no per-edge success-flag read/write;
+not measured total memory or bandwidth. Keep separate edge dispatch
+(fused variant excluded), compare prior packed/single/factor/identity/
+target-major (ring, arrival and fused off) vs atomic latch. Direct
+actual shader faulty-domain, nonfinite arrival, invalid eligibility,
+inhibitory weight and invalid mode tests, and later valid step cannot
+reset; all modes/packed/empty, independent reference/restore/threshold,
+exact native state and five matched warm timings. No default change.
 
 ### Future reusable kernel library
 

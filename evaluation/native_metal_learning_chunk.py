@@ -457,8 +457,26 @@ def fused_emit_learning_source(source):
         source=source.replace(before,after)
     return source
 
+
+def aggregate_edge_validity_source(source):
+    """All original predicates; atomically latch any invalid edge for the chunk."""
+    start=source.index("kernel void update_edge(")
+    end=source.index("kernel void finish_post_history(")
+    edge=source[start:end]
+    sig=re.findall(r"device int\* valid \[\[buffer\(\d+\)\]\]",edge)
+    if len(sig)!=1:raise RuntimeError("aggregate edge validity pointer anchor changed")
+    candidate=edge.replace(sig[0],sig[0].replace("device int*","device atomic_int*"))
+    early="valid[j]=0;return;"
+    if candidate.count(early) not in (1,2,3):raise RuntimeError("aggregate edge early rejection anchor changed")
+    candidate=candidate.replace(early,"atomic_store_explicit(valid,0,memory_order_relaxed);return;")
+    tail="valid[j]=int(bool(valid[j])&&ok);"
+    if candidate.count(tail)!=1:raise RuntimeError("aggregate edge validity tail anchor changed")
+    candidate=candidate.replace(tail,"if(!ok)atomic_store_explicit(valid,0,memory_order_relaxed);")
+    if "valid[j]" in candidate:raise RuntimeError("aggregate edge validity residual per-edge flag")
+    return source[:start]+candidate+source[end:]
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -468,6 +486,9 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if shared_ring_slot:source=shared_ring_slot_source(source)
     if shared_arrival:source=shared_arrival_source(source)
     if fused_emit_learning:source=fused_emit_learning_source(source)
+    if aggregate_edge_validity:
+        if fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
+        source=aggregate_edge_validity_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -550,7 +571,10 @@ def compress_arrival(ar,groups,representative,present):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False):
+        if type(aggregate_edge_validity) is not bool:raise TypeError("aggregate_edge_validity must be boolean")
+        if aggregate_edge_validity and fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
+        self._aggregate_edge_validity=aggregate_edge_validity
         if type(fused_emit_learning) is not bool:raise TypeError("fused_emit_learning must be boolean")
         if fused_emit_learning and not (packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major and not shared_ring_slot and not shared_arrival):
             raise ValueError("fused emission requires packed/single/post/budget/target and no shared ring or arrival")
@@ -613,7 +637,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -665,7 +689,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         out=current_pA.new_empty((4,steps,1,n))
         spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
         vn=torch.ones(n,device=g.device,dtype=torch.int32)
-        ve=torch.ones(max(1,e),device=g.device,dtype=torch.int32)
+        ve=torch.ones(1 if self._aggregate_edge_validity else max(1,e),device=g.device,dtype=torch.int32)
         ptr,degree,key,rows,present=self._native_layout
         bptr,brows=self._budget_layout
         source,target,delay,inh=self._native_endpoints
