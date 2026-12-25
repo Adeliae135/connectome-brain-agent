@@ -170,7 +170,35 @@ control and complete chunk wall times. Markers and synchronization can
 perturb scheduling: stage sums are not uninstrumented wall decomposition
 or direct bandwidth measurements, and control latency is not blindly
 subtracted. Preserve full independent reference/threshold/checkpoint
-gates, no underlying runtime, default or precision change. Pending result.
+gates, no underlying runtime, default or precision change.
+
+Actual #443: macos-15 arm64, 65K/1.048M full competitive stress 256/128,
+plain 369.1522, single 422.8235, combined 432.0397 steps/s.
+Combined vs plain +17.04% (5/5 faster); vs single +2.18% median
+throughput, +4.19% paired (5/5). All 1,878,699 spikes exact, 839,325
+changed edges; full independent reference/checkpoint/restore; threshold
+29,126 exact zero voltage error. Two dedicated tests passed. Separate
+combined MPS event probes: update_edge 23.717ms/32 calls,
+emit_project 16.594ms/32, apply_budget 15.546ms/4, integrate 5.277ms/32,
+finish 0.0174ms/1, marker median 0.00833ms. Instrumented stage intervals
+are not additive or uninstrumented kernel times. Raw archived report
+`evaluation/results/native_metal_learning_stage_profile_65k256_qc.json`
+(45,217 bytes, SHA256 `6f71392dfcc06917a119b3003c1541c5b82b8888b296178cdc9bbd2db5ea0170`).
+
+### Shared per-target depression factor (pending actual measurement)
+
+Use an opt-in extra transient per-neuron FP32 buffer populated in
+integrate after the old post trace update: `c[9]*(post[i]*c[6])`.
+Each edge uses the exact same multiplication order, then multiplies by
+the delayed event. No approximation, no change to history, post update,
+learning modes, validity checks, learned emission weights, budget or
+canonical checkpoint. Both packed and unpacked edge indices are supported.
+65K/1.048M logical depression-coefficient multiplications per step
+2,097,152 to 131,072 (-93.75%), 262,144 bytes extra transient scratch;
+not a measured GPU FLOP or bandwidth claim. Test modes, empty graph,
+1-step/restore and invalid layout; same full reference and threshold;
+five paired warm measurements combined vs combined+factor.
+Do not promote as default without measured speed and numerical integrity.
 
 ### Future reusable kernel library
 
