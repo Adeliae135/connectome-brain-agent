@@ -1664,3 +1664,10 @@ Actual free Tesla T4 #435 exact HEAD `56365358593e03d16855055e5b56f4aa6d77d8c7`:
 ### 131K longer learning chunk scale validation
 
 Explicit `--neurons 131072 --steps 512` uses the same bounded harness and native module with 2,097,152 edges. Compare compiled256, active128 and active256 over one common signed-reward workload. Maintain full analog/reference/checkpoint/restore parity, no tolerance or 10M state guard relaxation, conservative memory preflight and five paired timings. Previous 65K configurations remain selectable. Actual free T4 result pending.
+
+
+Actual free Tesla T4 #436 exact HEAD `08961d2bfe86da730ebed0f62b72f5bb0c48be2f` six targeted CUDA tests passed in 153.61s (18 prior deselected, zero skip). 131,072 neurons/2,097,152 edges, full competitive FP32 stress horizon512: compiled256 **428.334**, active128 **321.179**, active256 **433.358 steps/s** (56.801M neuron-steps/s). Paired median +31.48% vs active128 (5/5 faster), +1.32% vs compiled256 (3/5 faster); not robustly superior to compiled. Median throughput ratios 1.3493 and 1.0117. All three full reference/checkpoint/restored continuation passed with 7,471,104 spikes each, no mismatch and 1,678,500 changed edges; native thresholds 58,252 spikes exact, zero voltage error. Same kernel, 24 vs12 calls per 3072 measured/warm steps and unchanged compiler counters. Raw `evaluation/results/native_cuda_learning_large_131k512_qc.json` SHA256 `15fde208cdbb70e548ed474b28ff70dda92aa2454cfe62525bea376f560ddff2` (7006 bytes) independently verified. No default promoted or cognition claim.
+
+### 131K horizon 1024 final chunk-length extension
+
+Explicit `--neurons 131072 --steps 1024` compares compiled512, active256, active512 with signed reward and the same native module. Full independent reference, analog traces and checkpoint/restoration retained. Larger conservative memory estimate before execution, unchanged 10M state cap. Prior 65K/131K experiments remain selectable. Five matched samples. If gain stalls, prioritize memory traffic and kernel engineering rather than indefinitely extending horizon. Actual free CUDA gate pending.

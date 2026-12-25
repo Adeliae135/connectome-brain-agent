@@ -46,7 +46,7 @@ def run(output,steps=STEPS,neurons=NEURONS):
     compiled,small,large=tuple(chunks)
     device=torch.device("cuda")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
-    report={"benchmark_kind":"native_cuda_learning_large_512_v1" if neurons==LARGE_NEURONS else {STEPS:"native_cuda_learning_long_chunk_v1",EXTENDED_STEPS:"native_cuda_learning_long_chunk_extended_v1",LONGER_STEPS:"native_cuda_learning_long_chunk_1024_v1"}[steps],"environment":_metadata(device),
+    report={"benchmark_kind":{EXTENDED_STEPS:"native_cuda_learning_large_512_v1",LONGER_STEPS:"native_cuda_learning_large_1024_v1"}[steps] if neurons==LARGE_NEURONS else {STEPS:"native_cuda_learning_long_chunk_v1",EXTENDED_STEPS:"native_cuda_learning_long_chunk_extended_v1",LONGER_STEPS:"native_cuda_learning_long_chunk_1024_v1"}[steps],"environment":_metadata(device),
         "status":"in_progress","condition":selected,"parity":{},
         "limitations":["Full competitive FP32 learning; batch one; all analog traces returned and checked.",
            f"Matched {steps}-step drive and reward waveform; {small} vs {large} isolates chunk length.",
