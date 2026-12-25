@@ -1506,3 +1506,29 @@ Free Tesla T4, exact head `bd4585f337031bbc05f0373be8c66348dd386266`, tree `5b04
 ### CUDA degree-balanced local SELL rows
 
 Sort target rows stably by in-degree within 256-neuron windows, preserving per-target stable group/edge order and canonical source IDs. Both forward/inverse mapping checks in kernels, canonical trace/state/checkpoint output and fail-closed validity. Candidate keeps byte history, separate from warp bitset (which assumes canonical lane groups), adds mapping arrays and initialized invalid-output sentinels. Compare actual padding and throughput versus exact native single-pass byte baseline on identical full analog 131K sparse workload. No default promotion; no speed estimate from padding. 
+
+
+### Actual CUDA degree-balanced rows (#427)
+
+Free Tesla T4, exact head `d82fc04a5e940ed6bb86d71a25f2bbff1998d07c`, tree `3af12c78348ae9663912a751fc576fc3b8dc3c76`. 9 selected tests passed, 4 skipped, 54 deselected, 211.86s. All exits 0, [raw report](../evaluation/results/native_cuda_degree_131k_sparse512_qc.json) SHA256 `f358c7e6a2d77c9d22e18a9a49a93aeba3650d57ab474b46920da60affd25dea` (4574 bytes), independently verified saved notebook, GPU returned.
+
+131K / 2.097M edges, sparse horizon/chunk512: 1546.14→1488.45 steps/s (-3.73% same-run); SELL slots 3,257,856→2,289,536 (-29.72%) plus 1MiB mapping. Exact analog/spikes and native checkpoints, both threshold counts 58,252 exact, small restored continuation and corrupted mapping rejection passed. No speed gain; do not promote. Historical 2402.72 steps/s remains the 131K peak.
+
+### Native CUDA local learning (candidate)
+
+Fixed-weight throughput reached the 65K real-time target, but complete learning
+remains a different and much slower workload. Fuse arrival history lookup,
+per-edge decay, local delta, signed eligibility and pre-budget weight update
+in native FP32 CUDA, retaining old-ring read before emitted write, original
+ordered edge IDs and emission-time weights, no FMA or FTZ. Preserve delta
+and pre-clipping finite-change checks and the original per-target budget
+reduction, state/graph/checkpoint validation, inhibitory weights, and native
+checkpoint schema. The candidate is opt-in, with no production default change.
+Check direct signed-bit parity on pair and reward, mixed batch, empty graph,
+zero reward, overflow, full competitive circuit, restore and private delay
+corruption. Compare complete 65K/1.05M competitive stress, 32 steps, chunk16,
+signed/zero modulation, same-run compiled_precise dynamics and compiled_group
+projection with compiled_validated baseline versus native local fusion.
+Actual compiler invocation and no warm recompile, full trace and restored
+checkpoint acceptance, three counterbalanced samples. No fixed-weight or
+cognition claim.

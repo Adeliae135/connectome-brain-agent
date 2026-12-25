@@ -1,0 +1,150 @@
+{
+  "benchmark_kind": "native_cuda_degree_balanced_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T01:08:07.607519+00:00",
+    "python": "3.13.18",
+    "pytorch": "2.14.1+cu130",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "logical_cpu_count": 2,
+    "torch_num_threads": 2,
+    "device": "cuda",
+    "device_type": "cuda",
+    "cuda_available": true,
+    "mps_available": false,
+    "github_sha": null,
+    "github_run_id": null,
+    "cuda_device_name": "Tesla T4"
+  },
+  "rows": [
+    {
+      "neurons": 131072,
+      "edges": 2097152,
+      "steps": 512,
+      "chunk": 512,
+      "activity_regime": "sparse",
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 3699376128,
+        "host_available_bytes": 10868174848,
+        "cuda_remaining_bytes": 14402636800,
+        "cuda_total_bytes": 15637086208,
+        "additional_permutation_bytes": 1048576
+      },
+      "public_spike_history_bytes": 67108864,
+      "permutation_bytes": 1048576,
+      "base_sell_slots": 3257856,
+      "balanced_sell_slots": 2289536,
+      "sell_window": 256,
+      "full_trace_logical_bytes": 1140850688,
+      "native_dispatches_per_chunk": 513,
+      "native_host_calls_per_chunk": 1,
+      "parity": {
+        "base": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "degree_balanced": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "base": {
+          "samples_seconds": [
+            0.3170971179999924,
+            0.3311479540000164,
+            0.33254027999998925
+          ],
+          "median_seconds": 0.3311479540000164,
+          "steps_s": 1546.1366854767723,
+          "neuron_steps_s": 202655227.6388115
+        },
+        "degree_balanced": {
+          "samples_seconds": [
+            0.34771344799997905,
+            0.33824575899996034,
+            0.3439825199999973
+          ],
+          "median_seconds": 0.3439825199999973,
+          "steps_s": 1488.447726936834,
+          "neuron_steps_s": 195093820.4650647
+        }
+      },
+      "best": "base",
+      "best_vs_base": 1.0,
+      "degree_balanced_vs_base": 0.9626883191623197
+    }
+  ],
+  "skipped": [],
+  "construction": {
+    "131072": {
+      "allowed": true,
+      "host_available_bytes": 11630972928,
+      "host_estimate_bytes": 1375731712,
+      "cuda_available_bytes": 15527116800,
+      "cuda_estimate_bytes": 687865856,
+      "cuda_total_bytes": 15637086208
+    }
+  },
+  "threshold": {
+    "131072": {
+      "base": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      },
+      "degree_balanced": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      }
+    }
+  },
+  "status": "complete",
+  "selected_conditions": [
+    {
+      "neurons": 131072,
+      "steps": 512,
+      "chunk": 512,
+      "activity_regime": "sparse"
+    }
+  ],
+  "limitations": [
+    "Fixed FP32 batch-one full analog trace, same dt and substeps.",
+    "Window-local stable target degree sorting; canonical state/source/spike/checkpoint IDs unchanged.",
+    "One dense reference validation per row; candidate compared exactly against independently checked native baseline.",
+    "Conservative memory preflight can skip unsafe workloads; no estimates reported as timings.",
+    "Larger circuit horizon 512 vs 1024 at 65K; compare only identical workload/horizon/chunk.",
+    "No default or learning/cognition claim."
+  ]
+}
