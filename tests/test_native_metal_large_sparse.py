@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import os
 import statistics
 from pathlib import Path
@@ -9,7 +11,7 @@ import torch
 from core.learning_execution import prepare_learning_circuit
 from evaluation.heterogeneous_learning_benchmark import learning_workload,_check_prepared
 from evaluation.native_metal_large_sparse import (N,STEPS,CHUNKS,TILE,FANOUT,dimensions,planning,
-    condition_report,create_sparse_workload,validate_report)
+    condition_report,create_sparse_workload,validate_report,horizon_spec,benchmark_kind)
 from evaluation.native_metal_combined_scale import expected_calls
 from evaluation.native_metal_launch_geometry import sample_orders,paired_selection
 from evaluation.native_metal_streamed_drive import make_chunk
@@ -69,28 +71,29 @@ def test_actual_large_cpu_state():
     assert state.spike_history.numel()==N*4
 
 
-def _fixture(n):
+def _fixture(n,long_horizon=False):
+    steps,chunks=horizon_spec(long_horizon)
     # Validator unit-test fixture only, not actual performance evidence.
-    plan=planning(n)
-    d={"benchmark_kind":"native_metal_large_sparse_v1","status":"complete",
-       "environment":{"device_type":"mps","mps_available":True},"condition":condition_report(n),
+    plan=planning(n,long_horizon)
+    d={"benchmark_kind":benchmark_kind(long_horizon),"status":"complete",
+       "environment":{"device_type":"mps","mps_available":True},"condition":condition_report(n,long_horizon),
        "preflight":dict(plan,allowed=True,host_available_bytes=plan["required_bytes"],mps_recommended_bytes=plan["required_bytes"],mps_driver_allocated_bytes=0),
        "basis_bytes":n*8,"native_exact_checkpoint":"passed","threshold":{"native":{"spikes":1,"spike_mismatches":0,"max_abs_voltage_error":0.,"checkpoint":"passed"}},
-       "input_exact":{},"parity":{},"timing":{},"native_calls":{},"sample_orders":sample_orders(tuple(CHUNKS))}
-    for k,c in CHUNKS.items():
-        d["input_exact"][k]={"drive_positions":n*STEPS,"reward_positions":STEPS,"positive":STEPS//16,"negative":STEPS//16,
+       "input_exact":{},"parity":{},"timing":{},"native_calls":{},"sample_orders":sample_orders(tuple(chunks))}
+    for k,c in chunks.items():
+        d["input_exact"][k]={"drive_positions":n*steps,"reward_positions":steps,"positive":steps//16,"negative":steps//16,
                             "max_generated_drive_bytes":n*c*4}
         d["parity"][k]={"full_checkpoint_parity":"passed","checkpoint_restore_continuation":"passed",
                         "spike_mismatches":0,"spikes":1,"changed_batch_edges":1,"checkpoint_tensor_bytes":1,
-                        "compared_spike_positions":n*STEPS,"compared_analog_positions":4*n*STEPS,
-                        "native_chunks":STEPS//c,"reference_tiles":STEPS//TILE,
+                        "compared_spike_positions":n*steps,"compared_analog_positions":4*n*steps,
+                        "native_chunks":steps//c,"reference_tiles":steps//TILE,
                         "max_native_trace_bytes":n*c*17,"max_reference_trace_bytes":n*TILE*17,
                         "max_simultaneous_trace_bytes":n*(c+TILE)*17}
-        d["native_calls"][k]=expected_calls(STEPS,c,6)
+        d["native_calls"][k]=expected_calls(steps,c,6)
         seconds=[1.]*5 if k=="base" else [.9]*5
         med=statistics.median(seconds)
-        d["timing"][k]={"samples_seconds":seconds,"median_seconds":med,"steps_s":STEPS/med,"neuron_steps_s":n*STEPS/med}
-    d["paired"],d["selection"]=paired_selection(d["timing"],tuple(CHUNKS))
+        d["timing"][k]={"samples_seconds":seconds,"median_seconds":med,"steps_s":steps/med,"neuron_steps_s":n*steps/med}
+    d["paired"],d["selection"]=paired_selection(d["timing"],tuple(chunks))
     return d
 
 
@@ -121,3 +124,37 @@ def test_actual_mps_sparse_full_state_and_chunk_continuation():
         assert torch.equal(torch.cat([getattr(a,field),getattr(b,field)]),getattr(native,field))
     from evaluation.native_metal_tiled_validation import cpu_sections,assert_exact_sections
     assert_exact_sections(cpu_sections(b.final_state.to_sections(cfg)),cpu_sections(native.final_state.to_sections(cfg)))
+
+
+def test_long_horizon_plan_and_schema():
+    assert horizon_spec(False)==(512,{"base":128,"long":256})
+    assert horizon_spec(True)==(1024,{"base":256,"long":512})
+    for n in (4096,N):
+        a,b=planning(n),planning(n,True)
+        assert a["plasticity_elements"]==b["plasticity_elements"]
+        assert a["pending_elements"]==b["pending_elements"]
+        assert b["required_bytes"]>=a["required_bytes"]
+        assert b["ledger"]["native_trace_reserve"]==2*n*512*17
+        assert b["ledger"]["reference_trace_reserve"]==4*n*TILE*17
+        assert b["ledger"]["bounded_drive_and_basis_reserve"]==12*n*513+16*512+1024
+        d=_fixture(n,True);validate_report(d,n,True)
+        with pytest.raises(AssertionError):validate_report(d,n)
+        with pytest.raises(AssertionError):validate_report(_fixture(n),n,True)
+        bad=copy.deepcopy(d);bad["parity"]["long"]["compared_analog_positions"]//=2
+        with pytest.raises(AssertionError):validate_report(bad,n,True)
+    with pytest.raises(TypeError):horizon_spec(1)
+
+
+def test_archived_actual_sparse_measurement():
+    root=Path(__file__).resolve().parents[1]/"evaluation/results"
+    for name,digest in {
+        "circleci_m4pro_large_sparse.json":"3f80463f48e4e61f114aa026757ddaa24bd261294937c746438497d3702e28a4",
+        "circleci_m4pro_large_sparse_manifest.json":"7a889653ff100d8f2bf1c92be3d0d84b7e9d89d9370bf1a2427caa39c7a0abf0",
+    }.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+    d=json.loads((root/"circleci_m4pro_large_sparse.json").read_text())
+    validate_report(d,N)
+    assert d["selection"]["qualified"] and d["selection"]["selected"]=="long"
+    m=json.loads((root/"circleci_m4pro_large_sparse_manifest.json").read_text())
+    assert m["source_head"]=="0ecf7758f65e0d0e41f3ba1edc304c307613f727"
+    assert m["source_tree"]=="ab4ac2e1c033e26fb1a6379b243a2b5fd35043ef"
+    assert m["circle_build_num"]=="12"
