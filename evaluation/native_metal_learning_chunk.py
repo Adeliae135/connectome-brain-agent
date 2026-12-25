@@ -581,8 +581,30 @@ def projection_word_source(source,bits):
     return source[:start]+s+source[end:]
 
 
+def power_two_ring_size(size):
+    return type(size) is int and 1<=size<=1024 and size&(size-1)==0
+
+
+def ring_mask_source(source,size):
+    """Exact nonnegative integer ring indexing for a fixed power-of-two depth.
+
+    Host verifies the real ring depth before dispatch. All operands are bounded
+    nonnegative: previous index only for t>0, delay<=d, start reduced modulo d.
+    Each expression preserves the original logical step and delay order.
+    """
+    if not power_two_ring_size(size):raise ValueError("ring mask requires power-of-two depth")
+    mask=size-1
+    for expr,counts in (("start+t-1",(1,)),("start+t",(2,)),
+                        ("start+t+delay",(1,2)),("start+t+d-dl",(1,))):
+        old=f"({expr})%d"
+        if source.count(old) not in counts:raise RuntimeError("ring mask source anchor changed")
+        source=source.replace(old,f"(({expr})&{mask})")
+    if "%d" in source:raise RuntimeError("ring mask residual modulo")
+    return source
+
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -602,6 +624,9 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if aggregate_edge_validity:
         if fused_emit_learning:raise ValueError("aggregate edge validity requires separate edge dispatch")
         source=aggregate_edge_validity_source(source)
+    if ring_mask_size is not None:
+        if shared_ring_slot or shared_arrival or fused_emit_learning:raise ValueError("ring mask requires separate nonshared ring kernels")
+        source=ring_mask_source(source,ring_mask_size)
     return torch.mps.compile_shader(source)
 
 
@@ -740,7 +765,11 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False):
+        if type(ring_mask) is not bool:raise TypeError("ring_mask must be boolean")
+        if ring_mask and (not power_two_ring_size(config.max_delay) or shared_ring_slot or shared_arrival or fused_emit_learning):
+            raise ValueError("ring mask requires power-of-two depth and separate nonshared ring kernels")
+        self._ring_mask_size=config.max_delay if ring_mask else None
         if type(projection_word) is not bool:raise TypeError("projection_word must be boolean")
         if projection_word and not (target_major and single_pass_projection and not fused_emit_learning and not shared_ring_slot):
             raise ValueError("projection word requires target-major separate single-pass projection")
@@ -829,7 +858,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -837,6 +866,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,*,start,modulator,reward_active):
         steps,batch,n=current_pA.shape
         rings=pending_exc.shape[0];g=self._config.connectivity;e=g.edge_count
+        if self._ring_mask_size is not None and rings!=self._ring_mask_size:
+            raise ValueError("ring mask runtime depth mismatch")
         if batch!=1 or not 1<=n<=1048576 or not 1<=steps<=1000000 or n*steps*4>=2**31 or not 1<=rings<=1024 or n*rings*2>=2**31 or not 1<=self._config.substeps<=1000000 or not 0<=e<2**31:
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
