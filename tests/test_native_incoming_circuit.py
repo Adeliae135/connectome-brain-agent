@@ -283,3 +283,52 @@ def test_actual_cuda_bitpacked_tail_threshold_and_restore(device,n,empty):
     assert r["spike_mismatches"]==0 and r["restored_continuation"]=="passed"
     assert all(v==0 for v in r["max_abs_trace_errors"].values())
     assert candidate.last_spike_history_bytes==n*16
+
+
+def test_cuda_spike_only_source_omits_only_analog_stores():
+    from evaluation.native_incoming_circuit import (
+        cuda_spike_only_source,NATIVE_ANALOG_STORE,NATIVE_ANALOG_CONTRACT,NATIVE_SPIKE_ONLY_CONTRACT)
+    base=cuda_bitpacked_source(single_pass_source(skip_inactive_source(byte_history_source(CUDA_SOURCE))))
+    candidate=cuda_spike_only_source(base)
+    assert candidate==base.replace(NATIVE_ANALOG_STORE,"").replace(NATIVE_ANALOG_CONTRACT,NATIVE_SPIKE_ONLY_CONTRACT)
+    assert "&&RN_FINITE(ec)&&RN_FINITE(ic)&&RN_FINITE(total)" in candidate
+    assert "spikes[out]=uint8_t(emitted);" in candidate
+    assert "__ballot_sync(0xffffffffu,event)" in candidate
+
+
+@pytest.mark.parametrize("n,empty",[(31,False),(65,False),(129,False),(65,True)])
+def test_actual_cuda_spike_only_contract(device,n,empty):
+    if device.type!="cuda":
+        pytest.skip("actual CUDA required")
+    from core.prepared_heterogeneous_circuit import PreparedSpikeTrace
+    from evaluation.native_incoming_circuit import NativeCudaSpikeOnlyCircuit
+    from evaluation.metal_spike_only_benchmark import check_streaming,threshold_check as spike_threshold
+    cfg,drive=workload(n,32,device)
+    g=cfg.connectivity
+    if empty:
+        cfg=replace(cfg,connectivity=replace(g,pre_indices=g.pre_indices[:0],
+            post_indices=g.post_indices[:0],weights_nS=g.weights_nS[:0],
+            is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
+    else:
+        w=torch.linspace(.125,.625,g.edge_count,device=device)
+        w[::5]=-0.;w[1::5]=0.;w[2::5]=torch.finfo(torch.float32).tiny
+        cfg=replace(cfg,connectivity=replace(g,weights_nS=w))
+    drive.fill_(50.)
+    drive[0,0,0]=100000.;drive[3,0,-1]=100000.;drive[17,0,n//2]=100000.
+    full=NativeCudaBitpackedSellCircuit(cfg);spike=NativeCudaSpikeOnlyCircuit(cfg);dense=PreparedFixedCircuit(cfg)
+    r=check_streaming(cfg,dense,full,spike,drive,16,reference_chunk=4)
+    assert r["exact_native_checkpoint"] and r["restored_continuation"]=="passed"
+    assert full.last_analog_trace_bytes==16*n*16 and spike.last_analog_trace_bytes==4
+    assert spike.last_spike_history_bytes==n*16
+    assert spike_threshold(cfg,full,spike,dense)["spike_mismatches"]==0
+    out=spike.simulate_spikes(drive)
+    assert isinstance(out,PreparedSpikeTrace) and out.spikes.dtype==torch.bool
+    assert not hasattr(out,"voltage_mV")
+    with pytest.raises(ValueError,match="explicit simulate_spikes"):
+        spike.simulate(drive)
+    state=out.final_state
+    before=state.to_sections(cfg)
+    invalid=drive.clone();invalid[0,0,0]=float("nan")
+    with pytest.raises(ValueError,match="current must be finite"):
+        spike.simulate_spikes(invalid,initial_state=state)
+    _assert_sections(before,state.to_sections(cfg),rtol=0,atol=0)
