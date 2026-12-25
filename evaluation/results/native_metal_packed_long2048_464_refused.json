@@ -1,0 +1,60 @@
+{
+  "benchmark_kind": "native_metal_packed_long2048_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T15:05:59.791222+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "9206aed79682780c81958b72ef78ef98629c4c04",
+    "github_run_id": "51804265293"
+  },
+  "status": "blocked_memory",
+  "condition": {
+    "neurons": 4096,
+    "edges": 65536,
+    "steps": 2048,
+    "chunks": {
+      "short": 512,
+      "long": 1024
+    },
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Only exact synthetic GPU-generated inputs, full independent tiled reference and all native analog/spike outputs.",
+    "Same target-local packed projection and full precision; only chunk length changes. Larger chunk retains the same-chunk reserve, independent tiled reference, original state cap and floor.",
+    "Boundary memory samples not peak; no generalized workload or default claim."
+  ],
+  "parity": {},
+  "preflight": {
+    "old_required_bytes": 3355443200,
+    "native_state_elements": 217088,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "full_drive_tiled_required_bytes": 3355443200,
+    "ledger": {
+      "native_trace_reserve": 142606336,
+      "reference_trace_reserve": 17825792,
+      "edge_reserve": 16777216,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 50398208,
+      "second_static_layout_reserve": 134217728
+    },
+    "estimate_bytes": 3221225472,
+    "required_bytes": 3355443200,
+    "host_available_bytes": 3329523712,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": false
+  }
+}

@@ -909,6 +909,67 @@ GitHub host. Raw blocked report
 `evaluation/results/native_metal_packed_long2048_464_blocked.json`
 (1,972 bytes, SHA256 `22846c6704a37aa2667018dd1e9eed00cce30647007357739748c75f9cedfd14`).
 
+Actual #294 matched CircleCI M4 Pro virtual: exact source
+`ee1db1e6ce90ef268add5be9463286dbc1cd86ae`, tree
+`f76853b0645582223bacba5b8a1b17dbea60fc3c`, job6
+1b4df001-77b4-4568-a572-cd1cba78a526, Apple M4 Pro (Virtual),
+6 logical CPU, 28 GiB RAM, macOS15.3.2 arm64, Python3.13.3, Torch2.16,
+actual MPS. Independent original proof 1 passed, 10 deselected in 3.97s.
+Common 2,048-step full competitive learning with the same packed kernel,
+512→1,024 chunk: 4K15,265.0561→19,532.3164 steps/s (+27.9544%);
+65K2,449.0572→2,844.7353 (+16.1563%), five of five paired samples faster
+at both sizes. 80.004M and 186.433M neuron-steps/s, respectively. New
+65K MPS full-learning peak under this workload; previous 65K2,473.9835
+used a distinct 1,024-step horizon, 131K1,265.1241 distinct size and run.
+Both full native final exact and restore, threshold zero mismatch/voltage
+error, independent trace within unchanged tolerances. 4K compares
+8,388,608 input/spike, 33,554,432 analog positions, 932,523 spikes and
+52,392 changed batch edges, threshold1,820. 65K compares 134,217,728
+input/spike, 536,870,912 analog, 14,920,363 spikes and 839,325 changed
+batch edges, threshold29,126. Each 128 positive/128 negative rewards,
+4/2 native chunks, 32 reference tiles and counters12288/24/1601 vs
+12288/12/3201. 65K boundary live memory1,049,460,480→1,754,105,600 and
+driver2,341,486,592 bytes both; not peak. No numerical, default,
+or biological cognition claim.
+
+Free CircleCI credits 2,831→4,403 used of 30,000 (1,572 free used;
+25,597 remaining), no added cost. Exact displayed reports locally hashed:
+`evaluation/results/circleci_m4pro_packed_long2048_manifest.json` (360 bytes,
+SHA256 `1bebe33aac335772f286a414a73ac4eaea668da6943050b455b95a42441463ca`),
+`evaluation/results/circleci_m4pro_packed_long2048_4k_qc.json` (6,059 bytes,
+SHA256 `bbe2ef9ee4e9b324680864fceeb44648074724e66087f282cc0642587d6f0e71`),
+`evaluation/results/circleci_m4pro_packed_long2048_65k_qc.json` (6,093 bytes,
+SHA256 `80c70b401df69bc732f037e4909083cafe1df299c14ef4821ef6bb3136aaf604`).
+Source [CircleCI #294](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/294/details?useNewPipelines=true).
+Second GitHub blocked report (10 tests passed, 1 intentional skip;
+required3,355,443,200 vs host3,329,523,712, no actual timing)
+`evaluation/results/native_metal_packed_long2048_464_refused.json`
+(1,972 bytes, SHA256 `5e296541abb0db62f6785f193daccb124d6db6cd3b7a6c250dd4576a14bf9b3d`).
+
+### Opt-in chunk-boundary diagnosis
+
+A two-point fixed-chunk overhead hypothesis at 65K suggests diminishing
+returns (not a measured ceiling). Before increasing horizon/chunk again,
+measure the existing matched 512/1024 packed route on a common 2048
+horizon. Use the unchanged full-reference uninstrumented paired benchmark
+as a separate fresh baseline. A benchmark-only subclass brackets public
+setup, native guard and packing, dispatch submission, residual GPU wait,
+native unpack/validity, and public finish with six fixed chunk boundaries
+(one unsynchronized submission marker, no per-step waits). Input-generation
+wall time is separately recorded. Optional MPS timing events are capability
+checked; they describe the observed stream interval including scheduling,
+not exclusive hardware/kernel or command-buffer timing. Wall phases
+partition only instrumented public latency; CPU/GPU overlap and driver
+backpressure preclude treating submission as pure CPU or residual wait
+as total GPU work. No bandwidth inference or overhead subtraction.
+Each instrumented native result is compared exactly with an ordinary
+unprofiled native run on identical inputs and checkpoint, preserving
+full analog and spike outputs and exact canonical state; no replacement
+of the independent full-reference baseline. Use unchanged 4,983,636,992
+byte 65K admission, opt-in actual small MPS regression first. Do not
+adopt any runtime/default change or claim a speed improvement from
+instrumentation alone.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
