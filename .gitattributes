@@ -5,3 +5,5 @@ evaluation/results/circleci_m4pro_launch_geometry_manifest.json -text
 evaluation/results/circleci_m4pro_geometry_scale_131k.json -text
 evaluation/results/circleci_m4pro_geometry_scale_4k.json -text
 evaluation/results/circleci_m4pro_geometry_scale_manifest.json -text
+evaluation/results/circleci_m4pro_conditional_store.json -text
+evaluation/results/circleci_m4pro_conditional_store_manifest.json -text

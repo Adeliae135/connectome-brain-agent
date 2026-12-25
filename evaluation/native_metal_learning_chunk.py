@@ -644,8 +644,31 @@ def conditional_arrival_store_source(source):
     return source[:start]+edge+source[end:]
 
 
+def vector_output_source(source):
+    """Store the four original FP32 outputs as one float4 per neuron-step."""
+    start=source.index("kernel void integrate_step(")
+    end=source.index("kernel void emit_project(",start)
+    integrate=source[start:end]
+    anchors=(
+        ("device float* trace [[buffer(6)]]","device float4* trace [[buffer(6)]]"),
+        ("int out=t*n+i,stride=steps*n;","int out=t*n+i;"),
+        ("trace[out]=v;trace[stride+out]=w;trace[2*stride+out]=ec;trace[3*stride+out]=ic;",
+         "trace[out]=float4(v,w,ec,ic);"),
+    )
+    for old,new in anchors:
+        if integrate.count(old)!=1:raise RuntimeError("Metal vector output anchor changed")
+        integrate=integrate.replace(old,new)
+    return source[:start]+integrate+source[end:]
+
+
+def checked_edge_group_size(value):
+    if type(value) is not int or value not in (256,512):
+        raise ValueError("native edge group size must be 256 or 512")
+    return value
+
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -678,6 +701,13 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
                 and not shared_ring_slot and ring_mask_size is None):
             raise ValueError("conditional arrival requires packed scalar separate edge shader")
         source=conditional_arrival_store_source(source)
+    if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
+    if vector_output:
+        if not (target_block_bits is not None and projection_word_bits is not None
+                and not shared_arrival and not fused_emit_learning and not paired_trace
+                and not shared_ring_slot and ring_mask_size is None and not conditional_arrival_store):
+            raise ValueError("vector output requires separate packed scalar learning")
+        source=vector_output_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -816,7 +846,16 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256):
+        if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
+        self._edge_group_size=checked_edge_group_size(edge_group_size)
+        if (vector_output or self._edge_group_size!=256) and not (
+                packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major
+                and aggregate_edge_validity and target_block and projection_word and not shared_arrival
+                and not shared_ring_slot and not fused_emit_learning and not paired_trace and not ring_mask
+                and not conditional_arrival_store):
+            raise ValueError("vector output/edge512 require separate packed scalar learning")
+        self._vector_output=vector_output
         if type(conditional_arrival_store) is not bool:raise TypeError("conditional_arrival_store must be boolean")
         if conditional_arrival_store and not (packed_edge_indices and single_pass_projection and shared_post_factor
                 and budget_identity and target_major and aggregate_edge_validity and target_block and projection_word
@@ -920,7 +959,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -981,7 +1020,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             ar=torch.stack((ar,el),dim=-1).contiguous()
             el=current_pA.new_empty((0,))
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
-        out=current_pA.new_empty((4,steps,1,n))
+        out=current_pA.new_empty((steps,1,n,4) if self._vector_output else (4,steps,1,n))
         spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
         vn=torch.ones(n,device=g.device,dtype=torch.int32)
         ve=torch.ones(1 if self._aggregate_edge_validity else max(1,e),device=g.device,dtype=torch.int32)
@@ -1000,7 +1039,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         drive=current_pA.contiguous()
         dispatch=0
         nt={"threads":[n,1,1],"group_size":[min(n,128),1,1]}
-        et={"threads":[e,1,1],"group_size":[min(e,256),1,1]}
+        et={"threads":[e,1,1],"group_size":[min(e,self._edge_group_size),1,1]}
         for t,mode in enumerate(modes):
             step=times[t:t+1]
             self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,**nt)
@@ -1019,7 +1058,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._library.finish_post_history(spikes,history,post,vn,shape,self._constants,**nt)
         self.last_native_dispatches=dispatch+1
         self.native_chunk_calls+=1;self.native_steps+=steps
-        v,w,ec,ic=out.unbind(0)
+        v,w,ec,ic=out.unbind(-1 if self._vector_output else 0)
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
         if self._shared_arrival_tensors:
             ar=ar.index_select(1,groups).contiguous() if e else ar.new_empty((1,0))
