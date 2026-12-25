@@ -372,8 +372,21 @@ def cuda_bitpacked_source(source):
     return source
 
 
-@lru_cache(maxsize=10)
-def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False,bitpacked=False):
+
+NATIVE_ANALOG_STORE="    trace[out]=v;trace[stride+out]=w;trace[2*stride+out]=ec;trace[3*stride+out]=ic;\n"
+NATIVE_ANALOG_CONTRACT="    check_tensor(trace,4*t*n,at::kFloat,device);"
+NATIVE_SPIKE_ONLY_CONTRACT="    check_tensor(trace,1,at::kFloat,device);"
+
+
+def cuda_spike_only_source(source):
+    """Only remove analog output writes, retaining the exact validity predicate."""
+    if source.count(NATIVE_ANALOG_STORE)!=1 or source.count(NATIVE_ANALOG_CONTRACT)!=1:
+        raise RuntimeError("verified native analog output anchors changed")
+    return source.replace(NATIVE_ANALOG_STORE,"").replace(NATIVE_ANALOG_CONTRACT,NATIVE_SPIKE_ONLY_CONTRACT)
+
+
+@lru_cache(maxsize=11)
+def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False,bitpacked=False,spike_only=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -381,6 +394,8 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if spike_only and not bitpacked:
+        raise ValueError("spike-only requires bitpacked CUDA history")
     if bitpacked and (not cuda or not single_pass or tuned):
         raise ValueError("bitpacked history requires fixed-block CUDA single-pass SELL")
     if tuned and (not cuda or not single_pass):
@@ -405,10 +420,12 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
             cuda_source=cuda_block_source(cuda_source)
         if bitpacked:
             cuda_source=cuda_bitpacked_source(cuda_source)
+        if spike_only:
+            cuda_source=cuda_spike_only_source(cuda_source)
         source+="\nvoid native_cuda("+ARGS+(",int64_t block_size" if tuned else "")+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else "")+("_bits" if bitpacked else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else "")+("_bits" if bitpacked else "")+("_spikes" if spike_only else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -436,6 +453,7 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
         self.last_native_dispatches=0
         self.last_native_host_calls=0
         self.last_spike_history_bytes=0
+        self.last_analog_trace_bytes=0
 
     @staticmethod
     def _build_native(cuda):
@@ -444,6 +462,10 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
     @staticmethod
     def _spike_history_dtype():
         return torch.int32
+
+    @staticmethod
+    def _retain_analog_trace():
+        return True
 
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
@@ -459,14 +481,16 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
         seed=torch.stack((pending_exc,pending_inh)).contiguous()
         spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=self._spike_history_dtype())
         self.last_spike_history_bytes=spikes.numel()*spikes.element_size()
-        trace=current_pA.new_empty((4,steps,1,n))
+        retain_analog=self._retain_analog_trace()
+        trace=current_pA.new_empty((4,steps,1,n) if retain_analog else (1,))
+        self.last_analog_trace_bytes=trace.numel()*trace.element_size()
         good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
         pending=torch.empty_like(seed)
         self._native_call(state,current_pA.contiguous(),self._table,*self._incoming,seed,spikes,trace,good,pending,
             n,rings,start%rings,steps,self._config.substeps,self._mode,*self._constants)
         self.last_native_dispatches=steps+1
         self.last_native_host_calls=1
-        v,w,e,i=trace.unbind(0)
+        v,w,e,i=trace.unbind(0) if retain_analog else (None,None,None,None)
         neural=AdExState(state[0:1],state[1:2]);syn=ConductanceState(state[2:3],state[3:4])
         valid=(good==1).all()&torch.isfinite(pending).all()&(pending>=0).all()
         return v,w,spikes.bool(),e,i,neural,syn,pending[0],pending[1],None,valid
@@ -540,3 +564,23 @@ class NativeCudaBitpackedSellCircuit(NativeSinglePassSellCircuit):
     @staticmethod
     def private_history_bytes(neurons,steps):
         return ((neurons+31)//32)*steps*4
+
+
+class NativeCudaSpikeOnlyCircuit(NativeCudaBitpackedSellCircuit):
+    """Explicit fixed-circuit spikes and canonical checkpoint readout, no analog series."""
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True,
+                            bitpacked=True,spike_only=True)
+
+    @staticmethod
+    def _retain_analog_trace():
+        return False
+
+    def simulate(self,current_pA,*,initial_state=None):
+        raise ValueError("spike-only circuit requires explicit simulate_spikes()")
+
+    @torch.no_grad()
+    def simulate_spikes(self,current_pA,*,initial_state=None):
+        return self._simulate_body(current_pA,initial_state=initial_state,spike_only=True)

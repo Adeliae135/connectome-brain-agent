@@ -1484,3 +1484,14 @@ Free Tesla T4, exact tested head `d7813913e7328f118c873cadef4284aee623808a`, tre
 ### CUDA packed private event history
 
 Evaluate a separate CUDA variant using exact warp ballots (including padded tail lanes) to store 1-bit recurrence lookup, with the public byte spike trace unchanged. For 131072 neurons and 512 steps the private read footprint is 8 MiB instead of 64 MiB; the original byte output remains, so this adds 8 MiB storage rather than reducing total memory. No changes to floating-point arithmetic, delay order, graph, validation, or checkpoint. Preserve actual full traces and same workload/chunk comparisons; measure rather than assume speedup. New CUDA exact tail/empty/threshold/restore tests and one bounded actual free T4 shard, no default promotion.
+
+
+### Actual CUDA private bitset (#425)
+
+Free Tesla T4, exact head `490f65ef3c0be5ebbdeb7e09726e701ded2569b4`, tree `48f6dc05c9ecaff52b821bc96be79c2e46592d11`. 7 targeted tests passed, 6 skipped, 32 deselected, 218.11s; all runner exits zero. [Raw report](../evaluation/results/native_cuda_bits_131k_sparse512_qc.json), SHA256 `23bcd537f4486e6afb0a67d00f8f9aaaa370bc365a462566725063a8a8e3f8b9` (4566 bytes), saved notebook verified, GPU returned.
+
+Same-run 131072 neurons / 2097152 edges, sparse horizon512 chunk512: 2179.94→2321.48 steps/s (+6.49%), all spikes and analog errors zero, full checkpoint, 58252 threshold spikes per variant. Actual small tail/empty tests verified restore. Private bitset adds 8 MiB while lowering recurrence lookup footprint from 64 MiB to 8 MiB. Prior independent-run 2402.72 remains the absolute maximum for 131K full analog; no default promotion.
+
+### CUDA explicit spike/checkpoint readout
+
+Port the previously verified Metal lightweight readout contract to the native bitpacked CUDA circuit. Retain every step's spike and exact complete canonical checkpoint, all FP32 integration, synaptic delivery, per-step validity checks, input/graph integrity, and restore. Only intermediate analog output writes and their allocation are omitted. At 131K chunk512, the analog buffer is 1 GiB → 4-byte dummy; public spikes and private bitset still allocated. Benchmark against identical bitpacked full-analog path and independently checked dense reference. No default change; separate throughput contract, not a faster full-trace claim or proof of cognition. 
