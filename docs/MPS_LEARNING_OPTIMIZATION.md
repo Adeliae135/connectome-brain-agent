@@ -970,6 +970,66 @@ byte 65K admission, opt-in actual small MPS regression first. Do not
 adopt any runtime/default change or claim a speed improvement from
 instrumentation alone.
 
+Actual CircleCI #299: source `6b7c670da649338cc912c74491669a991352d66c`,
+tree `28540e0a0ad85a95c02c58b9f3e0252120ba747e`, job7
+ffa83410-9587-416e-8d14-b81168a65c37, Apple M4 Pro (Virtual), 6 logical
+CPUs, 28 GiB RAM, macOS15.3.2 ARM64, Torch2.16 MPS. Original 65K CPU
+proof 1 passed, 10 deselected, 3.94s. Fresh independent-reference
+2048-step warm baseline 2,408.3638→2,786.5304 steps/s (+15.7022%,
+5/5 faster), consistent with the prior 2,844.7353 peak, not a new record.
+Both full 134,217,728 input/spike, 536,870,912 analog, 14,920,363
+spikes, 839,325 changed batch edges, threshold29,126 exact, restored
+checkpoint and native final exact. Separate full diagnostic exact native
+outputs and checkpoints at each chunk; same baseline SHA commitment.
+Instrumented public-wall totals (ms), excluding generated inputs:
+
+| Phase | 512 chunk | 1,024 chunk |
+| -- | --: | --: |
+| public setup | 159.162 | 77.712 |
+| native guard/pack | 11.567 | 6.214 |
+| submission | 20.506 | 14.457 |
+| residual tail wait | 736.682 | 703.788 |
+| native unpack/validity | 6.949 | 4.383 |
+| public finish | 96.803 | 46.581 |
+| total | 1,031.669 | 853.135 |
+
+MPS event stream (not exclusive GPU kernel time) 756.222→717.727 ms,
+valid 4/4 and 2/2 chunk intervals; separate generated drive wall
+129.232→32.615 ms (first short generation 93.747 cold). Long chunk
+residual wait 82.49% of instrumented public wall, public setup/finish
+14.57%; no bandwidth or pure GPU timing attribution. Prioritize actual
+GPU learning operations/scheduling over blind longer chunks.
+Free credits 4,403→5,759 (1,356 free used, 24,241 remaining), no paid.
+Exact displayed artifacts locally hashed, baseline matches commitment:
+`evaluation/results/circleci_m4pro_chunk_boundary_manifest.json`
+(367 bytes, SHA256 `d3b5ec976a5689865d1bec37ff83787ea33f0e31be3cfbcae978d96857177e2c`),
+`evaluation/results/circleci_m4pro_chunk_boundary_baseline.json`
+(6,105 bytes, SHA256 `de185dae94d902f511417ef21f2362df09baad1a16431cfe9d53f3c78af4c9b2`),
+`evaluation/results/circleci_m4pro_chunk_boundary_profile.json`
+(8,963 bytes, SHA256 `2c8e6e74a1ce17a91110cf5298f345863eab7597bfb505c787d11a476e872cbc`).
+Source [CircleCI #299](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/299/details?useNewPipelines=true).
+
+### Matched GPU launch geometry screen
+
+Keep the exact packed FP32 learning shader, topology, reward/input,
+state and checkpoint schema unchanged. A checked benchmark-only
+proxy changes only supported threadgroup widths: baseline neuron128
+edge256, edge128, edge512, neuron64 or neuron256, one axis at a time.
+All variants including control use the same proxy overhead. First
+compare every full output and each checkpoint against direct native at
+every chunk, including exact state immutability. Warm each geometry
+and sample five rotating matched rounds at 65K, 2,048 steps, 1,024
+native chunk, 64-step independent reference tiles; the same control
+sample anchors every paired comparison. Require both paired median
+ratio and throughput ratio at least 1.05 with at least 4/5 faster,
+otherwise no winner. Independently validate full output, threshold and
+restore for control and any selected winner; no change to 4,983,636,992
+byte admission or numeric limits. Dedicated actual small GPU tests
+include non-divisible grid, restored state and unchanged dispatch
+count for every variant. No runtime/default change even if promising;
+a future promotion needs broader checks. No claim about physical M4
+device, general cognition, or speed without measured results.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
