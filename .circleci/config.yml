@@ -1,0 +1,45 @@
+version: 2.1
+jobs:
+  m4pro-projection-131k:
+    macos:
+      xcode: "16.4.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Verify exact M4 Pro Metal target-local projection at 131K and 512-step chunks
+          no_output_timeout: 12m
+          command: |
+            set -eu
+            SOURCE=1fa4420f769afda7714b226450f80b9abef83dd6
+            git fetch --no-tags origin "$SOURCE"
+            git checkout --detach "$SOURCE"
+            test "$(git rev-parse HEAD)" = "$SOURCE"
+            uname -m
+            sw_vers
+            sysctl -n machdep.cpu.brand_string
+            sysctl -n hw.ncpu
+            sysctl -n hw.memsize
+            python3 --version
+            python3 -m venv .venv
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","numpy","psutil","pytest","torch==2.16.0"],check=True,timeout=120)'
+            export PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=0
+            .venv/bin/python -c 'import torch; assert torch.backends.mps.is_available() and hasattr(torch.mps,"compile_shader"),"actual Metal shader API required"; x=torch.arange(8,device="mps",dtype=torch.float32); y=(x*x).sum(); torch.mps.synchronize(); assert y.item()==140; print("MPS_TENSOR_EXECUTION=PASS",flush=True)'
+            mkdir -p artifacts
+            .venv/bin/python -c 'import json,subprocess,os; from pathlib import Path; r={"source_head":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"source_tree":subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip(),"circle_workflow":os.environ.get("CIRCLE_WORKFLOW_ID"),"circle_build_num":os.environ.get("CIRCLE_BUILD_NUM"),"circle_branch":os.environ.get("CIRCLE_BRANCH"),"cpu":subprocess.check_output(["sysctl","-n","machdep.cpu.brand_string"],text=True).strip(),"memsize":int(subprocess.check_output(["sysctl","-n","hw.memsize"],text=True)),"logical_cpu_count":int(subprocess.check_output(["sysctl","-n","hw.ncpu"],text=True))}; Path("artifacts/m4pro-manifest.json").write_text(json.dumps(r,indent=2)+"\n"); print("SOURCE_MANIFEST",json.dumps(r),flush=True)'
+            echo "Independent CPU original 131K input proof starts"
+            CONNECTOME_M4PRO_SCALE_PROOF=1 .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_metal_projection_word.py","-k","test_131k_streamed_original_cpu_proof"],check=True,timeout=180)'
+            echo "Full 131K projection comparison starts; 600s hard time limit"
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.native_metal_projection_word","--neurons","131072","--chunk","512","--output","artifacts/m4pro-projection-131k.json"],check=True,timeout=600)'
+            .venv/bin/python -c 'import json,math,statistics; d=json.load(open("artifacts/m4pro-projection-131k.json")); assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]; assert d["condition"]=={"neurons":131072,"edges":2097152,"steps":1024,"chunk":512,"reference_tile":64,"learning":"competitive"}; assert d["preflight"]["allowed"] and d["preflight"]["required_bytes"]==5806498816 and d["native_exact_checkpoint"]=="passed"; assert d["native_calls"]==dict.fromkeys(("plain","packed"),{"steps":6144,"chunks":12,"last_dispatches":1601}); assert len({t["spikes"] for t in d["threshold"].values()})==1 and all(t["spikes"]>0 and t["spike_mismatches"]==0 and t["max_abs_voltage_error"]==0 and t["checkpoint"]=="passed" for t in d["threshold"].values()); assert all(p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0 and p["compared_spike_positions"]==134217728 and p["compared_analog_positions"]==536870912 and p["native_chunks"]==2 and p["reference_tiles"]==16 and p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed" for p in d["parity"].values()); assert len({(p["spikes"],p["changed_batch_edges"]) for p in d["parity"].values()})==1; assert all(p["drive_positions"]==134217728 and p["reward_positions"]==1024 and p["positive"]==p["negative"]==64 for p in d["input_exact"].values()); assert all(len(p["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in p["samples_seconds"]) and math.isclose(p["steps_s"],1024/statistics.median(p["samples_seconds"])) for p in d["timing"].values()); print("M4PRO_PROJECTION_131K",json.dumps({"timing":d["timing"],"paired":d["paired"],"projection_bytes":d["projection_bytes"],"preflight":d["preflight"]}),flush=True)'
+      - store_artifacts:
+          path: artifacts
+workflows:
+  one-time-free-m4pro-projection-131k:
+    jobs:
+      - m4pro-projection-131k:
+          filters:
+            branches:
+              only: adelie/circleci-m4pro-projection-131k
+            tags:
+              ignore: /.*/
