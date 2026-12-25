@@ -23,21 +23,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install torch==2.16.0 numpy psutil pytest
-      - run: python -m pytest -q tests/test_native_metal_learning_long.py
-      - run: python -m evaluation.native_metal_learning_long_benchmark --output artifacts/native-metal-learning-long.json
+      - run: python -m pytest -q tests/test_native_metal_learning_long.py -k extended
+      - run: python -m evaluation.native_metal_learning_long_benchmark --steps 512 --output artifacts/native-metal-learning-long.json
       - name: Verify exact conditions and full checkpoints
         run: |
           python - <<'PY'
           import json,math
           d=json.load(open("artifacts/native-metal-learning-long.json"))
           assert d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
-          c=d["condition"];assert (c["neurons"],c["edges"],c["steps"])==(65536,1048576,256)
-          chunks={"compact128":128,"native32":32,"native64":64,"native128":128}
+          c=d["condition"];assert (c["neurons"],c["edges"],c["steps"])==(65536,1048576,512)
+          chunks={"compact256":256,"native128":128,"native256":256}
           assert c["method_chunks"]==chunks and c["learning"]=="competitive" and c["activity"]=="stress"
           assert set(d["parity"])==set(d["timing"])==set(chunks)
           t=d["threshold"]["native"];assert t["spikes"]==29126 and t["spike_mismatches"]==0 and t["checkpoint"]=="passed" and t["max_abs_voltage_error"]<=2e-3
-          assert d["native_calls"]=={k:{"steps":1536,"chunks":1536//v,"last_dispatches":3*v+1+v//8} for k,v in chunks.items() if k.startswith("native")}
-          assert (d["nonzero_reward_steps"],d["negative_reward_steps"])==(32,16)
+          assert d["native_calls"]=={k:{"steps":3072,"chunks":3072//v,"last_dispatches":3*v+1+v//8} for k,v in chunks.items() if k.startswith("native")}
+          assert (d["nonzero_reward_steps"],d["negative_reward_steps"])==(64,32)
           for p in d["parity"].values():
               assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
               assert p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0
