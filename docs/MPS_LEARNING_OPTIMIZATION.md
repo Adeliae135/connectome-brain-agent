@@ -291,7 +291,7 @@ Previous independently measured 432.0397 remains peak. Raw archived
 `evaluation/results/native_metal_learning_target_major_65k256_qc.json`
 (4,641 bytes, SHA256 `eac307788e28b19931f81d2eeb72062d7c98e04e94d4b6c5ff16699463b8c20e`).
 
-### Shared source/delay arrival trace (pending actual measurement)
+### Shared source/delay arrival trace
 
 Opt-in dense (delay-1)*n+source groups, bounded by the state element
 limit, reuse identical arrival values only if the incoming canonical
@@ -313,6 +313,36 @@ target-major baseline (slot disabled) vs shared arrival, same
 Test odd ring sizes, nonfactorable and signed zero checkpoint refusal,
 all rule modes, empty graph, restored state, threshold and full reference
 and exact native checkpoint, five paired warm timings.
+
+Actual #448: target-major combined 438.5118 steps/s (new verified
+peak, 28.738M neuron-steps/s), shared arrival 340.8593 steps/s
+(-22.27%, 0/5 faster). 129 actual tests passed, all 1,878,699 spikes
+exact, 839,325 changed edges, independent reference and checkpoint/restore,
+native exact state, threshold 29,126 exact zero voltage error. 257,316 used
+of 262,144 dense groups. Group trace buffers halved, but added maps and
+boundary checks do not provide a throughput gain. Raw archived
+`evaluation/results/native_metal_learning_shared_arrival_65k256_qc.json`
+(4,660 bytes, SHA256 `253d379e2d597a04136a9ec904daa84b0793b2bfc3c09c6179e62e2e539f44f2`).
+Not included in subsequent performance baseline.
+
+### Fused target-owned emission and edge learning (pending actual measurement)
+
+Optional `fused_emit_learning` requires verified stable target-major,
+packed indices, single pass, shared post factor and identity budget,
+with shared ring and shared arrival disabled. Existing synchronized
+private guard and projection row bijection guarantee each edge is
+owned exactly once by its target. For each visited row, accumulate
+the old learned weight before calling the unchanged edge rule helper
+on that row; preserve stable group sum order and every global group
++0 addition. No other target reads the row weight. Separate budget and
+last history flush stay unchanged; all validity predicates retained.
+Pair and reward modes supported, including zero-reward skipping on/off.
+Empty graph uses existing path. Same 65K/1.048M competitive 256/128,
+401 to 273 dispatches per 128-step chunk (128 fewer); measure actual
+whole-circuit throughput, including boundary checks. A single target
+thread now performs several edge updates, so lower launch count does
+not guarantee higher speed. Full ref/restore, native exact final,
+threshold and 5 matched samples required. No default change.
 
 ### Future reusable kernel library
 
