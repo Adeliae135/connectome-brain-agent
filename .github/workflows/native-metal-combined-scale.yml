@@ -1,0 +1,62 @@
+name: Native Metal combined learning scale
+on:
+  pull_request:
+    paths:
+      - "evaluation/native_metal_combined_scale.py"
+      - "tests/test_native_metal_combined_scale.py"
+      - ".github/workflows/native-metal-combined-scale.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-metal-scale:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [scale-65k, scale-131k, long-65k]
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+      SCALE_CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_native_metal_combined_scale.py
+      - run: python -m evaluation.native_metal_combined_scale --case "$SCALE_CASE" --output "artifacts/native-metal-combined-$SCALE_CASE.json"
+      - name: Verify measured scale and exact checkpoints
+        run: |
+          python - <<'PY'
+          import json,math,os
+          case=os.environ["SCALE_CASE"];d=json.load(open(f"artifacts/native-metal-combined-{case}.json"))
+          n,s,chunks={"scale-65k":(65536,128,{"combined":64,"block":64}),"scale-131k":(131072,128,{"combined":64,"block":64}),"long-65k":(65536,512,{"short":128,"long":256})}[case]
+          assert d["case"]==case and d["status"]=="complete" and d["environment"]["device_type"]=="mps" and d["environment"]["mps_available"]
+          assert d["condition"]=={"neurons":n,"edges":n*16,"steps":s,"learning":"competitive","activity":"stress"} and d["chunks"]==chunks
+          assert d["preflight"]["allowed"] and d["native_exact_checkpoint"]=="passed"
+          assert (d["nonzero_reward_steps"],d["negative_reward_steps"])==(s//8,s//16)
+          assert set(d["parity"])==set(d["timing"])==set(d["threshold"])==set(chunks)
+          assert d["native_calls"]=={k:{"steps":6*s,"chunks":6*s//c,"last_dispatches":3*c+c//8+1} for k,c in chunks.items()}
+          for p in d["threshold"].values():
+              assert p["spikes"]>0 and p["spike_mismatches"]==0 and p["checkpoint"]=="passed" and p["max_abs_voltage_error"]<=2e-3
+              if n==65536:assert p["spikes"]==29126
+          for p in d["parity"].values():
+              assert p["full_checkpoint_parity"]==p["checkpoint_restore_continuation"]=="passed"
+              assert p["spike_mismatches"]==0 and p["spikes"]>0 and p["changed_batch_edges"]>0
+          assert len({p["spikes"] for p in d["parity"].values()})==len({p["changed_batch_edges"] for p in d["parity"].values()})==1
+          for p in d["timing"].values():
+              assert len(p["samples_seconds"])==5 and all(math.isfinite(x) and x>0 for x in p["samples_seconds"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-metal-combined-${{ matrix.case }}
+          path: artifacts/native-metal-combined-${{ matrix.case }}.json
+          if-no-files-found: warn
+          retention-days: 14
