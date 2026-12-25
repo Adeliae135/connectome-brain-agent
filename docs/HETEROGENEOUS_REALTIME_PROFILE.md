@@ -1473,3 +1473,14 @@ Compare unchanged native single-pass baseline (128 threads) against optional val
 
 
 Initial free Tesla T4 trial, exact head `c9d459579f14c4ca90c2d5655e90f6c364e21364` / tree `2cdd44d716bd022e6ad8a56abac76194a9733745`: 18 native tests passed, 13 skipped in 516.06 s; the monolithic benchmark timed out after 1500 s without a completed report. No scaled throughput or capacity claim from this attempt; runtime returned. Preserved notebook cell 26 records the failure and tests. The follow-up runner requires one explicit size, activity, and chunk per invocation, atomically writes in-progress versus complete reports, refuses overwriting existing evidence, emits per-stage progress and prints partial evidence on a timeout. Each measured row still uses the same dense reference, exact native parity, full checkpoint/restore and three matched timing repeats; disjoint shards are not combined into same-run speed comparisons. No additional allocation for the original failed attempt.
+
+
+### Actual CUDA scaled shard (#424)
+
+Free Tesla T4, exact tested head `d7813913e7328f118c873cadef4284aee623808a`, tree `7168d4ce31db647c346056d2392974a9456a14c5`. 19 tests passed, 13 skipped, 499.85s; test and benchmark/runner exit 0. [Raw report](../evaluation/results/native_cuda_131k_sparse512_qc.json), SHA256 `22181df7007d88b380131fbced62b43be272c6595acb14be9877e053458bff62` (6315 bytes) verified against saved notebook; runtime returned.
+
+131072 neurons / 2097152 edges, sparse activity, 512 steps and chunk512: original baseline 2402.72 steps/s (314.929M neuron-steps/s), tuned 64 2218.64, tuned128 2335.04, tuned256 2370.97. Baseline fastest; do not promote tuning. All 4 exact analog/spike and full checkpoints, threshold 58252 spikes each. Single chunk at this scale; separate small tests exercised restore. Other sizes/regimes not measured here. 48.1% of 5000 steps/s target for this synthetic fixed-weight circuit, not learning/cognition.
+
+### CUDA packed private event history
+
+Evaluate a separate CUDA variant using exact warp ballots (including padded tail lanes) to store 1-bit recurrence lookup, with the public byte spike trace unchanged. For 131072 neurons and 512 steps the private read footprint is 8 MiB instead of 64 MiB; the original byte output remains, so this adds 8 MiB storage rather than reducing total memory. No changes to floating-point arithmetic, delay order, graph, validation, or checkpoint. Preserve actual full traces and same workload/chunk comparisons; measure rather than assume speedup. New CUDA exact tail/empty/threshold/restore tests and one bounded actual free T4 shard, no default promotion.

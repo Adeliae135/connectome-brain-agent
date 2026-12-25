@@ -328,8 +328,52 @@ def cuda_block_source(source):
     )
 
 
-@lru_cache(maxsize=9)
-def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False):
+
+def cuda_bitpacked_source(source):
+    """Compress GPU-only recurrent history with an exact warp ballot.
+
+    Preserve the public byte spike trace, all FP32 arithmetic, validation,
+    grouping, and checkpoint format. Only the private lookup changes.
+    """
+    def swap(old,new,count=1):
+        nonlocal source
+        if source.count(old)!=count:
+            raise RuntimeError("native bitpacked source anchor changed")
+        source=source.replace(old,new)
+    swap("const uint8_t* spikes","const uint32_t* history",2)
+    swap("uint8_t* spikes,float* trace","const uint32_t* history,uint8_t* spikes,float* trace")
+    swap("arrivals(ptr,pre,key,weights,spikes,seed,s,t,i)","arrivals(ptr,pre,key,weights,history,seed,s,t,i)",2)
+    swap("uint8_t event=spikes[emitted*s.n+source];",
+         "uint8_t event=uint8_t((history[emitted*((s.n+31)/32)+(source>>5)]>>(source&31))&1u);")
+    swap("emitted_base=available?emitted*s.n:0;",
+         "emitted_base=available?emitted*((s.n+31)/32):0;")
+    swap("uint8_t event=spikes[emitted_base+source];",
+         "uint8_t event=uint8_t((history[emitted_base+(source>>5)]>>(source&31))&1u);")
+    swap("NATIVE_INLINE void step_one(","NATIVE_INLINE bool step_one(")
+    swap("&&RN_FINITE(total));\n}","&&RN_FINITE(total));\n    return emitted;\n}")
+    swap("uint8_t* sp,float* tr","uint32_t* history,uint8_t* sp,float* tr")
+    swap("    if(i<s.n)step_one(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step,i);",
+         """    // Every lane participates, including padded tail lanes.
+    bool event=false;
+    if(i<s.n)event=step_one(st,dr,pa,p,pr,k,we,se,history,sp,tr,va,s,c,step,i);
+    uint32_t word=__ballot_sync(0xffffffffu,event);
+    if((threadIdx.x&31)==0&&i<s.n)
+        history[step*((s.n+31)/32)+(i>>5)]=word;""")
+    swap("const uint8_t* sp,\n    const float* se","const uint32_t* history,\n    const float* se")
+    swap("pending_one(p,pr,k,we,sp,se,pn,s,i)","pending_one(p,pr,k,we,history,se,pn,s,i)")
+    swap("    int threads=128;",
+         """    // Int32 shape is validated by check_all; history is a private same-stream tensor.
+    auto packed_history=torch::empty({int64_t(s.t),int64_t((s.n+31)/32)},state.options().dtype(at::kInt));
+    auto history=reinterpret_cast<uint32_t*>(packed_history.data_ptr<int>());
+    int threads=128;""")
+    swap("(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step);",
+         "(st,dr,pa,p,pr,k,we,se,history,sp,tr,va,s,c,step);")
+    swap("(p,pr,k,we,sp,se,pn,s);","(p,pr,k,we,history,se,pn,s);")
+    return source
+
+
+@lru_cache(maxsize=10)
+def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False,bitpacked=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -337,6 +381,8 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if bitpacked and (not cuda or not single_pass or tuned):
+        raise ValueError("bitpacked history requires fixed-block CUDA single-pass SELL")
     if tuned and (not cuda or not single_pass):
         raise ValueError("block tuning requires CUDA single-pass SELL")
     if single_pass and not skip_inactive:
@@ -357,10 +403,12 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
     if cuda:
         if tuned:
             cuda_source=cuda_block_source(cuda_source)
+        if bitpacked:
+            cuda_source=cuda_bitpacked_source(cuda_source)
         source+="\nvoid native_cuda("+ARGS+(",int64_t block_size" if tuned else "")+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else "")+("_bits" if bitpacked else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -476,3 +524,19 @@ class NativeCudaBlockTunedSellCircuit(NativeSinglePassSellCircuit):
     @staticmethod
     def _build_native(cuda):
         return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True,tuned=True)
+
+
+class NativeCudaBitpackedSellCircuit(NativeSinglePassSellCircuit):
+    """GPU-only packed recurrence with unchanged public byte spike history."""
+    def __init__(self,config):
+        if config.connectivity.device.type!="cuda":
+            raise ValueError("bitpacked history requires actual CUDA")
+        super().__init__(config)
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True,bitpacked=True)
+
+    @staticmethod
+    def private_history_bytes(neurons,steps):
+        return ((neurons+31)//32)*steps*4

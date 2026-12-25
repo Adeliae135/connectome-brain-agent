@@ -1,0 +1,210 @@
+{
+  "benchmark_kind": "native_cuda_scaled_block_tuning_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-24T23:51:02.273575+00:00",
+    "python": "3.13.18",
+    "pytorch": "2.14.1+cu130",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "logical_cpu_count": 2,
+    "torch_num_threads": 2,
+    "device": "cuda",
+    "device_type": "cuda",
+    "cuda_available": true,
+    "mps_available": false,
+    "github_sha": null,
+    "github_run_id": null,
+    "cuda_device_name": "Tesla T4"
+  },
+  "rows": [
+    {
+      "neurons": 131072,
+      "edges": 2097152,
+      "steps": 512,
+      "chunk": 512,
+      "activity_regime": "sparse",
+      "memory_preflight": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 3699376128,
+        "host_available_bytes": 10848243712,
+        "cuda_remaining_bytes": 14396014592,
+        "cuda_total_bytes": 15637086208
+      },
+      "native_spike_history_bytes": 67108864,
+      "full_trace_logical_bytes": 1140850688,
+      "native_dispatches_per_chunk": 513,
+      "native_host_calls_per_chunk": 1,
+      "parity": {
+        "base": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "64": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "128": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        },
+        "256": {
+          "full_trace_and_checkpoint": "passed",
+          "spike_mismatches": 0,
+          "max_abs_trace_errors": {
+            "voltage_mV": 0.0,
+            "adaptation_pA": 0.0,
+            "excitatory_current_pA": 0.0,
+            "inhibitory_current_pA": 0.0
+          },
+          "restored_continuation": "single_chunk"
+        }
+      },
+      "timing": {
+        "base": {
+          "samples_seconds": [
+            0.2603868399999101,
+            0.212998356000071,
+            0.21309206399996583
+          ],
+          "median_seconds": 0.21309206399996583,
+          "steps_s": 2402.717353190976,
+          "neuron_steps_s": 314928968.9174476
+        },
+        "64": {
+          "samples_seconds": [
+            0.24405842399983158,
+            0.2307722590001049,
+            0.21269683900004566
+          ],
+          "median_seconds": 0.2307722590001049,
+          "steps_s": 2218.6375529641423,
+          "neuron_steps_s": 290801261.34211606
+        },
+        "128": {
+          "samples_seconds": [
+            0.21771541600014643,
+            0.21926823000012519,
+            0.2295236620000196
+          ],
+          "median_seconds": 0.21926823000012519,
+          "steps_s": 2335.0395996707216,
+          "neuron_steps_s": 306058310.4080408
+        },
+        "256": {
+          "samples_seconds": [
+            0.21563337399993543,
+            0.2159456719998616,
+            0.2184193419998337
+          ],
+          "median_seconds": 0.2159456719998616,
+          "steps_s": 2370.966712406851,
+          "neuron_steps_s": 310767348.9285908
+        }
+      },
+      "best": "base",
+      "best_vs_base": 1.0
+    }
+  ],
+  "skipped": [],
+  "construction": {
+    "131072": {
+      "allowed": true,
+      "host_available_bytes": 11625873408,
+      "host_estimate_bytes": 1375731712,
+      "cuda_available_bytes": 15527116800,
+      "cuda_estimate_bytes": 687865856,
+      "cuda_total_bytes": 15637086208
+    }
+  },
+  "threshold": {
+    "131072": {
+      "base": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      },
+      "64": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      },
+      "128": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      },
+      "256": {
+        "spike_mismatches": 0,
+        "outside_voltage_tolerance": 0,
+        "max_abs_trace_errors": {
+          "voltage_mV": 0.0,
+          "adaptation_pA": 0.0,
+          "excitatory_current_pA": 0.0,
+          "inhibitory_current_pA": 0.0
+        },
+        "reference_spikes": 58252,
+        "native_spikes": 58252
+      }
+    }
+  },
+  "status": "complete",
+  "selected_conditions": [
+    {
+      "neurons": 131072,
+      "steps": 512,
+      "chunk": 512,
+      "activity_regime": "sparse"
+    }
+  ],
+  "limitations": [
+    "Fixed FP32 batch-one full analog trace, same dt and substeps.",
+    "All variants use same packed group traversal and data; only thread-block sizes differ.",
+    "One dense reference validation per row; each tuned variant compared exactly against independently checked native baseline.",
+    "Conservative memory preflight can skip unsafe workloads; no estimates reported as timings.",
+    "Larger circuit horizon 512 vs 1024 at 65K; compare only identical workload/horizon/chunk.",
+    "No default or learning/cognition claim."
+  ]
+}
