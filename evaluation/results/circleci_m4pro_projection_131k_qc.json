@@ -1,0 +1,236 @@
+{
+  "benchmark_kind": "native_metal_projection_word_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T14:43:30.944254+00:00",
+    "python": "3.13.3",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.3.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 6,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": null,
+    "github_run_id": null
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 131072,
+    "edges": 2097152,
+    "steps": 1024,
+    "chunk": 512,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "limitations": [
+    "Same exact synthetic GPU-generated input, same horizon/chunk, full independent tiled reference and all native analog/spike outputs.",
+    "One target-local packed word replaces source/group plus per-slot row; existing budget pointer gives row base. All validity checks, precision and traversal order retained.",
+    "Boundary memory samples not peak; no generalized workload or default claim."
+  ],
+  "parity": {
+    "plain": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.9073486328125e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.000152587890625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14942208,
+      "changed_batch_edges": 1678500,
+      "checkpoint_tensor_bytes": 32505856,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 2,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 1140850688,
+      "max_reference_trace_bytes": 142606336,
+      "max_simultaneous_trace_bytes": 1283457024,
+      "sampled_memory": {
+        "samples": 38,
+        "baseline_bytes": {
+          "rss": 960348160,
+          "mps_live": 805233408,
+          "mps_driver": 1116749824
+        },
+        "boundary_peak_bytes": {
+          "rss": 1250836480,
+          "mps_live": 2487151360,
+          "mps_driver": 3457171456
+        }
+      }
+    },
+    "packed": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.9073486328125e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.000152587890625
+      },
+      "spike_mismatches": 0,
+      "spikes": 14942208,
+      "changed_batch_edges": 1678500,
+      "checkpoint_tensor_bytes": 32505856,
+      "compared_spike_positions": 134217728,
+      "compared_analog_positions": 536870912,
+      "native_chunks": 2,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 1140850688,
+      "max_reference_trace_bytes": 142606336,
+      "max_simultaneous_trace_bytes": 1283457024,
+      "sampled_memory": {
+        "samples": 38,
+        "baseline_bytes": {
+          "rss": 1251688448,
+          "mps_live": 805233408,
+          "mps_driver": 1116749824
+        },
+        "boundary_peak_bytes": {
+          "rss": 1338212352,
+          "mps_live": 2487151360,
+          "mps_driver": 3465560064
+        }
+      }
+    }
+  },
+  "preflight": {
+    "old_required_bytes": 8053063680,
+    "native_state_elements": 6946816,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "floor_bytes": 3221225472,
+    "extra_headroom_bytes": 268435456,
+    "full_drive_tiled_required_bytes": 6341787648,
+    "ledger": {
+      "native_trace_reserve": 2281701376,
+      "reference_trace_reserve": 570425344,
+      "edge_reserve": 536870912,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 806888448,
+      "second_static_layout_reserve": 268435456
+    },
+    "estimate_bytes": 5538063360,
+    "required_bytes": 5806498816,
+    "host_available_bytes": 24515067904,
+    "mps_recommended_bytes": 20043186176,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "input_exact": {
+    "plain": {
+      "drive_positions": 134217728,
+      "reward_positions": 1024,
+      "positive": 64,
+      "negative": 64,
+      "max_generated_drive_bytes": 268435456
+    },
+    "packed": {
+      "drive_positions": 134217728,
+      "reward_positions": 1024,
+      "positive": 64,
+      "negative": 64,
+      "max_generated_drive_bytes": 268435456
+    }
+  },
+  "basis_bytes": 1048576,
+  "projection_bytes": {
+    "plain_key_rows": 26062848,
+    "packed_word_and_shared_pointer": 13555716,
+    "packed_unique_word": 13031424,
+    "shared_pointer": 524292
+  },
+  "threshold": {
+    "plain": {
+      "spikes": 58252,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "packed": {
+      "spikes": 58252,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed",
+  "timing": {
+    "plain": {
+      "samples_seconds": [
+        0.8264645829999608,
+        0.8291614590000336,
+        0.8261104580000165,
+        0.8171755000000189,
+        0.8189228749999984
+      ],
+      "median_seconds": 0.8261104580000165,
+      "steps_s": 1239.54368339443,
+      "neuron_steps_s": 162469469.66987473
+    },
+    "packed": {
+      "samples_seconds": [
+        0.8094067499999937,
+        0.8118841660000271,
+        0.8077770840000085,
+        0.8107738339999742,
+        0.797686624999983
+      ],
+      "median_seconds": 0.8094067499999937,
+      "steps_s": 1265.1241171388897,
+      "neuron_steps_s": 165822348.28162855
+    }
+  },
+  "paired": {
+    "ratios": [
+      1.0210744881976426,
+      1.0212804901530816,
+      1.0226960808410452,
+      1.007895748150211,
+      1.0266222966945395
+    ],
+    "median_ratio": 1.0212804901530816,
+    "faster_pairs": 5,
+    "median_throughput_ratio": 1.0206369764028074
+  },
+  "native_calls": {
+    "plain": {
+      "steps": 6144,
+      "chunks": 12,
+      "last_dispatches": 1601
+    },
+    "packed": {
+      "steps": 6144,
+      "chunks": 12,
+      "last_dispatches": 1601
+    }
+  },
+  "sample_orders": [
+    [
+      "plain",
+      "packed"
+    ],
+    [
+      "packed",
+      "plain"
+    ],
+    [
+      "plain",
+      "packed"
+    ],
+    [
+      "packed",
+      "plain"
+    ],
+    [
+      "plain",
+      "packed"
+    ]
+  ]
+}
