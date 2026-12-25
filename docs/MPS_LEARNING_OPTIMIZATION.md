@@ -384,7 +384,7 @@ Raw archived `evaluation/results/native_metal_learning_aggregate_edge_65k256_qc.
 (4,507 bytes, SHA256 `0d29127ecd24465fd807c93df32a3642ce6d02e605ac224e822e73c526ab8080`).
 No default change.
 
-### Target-major block metadata compression (pending actual measurement)
+### Target-major block metadata compression
 
 Optional `target_block` uses the exact stable target-major layout:
 for each contiguous 256-edge block, keep a shared int32 base target.
@@ -403,6 +403,61 @@ actual bandwidth or total-memory claim. Same 65K256/128 prior
 packed/single/factor/identity/target-major/edge-latch vs target block;
 full reference/restore, threshold, exact native final, five paired
 samples and invalid-base fault tests. Default remains unchanged.
+
+Actual #451: same 65K/1.048M competitive 256/128 combined
+381.8753 to block 433.8524 steps/s (+13.61% median throughput,
++12.84% paired, 4/5 faster). Previous independent peak 471.3103
+unchanged. All 186 actual tests passed, 1,878,699 identical spikes,
+839,325 changed edges, threshold 29,126 exact zero voltage error,
+independent full reference/checkpoint/restore and exact native final.
+Raw archived `evaluation/results/native_metal_learning_target_block_65k256_qc.json`
+(4,520 bytes, SHA256 `c365e6539b100a9c44a0a23b50025a5d75e9e94f907684b49356658ffaee8b28`).
+
+### Combined MPS scale and long chunk
+
+Using the verified optimized path (packed, single-pass, post-factor,
+identity budget, target-major, aggregate edge validity), compare
+with/without target-block metadata at 65,536 and 131,072 neurons,
+same 16 edges/neuron and 128-step horizon, 64-step chunks.
+Separately compare 65,536 neurons at horizon512/chunk128 versus
+chunk256 on the same target-block circuit instance. Standard free
+macos-15 arm64 per-case matrix, conservative per-case memory preflight
+with the existing 10M native state limit and extra static/guard
+headroom. A blocked case is expressly not a result. Each condition
+requires independent reference/restore, exact native final state,
+threshold and five paired samples, actual dispatch/step counts.
+Report steps/s and neuron-steps/s, and distinguish within-run paired
+ratios from cross-run scale observations. No runtime/default change.
+This is synthetic full FP32 learning, not cognitive or biological
+performance.
+
+First actual #452 matrix (head `f159cae7a75bf79996e961558925f881d9df907b`,
+synthetic checkout `fad05f94a336046ab5bfc854bdf4c96da0d570bc`,
+run 51776616794): all three actual MPS jobs and artifact verification
+succeeded; architecture collection separately failed due to importing
+optional psutil at module level (now imported only by memory preflight).
+These original results remain labeled with the original checkout; the
+corrected PR must still pass all its checks.
+
+- 65K 128/64: combined 248.2006 to block 222.3798 steps/s
+  (-10.40%, 1/5); target block is not beneficial in this condition.
+- 131K 128/64: combined 160.1879 to block 175.5559 steps/s
+  (+9.59%, 5/5; 23.010M neuron-steps/s with block).
+- 65K 512-step horizon: chunk128 430.3682 to chunk256 556.8272
+  steps/s (+29.38%, 5/5), 36.492M neuron-steps/s, a new measured MPS
+  full-learning peak for this stress workload. Chunk trace buffer
+  doubled 142606336 to 285212672 bytes; memory preflight passed.
+- All six independent full reference/restore checks and all three native
+  exact checkpoint comparisons passed, zero spike mismatches and exact
+  thresholds (29,126 at 65K, 58,252 at 131K). No default promotion.
+
+Original immutable results under `evaluation/results/`:
+`native_metal_combined_scale_65k_qc_original.json`,
+`native_metal_combined_scale_131k_qc_original.json`,
+`native_metal_combined_long_65k_qc_original.json`.
+Different scale jobs use separate free runners, so cross-run ratios
+are descriptive, not causal. Longer chunks are a promising next step,
+subject to full trace memory and independent checkpoint validation.
 
 ### Future reusable kernel library
 
