@@ -8,6 +8,7 @@ from dataclasses import fields
 from functools import lru_cache
 import math
 import os
+import re
 
 import torch
 from core.adaptive_dynamics import AdExParameters,AdExState,ConductanceState
@@ -419,8 +420,45 @@ def shared_arrival_source(source):
         source=source.replace(old,new)
     return source
 
+
+def fused_emit_learning_source(source):
+    """Single target owns each row; deliver old weight before learning it."""
+    # Only used with the verified target-major, packed, single-pass setup.
+    if "while(g<group)" not in source or "const device int* packed [[buffer(7)]]" not in source or "float a=arrival[j]*c[5];" not in source:
+        raise RuntimeError("fused emission requires packed single-pass shared post source")
+    if "now=time_step[1]" in source or "arrival_groups[group]" in source:
+        raise RuntimeError("fused emission does not support shared ring/arrival source")
+    clip="inline float clip_local(float x,float lo,float hi){return x<lo?lo:(x>hi?hi:x);}"
+    if source.count(clip)!=1:raise RuntimeError("fused emission clip anchor changed")
+    start=source.index("kernel void update_edge(")
+    end=source.index("kernel void finish_post_history(")
+    helper=source[start:end].replace("kernel void update_edge(","inline void learn_edge(",1)
+    helper=re.sub(r"\[\[(?:buffer\(\d+\)|thread_position_in_grid)\]\]","",helper)
+    source=source.replace(clip,"",1)
+    source=source.replace("kernel void emit_project(",clip+"\n"+helper+"kernel void emit_project(",1)
+    old="const device uchar* sp [[buffer(0)]],const device float* weights [[buffer(1)]],"
+    new="const device uchar* sp [[buffer(0)]],device float* weights [[buffer(1)]],"
+    sig="constant int* time_step [[buffer(11)]],uint tid [[thread_position_in_grid]])"
+    extra="""constant int* time_step [[buffer(11)]],
+    const device uchar* history [[buffer(12)]],device float* arrival [[buffer(13)]],
+    const device float* post [[buffer(14)]],device float* eligibility [[buffer(15)]],
+    const device float* original [[buffer(16)]],const device int* packed_edges [[buffer(17)]],
+    const device int* targets [[buffer(18)]],const device float* reward [[buffer(19)]],
+    device int* edge_valid [[buffer(20)]],constant float* c [[buffer(21)]],
+    constant int* modes [[buffer(22)]],uint tid [[thread_position_in_grid]])"""
+    delivery="if(sp[t*n+source])sum=sum+weights[row];"
+    learned="""if(sp[t*n+source])sum=sum+weights[row];
+        // This projection owns this row exactly once. Its old weight
+        // contributes to the sum before the local learning write.
+        learn_edge(sp,history,arrival,post,weights,eligibility,original,packed_edges,
+            targets,reward,edge_valid,shape,c,time_step,modes,uint(row));"""
+    for before,after in ((old,new),(sig,extra),(delivery,learned)):
+        if source.count(before)!=1:raise RuntimeError("fused emission source anchor changed")
+        source=source.replace(before,after)
+    return source
+
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -429,6 +467,7 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
     if budget_identity:source=budget_identity_source(source)
     if shared_ring_slot:source=shared_ring_slot_source(source)
     if shared_arrival:source=shared_arrival_source(source)
+    if fused_emit_learning:source=fused_emit_learning_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -511,7 +550,10 @@ def compress_arrival(ar,groups,representative,present):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False):
+        if type(fused_emit_learning) is not bool:raise TypeError("fused_emit_learning must be boolean")
+        if fused_emit_learning and not (packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major and not shared_ring_slot and not shared_arrival):
+            raise ValueError("fused emission requires packed/single/post/budget/target and no shared ring or arrival")
         if type(shared_arrival) is not bool:raise TypeError("shared_arrival must be boolean")
         if type(target_major) is not bool:raise TypeError("target_major must be boolean")
         if type(shared_ring_slot) is not bool:raise TypeError("shared_ring_slot must be boolean")
@@ -570,7 +612,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("native learning constants not representable")
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival)
+        self._fused_emit_learning=fused_emit_learning and g.edge_count>0
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -641,9 +684,10 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         for t,mode in enumerate(modes):
             step=times[t:t+1]
             self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,**nt)
-            self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,**nt)
+            emit_extra=(history,ar,postarg,elarg,original,self._packed_edges[0],target,signal,ve,self._constants,mode_table) if self._fused_emit_learning else ()
+            self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,*emit_extra,**nt)
             dispatch+=2
-            if e:
+            if e and not self._fused_emit_learning:
                 if self._packed_edges:
                     self._library.update_edge(spikes,history,ar,postarg,weights,elarg,original,self._packed_edges[0],target,signal,ve,shape,self._constants,step,mode_table,*edge_extra,**et)
                 else:
