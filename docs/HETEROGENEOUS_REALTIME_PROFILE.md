@@ -1614,3 +1614,16 @@ compare actual full checkpoint/reference and restored continuation on each
 measured row, both 65K and 131K threshold parity. Five counterbalanced
 timings per path, retain individual paired ratios and medians to expose
 runner variability; no default promotion until replicated sustained gain.
+
+
+### Native CUDA learning scale: three completed conditions; fourth isolated after timeout
+
+Actual free Tesla T4, exact candidate commit `58d7ded610592640f40fa59c03e8f8fbae70a2bb`: all 27 selected tests passed (218.40 s, zero skips), full competitive FP32 horizon 128. The matrix runner hit its 1500 s benchmark timeout while validating the final 131,072 / chunk64 active candidate. Three completed rows are preserved verbatim in `evaluation/results/native_cuda_learning_scale_128_partial_qc.json` (SHA-256 `03b2b35b637ce6853a5456cb555f8e8a36743bd0bbbaec4dfa66dbbb045c6e5e`, 23,178 bytes; recovered from a separate saved notebook copy). The report's status remains in_progress and is not a complete matrix pass.
+
+| Neurons | Chunk | Compiled steps/s | Native steps/s | Active steps/s | Active / compiled (paired median) | Faster paired runs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 65,536 | 16 | 133.04 | 141.14 | 147.73 | 1.1099 | 5/5 |
+| 65,536 | 64 | 355.49 | 436.12 | 507.91 | 1.4288 | 5/5 |
+| 131,072 | 16 | 70.32 | 68.90 | 74.56 | 1.0603 | 5/5 |
+
+All completed rows have exact spike counts and zero mismatches in all three methods, full checkpoint and restored continuation passed, positive changed weights, correct native counters, no warm compile. Both sizes passed threshold parity for native and active. Single-condition runner selection now allows the missing 131K/chunk64 test to be independently completed without rerunning finished rows. No execution kernel, validity tolerance, learning rule, trace, repetition or state cap changed; no default promotion. Absolute timings across chunk sizes are not paired speedup measurements.

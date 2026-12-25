@@ -20,7 +20,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-device", default="T4")
+    from evaluation.native_learning_scale_plan import SIZES,CHUNKS,conditions
+    p.add_argument("--neurons",type=int,choices=SIZES)
+    p.add_argument("--chunk",type=int,choices=CHUNKS)
     args = p.parse_args()
+    selected=conditions(args.neurons,args.chunk)
     if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():
         raise RuntimeError("actual CUDA required")
@@ -46,11 +50,12 @@ def main():
     if test.returncode:
         raise RuntimeError("CUDA correctness gate failed; benchmark not started")
     bench_log = args.output.with_suffix(".benchmark.log")
+    cmd=[sys.executable,"-m","evaluation.native_cuda_learning_scale_benchmark","--output",str(args.output)]
+    if args.neurons is not None:cmd += ["--neurons",str(args.neurons)]
+    if args.chunk is not None:cmd += ["--chunk",str(args.chunk)]
     try:
         with bench_log.open("w", encoding="utf-8") as f:
-            bench = subprocess.run([sys.executable, "-m",
-                                    "evaluation.native_cuda_learning_scale_benchmark",
-                                    "--output", str(args.output)],
+            bench = subprocess.run(cmd,
                                    env=env, stdout=f, stderr=subprocess.STDOUT, timeout=1500)
         print("CUDA benchmark exit:", bench.returncode, flush=True)
     except subprocess.TimeoutExpired:
@@ -66,11 +71,10 @@ def main():
     raw = args.output.read_bytes()
     report = json.loads(raw)
     assert report["environment"]["cuda_device_name"] == device
-    from evaluation.native_learning_scale_plan import conditions
     assert report["status"]=="complete" and report["rows"]
-    assert report["selected_conditions"]==conditions()
+    assert report["selected_conditions"]==selected
     got=[(r["neurons"],r["chunk"]) for r in report["rows"]+report["skipped"]]
-    assert len(got)==len(set(got))==4 and set(got)=={(r["neurons"],r["chunk"]) for r in conditions()}
+    assert len(got)==len(set(got))==len(selected) and set(got)=={(r["neurons"],r["chunk"]) for r in selected}
     print("Report SHA256:", hashlib.sha256(raw).hexdigest(), "bytes:", len(raw), flush=True)
     print("Full report:", raw.decode("utf-8"), flush=True)
     print("CUDA native learning scale validation finished", flush=True)

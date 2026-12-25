@@ -7,9 +7,15 @@ CHUNKS=(16,64)
 REPEATS=5
 
 
-def conditions():
+def conditions(neurons=None,chunk=None):
+    """Select a bounded, nonempty shard while retaining the original default matrix."""
+    if neurons is not None and neurons not in SIZES:
+        raise ValueError("outside bounded matched native learning plan")
+    if chunk is not None and chunk not in CHUNKS:
+        raise ValueError("outside bounded matched native learning plan")
     return [{"neurons":n,"steps":STEPS,"chunk":c,"activity_regime":"stress","learning":"competitive"}
-            for n in SIZES for c in CHUNKS]
+            for n in SIZES for c in CHUNKS
+            if (neurons is None or n==neurons) and (chunk is None or c==chunk)]
 
 
 def planning_bytes(n,steps,chunk,edges,delay):

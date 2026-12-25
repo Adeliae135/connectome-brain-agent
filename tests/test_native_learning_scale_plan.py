@@ -18,3 +18,16 @@ def test_learning_scale_exact_matrix_and_limits():
 def test_learning_scale_rejects_unplanned_conditions(args):
     with pytest.raises(ValueError,match="outside bounded"):
         planning_bytes(*args)
+
+
+def test_learning_scale_single_condition_shard():
+    assert conditions(131072,64)==[conditions()[-1]]
+    assert conditions(65536)==conditions()[:2]
+    assert conditions(chunk=64)==conditions()[1::2]
+    assert conditions()==conditions(None,None)
+
+
+@pytest.mark.parametrize("neurons,chunk",[(262144,64),(131072,128)])
+def test_learning_scale_rejects_outside_shard(neurons,chunk):
+    with pytest.raises(ValueError,match="outside bounded"):
+        conditions(neurons,chunk)

@@ -53,12 +53,13 @@ def threshold(cfg,methods,device):
 
 
 @torch.no_grad()
-def run(output):
+def run(output,neurons=None,chunk=None):
+    selected=conditions(neurons,chunk)
     device=torch.device("cuda")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
     report={"benchmark_kind":"native_cuda_learning_scale_v1","environment":_metadata(device),
         "status":"in_progress","rows":[],"skipped":[],"threshold":{},"construction":{},
-        "selected_conditions":conditions(),
+        "selected_conditions":selected,
         "limitations":["Full competitive FP32 learning, batch one, no state-cap relaxation.",
             "128-step horizon and 16/64 chunks differ from earlier 32-step shard.",
             "Native active path removes only inactive projection weight loads; all intermediate and boundary validity retained.",
@@ -67,13 +68,14 @@ def run(output):
     report["environment"]["cuda_device_name"]=torch.cuda.get_device_name(0)
     def publish():write_report(output,report)
     publish()
-    for n in SIZES:
+    for n in dict.fromkeys(s["neurons"] for s in selected):
+        selected_for_size=[s for s in selected if s["neurons"]==n]
         print("BEGIN scale",n,flush=True)
-        mem=preflight(n,max(CHUNKS),device)
+        mem=preflight(n,max(s["chunk"] for s in selected_for_size),device)
         report["construction"][str(n)]=mem
         if not mem["allowed"]:
-            for select in conditions():
-                if select["neurons"]==n:report["skipped"].append(dict(select,reason="construction headroom",memory=mem))
+            for select in selected_for_size:
+                report["skipped"].append(dict(select,reason="construction headroom",memory=mem))
             publish();continue
         cfg,drive,reward,budget=learning_workload(n,STEPS,device)
         cfg,signal=condition(cfg,reward,budget,"competitive")
@@ -88,8 +90,8 @@ def run(output):
         report["threshold"][str(n)]=threshold(cfg,methods,device)
         publish()
         c=None
-        for chunk in CHUNKS:
-            select=dict(neurons=n,steps=STEPS,chunk=chunk,activity_regime="stress",learning="competitive")
+        for select in selected_for_size:
+            chunk=select["chunk"]
             print("BEGIN row",n,chunk,flush=True)
             mem=preflight(n,chunk,device)
             if not mem["allowed"]:
@@ -159,10 +161,12 @@ def run(output):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--neurons",type=int,choices=SIZES)
+    p.add_argument("--chunk",type=int,choices=CHUNKS)
     args=p.parse_args();torch.set_num_threads(2)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     if args.output.exists():raise FileExistsError("refuse to overwrite evidence")
-    run(args.output)
+    run(args.output,args.neurons,args.chunk)
 
 
 if __name__=="__main__":
