@@ -1,0 +1,49 @@
+version: 2.1
+jobs:
+  m4pro-geometry-scale:
+    macos:
+      xcode: "16.4.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Validate packed edge512 geometry at two circuit scales
+          no_output_timeout: 15m
+          command: |
+            set -eu
+            SOURCE=37695ff18d0e6d46aa84e70c94a4bd2ed96af40f
+            git fetch --no-tags origin "$SOURCE"
+            git checkout --detach "$SOURCE"
+            test "$(git rev-parse HEAD)" = "$SOURCE"
+            uname -m
+            sw_vers
+            sysctl -n machdep.cpu.brand_string
+            sysctl -n hw.ncpu
+            sysctl -n hw.memsize
+            python3 --version
+            python3 -m venv .venv
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pip","install","--disable-pip-version-check","numpy","psutil","pytest","torch==2.16.0"],check=True,timeout=120)'
+            export PYTORCH_ENABLE_MPS_FALLBACK=0 PYTORCH_MPS_FAST_MATH=0
+            .venv/bin/python -c 'import torch; assert torch.backends.mps.is_available() and hasattr(torch.mps,"compile_shader"),"actual Metal shader API required"; x=torch.arange(8,device="mps",dtype=torch.float32); y=(x*x).sum(); torch.mps.synchronize(); assert y.item()==140; print("MPS_TENSOR_EXECUTION=PASS",flush=True)'
+            mkdir -p artifacts
+            .venv/bin/python -c 'import json,subprocess,os; from pathlib import Path; r={"source_head":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"source_tree":subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip(),"circle_workflow":os.environ.get("CIRCLE_WORKFLOW_ID"),"circle_build_num":os.environ.get("CIRCLE_BUILD_NUM"),"circle_branch":os.environ.get("CIRCLE_BRANCH"),"cpu":subprocess.check_output(["sysctl","-n","machdep.cpu.brand_string"],text=True).strip(),"memsize":int(subprocess.check_output(["sysctl","-n","hw.memsize"],text=True)),"logical_cpu_count":int(subprocess.check_output(["sysctl","-n","hw.ncpu"],text=True))}; Path("artifacts/m4pro-manifest.json").write_text(json.dumps(r,indent=2)+"\n"); print("SOURCE_MANIFEST",json.dumps(r),flush=True)'
+            echo "Independent original 4K and 131K CPU proofs"
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_metal_packed_long2048.py","-k","test_full_original_4k_cpu"],check=True,timeout=180)'
+            CONNECTOME_M4PRO_SCALE_PROOF=1 .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_metal_projection_word.py","-k","test_131k_streamed_original_cpu_proof"],check=True,timeout=180)'
+            echo "4K matched geometry and both independent checks; 240s cap"
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.native_metal_launch_geometry","--scale-screen","--neurons","4096","--output","artifacts/m4pro-geometry-4k.json"],check=True,timeout=240)'
+            .venv/bin/python -c 'import json; from evaluation.native_metal_launch_geometry import validate_report; d=json.load(open("artifacts/m4pro-geometry-4k.json")); validate_report(d,4096,True); print("M4PRO_GEOMETRY_4K",json.dumps({"timing":d["timing"],"paired":d["paired"],"selection":d["selection"]}),flush=True)'
+            echo "131K matched geometry and both independent checks; 600s cap"
+            .venv/bin/python -c 'import subprocess,sys; subprocess.run([sys.executable,"-m","evaluation.native_metal_launch_geometry","--scale-screen","--neurons","131072","--output","artifacts/m4pro-geometry-131k.json"],check=True,timeout=600)'
+            .venv/bin/python -c 'import json; from evaluation.native_metal_launch_geometry import validate_report; d=json.load(open("artifacts/m4pro-geometry-131k.json")); validate_report(d,131072,True); print("M4PRO_GEOMETRY_131K",json.dumps({"timing":d["timing"],"paired":d["paired"],"selection":d["selection"]}),flush=True)'
+      - store_artifacts:
+          path: artifacts
+workflows:
+  one-time-free-m4pro-geometry-scale:
+    jobs:
+      - m4pro-geometry-scale:
+          filters:
+            branches:
+              only: adelie/circleci-m4pro-geometry-scale
+            tags:
+              ignore: /.*/
