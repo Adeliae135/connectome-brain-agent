@@ -28,10 +28,20 @@ def check_tiled(cfg,drive,signal,chunk,tile,ref,native,sample=lambda:None):
     """
     if type(chunk) is not int or type(tile) is not int or not 1<=tile<=chunk<drive.shape[0]:
         raise ValueError("invalid reference tile or native chunk")
+    return check_tiled_chunks(cfg,_chunks(drive,signal,chunk),drive.shape[0],drive.numel(),tile,ref,native,sample)
+
+@torch.no_grad()
+def check_tiled_chunks(cfg,source,total_steps,total_positions,tile,ref,native,sample=lambda:None):
+    """Same verification for either materialized or exact generated inputs."""
+    if type(total_steps) is not int or type(total_positions) is not int or total_steps<2 or total_positions<total_steps or type(tile) is not int or tile<1:
+        raise ValueError("invalid streamed tiled source")
     old=new=None;spikes=positions=tiles=chunks=0;restored=False
     errors=dict.fromkeys(FIELDS,0.)
-    max_native=max_reference=max_pair=0
-    for end,current,reward in _chunks(drive,signal,chunk):
+    max_native=max_reference=max_pair=0;previous=0
+    for end,current,reward in source:
+        if end!=previous+current.shape[0] or end>total_steps or current.shape[0]<1:
+            raise ValueError("invalid streamed logical boundary")
+        previous=end
         b=native(current,initial_state=new,modulator=reward)
         chunks+=1
         nb=trace_bytes(b);max_native=max(max_native,nb);sample()
@@ -52,11 +62,11 @@ def check_tiled(cfg,drive,signal,chunk,tile,ref,native,sample=lambda:None):
         ra,rb=old.to_sections(cfg),b.final_state.to_sections(cfg)
         _assert_sections(rb,ra,rtol=1e-4,atol=2e-3)
         new=b.final_state
-        if not restored and end<drive.shape[0]:
+        if not restored and end<total_steps:
             new=HeterogeneousCircuitState.from_sections(rb,cfg,expected_logical_step=end)
             restored=True
-        checkpoint_bytes=_tensor_bytes(rb);sample();del ra,rb,b
-    assert restored and positions==drive.numel()
+        checkpoint_bytes=_tensor_bytes(rb);sample();del ra,rb,b,current,reward
+    assert restored and previous==total_steps and positions==total_positions
     diff=(new.plasticity.weights_nS-cfg.connectivity.weights_nS).abs()
     if torch.any(diff[:,cfg.connectivity.is_inhibitory]!=0):raise AssertionError("inhibitory weights changed")
     changed=int(diff.count_nonzero())
