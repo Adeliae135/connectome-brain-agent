@@ -210,7 +210,7 @@ native final state bit-exact. Raw archived report
 (4,494 bytes, SHA256 `bd4dd270e1a9ae4f1a8b08450a4eaac33872efac4b37088454d91cfce356d85c`).
 No default promotion.
 
-### Budget identity fast path (pending actual measurement)
+### Budget identity fast path
 
 Optional `budget_identity` checks each identity weight during the first
 ordered total reduction. If the computed factor is exactly +1, multiplying
@@ -225,6 +225,30 @@ full competitive 65K/1.048M 256/128 with packed/single/factor flags for
 both candidates. Direct identity/clipped/invalid/empty fixtures, all
 rule modes, threshold, independent reference/restore, full exact native
 state and five paired warm timings required.
+
+Actual #445: combined+factor 371.0816 to identity 398.8472 steps/s
+(+7.48% median throughput, +5.04% paired, 4/5 faster). All 65
+actual tests passed, 1,878,699 identical spikes, 839,325 changed edges,
+exact native final state, both full reference/checkpoint/restore, and
+threshold 29,126 exact zero voltage error. Prior peak 432.0397 unchanged.
+Raw archived report `evaluation/results/native_metal_learning_budget_identity_65k256_qc.json`
+(4,335 bytes, SHA256 `171af45ac49166927baf3db55f861d881c00cd468686d30191f0b868ade8f27b`).
+No default change.
+
+### Shared ring slot (pending actual measurement)
+
+Opt-in host-constructed int32 table stores the current cyclic slot with
+each existing chunk step index. For delays in [1,d], delayed read
+`now+d-delay` and emission `now+delay` need only one wrap correction;
+previous history slot is `now-1` or `d-1`. No power-of-two assumption.
+Preserve all edge, group, shape/validity checks and exact learning/emission
+ordering. Check table domain and each shader slot before use; finish
+history unchanged. Extra time table 4 bytes per step (512 per 128-step
+chunk); no measured instruction-count or bandwidth claim. Compare prior
+packed+single+factor+identity vs candidate, full matched 65K/1.048M
+competitive 256/128, exact native final, independent full reference/restore,
+threshold, five pairs; additional non-power-of-two rings and restored
+offsets as actual tests.
 
 ### Future reusable kernel library
 
