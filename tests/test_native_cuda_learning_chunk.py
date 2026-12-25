@@ -10,7 +10,7 @@ from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
 from evaluation.heterogeneous_circuit_benchmark import _assert_sections
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
 from evaluation.metal_incoming_benchmark import threshold_inputs
-from evaluation.native_cuda_learning_chunk import CUDA_SOURCE,budget_layout,NativeCudaChunkLearningCircuit,native_neural_math,inactive_projection_source
+from evaluation.native_cuda_learning_chunk import CUDA_SOURCE,budget_layout,NativeCudaChunkLearningCircuit,native_neural_math,inactive_projection_source,compact_learning_indices_source,checked_int32_learning_index
 
 
 def test_native_chunk_source_and_cpu_rejection():
@@ -18,6 +18,12 @@ def test_native_chunk_source_and_cpu_rejection():
     active=inactive_projection_source(CUDA_SOURCE)
     assert "if(sp[b*s.n+source])sum=sum+weights[b*s.e+row];" in active
     assert "row<0||row>=s.e" in active and "valid[j]=valid[j]&&ok;" in active
+    compact=compact_learning_indices_source(active)
+    assert "const int32_t* source" in compact and "const int32_t* target" in compact and "const int32_t* delay" in compact
+    assert "int64_t i=source[j],k=target[j],d=delay[j];" in compact
+    assert "check_projection_tensor(delay,{e},at::kInt,device)" in compact
+    assert "valid[j]=valid[j]&&ok;" in compact and "row<0||row>=s.e" in compact
+    assert "result-c.budget<=c.tolerance" in compact
     assert "ok[id]=ok[id]&&valid&&rank==end;" in CUDA_SOURCE
     assert "valid[j]=valid[j]&&ok;" in CUDA_SOURCE
     assert "isfinite(change)" in CUDA_SOURCE
@@ -53,8 +59,8 @@ def compare(cfg,a,b):
 
 
 @pytest.mark.parametrize("mode,empty",[("pair",False),("reward",False),("competitive",False),("pair",True),("reward",True),("competitive",True)])
-@pytest.mark.parametrize("skip",[False,True])
-def test_native_chunk_full_learning_and_restore(cuda,mode,empty,skip):
+@pytest.mark.parametrize("skip,compact",[(False,False),(True,False),(True,True)])
+def test_native_chunk_full_learning_and_restore(cuda,mode,empty,skip,compact):
     cfg,drive,reward,budget=learning_workload(65,16,cuda)
     if empty:
         g=cfg.connectivity
@@ -62,7 +68,7 @@ def test_native_chunk_full_learning_and_restore(cuda,mode,empty,skip):
             weights_nS=g.weights_nS[:0],is_inhibitory=g.is_inhibitory[:0]),delay_steps=())
     cfg,signal=condition(cfg,reward,budget,mode)
     ref=PreparedLearningCircuit(cfg)
-    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
+    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip,compact_indices=compact)
     a=ref.simulate(drive,modulator=signal);b=c.simulate(drive,modulator=signal)
     compare(cfg,a,b)
     assert c.last_native_host_calls==1 and c.last_native_dispatches==16*(3+int(not empty))+(int((signal!=0).sum()) if mode=="competitive" else 0)
@@ -86,12 +92,12 @@ def test_native_chunk_full_learning_and_restore(cuda,mode,empty,skip):
 
 
 @pytest.mark.parametrize("mode",["pair","reward","competitive"])
-@pytest.mark.parametrize("skip",[False,True])
-def test_native_chunk_threshold(cuda,mode,skip):
+@pytest.mark.parametrize("skip,compact",[(False,False),(True,False),(True,True)])
+def test_native_chunk_threshold(cuda,mode,skip,compact):
     cfg,_,reward,budget=learning_workload(128,8,cuda)
     cfg,_=condition(cfg,reward,budget,mode)
     ref=PreparedLearningCircuit(cfg)
-    native=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
+    native=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip,compact_indices=compact)
     graph=cfg.connectivity
     model=ref._model.initial_state(1,device=graph.device,dtype=graph.dtype)
     current,v,w,ge,gi,exc,inh=threshold_inputs(ref._parameters,(model.voltage_mV,model.adaptation_pA),cfg)
@@ -104,11 +110,11 @@ def test_native_chunk_threshold(cuda,mode,skip):
     compare(cfg,a,b)
 
 
-@pytest.mark.parametrize("skip",[False,True])
-def test_native_chunk_invalid_state_overflow_and_batch(cuda,skip):
+@pytest.mark.parametrize("skip,compact",[(False,False),(True,False),(True,True)])
+def test_native_chunk_invalid_state_overflow_and_batch(cuda,skip,compact):
     cfg,drive,reward,budget=learning_workload(32,8,cuda)
     cfg,_=condition(cfg,reward,budget,"competitive")
-    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip)
+    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=skip,compact_indices=compact)
     first=c.simulate(drive[:1],modulator=torch.zeros((1,1),device=cuda)).final_state
     l=c._learner
     el=torch.where(l.graph.is_inhibitory,0.,torch.full_like(first.plasticity.eligibility,1e30))
@@ -121,11 +127,12 @@ def test_native_chunk_invalid_state_overflow_and_batch(cuda,skip):
         c.simulate(drive[:1].expand(-1,2,-1),modulator=torch.zeros((1,2),device=cuda))
 
 
-def test_native_chunk_inactive_signed_zero_equivalence(cuda):
+@pytest.mark.parametrize("compact",[False,True])
+def test_native_chunk_inactive_signed_zero_equivalence(cuda,compact):
     cfg,drive,reward,budget=learning_workload(65,16,cuda)
     cfg,_=condition(cfg,reward,budget,"pair")
     base=NativeCudaChunkLearningCircuit(cfg)
-    candidate=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)
+    candidate=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True,compact_indices=compact)
     first=base.simulate(torch.zeros_like(drive[:1])).final_state
     w=first.plasticity.weights_nS.clone()
     w[:,~cfg.connectivity.is_inhibitory]=-0.
@@ -150,3 +157,44 @@ def test_native_chunk_inactive_signed_zero_equivalence(cuda):
     assert bool(a.spikes.any())
     identical(a,b)
     _assert_sections(before,state.to_sections(cfg),rtol=0,atol=0)
+
+
+def test_checked_compact_indices_before_narrowing():
+    source=torch.tensor([0,17,2**20-1],dtype=torch.int64)
+    narrow=checked_int32_learning_index(source,0,2**20-1)
+    assert narrow.dtype==torch.int32 and narrow.is_contiguous() and torch.equal(narrow.long(),source)
+    assert checked_int32_learning_index(source[:0],1,4).numel()==0
+    for values,lo,hi in ((torch.tensor([2**32]),0,2**20-1),(torch.tensor([-1]),0,4),
+                         (torch.tensor([0]),1,4),(torch.tensor([5]),1,4)):
+        with pytest.raises(ValueError,match="outside canonical bounds"):
+            checked_int32_learning_index(values,lo,hi)
+    with pytest.raises(ValueError,match="unsupported"):
+        checked_int32_learning_index(source,0,2**31)
+    with pytest.raises(ValueError,match="unsupported"):
+        checked_int32_learning_index(source.float(),0,4)
+
+
+def test_compact_indices_corruption_never_commits(cuda):
+    cfg,drive,reward,budget=learning_workload(65,16,cuda)
+    cfg,signal=condition(cfg,reward,budget,"competitive")
+    c=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True,compact_indices=True)
+    base=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)
+    first=base.simulate(drive[:4],modulator=signal[:4]).final_state
+    original=first.to_sections(cfg)
+    assert all(x.dtype==torch.int32 for x in (*c._native_compact_endpoints,c._native_delay))
+    for tensor,limit in zip((*c._native_compact_endpoints,c._native_delay),
+                            (cfg.connectivity.n_pre,cfg.connectivity.n_post,cfg.max_delay+1),strict=True):
+        before=tensor[0].clone()
+        for invalid in ((int(before)+1)%limit,limit):
+            if invalid==int(before):continue
+            tensor[0]=invalid
+            try:
+                with pytest.raises(ValueError,match="chunk rejected"):
+                    c.simulate(drive[4:5],initial_state=first,modulator=signal[4:5])
+                _assert_sections(original,first.to_sections(cfg),rtol=0,atol=0)
+            finally:tensor[0]=before
+    a=base.simulate(drive[4:],initial_state=first,modulator=signal[4:])
+    b=c.simulate(drive[4:],initial_state=first,modulator=signal[4:])
+    for name in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA","spikes"):
+        assert torch.equal(getattr(a,name),getattr(b,name))
+    _assert_sections(a.final_state.to_sections(cfg),b.final_state.to_sections(cfg),rtol=0,atol=0)

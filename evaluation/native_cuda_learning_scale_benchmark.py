@@ -19,8 +19,14 @@ from evaluation.matched_neural_step_benchmark import _metadata
 from evaluation.native_cuda_scaled_shard import write_report
 
 
-def preflight(n,chunk,device):
+def preflight(n,chunk,device,compact_ablation=False):
     p=planning_bytes(n,STEPS,chunk,n*16,4)
+    if compact_ablation:
+        # Additional private int32 endpoint/delay arrays plus guard copies.
+        extra=n*16*3*4*2
+        p["compact_extra_conservative_bytes"]=extra
+        p["host_estimate_bytes"]+=extra
+        p["device_estimate_bytes"]+=extra
     if psutil is None:raise RuntimeError("host memory preflight unavailable")
     host=int(psutil.virtual_memory().available)
     free,total=torch.cuda.mem_get_info(device)
@@ -41,7 +47,8 @@ def threshold(cfg,methods,device):
     signal=current.new_zeros((1,1))
     a=ref.simulate(current.view(1,1,n),initial_state=state,modulator=signal)
     out={}
-    for k in ("native","active"):
+    for k in methods:
+        if k=="compiled":continue
         b=methods[k].simulate(current.view(1,1,n),initial_state=state,modulator=signal)
         assert torch.equal(a.spikes,b.spikes)
         for field in ("voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
@@ -53,11 +60,13 @@ def threshold(cfg,methods,device):
 
 
 @torch.no_grad()
-def run(output,neurons=None,chunk=None):
+def run(output,neurons=None,chunk=None,compact_ablation=False):
     selected=conditions(neurons,chunk)
+    if compact_ablation and selected!=conditions(131072,64):
+        raise ValueError("compact ablation requires bounded 131K/chunk64 shard")
     device=torch.device("cuda")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
-    report={"benchmark_kind":"native_cuda_learning_scale_v1","environment":_metadata(device),
+    report={"benchmark_kind":"native_cuda_learning_compact_indices_v1" if compact_ablation else "native_cuda_learning_scale_v1","environment":_metadata(device),
         "status":"in_progress","rows":[],"skipped":[],"threshold":{},"construction":{},
         "selected_conditions":selected,
         "limitations":["Full competitive FP32 learning, batch one, no state-cap relaxation.",
@@ -71,7 +80,7 @@ def run(output,neurons=None,chunk=None):
     for n in dict.fromkeys(s["neurons"] for s in selected):
         selected_for_size=[s for s in selected if s["neurons"]==n]
         print("BEGIN scale",n,flush=True)
-        mem=preflight(n,max(s["chunk"] for s in selected_for_size),device)
+        mem=preflight(n,max(s["chunk"] for s in selected_for_size),device,compact_ablation)
         report["construction"][str(n)]=mem
         if not mem["allowed"]:
             for select in selected_for_size:
@@ -81,19 +90,37 @@ def run(output,neurons=None,chunk=None):
         cfg,signal=condition(cfg,reward,budget,"competitive")
         assert cfg.connectivity.edge_count==n*16 and cfg.max_delay==4
         methods={"compiled":PreparedLearningCircuit(cfg,dynamics_mode="compiled_precise",
-                    projection_mode="compiled_group",learning_mode="compiled_validated"),
-                 "native":NativeCudaChunkLearningCircuit(cfg),
-                 "active":NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)}
-        modules={k:methods[k]._native_chunk.__name__ for k in ("native","active")}
-        assert modules["native"]!=modules["active"] and "_active" in modules["active"] and "_active" not in modules["native"]
+                    projection_mode="compiled_group",learning_mode="compiled_validated")}
+        if compact_ablation:
+            methods["active"]=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)
+            methods["compact"]=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True,compact_indices=True)
+            g=cfg.connectivity
+            native=methods["active"];compact=methods["compact"]
+            a=(g.pre_indices,g.post_indices,native._native_delay)
+            q=(*compact._native_compact_endpoints,compact._native_delay)
+            assert all(x.dtype==torch.int64 and y.dtype==torch.int32 and torch.equal(x,y.long()) for x,y in zip(a,q,strict=True))
+            report["index_load_layout"]={"active_bytes":sum(x.numel()*x.element_size() for x in a),
+                "compact_bytes":sum(x.numel()*x.element_size() for x in q),
+                "compact_private_guard_bytes":sum(x.numel()*x.element_size() for x in q),
+                "canonical_graph_preserved":True,"roundtrip":"exact"}
+        else:
+            methods["native"]=NativeCudaChunkLearningCircuit(cfg)
+            methods["active"]=NativeCudaChunkLearningCircuit(cfg,skip_inactive_projection=True)
+        native_names=tuple(k for k in methods if k!="compiled")
+        modules={k:methods[k]._native_chunk.__name__ for k in native_names}
+        assert len(set(modules.values()))==2 and "_active" in modules["active"]
+        if compact_ablation:assert "_i32" in modules["compact"] and "_i32" not in modules["active"]
+        else:assert "_active" not in modules["native"]
         report.setdefault("native_modules",{})[str(n)]=modules
         report["threshold"][str(n)]=threshold(cfg,methods,device)
+        # Drop aliases which would otherwise retain prepared circuit allocations.
+        if compact_ablation:del native,compact,g,a,q
         publish()
         c=None
         for select in selected_for_size:
             chunk=select["chunk"]
             print("BEGIN row",n,chunk,flush=True)
-            mem=preflight(n,chunk,device)
+            mem=preflight(n,chunk,device,compact_ablation)
             if not mem["allowed"]:
                 report["skipped"].append(dict(select,reason="row headroom",memory=mem));publish();continue
             parity={}
@@ -113,7 +140,7 @@ def run(output,neurons=None,chunk=None):
             cb=counters()
             assert cb["compiled"]["dynamics"]>0 and cb["compiled"]["projection"]>0 and all(v>0 for v in cb["compiled"]["learning"].values())
             assert len(cb["compiled"]["learning"])==2
-            assert all(cb[k]=={"dynamics":0,"projection":0,"learning":{}} for k in ("native","active"))
+            assert all(cb[k]=={"dynamics":0,"projection":0,"learning":{}} for k in native_names)
             timings={k:[] for k in methods}
             orders=[]
             names=tuple(methods)
@@ -140,7 +167,7 @@ def run(output,neurons=None,chunk=None):
                 "steps_s":STEPS/statistics.median(v),"neuron_steps_s":n*STEPS/statistics.median(v)}
                 for k,v in timings.items()}
             pair={}
-            for base,alt in (("compiled","native"),("compiled","active"),("native","active")):
+            for base,alt in (("compiled",native_names[0]),("compiled",native_names[1]),native_names):
                 ratios=[x/y for x,y in zip(timings[base],timings[alt],strict=True)]
                 pair[alt+"_vs_"+base]={"ratios":ratios,"median_ratio":statistics.median(ratios),
                     "faster_pairs":sum(x>1 for x in ratios),"median_throughput_ratio":timing[alt]["steps_s"]/timing[base]["steps_s"]}
@@ -163,10 +190,11 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--neurons",type=int,choices=SIZES)
     p.add_argument("--chunk",type=int,choices=CHUNKS)
+    p.add_argument("--compact-ablation",action="store_true")
     args=p.parse_args();torch.set_num_threads(2)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     if args.output.exists():raise FileExistsError("refuse to overwrite evidence")
-    run(args.output,args.neurons,args.chunk)
+    run(args.output,args.neurons,args.chunk,args.compact_ablation)
 
 
 if __name__=="__main__":
