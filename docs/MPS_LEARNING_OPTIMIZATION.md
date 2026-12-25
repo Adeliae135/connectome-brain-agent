@@ -1270,6 +1270,42 @@ before actual admitted MPS measurement. If not qualified retain 256.
 After the temporal gain plateaus, use the separate large stage
 diagnostic to determine the real computational bottleneck.
 
+### 262K long-horizon result: CircleCI #334
+
+Actual M4 Pro (Virtual), 262,144 neurons / 2,097,152 synthetic edges
+(average eight), FP32 complete competitive learning, 1,024 steps.
+Matched 256→512 native chunk: 862.2000→1068.0735 steps/s
+(+23.8777% throughput, +24.0944% paired median, 5/5 faster).
+Qualified; 279.99M neuron-steps/s. Both full 268,435,456 spike /
+1,073,741,824 analog positions, 29,884,416 spikes, 1,678,378 changed
+edges, threshold 116,508 exact, zero spike mismatch, independent
+reference and restore passed. Canonical state remained 7,602,176
+elements with the original 10M guard and resource admission
+10,002,375,680 bytes. The numerical analog errors remain within
+the existing checked tolerance; no claim of biological fidelity.
+Pinned JSON reconstructions:
+`evaluation/results/circleci_m4pro_large_long.json`
+(5,544 bytes, `90838dd36d38cb8bcf0da507da611239d4242650740ab614e0ad120cbd64d65a`),
+`evaluation/results/circleci_m4pro_large_long_manifest.json`
+(356 bytes, `5d9afe4878cbb8f4a290b513c372bf772e404847820daf3b751d23e5b82e5183`).
+[CircleCI #334](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/334/details?useNewPipelines=true).
+
+### Controlled large-circuit stage diagnostic
+
+The larger chunk gained throughput, but its output reserve grows with
+horizon. Before further tuning, compare the equal-edge 131K/16 and
+262K/8 synthetic structures (2,097,152 edges each): packed planar FP32
+edge256, identical competitive learning protocol, independent 128-step
+warm and 32-step probe reference, canonical restored checkpoint and
+actual changed weights. Both retain the original state and memory guards.
+A bounded actual-MPS diagnostic collects separately instrumented stage
+intervals (real event capability checked, synchronized wall fallback
+explicitly labeled), three repetitions per stage, marker control,
+and three uninstrumented probes. The stage probes are not additive
+and must not be equated with uninstrumented throughput or biological
+performance. Only equal-mode stage ratios are interpretable; no change
+to default kernel, precision, or topology.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
