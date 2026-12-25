@@ -1650,3 +1650,10 @@ Actual free Tesla T4 result (#433 exact HEAD `1029ae465f04a7c24bbc54bef67a0215d3
 ### Extended 512-step learning chunk experiment
 
 Preserve the existing 256-step experiment as the default. Explicit `--steps 512` compares matched compiled256, active128, and active256 on the same deterministic drive and signed reward. Both native variants use the identical existing active kernel; all full analog and checkpoint/reference/restore validation retained. Preflight guards include larger trace sizes and unchanged 10M learning state cap. Five paired timings, at least two chunks per method. Actual free CUDA result pending. Defaults and kernels unchanged.
+
+
+Actual free Tesla T4 #434 exact HEAD `8b87ab0ad5e96e9a09eb60f4d9cd55ca2d9a73a8`: six extended CUDA tests passed in 146.69s (six previous tests deselected, no skips), same 65,536 neurons/1,048,576 edges full FP32 competitive stress horizon512. Compiled256 602.625; active128 725.024; active256 **970.107 steps/s** (63.577M neuron-steps/s). Paired median +34.23% vs active128 and +62.46% vs compiled256, 5/5 faster vs both; identical native module, same warm compilation counters, 24 vs 12 native calls over 3072 steps. All three full checkpoint/reference/restore paths passed, 3,735,552 spikes, zero mismatches, 839,325 changed edges. Native threshold each 29,126 spikes with zero voltage error. Signed reward 64/32. Raw `evaluation/results/native_cuda_learning_extended_65k512_qc.json` SHA256 `3015a01423a845be5e31693aee3193e717eb39ebc155b8ad6a1dad0e768ff152` (7009 bytes), independently verified. No runtime default change or cognition claim.
+
+### 1024-step matched extension
+
+Explicit `--steps 1024` extends the same harness: compiled512, active256, active512, identical deterministic stress drive and competitive reward, same existing native module, all analog/reference/restore predicates unchanged. Previous 256 and 512 experiments remain selectable. Conservative memory and state guard, five matched samples, at least two chunks. Actual T4 gate pending.

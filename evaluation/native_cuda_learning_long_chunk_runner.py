@@ -20,7 +20,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-device", default="T4")
-    p.add_argument("--steps",type=int,choices=(256,512),default=256)
+    p.add_argument("--steps",type=int,choices=(256,512,1024),default=256)
     args = p.parse_args()
     if args.output.exists():raise FileExistsError("refuse to overwrite measurement evidence")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
@@ -34,7 +34,7 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with log.open("w",encoding="utf-8") as f:
         test=subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_learning_long_chunk_plan.py",
-            "-k","extended" if args.steps==512 else "not extended"],
+            "-k",{256:"not extended and not longer",512:"extended",1024:"longer"}[args.steps]],
             env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
     print(log.read_text(encoding="utf-8"),flush=True)
     print("CUDA tests exit:",test.returncode,flush=True)

@@ -7,11 +7,14 @@ REPEATS=5
 METHOD_CHUNKS={"compiled128":128,"active64":64,"active128":128}
 EXTENDED_STEPS=512
 EXTENDED_METHOD_CHUNKS={"compiled256":256,"active128":128,"active256":256}
+LONGER_STEPS=1024
+LONGER_METHOD_CHUNKS={"compiled512":512,"active256":256,"active512":512}
 
 
 def methods_for_steps(steps):
     if steps==STEPS:return dict(METHOD_CHUNKS)
     if steps==EXTENDED_STEPS:return dict(EXTENDED_METHOD_CHUNKS)
+    if steps==LONGER_STEPS:return dict(LONGER_METHOD_CHUNKS)
     raise ValueError("outside bounded long learning chunk horizon")
 
 
@@ -21,7 +24,7 @@ def conditions(steps=STEPS):
 
 
 def planning_bytes(neurons,steps,chunk,edges,delay):
-    if (neurons,edges,delay)!=(NEURONS,NEURONS*16,4) or steps not in (STEPS,EXTENDED_STEPS) or chunk not in methods_for_steps(steps).values():
+    if (neurons,edges,delay)!=(NEURONS,NEURONS*16,4) or steps not in (STEPS,EXTENDED_STEPS,LONGER_STEPS) or chunk not in methods_for_steps(steps).values():
         raise ValueError("outside bounded long learning chunk plan")
     if steps%chunk or chunk>=steps:
         raise ValueError("at least one restored boundary required")

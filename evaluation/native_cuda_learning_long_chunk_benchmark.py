@@ -1,4 +1,4 @@
-"""Matched CUDA competitive learning throughput on a bounded 256- or 512-step horizon."""
+"""Matched CUDA competitive learning throughput on bounded 256-, 512-, or 1024-step horizons."""
 from __future__ import annotations
 import argparse
 import statistics
@@ -7,7 +7,7 @@ from pathlib import Path
 import torch
 from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
 from evaluation.native_cuda_learning_chunk import NativeCudaChunkLearningCircuit
-from evaluation.native_learning_long_chunk_plan import NEURONS,STEPS,REPEATS,EXTENDED_STEPS,methods_for_steps,conditions,planning_bytes,expected_counts
+from evaluation.native_learning_long_chunk_plan import NEURONS,STEPS,REPEATS,EXTENDED_STEPS,LONGER_STEPS,methods_for_steps,conditions,planning_bytes,expected_counts
 from evaluation.native_cuda_learning_scale_benchmark import threshold
 from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
 from evaluation.heterogeneous_learning_scaling import _check,_ref,_stream
@@ -45,7 +45,7 @@ def run(output,steps=STEPS):
     compiled,small,large=tuple(chunks)
     device=torch.device("cuda")
     if not torch.cuda.is_available():raise RuntimeError("actual CUDA required")
-    report={"benchmark_kind":"native_cuda_learning_long_chunk_v1" if steps==STEPS else "native_cuda_learning_long_chunk_extended_v1","environment":_metadata(device),
+    report={"benchmark_kind":{STEPS:"native_cuda_learning_long_chunk_v1",EXTENDED_STEPS:"native_cuda_learning_long_chunk_extended_v1",LONGER_STEPS:"native_cuda_learning_long_chunk_1024_v1"}[steps],"environment":_metadata(device),
         "status":"in_progress","condition":conditions(steps),"parity":{},
         "limitations":["Full competitive FP32 learning; batch one; all analog traces returned and checked.",
            f"Matched {steps}-step drive and reward waveform; {small} vs {large} isolates chunk length.",
@@ -121,7 +121,7 @@ def run(output,steps=STEPS):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
-    p.add_argument("--steps",type=int,choices=(STEPS,EXTENDED_STEPS),default=STEPS)
+    p.add_argument("--steps",type=int,choices=(STEPS,EXTENDED_STEPS,LONGER_STEPS),default=STEPS)
     args=p.parse_args();torch.set_num_threads(2)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     if args.output.exists():raise FileExistsError("refuse to overwrite evidence")
