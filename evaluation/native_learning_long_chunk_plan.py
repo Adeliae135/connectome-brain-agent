@@ -5,15 +5,23 @@ NEURONS=65536
 STEPS=256
 REPEATS=5
 METHOD_CHUNKS={"compiled128":128,"active64":64,"active128":128}
+EXTENDED_STEPS=512
+EXTENDED_METHOD_CHUNKS={"compiled256":256,"active128":128,"active256":256}
 
 
-def conditions():
-    return {"neurons":NEURONS,"steps":STEPS,"edges":NEURONS*16,
-            "activity_regime":"stress","learning":"competitive","method_chunks":dict(METHOD_CHUNKS)}
+def methods_for_steps(steps):
+    if steps==STEPS:return dict(METHOD_CHUNKS)
+    if steps==EXTENDED_STEPS:return dict(EXTENDED_METHOD_CHUNKS)
+    raise ValueError("outside bounded long learning chunk horizon")
+
+
+def conditions(steps=STEPS):
+    return {"neurons":NEURONS,"steps":steps,"edges":NEURONS*16,
+            "activity_regime":"stress","learning":"competitive","method_chunks":methods_for_steps(steps)}
 
 
 def planning_bytes(neurons,steps,chunk,edges,delay):
-    if (neurons,steps,edges,delay)!=(NEURONS,STEPS,NEURONS*16,4) or chunk not in (64,128):
+    if (neurons,edges,delay)!=(NEURONS,NEURONS*16,4) or steps not in (STEPS,EXTENDED_STEPS) or chunk not in methods_for_steps(steps).values():
         raise ValueError("outside bounded long learning chunk plan")
     if steps%chunk or chunk>=steps:
         raise ValueError("at least one restored boundary required")
@@ -24,6 +32,6 @@ def planning_bytes(neurons,steps,chunk,edges,delay):
             "device_estimate_bytes":neurons*steps*8+neurons*chunk*17*4+edges*192+512*1024**2}
 
 
-def expected_counts():
-    return {k:{"steps":(REPEATS+1)*STEPS,"chunks":(REPEATS+1)*(STEPS//c)}
-            for k,c in METHOD_CHUNKS.items() if k.startswith("active")}
+def expected_counts(steps=STEPS):
+    return {k:{"steps":(REPEATS+1)*steps,"chunks":(REPEATS+1)*(steps//c)}
+            for k,c in methods_for_steps(steps).items() if k.startswith("active")}
