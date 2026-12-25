@@ -385,8 +385,49 @@ def cuda_spike_only_source(source):
     return source.replace(NATIVE_ANALOG_STORE,"").replace(NATIVE_ANALOG_CONTRACT,NATIVE_SPIKE_ONLY_CONTRACT)
 
 
-@lru_cache(maxsize=11)
-def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False,bitpacked=False,spike_only=False):
+
+def cuda_degree_balanced_source(source):
+    """Use a bijection from sorted SELL rows to canonical neuron IDs.
+
+    The private pre tensor contains row lengths, forward permutation, inverse
+    permutation. Every kernel checks both directions and retains canonical
+    state, source IDs, spike traces and checkpoint indexing.
+    """
+    def swap(old,new,count=1):
+        nonlocal source
+        if source.count(old)!=count:
+            raise RuntimeError("degree-balanced CUDA source anchor changed")
+        source=source.replace(old,new)
+    swap("Shape s,int t,int i) {","Shape s,int t,int i,int row) {")
+    swap("int block=i/32,lane=i%32,base=ptr[block],bound=ptr[block+1],end=pre[i],rank=0;",
+         "int block=row/32,lane=row%32,base=ptr[block],bound=ptr[block+1],end=pre[row],rank=0;")
+    swap("Shape s,Constants c,int t,int i){","Shape s,Constants c,int t,int i,int row){")
+    swap("arrivals(ptr,pre,key,weights,spikes,seed,s,t,i)","arrivals(ptr,pre,key,weights,spikes,seed,s,t,i,row)",2)
+    swap("valid[i]=int(bool(valid[i])","valid[row]=int(bool(valid[row])")
+    swap("    int i=flat%s.n,slot=flat/s.n,first=(s.start+s.t)%s.d;",
+         """    int row=flat%s.n,slot=flat/s.n,first=(s.start+s.t)%s.d;
+    int i=pre[s.n+row];
+    if(i<0||i>=s.n||pre[2*s.n+i]!=row){
+        return; // Invalid mapping leaves sentinel in initialized pending output.
+    }
+    int canonical=slot*s.n+i;""")
+    swap("pending[flat]=a.ok?a.e:-1.0f;pending[s.n*s.d+flat]=a.ok?a.h:-1.0f;",
+         "pending[canonical]=a.ok?a.e:-1.0f;pending[s.n*s.d+canonical]=a.ok?a.h:-1.0f;")
+    swap("check_tensor(pre,mode==0?e:n,at::kInt,device);",
+         "TORCH_CHECK(mode==1,\"degree-balanced layout requires SELL\");check_tensor(pre,3*n,at::kInt,device);")
+    swap("""    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<s.n)step_one(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step,i);""",
+         """    int row=blockIdx.x*blockDim.x+threadIdx.x;
+    if(row<s.n){
+        int i=pr[s.n+row];
+        if(i<0||i>=s.n||pr[2*s.n+i]!=row){va[row]=0;return;}
+        step_one(st,dr,pa,p,pr,k,we,se,sp,tr,va,s,c,step,i,row);
+    }""")
+    return source
+
+
+@lru_cache(maxsize=12)
+def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=False,tuned=False,bitpacked=False,spike_only=False,degree_balanced=False):
     from torch.utils.cpp_extension import load_inline
     # Explicit toolchain/compile error, never silent fallback. Build once.
     os.environ.setdefault("MAX_JOBS","1")
@@ -394,6 +435,8 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
         cflags=["/O2","/fp:strict"]
     else:
         cflags=["-O3","-ffp-contract=off","-fno-fast-math"]
+    if degree_balanced and (not cuda or not single_pass or bitpacked or tuned or spike_only):
+        raise ValueError("degree-balanced layout requires standalone CUDA single-pass byte history")
     if spike_only and not bitpacked:
         raise ValueError("spike-only requires bitpacked CUDA history")
     if bitpacked and (not cuda or not single_pass or tuned):
@@ -422,10 +465,12 @@ def build_native(cuda=False,byte_history=False,skip_inactive=False,single_pass=F
             cuda_source=cuda_bitpacked_source(cuda_source)
         if spike_only:
             cuda_source=cuda_spike_only_source(cuda_source)
+        if degree_balanced:
+            cuda_source=cuda_degree_balanced_source(cuda_source)
         source+="\nvoid native_cuda("+ARGS+(",int64_t block_size" if tuned else "")+");\n"
         functions.append("native_cuda")
     name="connectome_native_incoming_cuda_v1" if cuda else "connectome_native_incoming_cpu_v1"
-    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else "")+("_bits" if bitpacked else "")+("_spikes" if spike_only else ""),
+    return load_inline(name=name+("_byte" if byte_history else "")+("_skip" if skip_inactive else "")+("_single" if single_pass else "")+("_tuned" if tuned else "")+("_bits" if bitpacked else "")+("_spikes" if spike_only else "")+("_degree" if degree_balanced else ""),
         cpp_sources=source,cuda_sources=cuda_source if cuda else None,functions=functions,
         extra_cflags=cflags,extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"] if cuda else None,
         with_cuda=cuda,verbose=False)
@@ -442,8 +487,7 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
             raise ValueError("native candidate FP32 only")
         super().__init__(config)
         self._mode=int(layout=='sell')
-        make_layout=sell_layout if self._mode else incoming_layout
-        self._incoming=make_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
+        self._incoming=self._make_incoming_layout(self._config.connectivity,self._config.delay_steps,self._config.max_delay)
         self._table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._native=self._build_native(graph.device.type=="cuda")
         self._native_call=self._native.native_cuda if graph.device.type=="cuda" else self._native.native_cpu
@@ -454,6 +498,10 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
         self.last_native_host_calls=0
         self.last_spike_history_bytes=0
         self.last_analog_trace_bytes=0
+
+    def _make_incoming_layout(self,graph,delays,max_delay):
+        make_layout=sell_layout if self._mode else incoming_layout
+        return make_layout(graph,delays,max_delay)
 
     @staticmethod
     def _build_native(cuda):
@@ -467,6 +515,13 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
     def _retain_analog_trace():
         return True
 
+    def _new_spike_history(self,steps,n,device):
+        return torch.empty((steps,1,n),device=device,dtype=self._spike_history_dtype())
+
+    @staticmethod
+    def _new_pending_buffer(seed):
+        return torch.empty_like(seed)
+
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,
                           *,start,modulator,reward_active):
         steps,batch,n=current_pA.shape
@@ -479,13 +534,13 @@ class NativeIncomingFixedCircuit(PreparedFixedCircuit):
             raise ValueError("negative-zero pending checkpoint not supported")
         state=torch.cat((neural.voltage_mV,neural.adaptation_pA,syn.excitatory_nS,syn.inhibitory_nS)).contiguous()
         seed=torch.stack((pending_exc,pending_inh)).contiguous()
-        spikes=torch.empty((steps,1,n),device=current_pA.device,dtype=self._spike_history_dtype())
+        spikes=self._new_spike_history(steps,n,current_pA.device)
         self.last_spike_history_bytes=spikes.numel()*spikes.element_size()
         retain_analog=self._retain_analog_trace()
         trace=current_pA.new_empty((4,steps,1,n) if retain_analog else (1,))
         self.last_analog_trace_bytes=trace.numel()*trace.element_size()
         good=torch.ones(n,device=current_pA.device,dtype=torch.int32)
-        pending=torch.empty_like(seed)
+        pending=self._new_pending_buffer(seed)
         self._native_call(state,current_pA.contiguous(),self._table,*self._incoming,seed,spikes,trace,good,pending,
             n,rings,start%rings,steps,self._config.substeps,self._mode,*self._constants)
         self.last_native_dispatches=steps+1
@@ -584,3 +639,30 @@ class NativeCudaSpikeOnlyCircuit(NativeCudaBitpackedSellCircuit):
     @torch.no_grad()
     def simulate_spikes(self,current_pA,*,initial_state=None):
         return self._simulate_body(current_pA,initial_state=initial_state,spike_only=True)
+
+
+class NativeCudaDegreeBalancedCircuit(NativeSinglePassSellCircuit):
+    """Locally sorted SELL target rows; all externally visible IDs canonical."""
+    def __init__(self,config,*,window=256):
+        if config.connectivity.device.type!="cuda":
+            raise ValueError("degree-balanced layout requires actual CUDA")
+        if type(window) is not int or window not in (64,128,256,512):
+            raise ValueError("unsupported degree window")
+        self._window=window
+        super().__init__(config)
+
+    def _new_spike_history(self,steps,n,device):
+        # If a corrupt mapping omits a target, later steps never read uninitialized history.
+        return torch.zeros((steps,1,n),device=device,dtype=self._spike_history_dtype())
+
+    @staticmethod
+    def _new_pending_buffer(seed):
+        return torch.full_like(seed,-1.)
+
+    def _make_incoming_layout(self,graph,delays,max_delay):
+        from evaluation.native_degree_balanced_layout import degree_balanced_layout
+        return degree_balanced_layout(graph,delays,max_delay,window=self._window)
+
+    @staticmethod
+    def _build_native(cuda):
+        return build_native(cuda,byte_history=True,skip_inactive=True,single_pass=True,degree_balanced=True)
