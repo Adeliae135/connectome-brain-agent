@@ -283,12 +283,19 @@ def checked_int32_learning_index(values,lower,upper):
 
 
 @lru_cache(maxsize=4)
-def build_chunk(skip_inactive_projection=False,compact_indices=False):
+def build_chunk(skip_inactive_projection=False,compact_indices=False,four_delay_projection=False):
     from torch.utils.cpp_extension import load_inline
     os.environ.setdefault("MAX_JOBS","1")
     source=inactive_projection_source(CUDA_SOURCE) if skip_inactive_projection else CUDA_SOURCE
     if compact_indices:source=compact_learning_indices_source(source)
-    name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else "")+("_i32" if compact_indices else "")
+    if type(four_delay_projection) is not bool:
+        raise TypeError("four_delay_projection must be boolean")
+    if four_delay_projection:
+        if not skip_inactive_projection or compact_indices:
+            raise ValueError("four-delay projection requires existing active noncompact CUDA learning")
+        from evaluation.native_cuda_four_delay_projection import four_delay_active_projection_source
+        source=four_delay_active_projection_source(source)
+    name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else "")+("_i32" if compact_indices else "")+("_emit_four_delay" if four_delay_projection else "")
     return load_inline(name=name,cpp_sources=SIGNATURE+";",
         cuda_sources=source,functions=["native_learning_chunk"],with_cuda=True,
         extra_cflags=["-O3","-ffp-contract=off","-fno-fast-math"],
@@ -297,9 +304,14 @@ def build_chunk(skip_inactive_projection=False,compact_indices=False):
 
 class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
     """Opt-in batch-one CUDA full chunk; all existing boundary checks remain."""
-    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False,compact_indices=False):
+    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False,compact_indices=False,four_delay_projection=False):
         if type(skip_inactive_projection) is not bool or type(compact_indices) is not bool:
             raise TypeError("native index/projection options must be boolean")
+        if type(four_delay_projection) is not bool:
+            raise TypeError("four_delay_projection must be boolean")
+        if four_delay_projection and (not skip_inactive_projection or compact_indices or config.max_delay!=4):
+            raise ValueError("specialized projection requires active noncompact four-delay learning")
+        self._four_delay_projection=four_delay_projection
         if config.connectivity.device.type!="cuda" or config.connectivity.dtype!=torch.float32:
             raise ValueError("native complete learning requires actual FP32 CUDA")
         super().__init__(config,skip_zero_reward=skip_zero_reward)
@@ -330,7 +342,7 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
             rp.learning_rate if reward else 0.,p.weight_min,p.weight_max,budget,budget*(16*torch.finfo(torch.float32).eps))
         if not all(math.isfinite(x) and abs(x)<=torch.finfo(torch.float32).max for x in self._constants):
             raise ValueError("native learning constants not representable")
-        self._native_chunk=build_chunk(skip_inactive_projection,compact_indices)
+        self._native_chunk=build_chunk(skip_inactive_projection,compact_indices,four_delay_projection)
         self.last_native_host_calls=0
         self.last_native_dispatches=0
         self.native_chunk_calls=0
