@@ -1035,7 +1035,7 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False,compact_neuron_parameters=False,conditional_projection_store=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False,compact_neuron_parameters=False,conditional_projection_store=False,direct_bool_spikes=False):
         if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
         self._edge_group_size=checked_edge_group_size(edge_group_size)
         if type(group_parallel_projection) is not bool:raise TypeError("group_parallel_projection must be boolean")
@@ -1059,6 +1059,10 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             raise ValueError("conditional projection store requires exact intrinsic dictionary")
         self._conditional_projection_store=conditional_projection_store
         self._compact_neuron_parameters=compact_neuron_parameters
+        if type(direct_bool_spikes) is not bool:raise TypeError("direct_bool_spikes must be boolean")
+        if direct_bool_spikes and (not compact_neuron_parameters or conditional_projection_store):
+            raise ValueError("direct bool storage requires exact unconditional intrinsic dictionary")
+        self._direct_bool_spikes=direct_bool_spikes
         if (vector_output or self._edge_group_size!=256) and not (
                 packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major
                 and aggregate_edge_validity and target_block and projection_word and not shared_arrival
@@ -1242,7 +1246,13 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             el=current_pA.new_empty((0,))
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
         out=current_pA.new_empty((steps,1,n,4) if self._vector_output else (4,steps,1,n))
-        spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
+        if self._direct_bool_spikes:
+            # The uchar shader writes exactly 0/1 into an alias of the
+            # canonical bool output, avoiding a full trace-sized conversion.
+            spikes_bool=torch.empty((steps,1,n),device=g.device,dtype=torch.bool)
+            spikes=spikes_bool.view(torch.uint8)
+        else:
+            spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.uint8)
         vn=torch.ones(n,device=g.device,dtype=torch.int32)
         ve=torch.ones(1 if self._aggregate_edge_validity else max(1,e),device=g.device,dtype=torch.int32)
         ptr,degree,key,rows,present=self._native_layout
@@ -1294,4 +1304,4 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             if reward:el=el.index_select(-1,inverse).contiguous()
         plasticity=(DelayedThreeFactorSTDPState(ar,post,weights,history.bool(),el) if reward else DelayedPairSTDPState(ar,post,weights,history.bool()))
         valid=layout_ok&(vn==1).all()&(ve==1).all()&torch.isfinite(pe).all()&torch.isfinite(pi).all()&(pe>=0).all()&(pi>=0).all()
-        return v,w,spikes.bool(),ec,ic,neural,syn,pe,pi,plasticity,valid
+        return v,w,spikes_bool if self._direct_bool_spikes else spikes.bool(),ec,ic,neural,syn,pe,pi,plasticity,valid

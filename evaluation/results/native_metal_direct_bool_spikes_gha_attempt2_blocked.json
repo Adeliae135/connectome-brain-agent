@@ -1,0 +1,72 @@
+{
+  "benchmark_kind": "native_metal_direct_bool_spikes_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-26T08:55:18.960490+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "01d30e648fa42bb5ca163675e27a2535ef0858be",
+    "github_run_id": "51923846107"
+  },
+  "status": "blocked_memory",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "edges_per_neuron": 16,
+    "steps": 512,
+    "chunk": 256,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "geometry": [
+    128,
+    256
+  ],
+  "bool_profiles": {
+    "base": false,
+    "direct": true
+  },
+  "intrinsic_table": {
+    "original_bytes": 2621440,
+    "dictionary_bytes": 262344,
+    "unique_rows": 5,
+    "original_table_retained": true
+  },
+  "limitations": [
+    "Both paths use exact intrinsic parameters; candidate binds uint8 alias of canonical bool spike output, avoids one conversion, no arithmetic/precision relaxation.",
+    "Original full intrinsic table retained; dictionary byte count is not physical bandwidth. Synthetic degree16, no biological equivalence."
+  ],
+  "exact_native": {},
+  "logical_avoided_spike_conversion_output_bytes_per_chunk": 16777216,
+  "preflight": {
+    "old_required_bytes": 3355443200,
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "ledger": {
+      "full_drive_reserve": 402653184,
+      "native_trace_reserve": 570425344,
+      "reference_trace_reserve": 285212672,
+      "edge_reserve": 268435456,
+      "fixed_reserve": 1073741824,
+      "two_intrinsic_dictionaries_and_guards": 1049376,
+      "second_static_layout_reserve": 134217728
+    },
+    "floor_bytes": 3221225472,
+    "estimate_bytes": 3221225472,
+    "extra_headroom_bytes": 134217728,
+    "required_bytes": 3355443200,
+    "host_available_bytes": 3316252672,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": false
+  }
+}
