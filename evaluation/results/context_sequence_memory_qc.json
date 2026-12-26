@@ -1,0 +1,27 @@
+{
+  "contexts": 16,
+  "kind": "context_sequence_memory_v1",
+  "rows": {
+    "1": {
+      "accepted_accuracy": null,
+      "accepted_correct_fraction": 0.0,
+      "coverage": 0.0,
+      "forced_top1_accuracy": 0.0625,
+      "multiclass_brier": 0.9375,
+      "state_sha256": "d0bd6ca1ffc3f3d08b1aa09de674aa1b8646bc55a02251da33b3e123b584aa58",
+      "transitions": 32
+    },
+    "2": {
+      "accepted_accuracy": 1.0,
+      "accepted_correct_fraction": 1.0,
+      "coverage": 1.0,
+      "forced_top1_accuracy": 1.0,
+      "multiclass_brier": 0.0,
+      "state_sha256": "555e008050f5f2de8fc92d9e77a18d561ee5ca92dfa1dbd79ae575b454c0b7de",
+      "transitions": 16
+    }
+  },
+  "seed": 102,
+  "test_episodes": 128,
+  "train_episodes": 64
+}
