@@ -1,0 +1,131 @@
+{
+  "bin_steps": 100,
+  "directed_pairs": 190,
+  "kind": "flywire_context_undriven_v1",
+  "neurons": 33,
+  "pulse_count": 2640,
+  "readout_neurons": 3,
+  "results": {
+    "no_recurrence": {
+      "dense_sparse_exact": true,
+      "depth1": {
+        "accepted": 80,
+        "accepted_correct": 80,
+        "forced_correct": 80,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "mean_brier": 0.0,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "depth2": {
+        "accepted": 80,
+        "accepted_correct": 80,
+        "forced_correct": 80,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "mean_brier": 0.0,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "majority_correct": 80,
+      "pattern_frequency": [
+        80
+      ],
+      "test_bins": 80,
+      "test_distinct": 1,
+      "test_silent": 80,
+      "total_spikes": 2640,
+      "train_distinct": 1,
+      "undriven_spikes": 0
+    },
+    "no_stimulation": {
+      "dense_sparse_exact": true,
+      "depth1": {
+        "accepted": 80,
+        "accepted_correct": 80,
+        "forced_correct": 80,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "mean_brier": 0.0,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "depth2": {
+        "accepted": 80,
+        "accepted_correct": 80,
+        "forced_correct": 80,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "mean_brier": 0.0,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "majority_correct": 80,
+      "pattern_frequency": [
+        80
+      ],
+      "test_bins": 80,
+      "test_distinct": 1,
+      "test_silent": 80,
+      "total_spikes": 0,
+      "train_distinct": 1,
+      "undriven_spikes": 0
+    },
+    "source_graph": {
+      "dense_sparse_exact": true,
+      "depth1": {
+        "accepted": 40,
+        "accepted_correct": 30,
+        "forced_correct": 50,
+        "frozen_exact": true,
+        "learned_transitions": 6,
+        "mean_brier": 0.47926575505350766,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "depth2": {
+        "accepted": 60,
+        "accepted_correct": 60,
+        "forced_correct": 70,
+        "frozen_exact": true,
+        "learned_transitions": 7,
+        "mean_brier": 0.125,
+        "test_bins": 80,
+        "unknown": 0
+      },
+      "majority_correct": 40,
+      "pattern_frequency": [
+        40,
+        30,
+        10
+      ],
+      "test_bins": 80,
+      "test_distinct": 3,
+      "test_silent": 30,
+      "total_spikes": 2820,
+      "train_distinct": 3,
+      "undriven_spikes": 180
+    }
+  },
+  "sequence": [
+    1,
+    0,
+    2,
+    4,
+    3,
+    0,
+    4,
+    4
+  ],
+  "stimulus_group_sizes": [
+    30,
+    30,
+    13,
+    29,
+    0
+  ],
+  "subset_sha256": "5f4700a8de1e00d9d715178709dc40986411e765f48c2fa4b839cbe5774e84b9",
+  "test_bins": 80,
+  "train_bins": 80
+}
