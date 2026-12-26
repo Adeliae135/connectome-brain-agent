@@ -1,0 +1,46 @@
+{
+  "assets": [
+    {
+      "asset_id": "7090b076-3ffe-4edb-b38c-de2f358514a2",
+      "bytes": 32472894,
+      "sha256": "efa53d2dcbfaa93e44f24db064f03ed263f66d7b3d12076dbc1c6558c585c590"
+    },
+    {
+      "asset_id": "27bb4e53-ff36-43d0-816f-22a2233c3114",
+      "bytes": 46994481,
+      "sha256": "f3431422f6326dbc0f5e44c11a3dfeaec52069c15741c3baf17dba9ae8ab15a1"
+    },
+    {
+      "asset_id": "f1c8aea0-ec93-40e9-8c7f-28c8e0a1c7ee",
+      "bytes": 37125284,
+      "sha256": "1ff9b5190336ded0a3caaf9e759784df4271d845fb2860ffedff1bce5a000b20"
+    },
+    {
+      "asset_id": "df79908f-033e-4fa2-ad55-64a3c44bbc45",
+      "bytes": 42498264,
+      "sha256": "75b48371d8824691d7db4b3412232775d651077b142c91ae4d92f020ffe0f32e"
+    },
+    {
+      "asset_id": "08574592-80b7-4b3e-9b77-d6c43ce04686",
+      "bytes": 71480858,
+      "sha256": "b1f27dfda5ed0426947abfdf47ab81ab2f8df4f2380d574ba854b6ae38213a8d"
+    }
+  ],
+  "dataset_id": "000630",
+  "doi": "10.48324/dandi.000630/0.230915.2257",
+  "eligible_unused_groups": 25,
+  "excluded_prior_assets": 50,
+  "excluded_prior_path_groups": 28,
+  "license": "spdx:CC-BY-4.0",
+  "overlap_rejections": 0,
+  "planned_bytes": 230571781,
+  "ranked": 5,
+  "raw_bytes_downloaded": 0,
+  "scope": "Public metadata only; no trace, physiological fit, or donor independence claim.",
+  "selection_seed": "20261226-human-l1-first-event-bracket-v1",
+  "source_files": 210,
+  "source_groups": 53,
+  "status": "metadata_pins_ready",
+  "verified_metadata": 5,
+  "version": "0.230915.2257"
+}
