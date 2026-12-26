@@ -41,3 +41,10 @@ bounds reject capacity excess without deletion. Future work: adapter for
 actual sparse sensory/circuit activity, noise/novelty and retention tests,
 then compare against existing temporal predictors; keep separate from
 real connectome mapping and biological validation.
+
+#501 independent CPU run 51961623830, exact synthetic
+74dd38a4c9324a03674d5a21e35ab5ef94347a3a, 5 tests passed in 2.40s.
+Raw report in evaluation/results/context_sequence_memory_qc.json,
+SHA256 80b7c76d10c9e2a4ca83e3adb8d5babddeeab0d593ff95992e810188e63ee408;
+deterministic independent rerun matched every metric and state hash.
+No live runtime default changed.
