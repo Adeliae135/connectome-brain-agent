@@ -1,6 +1,6 @@
 # Meso Recurrent LIF Tier Executor
 
-`core/meso_recurrent_executor.py` adapts the existing `TorchRecurrentPopulationBackend` to the adaptive multi-scale runtime's MESO tier.
+`core/multiscale/meso_recurrent_executor.py` adapts the existing `TorchRecurrentPopulationBackend` to the adaptive multi-scale runtime's MESO tier.
 
 ## What executes
 

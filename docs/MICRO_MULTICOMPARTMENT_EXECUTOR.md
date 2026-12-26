@@ -1,6 +1,6 @@
 # Micro Multi-Compartment Tier Executor
 
-`core/micro_multicompartment_executor.py` adapts the existing
+`core/multiscale/micro_multicompartment_executor.py` adapts the existing
 `MultiCompartmentDendriticNeuron` to the adaptive multi-scale runtime's
 MICRO tier.
 

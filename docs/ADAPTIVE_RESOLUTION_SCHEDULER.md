@@ -1,6 +1,6 @@
 # Adaptive multi-resolution execution policy
 
-`core/adaptive_resolution.py` provides a deterministic, budget-aware policy
+`core/multiscale/adaptive_resolution.py` provides a deterministic, budget-aware policy
 for selecting Macro, Meso, and Micro simulation tiers for named circuits.
 
 ## Policy

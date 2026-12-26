@@ -10,6 +10,8 @@ on:
       - "evaluation/cuda_graph_recurrent_learning.py"
       - "tests/test_cuda_graph_recurrent_learning.py"
       - "core/prepared_heterogeneous_circuit.py"
+      - "core/execution/prepared_heterogeneous_circuit.py"
+      - "core/_legacy/prepared_heterogeneous_circuit.py"
       - ".github/workflows/cuda-graph-learning-probe.yml"
 permissions:
   contents: read

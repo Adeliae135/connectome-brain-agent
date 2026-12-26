@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "core/compiled_dynamics.py"
+      - "core/execution/compiled_dynamics.py"
+      - "core/_legacy/compiled_dynamics.py"
       - "evaluation/compiled_circuit_benchmark.py"
       - "tests/test_compiled_circuit.py"
       - ".github/workflows/compiled-circuit-benchmark.yml"

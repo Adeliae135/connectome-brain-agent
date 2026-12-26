@@ -1,6 +1,6 @@
 # Macro-Scale Wilson-Cowan Rate Runtime
 
-`core/macro_rate_runtime.py` adds a concrete, explicitly coarse-grained
+`core/multiscale/macro_rate_runtime.py` adds a concrete, explicitly coarse-grained
 population-rate model for the Macro resolution tier and an executor adapter for
 `AdaptiveMultiScaleRuntime`.
 
