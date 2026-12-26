@@ -1,7 +1,7 @@
 # Exact CUDA identity-budget learning candidate
 
-**Status:** independent opt-in CPU-verified experiment. No GPU
-throughput, identity-hit-rate claim, or default promotion.
+**Status:** independent opt-in actual Tesla T4 screen qualified.
+Exact accuracy and diagnostic replay passed; default remains unchanged.
 
 ## Actual measured motivation
 
@@ -106,3 +106,40 @@ restored continuation, identical launch counts and five alternating
 warm timing samples. A ≥5% paired median gain and at least 4/5 faster
 pairs qualify this bounded experiment only. Neither timing nor
 diagnostic proves a longer-horizon or other-hardware default.
+
+## Actual result (free Tesla T4, 2026-12-26)
+
+Exact tested head `1c9e17882e09e722e31d9ef6e32b4698cab028a6`, tree
+`e8826020887d24cbe068b974cdd88511a25731b7`, native wrapper blob
+`230c1a831b5d4b47cf229a6de1998c5031e1eba5`, PyTorch 2.14.1+cu130,
+CUDA 13.0. All five dedicated tests ran and passed (200.764 seconds,
+no skips). The exact 9,733-byte raw report is
+`evaluation/results/native_cuda_budget_identity_t4_qc.json` (SHA256
+`1a125c2b908ea50dae83c1cfec5b7a1e76cc64793ef5004d22f8007ce616b98b`).
+
+| 65,536 neurons / 1,048,576 edges, 256/128 full learning | steps/s |
+| --- | ---: |
+| Generic active baseline | 762.378 |
+| Exact identity-budget candidate | 808.003 |
+
+Median throughput increased 5.98%; paired median gain was 5.65% and
+all five pairs were faster. This qualifies the specified bounded
+experiment, not a general default or a cross-horizon speed claim.
+The native compared 16,777,216 spike positions and 67,108,864 analog
+positions with exact output and checkpoint, including signed values
+and restored continuation; independent reference emitted 1,878,699
+spikes and 839,325 changed edges for both methods, zero spike mismatch.
+Both threshold tests returned 29,126 spikes with zero mismatch.
+
+The separate untimed diagnostic observed 32 budget applications.
+Of 2,097,152 target applications, 1,725,736 (82.2895%) were exactly
++1. Of 33,554,432 logical second-pass edge visits, 26,935,111
+(80.2729%) belonged to identity targets and could be omitted.
+The remaining 6,619,321 logical edge visits must retain original
+scaling. These are logical visits, not a physical bandwidth or
+whole-model compute-reduction measurement. Identity fractions vary
+by reward and step, including substantial late scaling; do not
+extrapolate to other horizons. Diagnostic full-output and restored
+checkpoint replay was bitwise exact and excluded from timing.
+Retain existing default; evaluate larger/longer workloads before any
+promotion.
