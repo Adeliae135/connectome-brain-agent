@@ -1,0 +1,83 @@
+{
+  "kind": "metal_fixed_activity_scale_v1",
+  "status": "complete",
+  "environment": {
+    "timestamp_utc": "2026-12-26T09:21:03.523479+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "8fa78a1a39de88420c66c6d542d3cd2f9af87604",
+    "github_run_id": "51927083019"
+  },
+  "condition": {
+    "neurons": 262144,
+    "edges": 4194304,
+    "steps": 512,
+    "chunk": 256,
+    "degree": 16
+  },
+  "construction": {
+    "neurons": 262144,
+    "edges": 4194304,
+    "steps": 512,
+    "chunk": 256,
+    "host_required_bytes": 2483027968,
+    "device_required_bytes": 1107296256,
+    "unified_required_bytes": 3590324224,
+    "host_available_bytes": 3404414976,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": false
+  },
+  "rows": [],
+  "skipped": [
+    {
+      "regime": "sparse",
+      "reason": "insufficient_construction_headroom",
+      "memory": {
+        "neurons": 262144,
+        "edges": 4194304,
+        "steps": 512,
+        "chunk": 256,
+        "host_required_bytes": 2483027968,
+        "device_required_bytes": 1107296256,
+        "unified_required_bytes": 3590324224,
+        "host_available_bytes": 3404414976,
+        "mps_recommended_bytes": 5010800640,
+        "mps_driver_allocated_bytes": 16384,
+        "allowed": false
+      }
+    },
+    {
+      "regime": "stress",
+      "reason": "insufficient_construction_headroom",
+      "memory": {
+        "neurons": 262144,
+        "edges": 4194304,
+        "steps": 512,
+        "chunk": 256,
+        "host_required_bytes": 2483027968,
+        "device_required_bytes": 1107296256,
+        "unified_required_bytes": 3590324224,
+        "host_available_bytes": 3404414976,
+        "mps_recommended_bytes": 5010800640,
+        "mps_driver_allocated_bytes": 16384,
+        "allowed": false
+      }
+    }
+  ],
+  "threshold": {},
+  "limitations": [
+    "Same fixed-weight full analog FP32 simulation and degree16 at every scale.",
+    "Outgoing event counts are from actual spikes, not hardware transactions.",
+    "No throughput claim for refused workloads; no defaults or cognition claim."
+  ]
+}
