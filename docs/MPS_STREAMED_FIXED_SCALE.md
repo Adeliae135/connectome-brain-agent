@@ -24,3 +24,25 @@ Admission requires actual available host and MPS memory both before graph
 construction and after certifying slots. Refuse insufficient headroom,
 never bypass gates or omit full trace/checkpoint validation. Report
 actual timings only for completed configurations; no default change.
+
+## Actual free Metal results (PR #498)
+
+Both 131K and 262K graph constructions passed the exact graph certificate
+and native threshold checks on macOS 15.8.3 ARM64 / PyTorch 2.16.0 MPS.
+At 131K both activity regimes completed all 67,108,864 generated input
+positions each plus dense/native trace, flags, checkpoint and restoration.
+
+| Neurons | Regime | Base steps/s | Split steps/s | Faster pairs |
+|---:|---|---:|---:|---:|
+| 131,072 | low | 386.09 | 358.74 | 1/5 |
+| 131,072 | high | 365.92 | 377.68 | 3/5 |
+
+Neither speed result qualifies. At 262K, the 4,194,304-edge graph had
+6,501,920 certified padded slots, 2,645,189,248 bytes reserved at
+construction versus 3,408,887,808 bytes host availability. Both native
+variants reproduced all 116,508 threshold spikes, zero spike mismatches,
+zero analog threshold errors. Full 512-step throughput was **not measured**:
+both regimes refused the 64/32 live-buffer admission, requiring
+2,325,373,568 bytes versus 1,957,724,160 and 1,957,888,000 available.
+Do not treat the successful CI or threshold test as a throughput result.
+Exact reports archived; no default change.
