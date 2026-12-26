@@ -16,6 +16,23 @@ MOVED = {
     "cortical_memory_retrieval": "memory",
     "hippocampal_cortical_consolidation": "memory",
     "sleep_runtime": "memory",
+    "adaptive_dynamics": "dynamics",
+    "neuron_dynamics": "dynamics",
+    "multicompartment": "dynamics",
+    "heterogeneous_adex": "dynamics",
+    "adex_runtime_state": "dynamics",
+    "heterogeneous_adex_runtime_state": "dynamics",
+    "heterogeneous_adex_circuit": "dynamics",
+    "neural_population_runtime": "dynamics",
+    "sparse_connectivity": "connectivity",
+    "synaptic_plasticity": "plasticity",
+    "eligibility_traces": "plasticity",
+    "delayed_pair_stdp": "plasticity",
+    "delayed_three_factor_stdp": "plasticity",
+    "delayed_reward_queue": "plasticity",
+    "plasticity_engine": "plasticity",
+    "prediction_error_plasticity": "plasticity",
+    "three_factor_population_runtime": "plasticity",
 }
 
 

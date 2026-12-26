@@ -298,8 +298,8 @@ A backend-neutral layer will own:
 - Deterministic experiment configuration and reproducibility metadata.
 - Explicit transfer/synchronization boundaries between simulation and learning.
 
-The existing `core/neuron_dynamics.py` and
-`core/adaptive_dynamics.py` remain correctness/reference implementations.
+The existing `core/dynamics/neuron_dynamics.py` and
+`core/dynamics/adaptive_dynamics.py` remain correctness/reference implementations.
 Specialized engines must match their declared semantics within documented
 numerical tolerances before being eligible for runtime dispatch. The first
 implementation should wrap and benchmark existing code, not replace it.

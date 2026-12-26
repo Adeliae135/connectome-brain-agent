@@ -4,12 +4,22 @@ on:
   pull_request:
     paths:
       - "core/heterogeneous_adex_runtime_state.py"
+      - "core/dynamics/heterogeneous_adex_runtime_state.py"
+      - "core/_legacy/heterogeneous_adex_runtime_state.py"
       - "core/heterogeneous_adex_circuit.py"
+      - "core/dynamics/heterogeneous_adex_circuit.py"
+      - "core/_legacy/heterogeneous_adex_circuit.py"
       - "core/delayed_pair_stdp.py"
+      - "core/plasticity/delayed_pair_stdp.py"
+      - "core/_legacy/delayed_pair_stdp.py"
       - "core/delayed_three_factor_stdp.py"
+      - "core/plasticity/delayed_three_factor_stdp.py"
+      - "core/_legacy/delayed_three_factor_stdp.py"
       - "tests/test_checkpoint_batched_validation.py"
       - "tests/test_compare_realtime_profiles.py"
       - "evaluation/compare_realtime_profiles.py"
+      - "evaluation/core_relocation_audit.py"
+      - "tests/test_core_relocation_audit.py"
       - "evaluation/heterogeneous_realtime_profile.py"
       - "evaluation/realtime_metrics.py"
       - "tests/test_heterogeneous_realtime_profile.py"
@@ -44,7 +54,7 @@ jobs:
       - name: Apple PyTorch
         if: runner.os == 'macOS'
         run: python -m pip install torch==2.16.0
-      - run: python -m pytest -q tests/test_realtime_metrics.py tests/test_heterogeneous_realtime_profile.py tests/test_brain_data_registry.py tests/test_checkpoint_batched_validation.py tests/test_compare_realtime_profiles.py
+      - run: python -m pytest -q tests/test_realtime_metrics.py tests/test_heterogeneous_realtime_profile.py tests/test_brain_data_registry.py tests/test_checkpoint_batched_validation.py tests/test_compare_realtime_profiles.py tests/test_core_relocation_audit.py
       - name: Checkout unchanged comparison baseline
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
@@ -81,11 +91,20 @@ jobs:
           PY
       - name: Compare exact matched profiles
         if: github.event_name == 'pull_request'
-        run: python -m evaluation.compare_realtime_profiles --baseline artifacts/baseline-profile-${{ matrix.device }}.json --candidate artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json --baseline-sha $(git -C profile-baseline rev-parse HEAD) --candidate-sha $(git rev-parse HEAD) --reduction-modes pair reward competitive --output artifacts/compare-profile-${{ matrix.device }}.json
+        shell: bash
+        run: |
+          python evaluation/core_relocation_audit.py --baseline-repo profile-baseline --candidate-repo . --output artifacts/core-relocation-audit.json
+          if python -c 'import json,sys; sys.exit(not json.load(open("artifacts/core-relocation-audit.json"))["exact_relocation"])'; then
+            flags=(--exact-scalar-reads)
+          else
+            flags=(--reduction-modes pair reward competitive)
+          fi
+          python -m evaluation.compare_realtime_profiles --baseline artifacts/baseline-profile-${{ matrix.device }}.json --candidate artifacts/heterogeneous-realtime-profile-${{ matrix.device }}.json --baseline-sha "$(git -C profile-baseline rev-parse HEAD)" --candidate-sha "$(git rev-parse HEAD)" "${flags[@]}" --output artifacts/compare-profile-${{ matrix.device }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: heterogeneous-realtime-profile-${{ matrix.device }}
           path: |
             artifacts/*profile-${{ matrix.device }}.json
+            artifacts/core-relocation-audit.json
           if-no-files-found: error
           retention-days: 14
