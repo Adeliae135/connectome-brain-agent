@@ -13,7 +13,7 @@ The runtime separates:
 - Apple Silicon tensor/kernel execution.
 - Model prototyping and scientific reference implementations.
 
-Framework choice is per workload and hardware, based on reproducible tests.
+Framework choice is per workload and hardware, based on reproducible tests. As of 2026-12-26, measured native CUDA and Metal profiles coexist with the PyTorch reference. GeNN, Arbor, MLX and other optional frameworks remain research candidates, not the only path to optimization. See [current evidence](CURRENT_EVIDENCE_AND_INTEGRATION.md) for fixed-weight versus learning rates and the separately scoped graph projection benchmark.
 
 ## 2. Framework roles
 
@@ -88,7 +88,7 @@ Each comparison must use equivalent:
 - Timestep, duration, random seed, precision, and recording configuration.
 
 Record warm-up, compilation, synchronization, and measurement boundaries.
-Separate initialization/compilation from steady-state simulation.
+Separate initialization/compilation from steady-state simulation. Record active fraction and graph structure, distinguish graph-only projection from a full neural step, and report inference separately from active plasticity. Large-scale tests run on verified free web/cloud resources, while GitHub CI uses bounded validation fixtures.
 
 ### Metrics
 
@@ -111,14 +111,14 @@ A backend is eligible only if it passes predeclared behavior tolerances. Raw
 throughput does not override scientific correctness. Report workload-specific
 results and unsupported features.
 
-## 6. Staged implementation plan
+## 6. Staged implementation plan (reference and candidate tracks)
 
 1. Freeze the existing PyTorch LIF/AdEx/synapse behavior in deterministic
    reference fixtures.
 2. Add a benchmark result schema containing workload, hardware, software,
    precision, correctness, performance, and provenance metadata.
 3. Define minimal backend-neutral contracts and a capability registry.
-4. Build a bounded GeNN LIF/AdEx point-neuron plus sparse-synapse proof of concept
+4. Qualify existing native CUDA/Metal paths with matched reference state, spike and checkpoint validation; test a bounded GeNN LIF/AdEx point-neuron plus sparse-synapse proof of concept
    on NVIDIA hardware.
 5. Build a bounded Arbor multi-compartment proof of concept and validate its
    CPU path on Apple Silicon.

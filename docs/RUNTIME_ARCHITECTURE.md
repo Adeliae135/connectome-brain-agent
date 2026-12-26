@@ -38,14 +38,15 @@ in `configs/brain_config.yaml`.
 
 ## State and concurrency contract
 
-The daemon uses one queue consumer and serializes all calls into the current
-stateful model. This is deliberate: cortical astrocyte and hippocampal plasticity
-buffers are still module-global, so parallel requests or separate sessions would
-currently contaminate each other's neural state.
+The daemon uses one queue consumer and serializes calls into the current
+stateful model. `BrainSessionState` now owns explicit cortical state as well as
+SSM, text context and previous sensory/prediction state. The model is passed this
+state explicitly; the old module-global fast-memory/glial/router-fatigue buffer
+limitation is no longer the documented design.
 
-`BrainSessionState` makes request history explicit but does not yet provide
-independent neural-state isolation. True multi-session operation is blocked until
-those model buffers are moved into explicit per-session state objects.
+This is not evidence of a concurrent multi-session service. Keep the existing
+serialized daemon boundary until model mutation, isolation, resource admission
+and parallel scheduling are explicitly validated.
 
 CPU-bound or blocking model/sensor calls are dispatched through
 `asyncio.to_thread`; model operations are still sequential and are never run
