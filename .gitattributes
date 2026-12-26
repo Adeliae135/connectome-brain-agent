@@ -69,3 +69,4 @@ evaluation/results/metal_streamed_fixed_compact_262144_sparse_qc.json -text
 evaluation/results/metal_streamed_fixed_compact_262144_stress_qc.json -text
 evaluation/results/metal_temporal_two_step_4096_qc.json -text
 evaluation/results/context_sequence_memory_qc.json -text
+evaluation/results/contextual_spike_qc.json -text

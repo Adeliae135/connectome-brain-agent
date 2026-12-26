@@ -23,3 +23,9 @@ Not a validated human or animal connectome, nor general inference.
 Further work: use spike observations from calibrated/real graph when
 available and examine novelty and noisy sequences before any prediction
 feedback. Existing sensory predictive control is not replaced.
+
+Final #502 CPU run 51962897188, actual 11 tests passed. Exact sidecar
+identity and restore successful. All 144 model output spike patterns were
+the complete population (0,1,2,3,4,5,6,7). Both depth1 and depth2
+predicted 72/72 held-out, coverage100%; no contextual benefit
+demonstrated because the circuit was saturated. Raw pinned evidence.
