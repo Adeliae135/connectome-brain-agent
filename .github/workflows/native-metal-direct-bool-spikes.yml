@@ -57,7 +57,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install torch==2.16.0 numpy psutil pytest
       - run: python -m pytest -q tests/test_native_metal_direct_bool_evidence.py
-      - name: Admit exact archived actual hardware evidence or require fresh measurement
+      - name: Admit exact archived actual hardware evidence or require fresh bounded regression
         id: proof
         run: |
           python - <<'PYCODE'
@@ -81,17 +81,17 @@ jobs:
           ).decode("utf-8").rstrip("\0").split("\0")) - {""}
           reuse = changed <= allowed
           print("Verified archived actual M4 evidence; exact measured executable tree unchanged." if reuse
-                else "Source tree changed; fresh real benchmark required.")
+                else "Source tree changed; fresh bounded 4K real regression required. 65K performance qualification is external.")
           print("Changed paths:", sorted(changed))
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:
               f.write("reuse="+str(reuse).lower()+"\n")
           PYCODE
-      - name: Fresh actual benchmark for changed executable source
+      - name: Fresh actual 4K regression for changed executable source
         if: steps.proof.outputs.reuse != 'true'
-        run: python -m evaluation.native_metal_direct_bool_spikes --neurons 65536 --output benchmark-results/native-metal-direct-bool-spikes.json
+        run: python -m evaluation.native_metal_direct_bool_spikes --neurons 4096 --output benchmark-results/native-metal-direct-bool-spikes-4096.json
       - uses: actions/upload-artifact@v4
         if: always() && steps.proof.outputs.reuse != 'true'
         with:
-          name: native-metal-direct-bool-spikes
-          path: benchmark-results/native-metal-direct-bool-spikes.json
+          name: native-metal-direct-bool-spikes-4096
+          path: benchmark-results/native-metal-direct-bool-spikes-4096.json
           if-no-files-found: error

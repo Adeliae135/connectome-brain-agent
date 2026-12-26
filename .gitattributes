@@ -88,3 +88,5 @@ evaluation/results/native_cuda_four_delay_t4_qc.json -text
 evaluation/results/native_cuda_budget_identity_t4_qc.json -text
 data/empirical/human_patchseq/l1_first_event_cohort.json -text
 data/empirical/h01/h01_network_reconciliation_summary.json -text
+evaluation/results/native_metal_register_bin_m4pro_qc.json -text
+evaluation/results/native_metal_register_bin_m4pro_manifest.json -text
