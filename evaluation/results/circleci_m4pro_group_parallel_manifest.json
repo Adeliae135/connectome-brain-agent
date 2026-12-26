@@ -1,0 +1,10 @@
+{
+  "source_head": "58a8f864d83029bc8ae1fec852039bd8e71afcd1",
+  "source_tree": "ed8821ca3c5ed9ec86928f2784da8a743ebaf6b1",
+  "circle_workflow": "2bf15937-bc66-410d-804b-4e43cfc186bc",
+  "circle_build_num": "15",
+  "circle_branch": "adelie/circleci-m4pro-group-parallel",
+  "cpu": "Apple M4 Pro (Virtual)",
+  "memsize": 30064771072,
+  "logical_cpu_count": 6
+}

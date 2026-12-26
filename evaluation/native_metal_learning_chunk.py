@@ -774,6 +774,48 @@ def vector_output_source(source):
     return source[:start]+integrate+source[end:]
 
 
+def compress_neuron_parameter_table(table):
+    """Checked exact FP32 bit dictionary across ten intrinsic fields."""
+    if table.ndim!=2 or table.shape[0]!=10 or table.dtype!=torch.float32 or not table.is_contiguous():
+        raise ValueError("neuron table must be contiguous ten-field FP32")
+    n=table.shape[1]
+    if not 1<=n<=2**20:raise ValueError("parameter table neuron count")
+    cpu=table.detach().cpu().contiguous()
+    if not bool(torch.isfinite(cpu).all()):raise ValueError("nonfinite intrinsic parameters")
+    rows=cpu.view(torch.int32).t().contiguous()
+    unique,inv=torch.unique(rows,dim=0,return_inverse=True)
+    count=unique.shape[0]
+    if not 1<=count<=4096 or count*40+n*4>=40*n:
+        raise ValueError("intrinsic parameter dictionary does not reduce bytes")
+    if not bool(((inv>=0)&(inv<count)).all()) or not torch.equal(unique.index_select(0,inv),rows):
+        raise ValueError("intrinsic parameter exact reconstruction failed")
+    compact=unique.t().contiguous().view(torch.float32)
+    return compact.to(table.device).contiguous(),inv.to(table.device,dtype=torch.int32).contiguous()
+
+
+def compact_neuron_parameter_source(source,count):
+    """Compile-time exact table stride; no change to the arithmetic."""
+    if type(count) is not int or not 1<=count<=4096:
+        raise ValueError("invalid intrinsic dictionary stride")
+    start=source.index("kernel void integrate_step(")
+    end=source.index("kernel void emit_project(",start)
+    x=source[start:end]
+    old="uint tid [[thread_position_in_grid]]) {"
+    if x.count(old)!=1:raise RuntimeError("intrinsic table source anchor changed")
+    # Buffer positions after the shared post-factor argument; unsupported
+    # alternate profiles are refused by constructor before compilation.
+    x=x.replace(old,"const device int* parameter_ids [[buffer(14)]],\n    "+old)
+    anchor="int i=int(tid), t=time_step[0]; if(i>=n)return;"
+    if x.count(anchor)!=1:raise RuntimeError("intrinsic index source anchor changed")
+    x=x.replace(anchor,anchor+f"\n    int pidx=parameter_ids[i];if(pidx<0||pidx>={count}){{ok[i]=0;return;}}")
+    for k in range(10):
+        old="params["+("i" if k==0 else "n+i" if k==1 else f"{k}*n+i")+"]"
+        new="params["+("pidx" if k==0 else f"{k*count}+pidx")+"]"
+        if x.count(old)!=1:raise RuntimeError("intrinsic field source anchor changed")
+        x=x.replace(old,new)
+    return source[:start]+x+source[end:]
+
+
 def checked_edge_group_size(value):
     if type(value) is not int or value not in (256,512):
         raise ValueError("native edge group size must be 256 or 512")
@@ -781,7 +823,7 @@ def checked_edge_group_size(value):
 
 
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False,group_parallel_projection=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False,group_parallel_projection=False,compact_neuron_count=None):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -828,6 +870,12 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
                 and not vector_output and ring_mask_size is None):
             raise ValueError("group-parallel projection requires separate packed scalar profile")
         source=group_parallel_projection_source(source,projection_word_bits)
+    if compact_neuron_count is not None:
+        if not (shared_post_factor and projection_word_bits is not None and target_block_bits is not None
+                and not shared_arrival and not shared_ring_slot and not fused_emit_learning and not paired_trace
+                and not vector_output and not conditional_arrival_store and not group_parallel_projection and ring_mask_size is None):
+            raise ValueError("intrinsic dictionary requires separate packed scalar profile")
+        source=compact_neuron_parameter_source(source,compact_neuron_count)
     return torch.mps.compile_shader(source)
 
 
@@ -966,7 +1014,7 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False,compact_neuron_parameters=False):
         if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
         self._edge_group_size=checked_edge_group_size(edge_group_size)
         if type(group_parallel_projection) is not bool:raise TypeError("group_parallel_projection must be boolean")
@@ -977,6 +1025,15 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
                 and not ring_mask and not conditional_arrival_store and not vector_output and edge_group_size==256):
             raise ValueError("group-parallel projection requires checked four-delay packed scalar edge256")
         self._group_parallel_projection=group_parallel_projection
+        if type(compact_neuron_parameters) is not bool:raise TypeError("compact_neuron_parameters must be boolean")
+        if compact_neuron_parameters and not (
+                packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity
+                and target_major and aggregate_edge_validity and target_block and projection_word
+                and not shared_arrival and not shared_ring_slot and not fused_emit_learning and not paired_trace
+                and not ring_mask and not conditional_arrival_store and not vector_output
+                and not group_parallel_projection and edge_group_size==256):
+            raise ValueError("intrinsic dictionary requires checked packed scalar edge256")
+        self._compact_neuron_parameters=compact_neuron_parameters
         if (vector_output or self._edge_group_size!=256) and not (
                 packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major
                 and aggregate_edge_validity and target_block and projection_word and not shared_arrival
@@ -1076,6 +1133,9 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._projection_group_tensors,*self._target_major_tensors))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
+        self._intrinsic_table_tensors=compress_neuron_parameter_table(self._native_table) if compact_neuron_parameters else ()
+        self._intrinsic_table_guard=tuple(t.clone() for t in self._intrinsic_table_tensors)
+        intrinsic_count=self._intrinsic_table_tensors[0].shape[1] if self._intrinsic_table_tensors else None
         c=self._config.conductance
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         if self._paired_trace and not reward:raise ValueError("paired trace requires reward plasticity")
@@ -1092,7 +1152,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output,self._group_parallel_projection)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output,self._group_parallel_projection,intrinsic_count)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -1108,8 +1168,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
         owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._projection_group_tensors,*self._target_major_tensors)
-        guarded=(*owned,self._native_table,self._constants)
-        guards=(*self._native_guard,self._table_guard,self._constants_guard)
+        guarded=(*owned,self._native_table,self._constants,*self._intrinsic_table_tensors)
+        guards=(*self._native_guard,self._table_guard,self._constants_guard,*self._intrinsic_table_guard)
         # Structural layout corruption fails before any shader could index it.
         if any(t.shape!=u.shape or t.dtype!=u.dtype or t.device!=u.device or not t.is_contiguous() for t,u in zip(guarded,guards,strict=True)):
             raise ValueError("native Metal learning layout metadata mismatch")
@@ -1119,6 +1179,8 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         else:
             layout_ok=torch.stack(tuple((t==u).all() for t,u in zip(guarded,guards,strict=True))).all()
             layout_ok=layout_ok & (torch.signbit(self._native_table)==torch.signbit(self._table_guard)).all() & (torch.signbit(self._constants)==torch.signbit(self._constants_guard)).all()
+            if self._intrinsic_table_tensors:
+                layout_ok=layout_ok & (torch.signbit(self._intrinsic_table_tensors[0])==torch.signbit(self._intrinsic_table_guard[0])).all()
             if self._target_major_tensors:
                 layout_ok=layout_ok & (torch.signbit(self._target_major_tensors[2])==torch.signbit(self._native_guard[-1])).all()
         if self._target_major_tensors:
@@ -1175,9 +1237,11 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         nt={"threads":[n,1,1],"group_size":[min(n,128),1,1]}
         et={"threads":[e,1,1],"group_size":[min(e,self._edge_group_size),1,1]}
         pt={"threads":[n*8,1,1],"group_size":[min(n,128),1,1]} if self._group_parallel_projection else nt
+        params=self._intrinsic_table_tensors[0] if self._intrinsic_table_tensors else self._native_table
+        param_extra=self._intrinsic_table_tensors[1:] if self._intrinsic_table_tensors else ()
         for t,mode in enumerate(modes):
             step=times[t:t+1]
-            self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,**nt)
+            self._library.integrate_step(state,drive,params,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,*param_extra,**nt)
             emit_extra=(history,ar,postarg,elarg,original,self._packed_edges[0],target,signal,ve,self._constants,mode_table) if self._fused_emit_learning else ()
             self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,*emit_extra,*self._projection_group_tensors,**pt)
             dispatch+=2
