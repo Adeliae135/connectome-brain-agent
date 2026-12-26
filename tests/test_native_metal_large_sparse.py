@@ -209,3 +209,18 @@ def test_actual_mps_dictionary_chunk_continuation():
     for field in ("spikes","voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
         assert torch.equal(torch.cat([getattr(a,field),getattr(b,field)]),getattr(native,field))
     assert_exact_sections(cpu_sections(b.final_state.to_sections(cfg)),cpu_sections(native.final_state.to_sections(cfg)))
+
+
+def test_archived_actual_extra_long_dictionary_measurement():
+    root=Path(__file__).resolve().parents[1]/"evaluation/results"
+    for name,digest in {
+        "circleci_m4pro_large_xlong_dictionary.json":"bdd1470b830d6f533606bb465a2bb29e88e6f79efdb7f6ae91d1e58433155286",
+        "circleci_m4pro_large_xlong_dictionary_manifest.json":"698693bdb04143ec5fc46258644c722115c0f5d3fea927b9f3e3285b55d1bd22",
+    }.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+    d=json.loads((root/"circleci_m4pro_large_xlong_dictionary.json").read_text())
+    validate_report(d,N,extra_long_horizon=True)
+    assert d["selection"]["qualified"] and d["selection"]["selected"]=="long"
+    m=json.loads((root/"circleci_m4pro_large_xlong_dictionary_manifest.json").read_text())
+    assert m["source_head"]=="f1c552ee087bd8bd15e75ad3388a01aa6012248b"
+    assert m["source_tree"]=="323ea7d43d69dd614ace2e5a134b40624cbd4589"
+    assert m["circle_build_num"]=="17" and m["cpu"]=="Apple M4 Pro (Virtual)"
