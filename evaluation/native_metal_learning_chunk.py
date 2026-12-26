@@ -581,6 +581,119 @@ def projection_word_source(source,bits):
     return source[:start]+s+source[end:]
 
 
+def pack_projection_group_ends(ptr,degree,key,target_ptr,present,n,d,e,bits):
+    """Two guarded int32 words per target encode eight cumulative uint8 ends.
+    
+    Reuse the validated packed projection word, require sorted live groups,
+    and prove the decoded intervals partition every original target row.
+    """
+    sb,gb=bits
+    if (type(n) is not int or not 1<=n<=2**20 or d!=4 or gb!=3 or
+            sb!=max(1,(n-1).bit_length()) or type(e) is not int or not 0<=e<2**31):
+        raise ValueError("group-parallel projection requires checked four-delay domain")
+    if any(x.dtype!=torch.int32 or x.ndim!=1 or x.device!=key.device or not x.is_contiguous()
+           for x in (ptr,degree,key,target_ptr)) or present.dtype!=torch.uint8 or present.device!=key.device or present.shape!=(8,):
+        raise ValueError("group-parallel layout metadata mismatch")
+    q,deg,k,b,pr=(x.cpu().long() for x in (ptr,degree,key,target_ptr,present))
+    if (q.shape!=((n+31)//32+1,) or deg.shape!=(n,) or b.shape!=(n+1,)
+            or int(q[0])!=0 or int(q[-1])!=(k.numel() if e else 0)
+            or int(b[0])!=0 or int(b[-1])!=e
+            or not bool(((deg>=0)&(deg<=255)).all())
+            or not torch.equal(b[1:]-b[:-1],deg)
+            or not bool(((q[1:]-q[:-1])>=0).all())
+            or not bool(((q[1:]-q[:-1])%32==0).all())
+            or not bool(((pr==0)|(pr==1)).all())):
+        raise ValueError("group-parallel pointer/degree/flag bounds")
+    if e:
+        target=torch.repeat_interleave(torch.arange(n,dtype=torch.long),deg)
+        rank=torch.arange(e,dtype=torch.long)-b[target]
+        address=q[target//32]+rank*32+target%32
+        if not bool(((address>=q[target//32])&(address<q[target//32+1])&(address<k.numel())).all()):
+            raise ValueError("group-parallel live slot bounds")
+        live=k[address]
+        grp=(live>>sb)&7
+        offset=live>>(sb+gb)
+        src=live&((1<<sb)-1)
+        if (not bool(((live>=0)&(src<n)&(offset>=0)&(offset<deg[target])).all())
+                or not bool((pr[grp]==1).all())
+                or not torch.equal((b[target]+offset).sort().values,torch.arange(e))
+                or not bool(((target[1:]>target[:-1])|(grp[1:]>=grp[:-1])).all())):
+            raise ValueError("group-parallel live group/order/row mismatch")
+        counts=torch.bincount(target*8+grp,minlength=n*8).reshape(n,8)
+    else:
+        counts=torch.zeros((n,8),dtype=torch.long)
+    ends=counts.cumsum(dim=1)
+    if not torch.equal(ends[:,-1],deg):raise ValueError("group-parallel partition mismatch")
+    words=torch.stack(tuple(sum(ends[:,4*w+g]<<(8*g) for g in range(4)) for w in range(2))).to(torch.int32).contiguous()
+    decoded=torch.stack(tuple((words[g//4].long()>>(8*(g%4)))&255 for g in range(8)),dim=1)
+    if not torch.equal(decoded,ends):raise ValueError("group-parallel end roundtrip failed")
+    return words.to(key.device).contiguous()
+
+
+def group_parallel_projection_source(source,bits):
+    """One thread per target x group; unique ring cell and failure-only validity."""
+    sb,gb=bits
+    if type(sb) is not int or not 1<=sb<=20 or gb!=3:
+        raise ValueError("group-parallel projection bit domain")
+    start=source.index("kernel void emit_project(")
+    end=source.index("inline float clip_local",start)
+    old=source[start:end]
+    if "const device int* target_ptr [[buffer(5)]]" not in old or "offset=packed>>" not in old:
+        raise ValueError("group-parallel projection requires checked packed word")
+    shader=r"""
+kernel void emit_project(
+    const device uchar* sp [[buffer(0)]],const device float* weights [[buffer(1)]],
+    const device int* ptr [[buffer(2)]],const device int* degree [[buffer(3)]],
+    const device int* key [[buffer(4)]],const device int* target_ptr [[buffer(5)]],
+    const device uchar* present [[buffer(6)]],
+    device float* pe [[buffer(7)]],device float* pi [[buffer(8)]],
+    device atomic_int* ok [[buffer(9)]],constant int* shape [[buffer(10)]],
+    constant int* time_step [[buffer(11)]],const device int* ends [[buffer(12)]],
+    uint tid [[thread_position_in_grid]]) {
+    int n=shape[0],d=shape[1],start=shape[2],e=shape[5],slots=shape[6];
+    int t=time_step[0],i=int(tid)%n,g=int(tid)/n;
+    if(g>=8)return;
+    if(d!=4){atomic_store_explicit(ok+i,0,memory_order_relaxed);return;}
+    int block=i/32,lane=i%32,base=ptr[block],bound=ptr[block+1],end=degree[i];
+    if(base<0||bound<base||bound>slots||(bound-base)%32!=0||end<0||end>255||end>(bound-base)/32){
+        atomic_store_explicit(ok+i,0,memory_order_relaxed);return;
+    }
+    int row_base=target_ptr[i],row_end=target_ptr[i+1];
+    if(row_base<0||row_end<row_base||row_end>e||row_end-row_base!=end){
+        atomic_store_explicit(ok+i,0,memory_order_relaxed);return;
+    }
+    uint word=as_type<uint>(ends[(g/4)*n+i]);
+    int hi=int((word>>(8*(g%4)))&255u),lo=0;
+    if(g>0){
+        uint prev=as_type<uint>(ends[((g-1)/4)*n+i]);
+        lo=int((prev>>(8*((g-1)%4)))&255u);
+    }
+    if(lo>hi||hi>end||(g==7&&hi!=end)||(!present[g]&&lo!=hi)){
+        atomic_store_explicit(ok+i,0,memory_order_relaxed);return;
+    }
+    if(!present[g])return;
+    float sum=0.0f;
+    for(int rank=lo;rank<hi;++rank){
+        int address=base+rank*32+lane,packed=key[address];
+        int group=(packed>>SOURCE_BITS)&7,source=packed&SOURCE_MASK,offset=packed>>OFFSET_SHIFT;
+        if(packed<0||group!=g||source<0||source>=n||offset<0||offset>=end){
+            atomic_store_explicit(ok+i,0,memory_order_relaxed);return;
+        }
+        if(sp[t*n+source])sum=sum+weights[row_base+offset];
+    }
+    int delay=1+g/2,slot=(start+t+delay)%d,pos=slot*n+i;
+    device float* ring=g%2?pi:pe;
+    float next=ring[pos]+sum;
+    if(!isfinite(sum)||sum<0.0f||!isfinite(next)||next<0.0f)
+        atomic_store_explicit(ok+i,0,memory_order_relaxed);
+    ring[pos]=next;
+}
+"""
+    shader=(shader.replace("SOURCE_BITS",str(sb)).replace("SOURCE_MASK",str((1<<sb)-1))
+            .replace("OFFSET_SHIFT",str(sb+gb)))
+    return source[:start]+shader.lstrip("\n")+source[end:]
+
+
 def power_two_ring_size(size):
     return type(size) is int and 1<=size<=1024 and size&(size-1)==0
 
@@ -668,7 +781,7 @@ def checked_edge_group_size(value):
 
 
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False,group_parallel_projection=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -708,6 +821,13 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
                 and not shared_ring_slot and ring_mask_size is None and not conditional_arrival_store):
             raise ValueError("vector output requires separate packed scalar learning")
         source=vector_output_source(source)
+    if type(group_parallel_projection) is not bool:raise TypeError("group_parallel_projection must be boolean")
+    if group_parallel_projection:
+        if not (projection_word_bits is not None and target_block_bits is not None and not shared_ring_slot
+                and not fused_emit_learning and not paired_trace and not shared_arrival and not conditional_arrival_store
+                and not vector_output and ring_mask_size is None):
+            raise ValueError("group-parallel projection requires separate packed scalar profile")
+        source=group_parallel_projection_source(source,projection_word_bits)
     return torch.mps.compile_shader(source)
 
 
@@ -846,9 +966,17 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False):
         if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
         self._edge_group_size=checked_edge_group_size(edge_group_size)
+        if type(group_parallel_projection) is not bool:raise TypeError("group_parallel_projection must be boolean")
+        if group_parallel_projection and not (
+                config.max_delay==4 and packed_edge_indices and single_pass_projection and shared_post_factor
+                and budget_identity and target_major and aggregate_edge_validity and target_block and projection_word
+                and not shared_arrival and not shared_ring_slot and not fused_emit_learning and not paired_trace
+                and not ring_mask and not conditional_arrival_store and not vector_output and edge_group_size==256):
+            raise ValueError("group-parallel projection requires checked four-delay packed scalar edge256")
+        self._group_parallel_projection=group_parallel_projection
         if (vector_output or self._edge_group_size!=256) and not (
                 packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major
                 and aggregate_edge_validity and target_block and projection_word and not shared_arrival
@@ -930,6 +1058,11 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             bptr,_=self._budget_layout
             key,projection_bits=pack_projection_word(ptr,degree,key,rows,bptr,g.n_pre,self._config.max_delay,g.edge_count)
             self._native_layout=(ptr,degree,key,bptr,present)
+        self._projection_group_tensors=()
+        if group_parallel_projection:
+            ptr,degree,key,bptr,present=self._native_layout
+            self._projection_group_tensors=(pack_projection_group_ends(ptr,degree,key,bptr,present,
+                g.n_pre,self._config.max_delay,g.edge_count,projection_bits),)
         self._shared_arrival_tensors=dense_arrival_layout(endpoints[0],endpoints[2],g.n_pre,self._config.max_delay) if shared_arrival else ()
         self._native_endpoints=endpoints
         self._target_block_bases=()
@@ -940,7 +1073,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
             self._target_block_bases=(base,)
         else:
             self._packed_edges=(pack_metal_learning_edges(endpoints[0],endpoints[2],endpoints[3],g.n_pre,self._config.max_delay),) if packed_edge_indices else ()
-        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._target_major_tensors))
+        self._native_guard=tuple(t.clone() for t in (*self._native_layout,*self._budget_layout,*endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._projection_group_tensors,*self._target_major_tensors))
         self._native_table=torch.stack([getattr(self._parameters,f.name) for f in fields(AdExParameters)]).contiguous()
         self._table_guard=self._native_table.clone()
         c=self._config.conductance
@@ -959,7 +1092,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output,self._group_parallel_projection)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0
@@ -967,13 +1100,14 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
     def _run_tensor_chunk(self,current_pA,neural,syn,pending_exc,pending_inh,plasticity,*,start,modulator,reward_active):
         steps,batch,n=current_pA.shape
         rings=pending_exc.shape[0];g=self._config.connectivity;e=g.edge_count
+        if self._group_parallel_projection and rings!=4:raise ValueError("group-parallel ring depth mismatch")
         if self._ring_mask_size is not None and rings!=self._ring_mask_size:
             raise ValueError("ring mask runtime depth mismatch")
         if batch!=1 or not 1<=n<=1048576 or not 1<=steps<=1000000 or n*steps*4>=2**31 or not 1<=rings<=1024 or n*rings*2>=2**31 or not 1<=self._config.substeps<=1000000 or not 0<=e<2**31:
             raise ValueError("native Metal learning batch one/int32 bounds")
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         modes=[(1 if reward_active is not None and not reward_active[i] else 2) if reward else 0 for i in range(steps)]
-        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._target_major_tensors)
+        owned=(*self._native_layout,*self._budget_layout,*self._native_endpoints,*self._packed_edges,*self._target_block_bases,*self._shared_arrival_tensors,*self._projection_group_tensors,*self._target_major_tensors)
         guarded=(*owned,self._native_table,self._constants)
         guards=(*self._native_guard,self._table_guard,self._constants_guard)
         # Structural layout corruption fails before any shader could index it.
@@ -1040,11 +1174,12 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         dispatch=0
         nt={"threads":[n,1,1],"group_size":[min(n,128),1,1]}
         et={"threads":[e,1,1],"group_size":[min(e,self._edge_group_size),1,1]}
+        pt={"threads":[n*8,1,1],"group_size":[min(n,128),1,1]} if self._group_parallel_projection else nt
         for t,mode in enumerate(modes):
             step=times[t:t+1]
             self._library.integrate_step(state,drive,self._native_table,pe,pi,spikes,out,vn,shape,self._constants,step,history,post,*post_extra,*arrival_extra,**nt)
             emit_extra=(history,ar,postarg,elarg,original,self._packed_edges[0],target,signal,ve,self._constants,mode_table) if self._fused_emit_learning else ()
-            self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,*emit_extra,**nt)
+            self._library.emit_project(spikes,warg,ptr,degree,key,rows,present,pe,pi,vn,shape,step,*emit_extra,*self._projection_group_tensors,**pt)
             dispatch+=2
             if e and not self._fused_emit_learning:
                 if self._packed_edges:

@@ -1306,6 +1306,61 @@ and must not be equated with uninstrumented throughput or biological
 performance. Only equal-mode stage ratios are interpretable; no change
 to default kernel, precision, or topology.
 
+### Equal-edge stage diagnostic: CircleCI #339
+
+Actual M4 Pro (Virtual), real MPS Event capability passed. Compare
+131,072 neurons × average 16 edges with 262,144 × average 8 edges,
+both 2,097,152 synthetic edges. Warm128/probe32; three instrumented
+runs per single stage and three separate uninstrumented probes.
+Independent references, native exact canonical continuation, restored
+checkpoint and instrumented output all passed; changed edges
+1,678,500 and 1,678,378 respectively. Measured median stage-marker
+interval sums (ms per 32-step probe):
+
+| Stage | 131K16 | 262K8 |
+| --- | ---: | ---: |
+| Integrate neuron state | 2.4183 | 5.3885 |
+| Emit / synapse delivery | 9.4772 | 12.9130 |
+| Update edge | 9.9042 | 9.6238 |
+| Apply budget | 2.4222 | 0.8685 |
+| Final post/history | 0.00442 | 0.00413 |
+
+The two separate uninstrumented probe medians were 138.284 and
+190.269ms. The intervals are not additive and cannot be divided by
+the uninstrumented wall to claim a GPU-stage share. The larger
+synthetic graph has the same edge count but different density and
+topology; it is not capability-equivalent. Signal delivery is the
+largest observed marker interval at 262K; neuron integration
+increases 2.23×, while edge update remains close. Prioritize signal
+delivery and integration rather than another small update-edge tweak.
+Pinned exact visible-text reconstructions:
+`evaluation/results/circleci_m4pro_large_stage.json`
+(30,910 bytes, `86820619e83af086b5ca470758b95c506fe2dbb47e68da77fb2150cb810615ed`),
+`evaluation/results/circleci_m4pro_large_stage_manifest.json`
+(357 bytes, `8110db3d713cbbf5519415b2dd945d054ba9ab7fccf62c3142e973045158e035`).
+[CircleCI #339](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/339/details?useNewPipelines=true).
+
+### Exact target/group-parallel signal delivery candidate
+
+Opt-in packed Metal experiment, restricted to the four-delay recurrent
+scalar FP32 profile. Instead of one serial incoming-edge scan per
+target, launch one thread per (delay/polarity group, target), in
+group-major order. Two int32 words (eight cumulative uint8 rank
+boundaries) per target retain the checked original stable row ordering;
+degree above 255 is refused rather than truncated. Each group writes
+its own ring cell. Preserve the original serial FP32 sum order within
+the group, +0 additions including local gaps, signed-zero behavior,
+all pointer/row/group validity checks, and existing failure-only
+semantics with a relaxed atomic zero store to the per-neuron validity
+buffer. Group metadata is protected by the same native guard.
+No new public execution profile or default. The extra metadata and
+guard cost 4,194,304 bytes at 262K; conservative total admission
+10,006,569,984 bytes. Benchmark same 262K/2.097M synthetic full
+competitive 1,024/512 FP32, five alternating paired timings, full
+native exact outputs and checkpoints, independent tiled reference,
+restore, threshold and actual learned edge checks. Do not promote
+or claim performance until actual hardware qualifies.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
