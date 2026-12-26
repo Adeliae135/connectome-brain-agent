@@ -1,7 +1,7 @@
 # Four-delay register-bin Metal projection screen
 
-**Status:** opt-in experiment, exact host-equivalent projection regression
-passed; no new actual Metal throughput evidence or default change.
+**Status:** opt-in experiment, exact host-equivalent and actual Metal validation
+passed; measured bounded improvement below the promotion criterion.
 
 ## Motivation
 
@@ -90,3 +90,41 @@ Regressions: `python -m unittest discover -s tests -p test_metal_register_bin_pr
 The optional actual-MPS test performs a 4K, 16-step reference and signed
 checkpoint restore check when run on an already-authorized Metal machine;
 do not separately allocate a GPU for it.
+
+## Actual M4 Pro screen (2026-12-26)
+
+CircleCI pipeline [477, job 21](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/477/details?useNewPipelines=true&workflowId=22856754-13a0-49b1-adad-9f173b592243)
+ran source head `08399456fde7a5ba491f82d906c557573d1e6b05`,
+tree `5c28e4f87a0b53e52e270de156b1b4ad51825e9a`, on an Apple M4
+Pro (Virtual), 6 logical CPUs, 28 GiB RAM, macOS 15.3.2, PyTorch 2.16.0.
+Actual GPU tensor execution and all four dedicated tests passed. The full
+bounded 262K/2.097M FP32 256/128 learning screen completed in one job
+(4m15s total, 853 free credits, 706 remaining).
+
+- Baseline 720.588771 steps/s; register-bin 753.712717 steps/s, +4.5968%.
+- Candidate won all five pairs; paired median ratio 1.04937348.
+- All 67,108,864 spike positions and 268,435,456 analog positions matched
+  exactly between the native paths; independent tiled reference had zero
+  spike mismatches, 7,514,795 spikes and 1,678,378 changed edges in each.
+  Checkpoint restoration and actual 116,508-spike threshold checks passed.
+- The predeclared 5% threshold was **not met**. No default promotion; the
+  existing path remains selected. Do not extrapolate these shorter-chunk
+  measurements to the previous 1,024/2,048-step records.
+
+Exact raw [report](../evaluation/results/native_metal_register_bin_m4pro_qc.json)
+SHA-256 `5d1d0839181c9d8a461a517822c7a83f8bc25e3ea06650336cf9c986fb270cdd`;
+[manifest](../evaluation/results/native_metal_register_bin_m4pro_manifest.json)
+SHA-256 `00bb5fc3f485740ce73a28dd0ac11843d1a2e4e7deda14b057d0156ddf3428a3`.
+
+The unrelated direct-bool 65K/512 GitHub benchmark refused its unchanged
+memory preflight on the free macOS runner (run 52007192079, job
+160802714414); its CPU and actual Metal unit tests passed. In accordance
+with the project's large-benchmark resource policy, PR CI runs a fresh
+4K full exact comparison on the public macOS runner rather than
+automatically allocating a large 65K run there. The 65K experiment
+remains available via the unchanged benchmark CLI on a verified
+adequate external free Metal resource, and fresh large-scale evidence is
+required before promotion of an altered direct-bool path. The failed
+65K admission is not a passed measurement, and no memory, numerical,
+or checkpoint guard is relaxed. Register bins explicitly cannot be
+combined with direct bool spikes.
