@@ -1,0 +1,793 @@
+{
+  "bins_per_episode": 12,
+  "kind": "flywire_episode_transfer_v1",
+  "motifs": [
+    [
+      2,
+      0,
+      3,
+      4
+    ],
+    [
+      3,
+      0,
+      2,
+      4
+    ],
+    [
+      4,
+      0,
+      3,
+      4
+    ]
+  ],
+  "readout_neurons": 3,
+  "results": {
+    "no_recurrence": {
+      "dense_sparse_exact": true,
+      "depth1": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "depth2": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "majority": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "phase": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "shuffled_depth2": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "frozen_exact": true,
+        "learned_transitions": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "stimulus_oracle": {
+        "accepted": 120,
+        "accepted_correct": 120,
+        "balanced_accuracy": 1.0,
+        "correct": 120,
+        "distinct_targets": 1,
+        "per_episode_correct": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "test_episodes": 12,
+      "test_undriven_spikes": 0,
+      "train_episodes": 16,
+      "train_undriven_spikes": 0
+    },
+    "source_graph": {
+      "dense_sparse_exact": true,
+      "depth1": {
+        "accepted": 0,
+        "accepted_correct": 0,
+        "balanced_accuracy": 0.2658119658119658,
+        "correct": 33,
+        "distinct_targets": 3,
+        "frozen_exact": true,
+        "learned_transitions": 14,
+        "per_episode_correct": [
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            1,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "depth2": {
+        "accepted": 72,
+        "accepted_correct": 36,
+        "balanced_accuracy": 0.4982905982905983,
+        "correct": 63,
+        "distinct_targets": 3,
+        "frozen_exact": true,
+        "learned_transitions": 31,
+        "per_episode_correct": [
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "majority": {
+        "accepted": 0,
+        "accepted_correct": 0,
+        "balanced_accuracy": 0.3333333333333333,
+        "correct": 36,
+        "distinct_targets": 3,
+        "per_episode_correct": [
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "phase": {
+        "accepted": 84,
+        "accepted_correct": 24,
+        "balanced_accuracy": 0.31367521367521367,
+        "correct": 36,
+        "distinct_targets": 3,
+        "per_episode_correct": [
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            2,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "shuffled_depth2": {
+        "accepted": 0,
+        "accepted_correct": 0,
+        "balanced_accuracy": 0.5273504273504274,
+        "correct": 60,
+        "distinct_targets": 3,
+        "frozen_exact": true,
+        "learned_transitions": 43,
+        "per_episode_correct": [
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "stimulus_oracle": {
+        "accepted": 96,
+        "accepted_correct": 36,
+        "balanced_accuracy": 0.40256410256410263,
+        "correct": 48,
+        "distinct_targets": 3,
+        "per_episode_correct": [
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            3,
+            10
+          ]
+        ],
+        "scored_bins": 120
+      },
+      "test_episodes": 12,
+      "test_undriven_spikes": 147,
+      "train_episodes": 16,
+      "train_undriven_spikes": 202
+    }
+  },
+  "scored_start_bin": 2,
+  "subset_sha256": "5f4700a8de1e00d9d715178709dc40986411e765f48c2fa4b839cbe5774e84b9",
+  "test_jitter_steps": [
+    12,
+    25
+  ],
+  "test_orders": [
+    [
+      2,
+      0,
+      1
+    ],
+    [
+      2,
+      1,
+      0
+    ]
+  ],
+  "train_jitter_steps": [
+    0,
+    10
+  ],
+  "train_orders": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      2,
+      1
+    ],
+    [
+      1,
+      0,
+      2
+    ],
+    [
+      1,
+      2,
+      0
+    ]
+  ]
+}
