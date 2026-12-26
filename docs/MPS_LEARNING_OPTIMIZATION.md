@@ -1361,6 +1361,43 @@ native exact outputs and checkpoints, independent tiled reference,
 restore, threshold and actual learned edge checks. Do not promote
 or claim performance until actual hardware qualifies.
 
+### Target/group-parallel result: CircleCI #344
+
+Actual M4 Pro (Virtual), 262,144 neurons and 2,097,152 synthetic
+edges (mean eight), matched FP32 competitive 1,024/512 learning:
+serial 1,069.8920 vs group-parallel 1,002.5379 steps/s (-6.2954%;
+paired median -6.3317%, 0/5 faster). NOT qualified; keep the original
+serial default and explicitly opt-in experiment only. Both full
+268,435,456 spike / 1,073,741,824 analog positions, 29,884,416 spikes,
+1,678,378 learned edges, 116,508 exact threshold events, zero spike
+mismatch, independent reference/restore and exact native checkpoints
+passed. Metadata/guard adds 4,194,304 bytes. Pinned reconstructions:
+`evaluation/results/circleci_m4pro_group_parallel.json` (6,136 bytes,
+`1cf64da9a3044d0262d27b78373cf5129c2e83a7bef32abd3dd794e36610605d`),
+`evaluation/results/circleci_m4pro_group_parallel_manifest.json` (360 bytes,
+`ac1dcd21913cb69a9f29e43449fd09d394c47f70b9763e5fbc41952d6b9d9b75`).
+[CircleCI #344](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/344/details?useNewPipelines=true).
+
+### Exact repeated intrinsic parameter dictionary
+
+The large-stage diagnosis measured the integration marker interval
+increasing 2.23x with twice the neurons at equal edge count. This
+candidate reduces repeated intrinsic parameter reads instead of
+altering arithmetic. An explicit separate FP32 scalar edge256 mode
+constructs exact unique ten-field FP32 rows by their int32 bits, with
+index reconstruction validated, finite/size limits, signed zeros
+retained, original full table and guard preserved. Only compile-time
+intrinsic table stride and per-neuron ID lookup change; all state
+equations, FP operations, checkpoints and failure predicates remain.
+Tables without reduced representation or above 4,096 unique rows
+are refused. In the synthetic workload of five unique parameter rows,
+the lookup representation is 1,048,776 bytes vs 10,485,760 original
+at 262K, about 90% smaller. The original table remains resident, so
+this is representation bytes, not measured physical bandwidth or
+total memory savings. Reserve both extra dictionary and guard;
+matched actual full 1024/512 reference and timing gate required.
+No default change and no biological equivalence claim.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical

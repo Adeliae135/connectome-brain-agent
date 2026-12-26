@@ -1,0 +1,238 @@
+{
+  "benchmark_kind": "native_metal_group_parallel_projection_v1",
+  "environment": {
+    "timestamp_utc": "2026-12-25T20:09:10.065358+00:00",
+    "python": "3.13.3",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.3.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 6,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": null,
+    "github_run_id": null
+  },
+  "status": "complete",
+  "condition": {
+    "neurons": 262144,
+    "edges": 2097152,
+    "edges_per_neuron": 8,
+    "steps": 1024,
+    "chunk": 512,
+    "reference_tile": 64,
+    "learning": "competitive"
+  },
+  "geometry": [
+    128,
+    256
+  ],
+  "projection_threads": {
+    "base": 262144,
+    "group": 2097152
+  },
+  "group_metadata_bytes": 2097152,
+  "limitations": [
+    "Only emission dispatch geometry and checked group boundaries; same exact per-group sum order and full FP32 outputs.",
+    "Same packed scalar edge256, one emission dispatch per step. New synthetic degree8, no claim of biological equivalence or physical bandwidth."
+  ],
+  "exact_native": {
+    "base": {
+      "full_outputs": "passed",
+      "checkpoint": "passed",
+      "spike_positions": 268435456,
+      "analog_positions": 1073741824,
+      "native_calls": {
+        "steps": 1024,
+        "chunks": 2,
+        "last_dispatches": 1601
+      }
+    },
+    "group": {
+      "full_outputs": "passed",
+      "checkpoint": "passed",
+      "spike_positions": 268435456,
+      "analog_positions": 1073741824,
+      "native_calls": {
+        "steps": 1024,
+        "chunks": 2,
+        "last_dispatches": 1601
+      }
+    }
+  },
+  "preflight": {
+    "neurons": 262144,
+    "edges": 2097152,
+    "edges_per_neuron": 8,
+    "plasticity_elements": 7602176,
+    "plasticity_limit": 10000000,
+    "pending_elements": 2097152,
+    "pending_limit": 10000000,
+    "state_allowed": true,
+    "ledger": {
+      "native_trace_reserve": 4563402752,
+      "reference_trace_reserve": 1140850688,
+      "edge_reserve": 536870912,
+      "fixed_reserve": 1073741824,
+      "bounded_drive_and_basis_reserve": 1613767680,
+      "second_static_layout_reserve": 536870912,
+      "projection_group_metadata_and_guard": 4194304
+    },
+    "floor_bytes": 3221225472,
+    "estimate_bytes": 9469699072,
+    "extra_headroom_bytes": 536870912,
+    "required_bytes": 10006569984,
+    "host_available_bytes": 24397643776,
+    "mps_recommended_bytes": 20043186176,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "input_exact": {
+    "drive_positions": 268435456,
+    "reward_positions": 1024,
+    "positive": 64,
+    "negative": 64
+  },
+  "timing": {
+    "base": {
+      "samples_seconds": [
+        0.9571059589999891,
+        0.9604797909999832,
+        0.9574911670000006,
+        0.9550778750000006,
+        0.9513300000000129
+      ],
+      "median_seconds": 0.9571059589999891,
+      "steps_s": 1069.8919909242898,
+      "neuron_steps_s": 280465766.068857
+    },
+    "group": {
+      "samples_seconds": [
+        1.0218032090000122,
+        1.0262268749999919,
+        1.0206651249999936,
+        1.013596750000005,
+        1.0214077919999909
+      ],
+      "median_seconds": 1.0214077919999909,
+      "steps_s": 1002.5378776432999,
+      "neuron_steps_s": 262809289.3969252
+    }
+  },
+  "sample_orders": [
+    [
+      "base",
+      "group"
+    ],
+    [
+      "group",
+      "base"
+    ],
+    [
+      "base",
+      "group"
+    ],
+    [
+      "group",
+      "base"
+    ],
+    [
+      "base",
+      "group"
+    ]
+  ],
+  "native_calls": {
+    "base": {
+      "steps": 6144,
+      "chunks": 12,
+      "last_dispatches": 1601
+    },
+    "group": {
+      "steps": 6144,
+      "chunks": 12,
+      "last_dispatches": 1601
+    }
+  },
+  "paired": {
+    "group": {
+      "ratios": [
+        0.9366832581556099,
+        0.9359331882630639,
+        0.938105107686526,
+        0.9422661181579322,
+        0.9313909757211069
+      ],
+      "median_ratio": 0.9366832581556099,
+      "faster_pairs": 0,
+      "median_throughput_ratio": 0.9370458757964886
+    }
+  },
+  "selection": {
+    "selected": "base",
+    "qualified": false,
+    "min_gain": 1.05,
+    "min_wins": 4
+  },
+  "independent_parity": {
+    "base": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.0003662109375,
+        "inhibitory_current_pA": 7.62939453125e-05
+      },
+      "spike_mismatches": 0,
+      "spikes": 29884416,
+      "changed_batch_edges": 1678378,
+      "checkpoint_tensor_bytes": 39845888,
+      "compared_spike_positions": 268435456,
+      "compared_analog_positions": 1073741824,
+      "native_chunks": 2,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 2281701376,
+      "max_reference_trace_bytes": 285212672,
+      "max_simultaneous_trace_bytes": 2566914048
+    },
+    "group": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 0.0001220703125,
+        "excitatory_current_pA": 0.00030517578125,
+        "inhibitory_current_pA": 8.7738037109375e-05
+      },
+      "spike_mismatches": 0,
+      "spikes": 29884416,
+      "changed_batch_edges": 1678378,
+      "checkpoint_tensor_bytes": 39845888,
+      "compared_spike_positions": 268435456,
+      "compared_analog_positions": 1073741824,
+      "native_chunks": 2,
+      "reference_tiles": 16,
+      "max_native_trace_bytes": 2281701376,
+      "max_reference_trace_bytes": 285212672,
+      "max_simultaneous_trace_bytes": 2566914048
+    }
+  },
+  "threshold": {
+    "base": {
+      "spikes": 116508,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "group": {
+      "spikes": 116508,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "native_exact_checkpoint": "passed"
+}
