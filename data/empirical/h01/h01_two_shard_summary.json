@@ -1,0 +1,102 @@
+{
+  "annotations": [
+    {
+      "both_missing": 0,
+      "missing_post": 22344,
+      "missing_pre": 13235,
+      "records": 998235
+    },
+    {
+      "both_missing": 0,
+      "missing_post": 22351,
+      "missing_pre": 13383,
+      "records": 998694
+    }
+  ],
+  "complete_connectome": false,
+  "evidence": {
+    "first": {
+      "directed_pairs": 962391,
+      "named_directed_pairs": 549,
+      "named_largest_strong": 2,
+      "named_largest_weak": 6,
+      "named_linked": 11785,
+      "named_max_outdegree": 3,
+      "named_multiplicity": 557,
+      "named_participating": 1005,
+      "named_reciprocal_directed_pairs": 2,
+      "named_source_types": {
+        "INTERNEURON": 238,
+        "PYRAMIDAL": 767
+      },
+      "named_strong_components": 1004,
+      "named_weak_components": 457,
+      "segment_vertices": 1638507,
+      "synapse_multiplicity": 962656,
+      "valid_endpoint_annotations": 962656
+    },
+    "overlapping_directed_segment_pairs": 486,
+    "overlapping_named_directed_pairs": 7,
+    "second": {
+      "directed_pairs": 962703,
+      "named_directed_pairs": 525,
+      "named_largest_strong": 1,
+      "named_largest_weak": 7,
+      "named_linked": 11756,
+      "named_max_outdegree": 3,
+      "named_multiplicity": 528,
+      "named_participating": 954,
+      "named_reciprocal_directed_pairs": 0,
+      "named_source_types": {
+        "INTERNEURON": 226,
+        "PYRAMIDAL": 728
+      },
+      "named_strong_components": 954,
+      "named_weak_components": 429,
+      "segment_vertices": 1638887,
+      "synapse_multiplicity": 962960,
+      "valid_endpoint_annotations": 962960
+    },
+    "site_pair_overlap": 0,
+    "union": {
+      "directed_pairs": 1924608,
+      "named_directed_pairs": 1067,
+      "named_largest_strong": 2,
+      "named_largest_weak": 15,
+      "named_linked": 12238,
+      "named_max_outdegree": 4,
+      "named_multiplicity": 1085,
+      "named_participating": 1786,
+      "named_reciprocal_directed_pairs": 2,
+      "named_source_types": {
+        "INTERNEURON": 416,
+        "PYRAMIDAL": 1370
+      },
+      "named_strong_components": 1785,
+      "named_weak_components": 720,
+      "segment_vertices": 3133443,
+      "synapse_multiplicity": 1925616,
+      "valid_endpoint_annotations": 1925616
+    },
+    "unique_site_pairs": 1996929
+  },
+  "kind": "h01_two_shard_structure_v1",
+  "physiological_sign_qualified": false,
+  "soma_sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+  "source_pins": [
+    {
+      "generation": "1691593249270082",
+      "records": 998235,
+      "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+      "size": 197344616,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082"
+    },
+    {
+      "generation": "1691593311327289",
+      "records": 998694,
+      "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+      "size": 197434059,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000001?generation=1691593311327289"
+    }
+  ]
+}
