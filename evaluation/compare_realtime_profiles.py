@@ -5,7 +5,8 @@ import math
 from pathlib import Path
 
 
-def compare(baseline, candidate, *, reduction_modes=("fixed", "pair", "reward", "competitive")):
+def compare(baseline, candidate, *, reduction_modes=("fixed", "pair", "reward", "competitive"),
+            exact_scalar_reads=False):
     if not reduction_modes or len(set(reduction_modes)) != len(reduction_modes) or any(
             mode not in ("fixed", "pair", "reward", "competitive") for mode in reduction_modes):
         raise ValueError("invalid scalar-read reduction modes")
@@ -46,7 +47,11 @@ def compare(baseline, candidate, *, reduction_modes=("fixed", "pair", "reward", 
             if ai["status"] == bi["status"] == "measured_host_only":
                 before, after = (i["selected_operators"]["aten::item"]["calls"] for i in (ai,bi))
                 row.update(baseline_scalar_reads=before,candidate_scalar_reads=after)
-                if key[1] in reduction_modes:
+                if exact_scalar_reads:
+                    row["scalar_read_requirement"] = "exact_equality"
+                    if after != before:
+                        raise ValueError(f"scalar read count changed in exact relocation: {key}")
+                elif key[1] in reduction_modes:
                     row["scalar_read_requirement"] = "strict_reduction"
                     if after >= before:
                         raise ValueError(f"scalar read reduction not demonstrated: {key}")
@@ -55,6 +60,8 @@ def compare(baseline, candidate, *, reduction_modes=("fixed", "pair", "reward", 
                     if after > before:
                         raise ValueError(f"scalar read regression: {key}")
             else:
+                if exact_scalar_reads:
+                    raise ValueError(f"scalar read equality not measured: {key}")
                 row["scalar_read_comparison"] = "unavailable"
         rows.append(row)
     return rows
@@ -69,13 +76,17 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--reduction-modes",nargs="+",choices=("fixed","pair","reward","competitive"),
                    default=("fixed","pair","reward","competitive"))
+    p.add_argument("--exact-scalar-reads", action="store_true",
+                   help="Require exact scalar counts for verified byte-identical layout moves.")
     a=p.parse_args()
     baseline=json.loads(a.baseline.read_text())
     candidate=json.loads(a.candidate.read_text())
-    rows=compare(baseline,candidate,reduction_modes=a.reduction_modes)
+    rows=compare(baseline,candidate,reduction_modes=a.reduction_modes,
+                 exact_scalar_reads=a.exact_scalar_reads)
     a.output.write_text(json.dumps({"baseline_sha":a.baseline_sha,"candidate_sha":a.candidate_sha,
         "config":candidate["config"],"environment":candidate["environment"],"rows":rows,
-        "scalar_read_reduction_modes":a.reduction_modes,
+        "scalar_read_reduction_modes": [] if a.exact_scalar_reads else a.reduction_modes,
+        "exact_scalar_reads":a.exact_scalar_reads,
         "limitations":"Baseline then candidate on same runner; runtime variation is not excluded. CPU host reads, not GPU kernel timings."},indent=2))
     print("Matched rows:",len(rows))
     for row in rows:

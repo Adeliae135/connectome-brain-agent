@@ -71,5 +71,27 @@ class ComparisonTests(unittest.TestCase):
             compare(self.base,self.candidate,reduction_modes=("pair","reward","competitive"))
 
 
+    def test_exact_relocation_requires_measured_equality_not_faster_timings(self):
+        candidate = deepcopy(self.base)
+        rows = compare(self.base, candidate, exact_scalar_reads=True)
+        self.assertEqual(sum(r.get("scalar_read_requirement") == "exact_equality" for r in rows), 8)
+        with self.assertRaisesRegex(ValueError, "reduction not demonstrated"):
+            compare(self.base, candidate)  # normal performance gate remains strict
+        row = candidate["results"][2]
+        row["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"] = 99
+        with self.assertRaisesRegex(ValueError, "scalar read count changed"):
+            compare(self.base, candidate, exact_scalar_reads=True)
+        row["instrumentation"]["operator_profile"]["selected_operators"]["aten::item"]["calls"] = 101
+        with self.assertRaisesRegex(ValueError, "scalar read count changed"):
+            compare(self.base, candidate, exact_scalar_reads=True)
+        row["instrumentation"]["operator_profile"]["status"] = "unavailable"
+        with self.assertRaisesRegex(ValueError, "scalar read equality not measured"):
+            compare(self.base, candidate, exact_scalar_reads=True)
+        candidate = deepcopy(self.base)
+        candidate["results"][0]["parity"]["spike_mismatches"] = 1
+        with self.assertRaisesRegex(ValueError, "reference parity failed"):
+            compare(self.base, candidate, exact_scalar_reads=True)
+
+
 if __name__ == "__main__":
     unittest.main()
