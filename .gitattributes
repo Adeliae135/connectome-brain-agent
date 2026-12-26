@@ -45,3 +45,5 @@ evaluation/results/metal_bitset_delay_flag_sell_4096_qc.json -text
 evaluation/results/metal_bitset_delay_flag_sell_65536_qc.json -text
 evaluation/results/metal_intrinsic_dictionary_sell_4096_qc.json -text
 evaluation/results/metal_intrinsic_dictionary_sell_65536_qc.json -text
+evaluation/results/metal_vector_intrinsic_dictionary_sell_4096_qc.json -text
+evaluation/results/metal_vector_intrinsic_dictionary_sell_65536_qc.json -text
