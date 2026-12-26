@@ -1,0 +1,22 @@
+name: H01 sparse frontier transport proof
+on:
+  pull_request:
+    paths:
+      - "data/microconnectome/h01_sparse_transport.py"
+      - "tests/test_h01_sparse_transport.py"
+      - "data/empirical/h01/h01_sparse_transport_summary.json"
+      - ".github/workflows/h01-sparse-transport.yml"
+permissions:
+  contents: read
+jobs:
+  small-cpu-proof:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy scipy pytest
+      - run: python -m pytest -q tests/test_h01_sparse_transport.py
