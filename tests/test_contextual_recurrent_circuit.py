@@ -49,7 +49,7 @@ def test_actual_spike_observer_does_not_change_circuit():
         observed.extend(o.patterns)
     assert any(p!=(m.neurons,) for p in observed)
     assert all(c.step==11 for c in s.contexts)
-    restored=m.restore_state(s.to_sections())
+    restored=m.restore_state(m.to_sections(s))
     inp=torch.zeros((2,4),dtype=torch.float32)
     a,x=m.step(inp,s,step_index=12,dt_ms=5.,learn_context=False)
     b,y=m.step(inp,restored,step_index=12,dt_ms=5.,learn_context=False)
