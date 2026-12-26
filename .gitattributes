@@ -23,3 +23,5 @@ evaluation/results/circleci_m4pro_large_xlong_dictionary.json -text
 evaluation/results/circleci_m4pro_large_xlong_dictionary_manifest.json -text
 evaluation/results/circleci_m4pro_conditional_projection_store.json -text
 evaluation/results/circleci_m4pro_conditional_projection_store_manifest.json -text
+evaluation/results/native_metal_ragged_long_dictionary_m4pro_qc.json -text
+evaluation/results/native_metal_ragged_long_dictionary_m4pro_manifest.json -text
