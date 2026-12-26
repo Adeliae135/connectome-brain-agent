@@ -33,3 +33,5 @@ evaluation/results/metal_fixed_activity_scale_4096_qc.json -text
 evaluation/results/metal_fixed_activity_scale_65536_qc.json -text
 evaluation/results/metal_fixed_activity_scale_131072_qc.json -text
 evaluation/results/metal_fixed_activity_scale_262144_qc.json -text
+evaluation/results/metal_activity_flag_sell_4096_qc.json -text
+evaluation/results/metal_activity_flag_sell_65536_qc.json -text
