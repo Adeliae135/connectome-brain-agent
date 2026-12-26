@@ -1,0 +1,120 @@
+{
+  "byid_sample_checks": [
+    {
+      "direction": "A\u2192B",
+      "geometry_code_and_endpoints_exact": true,
+      "source": {
+        "generation": "1627588718042787",
+        "sha256": [
+          "7fcb4158e290d362dc8929a659c2d34f0837b6ad151b3a1bb2afe90eb9c92951",
+          "9419f74865649f2cc4997e3d9d61ed55ff4187821b9496c32d823814153086e5",
+          "ea299d21dfbec5da8124848d1fd639d07bed9a726a18961a75680a1cbbd43087"
+        ],
+        "sizes": [
+          16,
+          873,
+          59
+        ]
+      }
+    },
+    {
+      "direction": "A\u2192B",
+      "geometry_code_and_endpoints_exact": true,
+      "source": {
+        "generation": "1627588713330723",
+        "sha256": [
+          "decb4468c02c8fd08cc02dc62c1af176aed6815e6c64c784217699dbedb48ac1",
+          "af706b81a8a2486e676a185d5a031041426cc54942f217f6ff25dee30536d762",
+          "ce8b907310fcd41f5a0ea76e7fe58a6503d7fea092a36facf6584d0c25379166"
+        ],
+        "sizes": [
+          16,
+          870,
+          59
+        ]
+      }
+    }
+  ],
+  "bytes_transferred": 95063,
+  "full_network_claim": false,
+  "intersection_counts": {
+    "A\u2192B": 2,
+    "B\u2192A": 0
+  },
+  "kind": "h01_targeted_relationship_pilot_v1",
+  "physiological_sign_qualified": false,
+  "prior_A_to_B_multiplicity": 1,
+  "prior_selected_component_size": 15,
+  "range_requests": 18,
+  "relationship_lists": {
+    "A_post_synaptic_cell": {
+      "annotations": 1827,
+      "source": {
+        "generation": "1627588819030767",
+        "sha256": [
+          "cd28a9fa8fe9ec3dd2af3567313958d19e9fb047f87fdc5438e1d16e3051e7e9",
+          "37792bb394bd8cb34bff4705060f4bea914c68ed65040ae0e0e268768183d974",
+          "53d24ba5e2d56c45b2f6b78cd9d304146b9bd84352ae8bbb32f0d3495d50c4ac"
+        ],
+        "sizes": [
+          16,
+          2190,
+          36666
+        ]
+      }
+    },
+    "A_pre_synaptic_cell": {
+      "annotations": 63,
+      "source": {
+        "generation": "1627588803164785",
+        "sha256": [
+          "2397e178fcae805580603f9382345fc8c121c20434cd76ded923e280a713bc2c",
+          "c8c77c1c9511d228e7b31a44c5395415b3e25bc1b6103917a89be9ac0b157df3",
+          "8cf2903b6e09148672edec272073984355a67a8f5905bb8882cbaab543efc0a4"
+        ],
+        "sizes": [
+          16,
+          1867,
+          1413
+        ]
+      }
+    },
+    "B_post_synaptic_cell": {
+      "annotations": 2292,
+      "source": {
+        "generation": "1627588810708002",
+        "sha256": [
+          "a7b23078d0c09ecb7815dca0607f93b28f5c415b49c146a1c61f0964091a0ba6",
+          "75b9c42c2d65586da02bb7068f799a900a0f277a2009bc033f41299c189cabdc",
+          "e0f4bfbbea982985190b6cabf4c026c8fefb096e2517263f1548011aa7351ef3"
+        ],
+        "sizes": [
+          16,
+          2840,
+          45324
+        ]
+      }
+    },
+    "B_pre_synaptic_cell": {
+      "annotations": 3,
+      "source": {
+        "generation": "1627588803164785",
+        "sha256": [
+          "0706b6dbc62da2a7a798406cf51452f631d20cf2a8be82a152d16ebdf9b5b290",
+          "2984f2361d025db84de24a93f54267b25cac5430c562a0ba53e71fbd5cc38a1d",
+          "5d3e6fd4b2c590955f53264826ec3cfb61b859cab10846893003deaa42cf0245"
+        ],
+        "sizes": [
+          16,
+          2704,
+          102
+        ]
+      }
+    }
+  },
+  "source_cell_types": [
+    "PYRAMIDAL",
+    "INTERNEURON"
+  ],
+  "source_info_sha256": "3b81ffe96235db87df8c906cce615a386342fa28a8bc4d9b8ab18068d30cdd35"
+}
