@@ -11,7 +11,8 @@ import torch
 from core.learning_execution import prepare_learning_circuit
 from evaluation.heterogeneous_learning_benchmark import learning_workload,_check_prepared
 from evaluation.native_metal_large_sparse import (N,STEPS,CHUNKS,TILE,FANOUT,dimensions,planning,
-    condition_report,create_sparse_workload,validate_report,horizon_spec,benchmark_kind)
+    condition_report,create_sparse_workload,validate_report,horizon_spec,benchmark_kind,
+    intrinsic_layout,prepare_dictionary,verify_intrinsic_layout)
 from evaluation.native_metal_combined_scale import expected_calls
 from evaluation.native_metal_launch_geometry import sample_orders,paired_selection
 from evaluation.native_metal_streamed_drive import make_chunk
@@ -71,15 +72,18 @@ def test_actual_large_cpu_state():
     assert state.spike_history.numel()==N*4
 
 
-def _fixture(n,long_horizon=False):
-    steps,chunks=horizon_spec(long_horizon)
+def _fixture(n,long_horizon=False,*,extra_long_horizon=False):
+    steps,chunks=horizon_spec(long_horizon,extra_long_horizon=extra_long_horizon)
     # Validator unit-test fixture only, not actual performance evidence.
-    plan=planning(n,long_horizon)
-    d={"benchmark_kind":benchmark_kind(long_horizon),"status":"complete",
-       "environment":{"device_type":"mps","mps_available":True},"condition":condition_report(n,long_horizon),
+    plan=planning(n,long_horizon,extra_long_horizon=extra_long_horizon)
+    d={"benchmark_kind":benchmark_kind(long_horizon,extra_long_horizon=extra_long_horizon),"status":"complete",
+       "environment":{"device_type":"mps","mps_available":True},"condition":condition_report(n,long_horizon,extra_long_horizon=extra_long_horizon),
        "preflight":dict(plan,allowed=True,host_available_bytes=plan["required_bytes"],mps_recommended_bytes=plan["required_bytes"],mps_driver_allocated_bytes=0),
        "basis_bytes":n*8,"native_exact_checkpoint":"passed","threshold":{"native":{"spikes":1,"spike_mismatches":0,"max_abs_voltage_error":0.,"checkpoint":"passed"}},
        "input_exact":{},"parity":{},"timing":{},"native_calls":{},"sample_orders":sample_orders(tuple(chunks))}
+    if extra_long_horizon:
+        d["intrinsic_table"]=intrinsic_layout(n)
+        d["threshold"]["native"]["spikes"]={4096:1820,N:116508}[n]
     for k,c in chunks.items():
         d["input_exact"][k]={"drive_positions":n*steps,"reward_positions":steps,"positive":steps//16,"negative":steps//16,
                             "max_generated_drive_bytes":n*c*4}
@@ -158,3 +162,50 @@ def test_archived_actual_sparse_measurement():
     assert m["source_head"]=="0ecf7758f65e0d0e41f3ba1edc304c307613f727"
     assert m["source_tree"]=="ab4ac2e1c033e26fb1a6379b243a2b5fd35043ef"
     assert m["circle_build_num"]=="12"
+
+
+def test_extra_long_horizon_fails_closed_and_keeps_old_decoders():
+    assert horizon_spec(extra_long_horizon=True)==(2048,{"base":512,"long":1024})
+    with pytest.raises(ValueError):horizon_spec(True,extra_long_horizon=True)
+    with pytest.raises(TypeError):horizon_spec(extra_long_horizon=1)
+    for n in (4096,N):
+        a,b,c=planning(n),planning(n,True),planning(n,extra_long_horizon=True)
+        assert a["plasticity_elements"]==b["plasticity_elements"]==c["plasticity_elements"]
+        assert a["pending_elements"]==b["pending_elements"]==c["pending_elements"]
+        assert a["required_bytes"]<=b["required_bytes"]<=c["required_bytes"]
+        assert c["ledger"]["native_trace_reserve"]==2*n*1024*17
+        assert c["ledger"]["reference_trace_reserve"]==4*n*TILE*17
+        assert c["ledger"]["bounded_drive_and_basis_reserve"]==12*n*1025+16*1024+1024
+        assert c["ledger"]["intrinsic_dictionary_and_guard"]==2*(5*40+4*n)
+        d=_fixture(n,extra_long_horizon=True);validate_report(d,n,extra_long_horizon=True)
+        assert d["condition"]["compact_neuron_parameters"] is True
+        bad=copy.deepcopy(d);bad["intrinsic_table"]["unique_rows"]=6
+        with pytest.raises(AssertionError):validate_report(bad,n,extra_long_horizon=True)
+        bad=copy.deepcopy(d);bad["threshold"]["native"]["spikes"]-=1
+        with pytest.raises(AssertionError):validate_report(bad,n,extra_long_horizon=True)
+        for flag in (False,True):
+            with pytest.raises(AssertionError):validate_report(d,n,flag)
+            with pytest.raises(AssertionError):validate_report(_fixture(n,flag),n,extra_long_horizon=True)
+        bad=copy.deepcopy(d);bad["parity"]["long"]["compared_spike_positions"]//=2
+        with pytest.raises(AssertionError):validate_report(bad,n,extra_long_horizon=True)
+
+
+def test_actual_mps_dictionary_chunk_continuation():
+    if os.environ.get("CONNECTOME_NATIVE_TEST_DEVICE")!="mps":pytest.skip("actual Metal required")
+    if not torch.backends.mps.is_available():pytest.fail("actual MPS unavailable")
+    from evaluation.native_metal_tiled_validation import cpu_sections,assert_exact_sections
+    from core.heterogeneous_adex_circuit import HeterogeneousCircuitState
+    dev=torch.device("mps");cfg,base=create_sparse_workload(4096,dev)
+    c=prepare_dictionary(cfg)
+    assert verify_intrinsic_layout(c,4096)==intrinsic_layout(4096)
+    x,r=make_chunk(base,0,128,dev)
+    native=c.simulate(x,modulator=r)
+    ref=prepare_learning_circuit(cfg).simulate(x,modulator=r)
+    _check_prepared(ref,native,cfg)
+    a=c.simulate(x[:64],modulator=r[:64])
+    b=c.simulate(x[64:],initial_state=a.final_state,modulator=r[64:])
+    restored=HeterogeneousCircuitState.from_sections(a.final_state.to_sections(cfg),cfg,expected_logical_step=64)
+    exact_signed(cfg,b,c.simulate(x[64:],initial_state=restored,modulator=r[64:]))
+    for field in ("spikes","voltage_mV","adaptation_pA","excitatory_current_pA","inhibitory_current_pA"):
+        assert torch.equal(torch.cat([getattr(a,field),getattr(b,field)]),getattr(native,field))
+    assert_exact_sections(cpu_sections(b.final_state.to_sections(cfg)),cpu_sections(native.final_state.to_sections(cfg)))

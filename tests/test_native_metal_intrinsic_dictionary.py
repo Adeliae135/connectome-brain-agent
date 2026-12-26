@@ -136,3 +136,21 @@ def test_dictionary_report_schema_preserves_full_reference():
                 lambda x:x["threshold"]["dictionary"].update(spikes=0)):
         wrong=copy.deepcopy(d);mut(wrong)
         with pytest.raises(AssertionError):validate_report(wrong,N)
+
+
+def test_archived_actual_intrinsic_dictionary_measurement():
+    import hashlib,json
+    from pathlib import Path
+    from evaluation.native_metal_intrinsic_dictionary import validate_report
+    root=Path(__file__).resolve().parents[1]/"evaluation/results"
+    expected={
+        "circleci_m4pro_intrinsic_dictionary.json":"dc1729eb249bf1939baee73df490ea62349e043e78428d92c8a35939e49ca09e",
+        "circleci_m4pro_intrinsic_dictionary_manifest.json":"fc8a4e1f85887074f8a6a5130c86d56d2eeea2c387de1bfe8a46e68baf6b6a91"}
+    for name,digest in expected.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+    d=json.loads((root/"circleci_m4pro_intrinsic_dictionary.json").read_text())
+    validate_report(d,N)
+    assert d["selection"]["qualified"] and d["selection"]["selected"]=="dictionary"
+    m=json.loads((root/"circleci_m4pro_intrinsic_dictionary_manifest.json").read_text())
+    assert m["source_head"]=="0ccac310a088d87abef950fa525f87af8341e193"
+    assert m["source_tree"]=="406418fd37187e42294a8333e97f32e07b753a3f"
+    assert m["circle_build_num"]=="16" and m["cpu"]=="Apple M4 Pro (Virtual)"
