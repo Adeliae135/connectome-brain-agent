@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "core/contextual_recurrent_circuit.py"
+      - "core/cognition/contextual_recurrent_circuit.py"
+      - "core/_legacy/contextual_recurrent_circuit.py"
       - "evaluation/contextual_spike_benchmark.py"
       - "tests/test_contextual_recurrent_circuit.py"
       - "tests/test_context_sequence_memory_evidence.py"

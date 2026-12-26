@@ -1,7 +1,7 @@
 # Core package organization
 
 This is a staged, behavior-preserving refactor of the flat core directory.
-The first three stages establish eight functional groups:
+The four stages organize the implementation into eleven functional groups:
 
 | Package | Role |
 |---|---|
@@ -13,6 +13,9 @@ The first three stages establish eight functional groups:
 | `core.execution` | Event-driven, prepared, compiled and fixed/learning execution |
 | `core.multiscale` | Adaptive resolution, scale feedback and macro/meso/micro execution |
 | `core.state` | Shared state and coordinated checkpoint contracts |
+| `core.cognition` | Brain model, recurrent prediction, routing, language, and world model |
+| `core.cortical` | Cortical activity and local plasticity runtime |
+| `core.runtime_support` | Device/runtime utilities, safety policy, plugin discovery |
 
 New callers import the canonical package; existing historical
 `core.<module>` imports continue through compatibility modules in
@@ -30,6 +33,6 @@ new pickles in a checkout predating the migration is not promised.
 Stage 2 preserves the original dynamics and plasticity source blobs byte for
 byte, including historical import spellings. Existing callers continue
 through compatibility aliases. Path-filtered workflows follow canonical
-and legacy locations. Stage 3 similarly relocates execution, multiscale and state code without changing source bytes. The final stage groups remaining cognition, cortical control and runtime-support modules. Keep backend
+and legacy locations. Stage 3 similarly relocates execution, multiscale and state code without changing source bytes. The final stage groups remaining cognition, cortical control and runtime-support modules. The historical empty core.init module is retained in the compatibility directory, so only the package initializer remains at the core root. Keep backend
 capability checks, CI path filters, checkpoint schemas, and required
 fallback behavior intact. Verify each staged move before proceeding.

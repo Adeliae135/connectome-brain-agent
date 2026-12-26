@@ -1,6 +1,6 @@
 # Cross-platform runtime
 
-The runtime helper in `core/runtime.py` centralizes PyTorch device selection and
+The runtime helper in `core/runtime_support/runtime.py` centralizes PyTorch device selection and
 portable state-dict checkpoint handling.
 
 ## Device selection
