@@ -1,0 +1,48 @@
+"""Legacy and canonical paths must resolve to the same module object."""
+import importlib
+import pickle
+import subprocess
+import sys
+
+import pytest
+
+MOVED = {
+    "biological_circuit": "anatomy",
+    "biological_circuit_compiler": "anatomy",
+    "biological_adex_adapter": "anatomy",
+    "laminar_connectivity": "anatomy",
+    "context_sequence_memory": "memory",
+    "cortical_memory_attention": "memory",
+    "cortical_memory_retrieval": "memory",
+    "hippocampal_cortical_consolidation": "memory",
+    "sleep_runtime": "memory",
+}
+
+
+@pytest.mark.parametrize("old,package", MOVED.items())
+def test_compatibility_alias_identity(old, package):
+    historical = importlib.import_module(f"core.{old}")
+    canonical = importlib.import_module(f"core.{package}.{old}")
+    assert historical is canonical
+    assert getattr(importlib.import_module("core"), old) is canonical
+
+
+@pytest.mark.parametrize("canonical_first", [False, True])
+def test_cold_import_order_and_legacy_pickle(canonical_first):
+    code = r"""
+import importlib
+import pickle
+import sys
+import core
+assert "torch" not in sys.modules
+names = ["core.biological_circuit", "core.anatomy.biological_circuit"]
+if {canonical_first!r}:
+    names.reverse()
+a, b = map(importlib.import_module, names)
+assert a is b
+assert a.Species is b.Species
+assert pickle.loads(b"ccore.biological_circuit\nSpecies\n.") is a.Species
+assert pickle.loads(pickle.dumps(a.Species.HUMAN)) is a.Species.HUMAN
+assert "torch" not in sys.modules
+""".format(canonical_first=canonical_first)
+    subprocess.run([sys.executable, "-c", code], check=True)

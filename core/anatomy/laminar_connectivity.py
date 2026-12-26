@@ -12,7 +12,7 @@ import hashlib
 import json
 import math
 
-from core.biological_circuit import (
+from core.anatomy.biological_circuit import (
     BiologicalCircuitError,
     BiologicalCircuitSpec,
     CellPopulation,

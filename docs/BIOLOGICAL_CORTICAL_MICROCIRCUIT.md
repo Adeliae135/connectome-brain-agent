@@ -183,7 +183,7 @@ A mouse V1 pilot is a bounded experimental system, not a human brain model. Succ
 
 # M1 implementation status: anatomical circuit schema
 
-The first implementation milestone is available in `core/biological_circuit.py`.
+The first implementation milestone is available in `core/anatomy/biological_circuit.py`.
 
 It adds immutable, backend-neutral records for species, brain regions, cortical
 layers, cell populations, connection evidence, circuit connections, and a
@@ -218,7 +218,7 @@ The versioned checkpoint stores voltage and adaptation, separate excitatory/inhi
 
 ### Explicit sampled-circuit binding to AdEx
 
-`core/biological_adex_adapter.py` connects the existing biological population
+`core/anatomy/biological_adex_adapter.py` connects the existing biological population
 compiler to the heterogeneous fixed-weight reference. Each referenced
 population must have an explicitly ordered tuple of engineering neuron
 identities, electrical parameters and same-species (or unknown-species)

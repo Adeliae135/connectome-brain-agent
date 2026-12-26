@@ -16,7 +16,7 @@ import torch
 
 from memory.long_term_memory import LongTermMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
-from core.sleep_runtime import (
+from core.memory.sleep_runtime import (
     EpisodicTensorTrace,
     HippocampalEpisodicReplayBuffer,
     HippocampalReplayReport,
@@ -29,7 +29,7 @@ from core.sleep_runtime import (
     SleepStageSegment,
     SleepStageState,
 )
-from core.hippocampal_cortical_consolidation import (
+from core.memory.hippocampal_cortical_consolidation import (
     CorticalAssociativeMemoryState,
     CorticalConsolidationReport,
     HippocampalCorticalConsolidator,

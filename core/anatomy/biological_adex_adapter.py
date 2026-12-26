@@ -16,8 +16,8 @@ from typing import Mapping
 import torch
 
 from core.adaptive_dynamics import AdExParameters, ConductanceSynapseParameters
-from core.biological_circuit import BiologicalCircuitSpec, ConnectionEvidence, EvidenceClass, Species
-from core.biological_circuit_compiler import (
+from core.anatomy.biological_circuit import BiologicalCircuitSpec, ConnectionEvidence, EvidenceClass, Species
+from core.anatomy.biological_circuit_compiler import (
     CompiledBiologicalCircuit, DEFAULT_MAX_CANDIDATE_PAIRS, compile_biological_circuit,
 )
 from core.heterogeneous_adex import HeterogeneousAdExConfiguration

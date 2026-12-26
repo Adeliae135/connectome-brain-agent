@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse,hashlib,json,random
 from pathlib import Path
-from core.context_sequence_memory import ContextSequenceConfig,ContextSequenceMemory
+from core.memory.context_sequence_memory import ContextSequenceConfig,ContextSequenceMemory
 
 def run(contexts=16,train_repeats=4,test_repeats=8,seed=102):
     if type(contexts) is not int or not 2<=contexts<=64 or not 2<=train_repeats<=16 or not 1<=test_repeats<=16:

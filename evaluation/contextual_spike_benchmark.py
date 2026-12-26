@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse,json
 from pathlib import Path
 import torch
-from core.context_sequence_memory import ContextSequenceConfig
+from core.memory.context_sequence_memory import ContextSequenceConfig
 from core.contextual_recurrent_circuit import ContextualRecurrentCircuit
 from core.recurrent_predictive_conductance_circuit import RecurrentPredictiveConductanceCircuit
 from core.eligibility_traces import ThreeFactorSTDPParameters

@@ -9,7 +9,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 from typing import Any, Mapping, Optional, Tuple
 
-from core.sleep_runtime import SleepEvaluationPolicy, SleepQualityMetrics
+from core.memory.sleep_runtime import SleepEvaluationPolicy, SleepQualityMetrics
 
 
 @dataclass(frozen=True)

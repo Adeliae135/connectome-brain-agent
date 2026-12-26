@@ -8,7 +8,7 @@
   recurrent feedback (#96, #97). These remain unchanged.
 * `memory/event_memory.py` stores sequence adjacency and provenance (#141),
   not a trainable conditional successor distribution.
-* `core/cortical_memory_retrieval.py` and cortical memory attention retrieve
+* `core/memory/cortical_memory_retrieval.py` and cortical memory attention retrieve
   associative keys and values with confidence/conflict checks (#164, #165,
   #268). Do not duplicate or overwrite persistent hippocampal/cortical memory.
 * `perception/top_down_prediction.py` plus `perception/top_down_learning.py`

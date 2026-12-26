@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping,Any
 import torch
-from core.context_sequence_memory import (
+from core.memory.context_sequence_memory import (
     ContextSequenceConfig,ContextSequenceMemory,ContextSequenceState,ContextObservation,
 )
 from core.recurrent_predictive_conductance_circuit import (

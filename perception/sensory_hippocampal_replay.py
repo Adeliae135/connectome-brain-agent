@@ -13,7 +13,7 @@ from typing import Callable, Sequence
 
 import torch
 
-from core.sleep_runtime import EpisodicTensorTrace, HippocampalEpisodicReplayBuffer
+from core.memory.sleep_runtime import EpisodicTensorTrace, HippocampalEpisodicReplayBuffer
 from memory.long_term_memory import LongTermMemory
 from perception.sensory_archive_replay import SensoryArchiveReplayResult
 from perception.sensory_cortex import EncodedSensorySignal
