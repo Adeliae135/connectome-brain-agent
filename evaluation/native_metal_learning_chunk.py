@@ -816,6 +816,22 @@ def compact_neuron_parameter_source(source,count):
     return source[:start]+x+source[end:]
 
 
+def conditional_projection_store_source(source):
+    """Preserve both ordered group flushes, skip only bit-identical ring stores."""
+    start=source.index("kernel void emit_project(")
+    end=source.index("inline float clip_local",start)
+    x=source[start:end]
+    # No skipping a global-present group, validity check, float operation,
+    # or -0 to +0 transition. The same single thread owns this ring cell.
+    old="float next=ring[pos]+sum;"
+    new="float before=ring[pos];float next=before+sum;"
+    write="ring[pos]=next;"
+    guarded="if(as_type<uint>(before)!=as_type<uint>(next))ring[pos]=next;"
+    if x.count(old)!=2 or x.count(write)!=2:
+        raise RuntimeError("conditional projection store source anchors changed")
+    return source[:start]+x.replace(old,new).replace(write,guarded)+source[end:]
+
+
 def checked_edge_group_size(value):
     if type(value) is not int or value not in (256,512):
         raise ValueError("native edge group size must be 256 or 512")
@@ -823,7 +839,7 @@ def checked_edge_group_size(value):
 
 
 @lru_cache(maxsize=64)
-def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False,group_parallel_projection=False,compact_neuron_count=None):
+def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block_bits=None,projection_word_bits=None,ring_mask_size=None,paired_trace=False,conditional_arrival_store=False,vector_output=False,group_parallel_projection=False,compact_neuron_count=None,conditional_projection_store=False):
     if not hasattr(torch.mps,"compile_shader"):
         raise RuntimeError("Metal shader API unavailable")
     source=packed_edge_source(METAL_SOURCE) if packed_edge_indices else METAL_SOURCE
@@ -876,6 +892,11 @@ def build_metal_learning(packed_edge_indices=False,single_pass_projection=False,
                 and not vector_output and not conditional_arrival_store and not group_parallel_projection and ring_mask_size is None):
             raise ValueError("intrinsic dictionary requires separate packed scalar profile")
         source=compact_neuron_parameter_source(source,compact_neuron_count)
+    if type(conditional_projection_store) is not bool:raise TypeError("conditional_projection_store must be boolean")
+    if conditional_projection_store:
+        if compact_neuron_count is None:
+            raise ValueError("conditional projection store requires exact intrinsic dictionary")
+        source=conditional_projection_store_source(source)
     return torch.mps.compile_shader(source)
 
 
@@ -1014,7 +1035,7 @@ def native_layout_guard(guarded,guards):
 
 class NativeMetalLearningCircuit(PreparedLearningCircuit):
     """Experimental device kernels, no default or checkpoint-format changes."""
-    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False,compact_neuron_parameters=False):
+    def __init__(self,config,*,skip_zero_reward=True,packed_edge_indices=False,single_pass_projection=False,shared_post_factor=False,budget_identity=False,shared_ring_slot=False,target_major=False,shared_arrival=False,fused_emit_learning=False,aggregate_edge_validity=False,target_block=False,native_guard=False,projection_word=False,ring_mask=False,paired_trace=False,conditional_arrival_store=False,vector_output=False,edge_group_size=256,group_parallel_projection=False,compact_neuron_parameters=False,conditional_projection_store=False):
         if type(vector_output) is not bool:raise TypeError("vector_output must be boolean")
         self._edge_group_size=checked_edge_group_size(edge_group_size)
         if type(group_parallel_projection) is not bool:raise TypeError("group_parallel_projection must be boolean")
@@ -1033,6 +1054,10 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
                 and not ring_mask and not conditional_arrival_store and not vector_output
                 and not group_parallel_projection and edge_group_size==256):
             raise ValueError("intrinsic dictionary requires checked packed scalar edge256")
+        if type(conditional_projection_store) is not bool:raise TypeError("conditional_projection_store must be boolean")
+        if conditional_projection_store and not compact_neuron_parameters:
+            raise ValueError("conditional projection store requires exact intrinsic dictionary")
+        self._conditional_projection_store=conditional_projection_store
         self._compact_neuron_parameters=compact_neuron_parameters
         if (vector_output or self._edge_group_size!=256) and not (
                 packed_edge_indices and single_pass_projection and shared_post_factor and budget_identity and target_major
@@ -1152,7 +1177,7 @@ class NativeMetalLearningCircuit(PreparedLearningCircuit):
         self._constants=self._native_table.new_tensor(constants)
         self._constants_guard=self._constants.clone()
         self._fused_emit_learning=fused_emit_learning and g.edge_count>0
-        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output,self._group_parallel_projection,intrinsic_count)
+        self._library=build_metal_learning(packed_edge_indices,single_pass_projection,shared_post_factor,budget_identity,shared_ring_slot,shared_arrival,self._fused_emit_learning,aggregate_edge_validity,block_bits,projection_bits,self._ring_mask_size,self._paired_trace,self._conditional_arrival_store,self._vector_output,self._group_parallel_projection,intrinsic_count,self._conditional_projection_store)
         self.last_native_dispatches=0
         self.native_chunk_calls=0
         self.native_steps=0

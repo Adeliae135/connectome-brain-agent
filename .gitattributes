@@ -19,3 +19,5 @@ evaluation/results/circleci_m4pro_group_parallel.json -text
 evaluation/results/circleci_m4pro_group_parallel_manifest.json -text
 evaluation/results/circleci_m4pro_intrinsic_dictionary.json -text
 evaluation/results/circleci_m4pro_intrinsic_dictionary_manifest.json -text
+evaluation/results/circleci_m4pro_large_xlong_dictionary.json -text
+evaluation/results/circleci_m4pro_large_xlong_dictionary_manifest.json -text

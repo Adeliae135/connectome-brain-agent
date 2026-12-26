@@ -1422,7 +1422,41 @@ before allocating. Both paths must pass all 536,870,912 spike and
 2,147,483,648 analog positions against the independent tiled reference,
 threshold, exact final canonical state, restore and signed inputs,
 five alternating timing pairs. The actual speed and memory feasibility
-of the longer chunk are not yet measured. No default promotion.
+of the longer chunk must be measured before qualification. No default promotion.
+
+**Actual M4 Pro (Virtual) matched screen** ([CircleCI #354](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/354/details?useNewPipelines=true)):
+262,144 neurons, 2,097,152 synthetic edges, FP32 full competitive
+learning, 2048-step horizon, dictionary in both. Chunk 512: 1,080.55
+steps/s; chunk 1024: 1,258.34 steps/s (+16.45% throughput, +16.65%
+paired median, all five pairs improved), 329.87M neuron-steps/s.
+Both independently validate 536,870,912 spike and 2,147,483,648
+analog positions, zero spike mismatches, exactly identical canonical
+final state and restored continuation, 116,508 threshold spikes.
+Conservative required memory was 16,178,496,912 bytes, admission
+passed on the measured virtual runner. The measured configuration
+qualifies; no inference/general cognition equivalence, no default
+promotion and no claim for other hardware. Exact report and source
+manifest pinned in `evaluation/results/circleci_m4pro_large_xlong_dictionary*.json`.
+
+### Conditional projection ring store
+
+A targeted opt-in to the already qualified exact intrinsic dictionary
+packed scalar edge256 path. In the single-pass ordered emission kernel,
+both existing globally-present group flush sites still compute the
+same FP32 addition and finite/nonnegative checks. Store only when
+the old and new FP32 bit patterns differ; this preserves signed-zero
+canonicalization and every validity predicate, including for empty
+local groups. No altered weight rule, arithmetic, index encoding,
+dispatch, output, guard or checkpoint, no unsafe sparse skips.
+The matched screen compares both dictionary paths at the prior
+262K/2.097M synthetic 1024/512 FP32 competitive learning condition,
+with full exact native comparison, independent tiled reference,
+checkpoint restore, threshold, five paired timings and unchanged cap.
+Both compact parameter guards are included in the conservative
+10,006,570,784-byte preflight. Potential avoided writes are a candidate
+for measured speed improvement, not a bandwidth or speed claim;
+the longer chunk and conditional store gains are not assumed additive.
+No default changes.
 
 ### Future reusable kernel library
 
