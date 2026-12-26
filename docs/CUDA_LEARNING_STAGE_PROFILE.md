@@ -1,6 +1,6 @@
 # CUDA full-learning stage profile
 
-**Status:** opt-in measurement tool; no new CUDA measurement or speedup is claimed.
+**Status:** opt-in measurement tool; actual bounded 4K and 65K CUDA profiles are verified. No optimization speedup is claimed.
 Neither the signal path, numerical precision, checkpoint format, dispatch order nor
 default runtime configuration is changed.
 
@@ -74,3 +74,35 @@ Metal or real-time performance from the bounded 32-step probe.
 
 CPU-only regression (trace fixtures, not a CUDA benchmark):
 `python -m unittest discover -s tests -p test_native_cuda_stage_trace.py`.
+
+## Actual free Tesla T4 evidence (PR #520)
+
+Measured on exact commit `004a6e82e197762f5fa3a8e81d3ac7d9b883f626`,
+tree `87c6e4436eb681ecf6199029fdd352a22a6527db`, PyTorch
+2.14.1+cu130, CUDA 13.0, free Colab T4. Both reports have three complete
+132-kernel profiles, exact profiled/unprofiled outputs and checkpoints,
+exact restored split continuation and existing independent prepared
+reference tolerance. The excitation error against the independent
+reference is 0.00018310546875 pA, other analog errors are zero; exact
+native comparisons are bitwise.
+
+| Circuit (32 steps) | Native interval median | Emit/project | Update edge | Apply budget | Unprofiled full API median |
+|---|---:|---:|---:|---:|---:|
+| 4,096 / 65,536 edges | 3.772 ms | 61.70% | 15.45% | 9.87% | 12.105 ms |
+| 65,536 / 1,048,576 edges | 29.345 ms | 34.41% | 35.42% | 24.69% | 90.497 ms |
+
+Percentage columns are medians of per-run fractions of the profiled
+native device interval, not end-to-end time. Integration/history/gaps
+occupy the remainder. The 65K scale shifts the major work toward edge
+updates and budget application as well as projection; prioritize each
+with a matched experiment. Unprofiled wall time is only a control for
+this 32-step scope, not a 1,024-step throughput claim.
+
+Exact aggregate reports (no raw trace published):
+- [4K](../evaluation/results/native_cuda_stage_4k_qc.json), SHA-256
+  `32c2b47146a0c2794a6c2d8be25804e03861cebd6ccbed8b704a1cf31a18dde9`.
+- [65K](../evaluation/results/native_cuda_stage_65k_qc.json), SHA-256
+  `2b3c605ea569cd5550937d527fdf61e2022ee80aaf499983810546ef020019eb`.
+
+The report bytes were independently rehashed after recovery from the
+notebook output; no trace values or source code were modified.

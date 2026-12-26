@@ -1,0 +1,164 @@
+{
+  "kind": "native_cuda_stage_attribution_v1",
+  "neurons": 65536,
+  "edges": 1048576,
+  "steps": 32,
+  "dtype": "float32",
+  "activity": "deterministic stress",
+  "learning": "competitive",
+  "batch": 1,
+  "cuda_device": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "cuda_build": "13.0",
+  "native_wrapper_sha256": "573858f61ccf42a62c422a47b26d52092c773bbce6f7fb85d3d6a3bca2c643ad",
+  "rewarded_steps_0_based": [
+    5,
+    13,
+    21,
+    29
+  ],
+  "profiled_rows": [
+    {
+      "device": 0,
+      "stream": 7,
+      "steps": 32,
+      "kernel_count": 132,
+      "first_start_to_last_end_us": 29380.063,
+      "device_kernel_total_us": 29216.643,
+      "inter_kernel_gap_total_us": 163.42,
+      "inter_kernel_gap_median_us": 1.248,
+      "stages": {
+        "integrate_step": {
+          "launches": 32,
+          "total_us": 1199.331,
+          "median_us": 37.3115,
+          "fraction_of_native_window": 0.040821253514670815
+        },
+        "emit_project": {
+          "launches": 32,
+          "total_us": 10120.506,
+          "median_us": 266.266,
+          "fraction_of_native_window": 0.34446849211997943
+        },
+        "update_edge": {
+          "launches": 32,
+          "total_us": 10397.423,
+          "median_us": 319.5125,
+          "fraction_of_native_window": 0.3538938292950563
+        },
+        "advance_post_history": {
+          "launches": 32,
+          "total_us": 236.733,
+          "median_us": 7.328,
+          "fraction_of_native_window": 0.008057606956118507
+        },
+        "apply_budget": {
+          "launches": 4,
+          "total_us": 7262.65,
+          "median_us": 1813.0785,
+          "fraction_of_native_window": 0.2471965427711983
+        }
+      }
+    },
+    {
+      "device": 0,
+      "stream": 7,
+      "steps": 32,
+      "kernel_count": 132,
+      "first_start_to_last_end_us": 29345.288,
+      "device_kernel_total_us": 29181.036,
+      "inter_kernel_gap_total_us": 164.252,
+      "inter_kernel_gap_median_us": 1.248,
+      "stages": {
+        "integrate_step": {
+          "launches": 32,
+          "total_us": 1208.484,
+          "median_us": 37.471,
+          "fraction_of_native_window": 0.04118153483448518
+        },
+        "emit_project": {
+          "launches": 32,
+          "total_us": 10097.295,
+          "median_us": 266.186,
+          "fraction_of_native_window": 0.3440857353316826
+        },
+        "update_edge": {
+          "launches": 32,
+          "total_us": 10395.018,
+          "median_us": 319.465,
+          "fraction_of_native_window": 0.3542312483012605
+        },
+        "advance_post_history": {
+          "launches": 32,
+          "total_us": 235.835,
+          "median_us": 7.328,
+          "fraction_of_native_window": 0.008036554284285777
+        },
+        "apply_budget": {
+          "launches": 4,
+          "total_us": 7244.404,
+          "median_us": 1812.197,
+          "fraction_of_native_window": 0.24686770836939817
+        }
+      }
+    },
+    {
+      "device": 0,
+      "stream": 7,
+      "steps": 32,
+      "kernel_count": 132,
+      "first_start_to_last_end_us": 29331.08,
+      "device_kernel_total_us": 29167.594,
+      "inter_kernel_gap_total_us": 163.486,
+      "inter_kernel_gap_median_us": 1.248,
+      "stages": {
+        "integrate_step": {
+          "launches": 32,
+          "total_us": 1213.538,
+          "median_us": 37.839,
+          "fraction_of_native_window": 0.041373791895832
+        },
+        "emit_project": {
+          "launches": 32,
+          "total_us": 10082.255,
+          "median_us": 265.626,
+          "fraction_of_native_window": 0.3437396440908415
+        },
+        "update_edge": {
+          "launches": 32,
+          "total_us": 10403.111,
+          "median_us": 319.7205,
+          "fraction_of_native_window": 0.3546787571408895
+        },
+        "advance_post_history": {
+          "launches": 32,
+          "total_us": 236.605,
+          "median_us": 7.36,
+          "fraction_of_native_window": 0.008066699214621487
+        },
+        "apply_budget": {
+          "launches": 4,
+          "total_us": 7232.085,
+          "median_us": 1802.261,
+          "fraction_of_native_window": 0.24656729312388087
+        }
+      }
+    }
+  ],
+  "unprofiled_full_simulate_wall_us": [
+    91608.282,
+    90496.883,
+    90352.59
+  ],
+  "unprofiled_full_simulate_median_wall_us": 90496.883,
+  "independent_prepared_max_abs_errors": {
+    "voltage_mV": 0.0,
+    "adaptation_pA": 0.0,
+    "excitatory_current_pA": 0.00018310546875,
+    "inhibitory_current_pA": 0.0
+  },
+  "observed_spikes_per_run": 240299,
+  "bitwise_profiled_and_unprofiled_outputs_and_checkpoint": true,
+  "bitwise_split_checkpoint_continuation": true,
+  "limits": "Profiled native device interval only; unprofiled wall controls include full API. Do not subtract the two or infer speedup, end-to-end launch overhead, or large-scale timing."
+}
