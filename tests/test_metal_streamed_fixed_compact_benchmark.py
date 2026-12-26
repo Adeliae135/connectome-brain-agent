@@ -36,3 +36,38 @@ def test_refusal_is_not_weakened():
         compact_memory_plan(N*16-1)
     with compact_configuration():
         assert baseline.intrinsic_reserve(N,6501920)==1024*N+8*N*16+68*6501920
+
+
+def test_isolated_regime_scope_and_restore():
+    original=baseline.REGIMES
+    for regime in ("sparse","stress"):
+        with compact_configuration(regime):
+            assert baseline.REGIMES==(regime,)
+        assert baseline.REGIMES==original
+    with pytest.raises(ValueError,match="unsupported regime"):
+        with compact_configuration("unknown"):
+            pass
+    with pytest.raises(RuntimeError):
+        with compact_configuration("stress"):
+            raise RuntimeError("restore")
+    assert baseline.REGIMES==original
+
+
+def test_cancelled_evidence_retained_not_complete():
+    import hashlib,json
+    from pathlib import Path
+    from evaluation.metal_streamed_fixed_compact_benchmark import validate_compact_report
+    p=Path(__file__).resolve().parents[1]/"evaluation/results/metal_streamed_fixed_compact_262144_partial.json"
+    raw=p.read_bytes()
+    assert hashlib.sha256(raw).hexdigest()=="316078d661bfbdda0c86f97dc1b182beb0f28e9d9c032e83e3e9c3765e89dbd9"
+    d=json.loads(raw)
+    assert d["status"]=="in_progress" and [r["regime"] for r in d["rows"]]==["sparse"]
+    assert d["environment"]["github_run_id"]=="51950732008"
+    assert d["environment"]["github_sha"]=="d3628b2ef486f1f9c37e03c04e7a3c036aaf7133"
+    with pytest.raises(AssertionError):
+        validate_compact_report(d,"sparse")
+    # Validate the completed row structurally, not the incomplete run.
+    row_only=dict(d,status="complete")
+    validate_compact_report(row_only,"sparse")
+    with pytest.raises(AssertionError):
+        validate_compact_report(row_only)

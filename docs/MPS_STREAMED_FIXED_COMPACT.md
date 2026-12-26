@@ -15,3 +15,14 @@ checkpoint restoration/threshold, five paired timings and explicit
 memory refusal remain required. Do not compare raw speed against
 different chunk sizes as a matched gain. This run seeks a validated
 sustained throughput at 262K, not a claim of improved speed.
+
+Initial run 51950732008 timed out at 35 minutes. The untouched partial
+artifact is retained in evaluation/results/metal_streamed_fixed_compact_262144_partial.json
+(SHA256 316078d661bfbdda0c86f97dc1b182beb0f28e9d9c032e83e3e9c3765e89dbd9).
+The completed sparse row is structurally valid (450,130 spikes, exact
+analog/spike/checkpoint/threshold; 96.3445 to 102.7053 steps/s, 4/5 pairs).
+Stress did not complete; the run remains incomplete and cannot pass the
+full validator. Split sparse and stress into independent public Mac
+jobs, each with the same 512/32/16 and complete checks, 45-minute limit,
+and no cross-regime speed inference. Both jobs must succeed and each
+artifact must validate its explicitly requested regime before merge.
