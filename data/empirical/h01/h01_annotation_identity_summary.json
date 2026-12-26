@@ -1,0 +1,146 @@
+{
+  "all_four_checks_exact": 8,
+  "bytes_transferred": 10862,
+  "chosen": 8,
+  "chosen_concordant": 3,
+  "chosen_discordant": 5,
+  "complete_endpoint_matches": 53,
+  "kind": "h01_c3_annotation_identity_range_v1",
+  "linked_code_pair_counts": {
+    "1\u21921": 1,
+    "1\u21922": 5,
+    "2\u21922": 2
+  },
+  "raw_mapping_qualified": false,
+  "results": [
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 970,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "4a243f13a7f1021a0c69f42db955a97adb5ae6fab135b0126a99c0d8a696235c",
+        "index": "c25806ee49898c5bdbac7ee978cc0a450bf34caf6fc3d028a7327c0f5f86f6ee",
+        "minishard": "d82d6dfd2fce9c77a92149b63b462b92f8121889bbd15435f756108ea8babed0"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588718042787"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 1749,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "9784271a6a3f699f044eb9f96f429172dbd735b4e47b9dbd75981981b8bc7a42",
+        "index": "58f2c802049c71ba071dc1f29d027c60fc39d10401a1128b6856c91ef54b2229",
+        "minishard": "3d99f3c655628d77cda5bd54063acc9321dcb9bc53b540d2f5bbb0c88f5ea2c6"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588729894728"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 969,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "3c5c7e3fa7b760763dc5e494b80724ff667c950c7dd6868af71c1bd7e481ba15",
+        "index": "c727df8c43283d8e5f1dc180830f63ce8c848d6dffb20ed0c6c50ec7c14954f4",
+        "minishard": "7b01fe1c4017333b7d77803ce306532ba9a9f78cdf31934b4cbf626d9ba7beb9"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588729894728"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 1749,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "8f593dde46623f9eb5598e6ada3b28c96fac627caf5ab7306b5773d0364607ac",
+        "index": "5cb7d241b2cc4ef9fd3857ae3ba9c7f17ebaed241bcc1a05941bc53b7bb6292b",
+        "minishard": "7a54cf87056cb17c96c99d60cedc5809a1bdebacf80ba7f22e022c4cfe22f3b7"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588729894728"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 1752,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "f4073b222a1ad4f054da20355e933ccfa270cac0e0140b59e00ce20a857bcb4e",
+        "index": "3f1761f6732902ff6d4993d5adee8716e7e03a3fade0384b3b2bfafb1a1ec9cf",
+        "minishard": "2b2793af5e0e09cad3c13579dcf83ff64936edf19f638c0924e58a895c9e9d91"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588680760865"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 945,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "ba6d643e8363e84e9dcfde634eb56547a07662abefaa37759fd86ee1ed729a54",
+        "index": "7d982d19cc9995af4e4406b0807998020c9a8876f48dd727d1cf6f7173cbd47c",
+        "minishard": "18a1b887f46fdcc91b96a3cc090f87d38cc3136e4a78056916a7fb615f607bce"
+      },
+      "raw_code": 2,
+      "shard_generation": "1627588736069119"
+    },
+    {
+      "by_id_code": 1,
+      "bytes_transferred": 986,
+      "display_code": 1,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "29360b3ce3a37c2c1ba13556c5469d423165993e5d5eb2fc5cfe37ec01b775ba",
+        "index": "2939a245494e13fe7a83783f9a73321d41f3642cc0c590355620c7f474b02a0c",
+        "minishard": "c27c63183fc74376ccf59311efab1b123696c80b33644a20ede6c9323f3d84f0"
+      },
+      "raw_code": 1,
+      "shard_generation": "1627588683002419"
+    },
+    {
+      "by_id_code": 2,
+      "bytes_transferred": 1742,
+      "display_code": 2,
+      "exact_display_code": true,
+      "exact_geometry": true,
+      "exact_post_id": true,
+      "exact_pre_id": true,
+      "hashes": {
+        "annotation": "17b63a4750451b1ba6c91d41233c446a3e3c2706959dbad9799ffa8bcbc217ec",
+        "index": "e250e9e427b55eb81440ccf0cb9e8440d8176d3e34bdd012b607ada9eb0cd0df",
+        "minishard": "d9b7379bc60429c065049899d6277bc2322f98765763b12a7d1dce15d441cc23"
+      },
+      "raw_code": 2,
+      "shard_generation": "1627588718042787"
+    }
+  ],
+  "source_geometry_matches": 53
+}

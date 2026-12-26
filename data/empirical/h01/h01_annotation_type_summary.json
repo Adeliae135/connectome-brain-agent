@@ -1,0 +1,40 @@
+{
+  "kind": "h01_c3_annotation_type_crosscheck_v1",
+  "result": {
+    "ambiguous_geometry_keys": 0,
+    "concordant_codes": 48,
+    "discordant_codes": 5,
+    "display_annotations": 9997,
+    "display_type_counts": {
+      "1": 2674,
+      "2": 7323
+    },
+    "exact_unique_directed_geometry_matches": 53,
+    "raw_polarity_mapping_qualified": false,
+    "raw_records": 998235,
+    "reverse_geometry_matches": 0,
+    "type_pair_counts": {
+      "1\u21921": 14,
+      "1\u21922": 5,
+      "2\u21922": 34
+    }
+  },
+  "source_sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+  "visualization_sources": {
+    "c3_library.json": {
+      "sha256": "e77db7b5e2454062a8161563632e6a7b780fed88bac3e188fa8095fb4f53ccea",
+      "size": 12428,
+      "url": "https://storage.googleapis.com/h01-release/assets/neuroglancer_states/20210729/c3_library.json"
+    },
+    "synapse_spatial0.bin": {
+      "sha256": "d12104abb1d2cd2cba1dfd7b207e1ca62bff50a68c12e2cd54a305af14277e1b",
+      "size": 359900,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/precomputed/spatial0/0_0_0"
+    },
+    "synapses-info.json": {
+      "sha256": "3b81ffe96235db87df8c906cce615a386342fa28a8bc4d9b8ab18068d30cdd35",
+      "size": 5955,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/precomputed/info"
+    }
+  }
+}
