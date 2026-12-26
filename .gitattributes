@@ -37,3 +37,5 @@ evaluation/results/metal_activity_flag_sell_4096_qc.json -text
 evaluation/results/metal_activity_flag_sell_65536_qc.json -text
 evaluation/results/metal_group_end_flag_sell_4096_qc.json -text
 evaluation/results/metal_group_end_flag_sell_65536_qc.json -text
+evaluation/results/metal_packed_group_end_flag_sell_4096_qc.json -text
+evaluation/results/metal_packed_group_end_flag_sell_65536_qc.json -text
