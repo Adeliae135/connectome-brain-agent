@@ -47,11 +47,14 @@ def test_every_ragged_input_matches_full_cpu_waveform():
 
 
 def test_full_benchmark_admission_still_requires_original_floor(monkeypatch):
-    import psutil
+    import sys
     from types import SimpleNamespace
     from evaluation.native_metal_ragged_long import preflight_ragged
     required=planning_ragged(4096)["required_bytes"]
-    monkeypatch.setattr(psutil,"virtual_memory",lambda:SimpleNamespace(available=required-1))
+    # Core regression jobs intentionally omit optional psutil; test the
+    # exact admission predicate with a controlled fake module.
+    psutil=SimpleNamespace(virtual_memory=lambda:SimpleNamespace(available=required-1))
+    monkeypatch.setitem(sys.modules,"psutil",psutil)
     monkeypatch.setattr(torch.mps,"recommended_max_memory",lambda:required*2)
     monkeypatch.setattr(torch.mps,"driver_allocated_memory",lambda:0)
     assert not preflight_ragged(4096)["allowed"]
