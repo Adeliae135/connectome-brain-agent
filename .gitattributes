@@ -65,3 +65,5 @@ evaluation/results/metal_streamed_fixed_scale_131072_qc.json -text
 evaluation/results/metal_streamed_fixed_scale_262144_qc.json -text
 
 evaluation/results/metal_streamed_fixed_compact_262144_partial.json -text
+evaluation/results/metal_streamed_fixed_compact_262144_sparse_qc.json -text
+evaluation/results/metal_streamed_fixed_compact_262144_stress_qc.json -text
