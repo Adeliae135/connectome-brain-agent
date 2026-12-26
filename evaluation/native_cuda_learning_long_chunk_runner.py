@@ -37,7 +37,7 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with log.open("w",encoding="utf-8") as f:
         test=subprocess.run([sys.executable,"-m","pytest","-q","tests/test_native_learning_long_chunk_plan.py",
-            "-k","large" if args.neurons==131072 else {256:"not extended and not longer and not large",512:"extended",1024:"longer"}[args.steps]],
+            "-k",{512:"large",1024:"scale1024"}[args.steps] if args.neurons==131072 else {256:"not extended and not longer and not large and not scale1024",512:"extended",1024:"longer"}[args.steps]],
             env=env,stdout=f,stderr=subprocess.STDOUT,timeout=900)
     print(log.read_text(encoding="utf-8"),flush=True)
     print("CUDA tests exit:",test.returncode,flush=True)
