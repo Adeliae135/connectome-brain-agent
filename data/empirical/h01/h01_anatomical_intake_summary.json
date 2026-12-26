@@ -1,0 +1,73 @@
+{
+  "base_commit": "66e8703a3bd9d405bd8e67f5dd9decb13b59eb78",
+  "compiler_git_blob": "74e906f0d1098a0f7ea418cbac6b89dbed8ee7fd",
+  "coverage": {
+    "cross_index_matched_annotation_ids": 35,
+    "cross_index_positive_pairs": 13,
+    "index_positive_without_strict_raw_centroid_pair": 4,
+    "observable_other_without_verified_intersection": 194,
+    "ordered_pairs": 225,
+    "raw_export_discrepant_observable_pairs": 3,
+    "segments": 15,
+    "strict_raw_centroid_and_index_pairs": 9,
+    "strict_raw_centroid_matched_ids": 9,
+    "unavailable_pairs": 15
+  },
+  "cross_index_structural_spec": {
+    "canonical_fingerprint_order_invariant": true,
+    "derived_population_evidence_records": 15,
+    "derived_relationship_evidence_records": 13,
+    "existing_compiler_refusal": "not_run_torch_unavailable",
+    "readiness": {
+      "missing_edge_attributes": {
+        "connection_probability": 13,
+        "delay_ms": 13,
+        "presynaptic_polarity": 13,
+        "weight_nS": 13
+      },
+      "status": "blocked_missing_physiology",
+      "unassigned_cortical_area": 15,
+      "unassigned_cortical_layer": 15,
+      "unknown_population_polarity": 15,
+      "unqualified_synapse_counts": 13
+    },
+    "represented_segmentation_vertices": 15,
+    "represented_verified_directed_pairs": 13,
+    "source_semantics": "human cortical sample; anatomical area/layer and cell identity unassigned"
+  },
+  "kind": "h01_anatomical_structural_intake_v1",
+  "qualification": {
+    "complete_cells": false,
+    "complete_network": false,
+    "model_promotion": false,
+    "phenomenology": "structural intake only",
+    "physiological_parameters_assigned": false,
+    "runtime_activated": false,
+    "unknown_edges_filled": false
+  },
+  "schema_git_blob": "42393748b940546dc21b9c0085007673620d11de",
+  "strict_raw_centroid_structural_spec": {
+    "canonical_fingerprint_order_invariant": true,
+    "derived_population_evidence_records": 15,
+    "derived_relationship_evidence_records": 18,
+    "existing_compiler_refusal": "not_run_torch_unavailable",
+    "readiness": {
+      "missing_edge_attributes": {
+        "connection_probability": 9,
+        "delay_ms": 9,
+        "presynaptic_polarity": 9,
+        "weight_nS": 9
+      },
+      "status": "blocked_missing_physiology",
+      "unassigned_cortical_area": 15,
+      "unassigned_cortical_layer": 15,
+      "unknown_population_polarity": 15,
+      "unqualified_synapse_counts": 9
+    },
+    "represented_segmentation_vertices": 15,
+    "represented_verified_directed_pairs": 9,
+    "source_semantics": "human cortical sample; anatomical area/layer and cell identity unassigned"
+  },
+  "verified_source_reconciliation_sha256": "c2949aa31de8f135d28248189c1d1c5665925912d41aee7c9f9d437f8c273555",
+  "verified_topology_report_sha256": "0002f36ebb62f844efc661f4407ce548d385f8d2c668fa0af754224e51c29407"
+}
