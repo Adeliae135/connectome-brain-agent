@@ -1,7 +1,6 @@
 # Exact batch-one four-delay CUDA emission addressing
 
-**Status:** opt-in candidate. CPU host-equivalent stage regression passed.
-No new CUDA throughput or default promotion.
+**Status:** opt-in candidate, exact actual CUDA validation passed. Measured performance screen did not qualify; default preserved.
 
 ## Actual bottleneck evidence
 
@@ -82,3 +81,32 @@ windows without attributing a wall-clock improvement to the stage by
 assumption. Hardware may optimize the original addresses differently;
 compiler instruction reduction or speedup must not be inferred from
 source alone.
+
+## Measured outcome (free Tesla T4, 2026-12-26)
+
+Exact tested head `b54948981e9ea7ea210203aa7636a3f3dbb2b98d`, tree
+`bbe5fdfb4247934349b5c4129c665d5edf885b4e`, wrapper blob
+`a8303371ae4f4316e54930de69b80bc1db1d309c`. PyTorch 2.14.1+cu130,
+CUDA 13.0. All three dedicated tests ran on the real CUDA runtime and
+passed (102.201 s, no skips). The report
+`evaluation/results/native_cuda_four_delay_t4_qc.json` is the exact
+4,139-byte raw output with SHA256
+`a10d4d03ab534cf89cc51c0ef61ea32c76331a945493890e84e76c755099e681`.
+
+| 65,536 neurons / 1,048,576 edges, 256/128 full learning | steps/s |
+| --- | ---: |
+| Active baseline | 763.557 |
+| Four-delay specialized | 764.693 |
+
+Median throughput ratio is 1.00149 (+0.15%); median paired ratio is
+1.00149 with 4/5 wins. The prespecified 5% gain criterion failed.
+Do not promote the default or extrapolate this result to a longer horizon.
+
+Exact native comparison covered 16,777,216 spike and 67,108,864
+analog positions, signed checkpoint and split restoration, all passed.
+Independent prepared-reference comparisons had zero spike mismatches,
+1,878,699 observed spikes and 839,325 changed edges in both variants;
+both threshold tests had 29,126 matched spikes. Each ran 1,280 timed
+steps across ten chunks with 528 kernel launches in the last chunk.
+The candidate remains opt-in, and the next independent optimization
+should address the measured competition/budget or edge-update bottleneck.
