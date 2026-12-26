@@ -3353,6 +3353,56 @@
         "mouse_dynamics_qc_pass": 1828,
         "model_promotion": false
       }
+    },
+    {
+      "dataset_id": "flywire-shiu-v783-author-model",
+      "display_name": "Shiu et al. FlyWire FAFB v783 author-model connectivity",
+      "source_kind": "dataset",
+      "species": [
+        "Drosophila melanogaster"
+      ],
+      "brain_regions": [
+        "adult female fly brain (author model subset of source release)"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "serial-section EM-derived connectivity",
+        "predicted transmitter-derived model sign"
+      ],
+      "data_types": [
+        "138639 completed model neurons",
+        "15091983 unique directed model connections",
+        "54492922 source synapse multiplicities",
+        "signed model multiplicity (not measured efficacy)"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static author model input; simulated voltage traces are not recorded physiology."
+      },
+      "source_url": "https://github.com/philshiu/Drosophila_brain_model/tree/91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+      "access_mode": "public author-published analysis files, exact Git commit",
+      "license": {
+        "status": "verified_for_release",
+        "label": "FlyWire original release CC BY 4.0; author repo MIT software license",
+        "notes": "Research structural validation only; original DOI 10.5281/zenodo.10676866 and Shiu et al. 10.1038/s41586-024-07763-9 attribution. Do not assume software license covers all derivative data or promote to deployed weights."
+      },
+      "simulator_roles": [
+        "empirical topology audit",
+        "small induced graph voltage-valued engineering simulation"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "priority": "high",
+      "limitations": [
+        "Different species; never label as human.",
+        "Source is transformed author model subset, not original full Zenodo annotation archive.",
+        "Model signs are predictions/assumptions, not measured synaptic polarity or receptor physiology.",
+        "Signed synapse counts are not nS or measured efficacy.",
+        "33-node induced model is a bounded connectivity experiment, not verified biological behavior or full brain dynamics.",
+        "Raw data retained locally only, no live agent or default change."
+      ],
+      "source_release": "FlyWire v783 author-model commit 91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+      "acquisition_qc": "data/empirical/flywire/shiu_v783_summary.json",
+      "pilot_qc": "data/empirical/flywire/shiu_v783_lif_summary.json"
     }
   ],
   "discovery_metadata": {

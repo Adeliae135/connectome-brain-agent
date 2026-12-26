@@ -1,0 +1,57 @@
+{
+  "graph": {
+    "completed_neurons": 138639,
+    "connection_rows": 15091983,
+    "duplicate_rows": 0,
+    "incomplete_endpoint_rows": 0,
+    "isolates": 0,
+    "max_count": 2405,
+    "min_count": 1,
+    "model_sign_rows": {
+      "-1": 6032681,
+      "1": 9059302
+    },
+    "model_sign_synapses": {
+      "-1": 21998205,
+      "1": 32494717
+    },
+    "neurons": 138639,
+    "pair_sign_conflicts": 0,
+    "post_nodes": 137090,
+    "pre_index_monotonic": true,
+    "pre_nodes": 138005,
+    "root_index_mismatches": 0,
+    "self_rows": 0,
+    "source_mixed_sign": 0,
+    "source_negative": 41333,
+    "source_positive": 96672,
+    "synapse_multiplicity": 54492922,
+    "unique_directed_pairs": 15091983,
+    "unique_signed_pairs": 15091983
+  },
+  "induced_subset": {
+    "columns": [
+      "pre_local",
+      "post_local",
+      "synapse_multiplicity",
+      "model_sign",
+      "signed_multiplicity"
+    ],
+    "directed_pairs": 190,
+    "exact_subset_sha256": "5f4700a8de1e00d9d715178709dc40986411e765f48c2fa4b839cbe5774e84b9",
+    "model_negative_pairs": 83,
+    "model_positive_pairs": 107,
+    "node_count": 33,
+    "selection": "max_out_degree_top32_multiplicity_targets_induced",
+    "source_index": 90883,
+    "synapse_multiplicity": 2963
+  },
+  "kind": "flywire_shiu_v783_structural_summary_v1",
+  "scope": "author model transformed FlyWire v783, research structural only",
+  "source_commit": "91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+  "source_hashes": {
+    "Completeness_783.csv": "bbb847a4cc2caaa7a16349722d220c087317b946d148d4d592d94d250617a311",
+    "Connectivity_783.parquet": "efeb23fb99098e9c390f6869969b2a121a2ee92c833cfc45ecb2c1d8e1af0347"
+  },
+  "species": "Drosophila melanogaster"
+}

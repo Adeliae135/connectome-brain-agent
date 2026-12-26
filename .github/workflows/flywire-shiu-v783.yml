@@ -1,0 +1,27 @@
+name: FlyWire author-model structural proof
+on:
+  pull_request:
+    paths:
+      - "data/empirical/flywire/shiu_v783*"
+      - "data/empirical/flywire/shiu_subset_lif.py"
+      - "tests/test_shiu_v783_audit.py"
+      - "tests/test_shiu_subset_lif.py"
+      - "tests/test_contextual_spike_discrimination_evidence.py"
+      - "data/brain_data_registry.json"
+      - "evaluation/results/contextual_spike_discrimination_qc.json"
+      - ".github/workflows/flywire-shiu-v783.yml"
+permissions:
+  contents: read
+jobs:
+  small-cpu-proof:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.3.5 pyarrow==25.0.1 pytest
+      - run: python -c "import pyarrow.parquet"
+      - run: python -m pytest -q tests/test_shiu_v783_audit.py tests/test_shiu_subset_lif.py tests/test_contextual_spike_discrimination_evidence.py tests/test_brain_data_registry.py

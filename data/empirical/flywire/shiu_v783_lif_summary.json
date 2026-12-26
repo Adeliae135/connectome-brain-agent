@@ -1,0 +1,133 @@
+{
+  "cases": {
+    "all_positive_sources": {
+      "exact_sparse_dense": true,
+      "no_recurrence": {
+        "active_neurons": 30,
+        "other_neuron_spikes": 0,
+        "silent_steps": 3960,
+        "spikes": 1200,
+        "stimulus_neuron_spikes": 1200
+      },
+      "no_stimulation": {
+        "active_neurons": 0,
+        "other_neuron_spikes": 0,
+        "silent_steps": 4000,
+        "spikes": 0,
+        "stimulus_neuron_spikes": 0
+      },
+      "pulse_count": 1200,
+      "sources": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        23,
+        24,
+        25,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "stimulated": {
+        "active_neurons": 32,
+        "other_neuron_spikes": 80,
+        "silent_steps": 3919,
+        "spikes": 1280,
+        "stimulus_neuron_spikes": 1200
+      }
+    },
+    "highest_induced_degree": {
+      "exact_sparse_dense": true,
+      "no_recurrence": {
+        "active_neurons": 1,
+        "other_neuron_spikes": 0,
+        "silent_steps": 3960,
+        "spikes": 40,
+        "stimulus_neuron_spikes": 40
+      },
+      "no_stimulation": {
+        "active_neurons": 0,
+        "other_neuron_spikes": 0,
+        "silent_steps": 4000,
+        "spikes": 0,
+        "stimulus_neuron_spikes": 0
+      },
+      "pulse_count": 40,
+      "sources": [
+        21
+      ],
+      "stimulated": {
+        "active_neurons": 1,
+        "other_neuron_spikes": 0,
+        "silent_steps": 3960,
+        "spikes": 40,
+        "stimulus_neuron_spikes": 40
+      }
+    },
+    "highest_positive_multiplicity": {
+      "exact_sparse_dense": true,
+      "no_recurrence": {
+        "active_neurons": 1,
+        "other_neuron_spikes": 0,
+        "silent_steps": 3960,
+        "spikes": 40,
+        "stimulus_neuron_spikes": 40
+      },
+      "no_stimulation": {
+        "active_neurons": 0,
+        "other_neuron_spikes": 0,
+        "silent_steps": 4000,
+        "spikes": 0,
+        "stimulus_neuron_spikes": 0
+      },
+      "pulse_count": 40,
+      "sources": [
+        24
+      ],
+      "stimulated": {
+        "active_neurons": 1,
+        "other_neuron_spikes": 0,
+        "silent_steps": 3960,
+        "spikes": 40,
+        "stimulus_neuron_spikes": 40
+      }
+    }
+  },
+  "directed_pairs": 190,
+  "kind": "shiu_v783_subset_voltage_lif_v1",
+  "neurons": 33,
+  "parameters": {
+    "delay_steps": 18,
+    "dt_ms": 0.1,
+    "membrane_tau_ms": 20.0,
+    "refractory_steps": 22,
+    "reset_mV": -52.0,
+    "rest_mV": -52.0,
+    "synaptic_tau_ms": 5.0,
+    "threshold_mV": -45.0,
+    "weight_mV_per_signed_count": 0.275
+  },
+  "steps": 4000,
+  "subset_sha256": "5f4700a8de1e00d9d715178709dc40986411e765f48c2fa4b839cbe5774e84b9"
+}
