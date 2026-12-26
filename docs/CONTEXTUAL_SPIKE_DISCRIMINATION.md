@@ -19,3 +19,11 @@ test patterns and neither total saturation nor total silence. No claimed
 advantage if this test fails, no tuning on held-out scores. No data/model
 promotion or real brain claim. Real connectome data must be independently
 licensed, identified and validated and parameters have explicit provenance.
+
+#503 actual CPU run 51964208581, 6 tests passed, 80/80 train/test,
+test6 distinct actual spike patterns,20 silent,0 full-population steps,
+identical trajectory between depths, informative true. One-context forced
+accuracy 60/80=75%, accepted40/80 coverage50%, all40 correct. Two-context
+80/80 forced and accepted coverage100%, all80 correct, frozen counts.
+Deliberate repeated learned sequence, not novel cognition performance.
+Archive exact raw.
