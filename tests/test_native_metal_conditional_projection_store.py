@@ -136,3 +136,21 @@ def test_projection_store_report_schema_preserves_full_reference():
                 lambda x:x["threshold"]["conditional"].update(spikes=0)):
         wrong=copy.deepcopy(d);mut(wrong)
         with pytest.raises(AssertionError):validate_report(wrong,N)
+
+
+def test_archived_actual_conditional_projection_store_measurement():
+    import hashlib,json
+    from pathlib import Path
+    from evaluation.native_metal_conditional_projection_store import validate_report
+    root=Path(__file__).resolve().parents[1]/"evaluation/results"
+    expected={
+        "circleci_m4pro_conditional_projection_store.json":"8c64106858a4ca46ba8ba51095c92a731f05080a731a9bfabb36974b775a53f0",
+        "circleci_m4pro_conditional_projection_store_manifest.json":"e60bea18a0bd5a778908233f405c9beb23b0a3bbbba40353bd6706bcb026314a"}
+    for name,digest in expected.items():assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+    d=json.loads((root/"circleci_m4pro_conditional_projection_store.json").read_text())
+    validate_report(d,N)
+    assert not d["selection"]["qualified"] and d["selection"]["selected"]=="base"
+    m=json.loads((root/"circleci_m4pro_conditional_projection_store_manifest.json").read_text())
+    assert m["source_head"]=="0178006637d7efec48f3d23d71b898e0d1a33543"
+    assert m["source_tree"]=="8a429cb61f56a6520719f87402f62b3c6a814e6b"
+    assert m["circle_build_num"]=="18" and m["cpu"]=="Apple M4 Pro (Virtual)"

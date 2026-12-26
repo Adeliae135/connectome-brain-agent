@@ -42,7 +42,7 @@ def test_default_cpu_and_no_silent_fallback():
     assert type(a) is PreparedLearningCircuit
     b=PreparedLearningCircuit(cfg)
     exact_signed(cfg,a.simulate(drive,modulator=signal),b.simulate(drive,modulator=signal))
-    for profile in ("metal-packed","metal-measured"):
+    for profile in ("metal-packed","metal-measured","metal-dictionary"):
         with pytest.raises(ValueError,match="actual MPS required"):
             prepare_learning_circuit(cfg,profile=profile)
     for profile in (None,"auto","cuda",True):
@@ -104,3 +104,37 @@ def test_actual_public_profiles(mps,n,mode,expected):
     r2=None if signal is None else signal[:3]
     exact_signed(cfg,a.simulate(drive[:3],initial_state=restored,modulator=r2),
                  b.simulate(drive[:3],initial_state=restored,modulator=r2))
+
+
+def test_dictionary_profile_rejects_noncompetitive_before_native():
+    cfg,drive,signal,budget=learning_workload(65,17,torch.device("cpu"))
+    for mode in ("pair","reward"):
+        work,_=condition(cfg,signal,budget,mode)
+        with pytest.raises(ValueError,match="requires competitive learning"):
+            prepare_learning_circuit(work,profile="metal-dictionary")
+
+
+def test_actual_public_dictionary_profile(mps):
+    from evaluation.native_metal_large_sparse import create_sparse_workload
+    from evaluation.native_metal_streamed_drive import make_chunk
+    from evaluation.native_metal_tiled_validation import cpu_sections,assert_exact_sections
+    cfg,base=create_sparse_workload(4096,mps)
+    a=prepare_learning_circuit(cfg,profile="metal-packed")
+    b=prepare_learning_circuit(cfg,profile="metal-dictionary")
+    assert b._edge_group_size==256 and b._compact_neuron_parameters
+    assert not b._conditional_projection_store
+    assert len(b._intrinsic_table_tensors)==2 and not a._compact_neuron_parameters
+    # Default and prior profiles remain unchanged.
+    assert type(prepare_learning_circuit(cfg)) is PreparedLearningCircuit
+    assert not prepare_learning_circuit(cfg,profile="metal-measured")._compact_neuron_parameters
+    x,r=make_chunk(base,0,33,mps)
+    old=a.simulate(x,modulator=r);new=b.simulate(x,modulator=r)
+    exact_signed(cfg,old,new)
+    assert_exact_sections(cpu_sections(old.final_state.to_sections(cfg)),cpu_sections(new.final_state.to_sections(cfg)))
+    _check_prepared(prepare_learning_circuit(cfg).simulate(x,modulator=r),new,cfg)
+    st=a.simulate(x[:9],modulator=r[:9]).final_state
+    restored=HeterogeneousCircuitState.from_sections(st.to_sections(cfg),cfg,expected_logical_step=9)
+    u=a.simulate(x[9:],initial_state=restored,modulator=r[9:])
+    v=b.simulate(x[9:],initial_state=restored,modulator=r[9:])
+    exact_signed(cfg,u,v)
+    assert_exact_sections(cpu_sections(u.final_state.to_sections(cfg)),cpu_sections(v.final_state.to_sections(cfg)))
