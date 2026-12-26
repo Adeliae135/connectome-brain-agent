@@ -75,3 +75,6 @@ data/empirical/flywire/shiu_v783_summary.json -text
 data/empirical/flywire/shiu_v783_lif_summary.json -text
 data/empirical/flywire/shiu_v783_*_summary.json -text
 data/empirical/h01/h01_unsigned_summary.json -text
+data/empirical/h01/h01_soma_summary.json -text
+data/empirical/h01/h01_annotation_type_summary.json -text
+data/empirical/h01/h01_annotation_identity_summary.json -text
