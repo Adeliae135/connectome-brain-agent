@@ -25,3 +25,7 @@ evaluation/results/circleci_m4pro_conditional_projection_store.json -text
 evaluation/results/circleci_m4pro_conditional_projection_store_manifest.json -text
 evaluation/results/native_metal_ragged_long_dictionary_m4pro_qc.json -text
 evaluation/results/native_metal_ragged_long_dictionary_m4pro_manifest.json -text
+evaluation/results/native_metal_direct_bool_spikes_m4pro_qc.json -text
+evaluation/results/native_metal_direct_bool_spikes_m4pro_manifest.json -text
+evaluation/results/native_metal_direct_bool_spikes_gha_attempt1_blocked.json -text
+evaluation/results/native_metal_direct_bool_spikes_gha_attempt2_blocked.json -text
