@@ -1,0 +1,320 @@
+{
+  "full_graph_neurons": 138639,
+  "kind": "flywire_shiu_scale_proof_v1",
+  "results": {
+    "129": {
+      "negative_pairs": 323,
+      "positive_pairs": 496,
+      "simulation": {
+        "cases": {
+          "all_positive_sources": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 125,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 5000,
+              "stimulus_neuron_spikes": 5000
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 5000,
+            "source_count": 125,
+            "stimulated": {
+              "active_neurons": 128,
+              "other_neuron_spikes": 81,
+              "silent_steps": 3879,
+              "spikes": 5081,
+              "stimulus_neuron_spikes": 5000
+            }
+          },
+          "highest_induced_degree": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          },
+          "highest_positive_multiplicity": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          }
+        },
+        "directed_pairs": 819,
+        "kind": "shiu_v783_subset_voltage_lif_v1",
+        "neurons": 129,
+        "parameters": {
+          "delay_steps": 18,
+          "dt_ms": 0.1,
+          "membrane_tau_ms": 20.0,
+          "refractory_steps": 22,
+          "reset_mV": -52.0,
+          "rest_mV": -52.0,
+          "synaptic_tau_ms": 5.0,
+          "threshold_mV": -45.0,
+          "weight_mV_per_signed_count": 0.275
+        },
+        "steps": 4000
+      },
+      "subset_sha256": "b7c0e1b2412c03967180ecb298dd9793bb0288c35c5619fbcfece1c326750405",
+      "synapse_multiplicity": 8746
+    },
+    "257": {
+      "negative_pairs": 624,
+      "positive_pairs": 1316,
+      "simulation": {
+        "cases": {
+          "all_positive_sources": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 252,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 10080,
+              "stimulus_neuron_spikes": 10080
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 10080,
+            "source_count": 252,
+            "stimulated": {
+              "active_neurons": 255,
+              "other_neuron_spikes": 100,
+              "silent_steps": 3861,
+              "spikes": 10180,
+              "stimulus_neuron_spikes": 10080
+            }
+          },
+          "highest_induced_degree": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          },
+          "highest_positive_multiplicity": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          }
+        },
+        "directed_pairs": 1940,
+        "kind": "shiu_v783_subset_voltage_lif_v1",
+        "neurons": 257,
+        "parameters": {
+          "delay_steps": 18,
+          "dt_ms": 0.1,
+          "membrane_tau_ms": 20.0,
+          "refractory_steps": 22,
+          "reset_mV": -52.0,
+          "rest_mV": -52.0,
+          "synaptic_tau_ms": 5.0,
+          "threshold_mV": -45.0,
+          "weight_mV_per_signed_count": 0.275
+        },
+        "steps": 4000
+      },
+      "subset_sha256": "e46b12db5f1b3a8af6e6389338bd14c1ead6742706bbef081f95ff88aefb4ccc",
+      "synapse_multiplicity": 16635
+    },
+    "33": {
+      "negative_pairs": 83,
+      "positive_pairs": 107,
+      "simulation": {
+        "cases": {
+          "all_positive_sources": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 30,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 1200,
+              "stimulus_neuron_spikes": 1200
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 1200,
+            "source_count": 30,
+            "stimulated": {
+              "active_neurons": 32,
+              "other_neuron_spikes": 80,
+              "silent_steps": 3919,
+              "spikes": 1280,
+              "stimulus_neuron_spikes": 1200
+            }
+          },
+          "highest_induced_degree": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          },
+          "highest_positive_multiplicity": {
+            "exact_sparse_dense": true,
+            "no_recurrence": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            },
+            "no_stimulation": {
+              "active_neurons": 0,
+              "other_neuron_spikes": 0,
+              "silent_steps": 4000,
+              "spikes": 0,
+              "stimulus_neuron_spikes": 0
+            },
+            "pulse_count": 40,
+            "source_count": 1,
+            "stimulated": {
+              "active_neurons": 1,
+              "other_neuron_spikes": 0,
+              "silent_steps": 3960,
+              "spikes": 40,
+              "stimulus_neuron_spikes": 40
+            }
+          }
+        },
+        "directed_pairs": 190,
+        "kind": "shiu_v783_subset_voltage_lif_v1",
+        "neurons": 33,
+        "parameters": {
+          "delay_steps": 18,
+          "dt_ms": 0.1,
+          "membrane_tau_ms": 20.0,
+          "refractory_steps": 22,
+          "reset_mV": -52.0,
+          "rest_mV": -52.0,
+          "synaptic_tau_ms": 5.0,
+          "threshold_mV": -45.0,
+          "weight_mV_per_signed_count": 0.275
+        },
+        "steps": 4000
+      },
+      "subset_sha256": "5f4700a8de1e00d9d715178709dc40986411e765f48c2fa4b839cbe5774e84b9",
+      "synapse_multiplicity": 2963
+    }
+  },
+  "source_commit": "91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+  "source_hashes": {
+    "Completeness_783.csv": "bbb847a4cc2caaa7a16349722d220c087317b946d148d4d592d94d250617a311",
+    "Connectivity_783.parquet": "efeb23fb99098e9c390f6869969b2a121a2ee92c833cfc45ecb2c1d8e1af0347"
+  }
+}

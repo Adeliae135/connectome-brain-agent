@@ -111,7 +111,7 @@ def audit_graph(path,ids,expected_rows=ROWS):
 def induced_subset(path,ids,degree,neighbors=32):
     # Deterministic selection by largest source degree, ties by roster index.
     # Select largest counts from that source, not by simulated activity.
-    if not 1<=neighbors<=32:raise ValueError("bounded neighbor count")
+    if type(neighbors) is not int or not 1<=neighbors<=256:raise ValueError("bounded neighbor count")
     n=len(ids);source=int(np.argmax(degree));pf=pq.ParquetFile(path)
     edges=[]
     for b in pf.iter_batches(batch_size=MAX_BATCH,columns=list(COLUMNS[2:])):
