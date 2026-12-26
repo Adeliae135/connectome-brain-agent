@@ -1,0 +1,152 @@
+{
+  "annotation": {
+    "both_missing": 0,
+    "missing_post": 22344,
+    "missing_pre": 13235,
+    "raw_type_counts": {
+      "1": 407495,
+      "2": 590740
+    },
+    "records": 998235,
+    "source_class_label_pairs": {
+      "AIS\u2192CILIA": 2,
+      "AIS\u2192DENDRITE": 55,
+      "AIS\u2192UNKNOWN": 5,
+      "AXON\u2192AIS": 1602,
+      "AXON\u2192AXON": 19012,
+      "AXON\u2192CILIA": 395,
+      "AXON\u2192DENDRITE": 798377,
+      "AXON\u2192SOMA": 3180,
+      "AXON\u2192UNKNOWN": 99357,
+      "CILIA\u2192CILIA": 6,
+      "CILIA\u2192DENDRITE": 406,
+      "CILIA\u2192SOMA": 2,
+      "CILIA\u2192UNKNOWN": 114,
+      "DENDRITE\u2192AIS": 55,
+      "DENDRITE\u2192CILIA": 430,
+      "DENDRITE\u2192DENDRITE": 21352,
+      "DENDRITE\u2192SOMA": 286,
+      "DENDRITE\u2192UNKNOWN": 3772,
+      "SOMA\u2192AIS": 1,
+      "SOMA\u2192CILIA": 1,
+      "SOMA\u2192DENDRITE": 324,
+      "SOMA\u2192SOMA": 188,
+      "SOMA\u2192UNKNOWN": 310,
+      "UNKNOWN\u2192AIS": 45,
+      "UNKNOWN\u2192AXON": 1784,
+      "UNKNOWN\u2192CILIA": 265,
+      "UNKNOWN\u2192DENDRITE": 33455,
+      "UNKNOWN\u2192SOMA": 770,
+      "UNKNOWN\u2192UNKNOWN": 12684
+    },
+    "valid_records": 962656
+  },
+  "graph": {
+    "directed_pairs": 962391,
+    "largest_strong_component": 9,
+    "largest_weak_component": 932,
+    "max_unique_in_degree": 167,
+    "max_unique_out_degree": 55,
+    "reciprocal_directed_pairs": 54,
+    "segment_vertices": 1638507,
+    "self_pairs": 0,
+    "strong_components": 1638471,
+    "synapse_multiplicity": 962656,
+    "weak_components": 676157
+  },
+  "kind": "h01_c3_unsigned_structural_proof_v1",
+  "source_generation": "1691593249270082",
+  "source_sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+  "source_url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082",
+  "subset": {
+    "dense_sparse_exact": true,
+    "directed_pairs": 238,
+    "exact_subset_sha256": "497d47d86a399c942744693a9d88f0424828eac8ed68516e8cc5c08d242406d6",
+    "forward_transport": [
+      {
+        "active_vertices": 55,
+        "cumulative_vertices": 56,
+        "step": 1
+      },
+      {
+        "active_vertices": 99,
+        "cumulative_vertices": 152,
+        "step": 2
+      },
+      {
+        "active_vertices": 154,
+        "cumulative_vertices": 202,
+        "step": 3
+      },
+      {
+        "active_vertices": 186,
+        "cumulative_vertices": 220,
+        "step": 4
+      },
+      {
+        "active_vertices": 216,
+        "cumulative_vertices": 228,
+        "step": 5
+      },
+      {
+        "active_vertices": 220,
+        "cumulative_vertices": 228,
+        "step": 6
+      },
+      {
+        "active_vertices": 228,
+        "cumulative_vertices": 228,
+        "step": 7
+      },
+      {
+        "active_vertices": 228,
+        "cumulative_vertices": 228,
+        "step": 8
+      }
+    ],
+    "no_edges": [
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 1
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 2
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 3
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 4
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 5
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 6
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 7
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 8
+      }
+    ],
+    "segment_vertices": 228,
+    "synapse_multiplicity": 250
+  }
+}
