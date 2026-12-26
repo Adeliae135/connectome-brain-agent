@@ -1,0 +1,249 @@
+{
+  "kind": "metal_temporal_two_step_v1",
+  "status": "complete",
+  "environment": {
+    "timestamp_utc": "2026-12-26T14:20:56.470373+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "6fc1e833bcc9ad760aa73f258bbb869dde3017a6",
+    "github_run_id": "51960285421"
+  },
+  "condition": {
+    "neurons": 4096,
+    "edges": 65536,
+    "steps": 512,
+    "chunk": 256,
+    "substeps": 2
+  },
+  "construction": {
+    "neurons": 4096,
+    "edges": 65536,
+    "steps": 512,
+    "chunk": 256,
+    "host_required_bytes": 303038464,
+    "device_required_bytes": 281542656,
+    "unified_required_bytes": 659097600,
+    "flag_reserve_bytes": 2048,
+    "group_reserve_bytes": 2097152,
+    "packed_reserve_bytes": 851968,
+    "intrinsic_reserve_bytes": 71565312,
+    "host_available_bytes": 3437363200,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "rows": [
+    {
+      "regime": "sparse",
+      "memory": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 193200128,
+        "host_available_bytes": 3345399808,
+        "mps_recommended_remaining_bytes": 4993976320,
+        "flag_reserve_bytes": 2048,
+        "group_reserve_bytes": 2097152,
+        "packed_reserve_bytes": 851968,
+        "intrinsic_reserve_bytes": 71565312,
+        "required_with_flags": 267716608
+      },
+      "input_exact_positions": 2097152,
+      "full_trace_positions": 8388608,
+      "spike_positions": 2097152,
+      "spike_mismatches": 0,
+      "flags_checked": 512,
+      "exact_native": "passed",
+      "checkpoint_restore": "passed",
+      "dense_reference": "passed",
+      "timing": {
+        "base": {
+          "samples_seconds": [
+            0.05497458399999289,
+            0.06324795800000516,
+            0.05469225000000222,
+            0.055073166000013885,
+            0.051918708999991736
+          ],
+          "median_seconds": 0.05497458399999289,
+          "steps_s": 9313.394713456426
+        },
+        "specialized": {
+          "samples_seconds": [
+            0.10744850000000383,
+            0.05836462500001005,
+            0.05612133300000721,
+            0.058907542000000035,
+            0.05249758300000451
+          ],
+          "median_seconds": 0.05836462500001005,
+          "steps_s": 8772.437071255265
+        }
+      },
+      "sample_orders": [
+        [
+          "base",
+          "specialized"
+        ],
+        [
+          "specialized",
+          "base"
+        ],
+        [
+          "base",
+          "specialized"
+        ],
+        [
+          "specialized",
+          "base"
+        ],
+        [
+          "base",
+          "specialized"
+        ]
+      ],
+      "paired": {
+        "specialized": {
+          "ratios": [
+            0.5116365886912421,
+            1.0836693973446119,
+            0.9745358329246241,
+            0.9349085724882877,
+            0.9889733209238847
+          ],
+          "median_ratio": 0.9745358329246241,
+          "faster_pairs": 1,
+          "median_throughput_ratio": 0.9419161692546371
+        }
+      },
+      "selection": {
+        "selected": "base",
+        "qualified": false,
+        "min_gain": 1.05,
+        "min_wins": 4
+      }
+    },
+    {
+      "regime": "stress",
+      "memory": {
+        "allowed": true,
+        "estimated_headroom_required_bytes": 193200128,
+        "host_available_bytes": 3320315904,
+        "mps_recommended_remaining_bytes": 4993581568,
+        "flag_reserve_bytes": 2048,
+        "group_reserve_bytes": 2097152,
+        "packed_reserve_bytes": 851968,
+        "intrinsic_reserve_bytes": 71565312,
+        "required_with_flags": 267716608
+      },
+      "input_exact_positions": 2097152,
+      "full_trace_positions": 8388608,
+      "spike_positions": 2097152,
+      "spike_mismatches": 0,
+      "flags_checked": 512,
+      "exact_native": "passed",
+      "checkpoint_restore": "passed",
+      "dense_reference": "passed",
+      "timing": {
+        "base": {
+          "samples_seconds": [
+            0.056386750000001484,
+            0.06496916599999736,
+            0.05628837500000827,
+            0.06284354199999598,
+            0.0631775829999981
+          ],
+          "median_seconds": 0.06284354199999598,
+          "steps_s": 8147.21741814032
+        },
+        "specialized": {
+          "samples_seconds": [
+            0.07906041600000435,
+            0.06228300000000786,
+            0.06100766699999838,
+            0.0721094579999999,
+            0.057732791999995925
+          ],
+          "median_seconds": 0.06228300000000786,
+          "steps_s": 8220.541720853771
+        }
+      },
+      "sample_orders": [
+        [
+          "base",
+          "specialized"
+        ],
+        [
+          "specialized",
+          "base"
+        ],
+        [
+          "base",
+          "specialized"
+        ],
+        [
+          "specialized",
+          "base"
+        ],
+        [
+          "base",
+          "specialized"
+        ]
+      ],
+      "paired": {
+        "specialized": {
+          "ratios": [
+            0.7132108943114893,
+            1.0431283977969776,
+            0.9226442801035117,
+            0.8715020711984282,
+            1.0943101972272977
+          ],
+          "median_ratio": 0.9226442801035117,
+          "faster_pairs": 2,
+          "median_throughput_ratio": 1.0089999197210804
+        }
+      },
+      "selection": {
+        "selected": "base",
+        "qualified": false,
+        "min_gain": 1.05,
+        "min_wins": 4
+      }
+    }
+  ],
+  "skipped": [],
+  "threshold": {
+    "base": {
+      "spike_mismatches": 0,
+      "outside_voltage_tolerance": 0,
+      "max_abs_trace_errors": {
+        "voltage_mV": 0.0,
+        "adaptation_pA": 0.0,
+        "excitatory_current_pA": 0.0,
+        "inhibitory_current_pA": 0.0
+      },
+      "reference_spikes": 1820,
+      "native_spikes": 1820
+    },
+    "specialized": {
+      "spike_mismatches": 0,
+      "outside_voltage_tolerance": 0,
+      "max_abs_trace_errors": {
+        "voltage_mV": 0.0,
+        "adaptation_pA": 0.0,
+        "excitatory_current_pA": 0.0,
+        "inhibitory_current_pA": 0.0
+      },
+      "reference_spikes": 1820,
+      "native_spikes": 1820
+    }
+  }
+}

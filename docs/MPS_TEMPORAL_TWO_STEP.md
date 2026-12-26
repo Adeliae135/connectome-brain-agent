@@ -19,3 +19,11 @@ a verified authorized free web runtime, with exact commit and report hashes.
 No claims for refused or interrupted cases; require both regimes, full
 dense precision criteria, exact native signed bits, spikes, flags,
 threshold and checkpoint restoration. Five paired timing samples.
+
+Final #500 actual MPS run 51960285421: 7 tests passed, CPU 3 pass and
+4 expected actual-MPS skips. Both complete 4096/65536 regimes exact
+native signed full traces, 2097152 input and spike positions per regime,
+8388608 analog, 512 flags, threshold1820; no mismatches. Sparse
+9313.3947 → 8772.4371 steps/s (-5.81%, 1/5); stress
+8147.2174 → 8220.5417 (+0.90%, 2/5). Both unqualified; no default,
+no large test. Raw report pinned for reproducibility.
