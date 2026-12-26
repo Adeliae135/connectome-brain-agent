@@ -4,9 +4,17 @@ on:
   pull_request:
     paths:
       - "core/heterogeneous_adex_runtime_state.py"
+      - "core/dynamics/heterogeneous_adex_runtime_state.py"
+      - "core/_legacy/heterogeneous_adex_runtime_state.py"
       - "core/heterogeneous_adex_circuit.py"
+      - "core/dynamics/heterogeneous_adex_circuit.py"
+      - "core/_legacy/heterogeneous_adex_circuit.py"
       - "core/delayed_pair_stdp.py"
+      - "core/plasticity/delayed_pair_stdp.py"
+      - "core/_legacy/delayed_pair_stdp.py"
       - "core/delayed_three_factor_stdp.py"
+      - "core/plasticity/delayed_three_factor_stdp.py"
+      - "core/_legacy/delayed_three_factor_stdp.py"
       - "tests/test_checkpoint_batched_validation.py"
       - "tests/test_compare_realtime_profiles.py"
       - "evaluation/compare_realtime_profiles.py"

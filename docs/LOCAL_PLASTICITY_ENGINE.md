@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`core/plasticity_engine.py` provides a shared state-transition interface for
+`core/plasticity/plasticity_engine.py` provides a shared state-transition interface for
 local synaptic learning. It currently composes the repository's existing
 three-factor STDP rule with an optional Hebbian co-activity trace.
 

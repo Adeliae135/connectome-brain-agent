@@ -1,6 +1,6 @@
 # M4: morphology-aware dendritic neuron baseline
 
-`core/multicompartment.py` adds a validated compartment-tree representation
+`core/dynamics/multicompartment.py` adds a validated compartment-tree representation
 and a reduced multi-compartment neuron:
 
 - one active AdEx soma;

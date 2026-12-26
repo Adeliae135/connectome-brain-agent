@@ -25,7 +25,7 @@ The repository now includes an active-event conductance/LIF path, event-local th
 
 | ID | Requirement | Repository evidence / related work | Status | Remaining work and acceptance evidence |
 |---|---|---|---|---|
-| BIO-01 | LIF / AdEx neuron dynamics | `core/adaptive_dynamics.py`; AdEx baseline PR #34; recurrent runtime PR #47 | Prototype / implemented foundations | Validate parameter regimes against empirical electrophysiology; report firing-rate, spike-time and numerical error distributions. |
+| BIO-01 | LIF / AdEx neuron dynamics | `core/dynamics/adaptive_dynamics.py`; AdEx baseline PR #34; recurrent runtime PR #47 | Prototype / implemented foundations | Validate parameter regimes against empirical electrophysiology; report firing-rate, spike-time and numerical error distributions. |
 | BIO-02 | Conductance-based synapses and E/I populations | Conductance synapse PR #41; recurrent population and E/I paths | Prototype | Validate excitation/inhibition signs, conductance kinetics, stability and E/I balance against reference data. |
 | BIO-03 | Spike-timing-dependent plasticity | Pair STDP PR #42; eligibility/three-factor PR #65; recurrent integration PR #69 | Implemented foundations | Add broader biological reference curves, stability and long-duration learning tests. |
 | BIO-04 | Delayed reward assignment | PRs #66–#68 | Prototype | Current synthetic benchmarks do not establish dopamine biology; evaluate on non-synthetic delayed-credit tasks. |

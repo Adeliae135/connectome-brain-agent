@@ -56,8 +56,8 @@ drop delays, plasticity, state variables, or recording channels.
 ### Reference implementations
 
 Keep:
-- `core/neuron_dynamics.py` as the LIF reference.
-- `core/adaptive_dynamics.py` as the AdEx and conductance-synapse reference.
+- `core/dynamics/neuron_dynamics.py` as the LIF reference.
+- `core/dynamics/adaptive_dynamics.py` as the AdEx and conductance-synapse reference.
 
 These implementations are not assumed to be the fastest. They are the
 portable behavioral oracle for initial adapter tests. Any changes to reference
