@@ -21,3 +21,23 @@ Actual 4K/65K full analog fixed FP32, 512 steps / chunks of 256,
 degree 16, sparse/stress, five matched trials, exact dense/native
 reference, canonical restoration, flag and threshold validation.
 Use only free public Mac runners. No speed claim before measurement.
+
+
+## Actual #488 outcome
+
+Actual GitHub public macOS ARM64 MPS, torch 2.16.0, run 51935327212,
+synthetic 15081802934f0a821f90a2a19f232fc48d78fd91.
+Fixed FP32 full analog 512/256 degree16. All native exact traces,
+flags, checkpoint restoration and threshold checks passed with zero
+spike mismatch.
+
+| Neurons | Regime | Packed steps/s | Dictionary steps/s | Gain | Wins | Qualified |
+|---:|---|---:|---:|---:|---:|---|
+| 4096 | sparse | 11072.20 | 10908.74 | -1.48% | 1/5 | no |
+| 4096 | stress | 8065.08 | 7320.31 | -9.23% | 1/5 | no |
+| 65536 | sparse | 1648.74 | 1898.57 | +15.15% | 5/5 | yes |
+| 65536 | stress | 751.74 | 837.19 | +11.37% | 5/5 | yes |
+
+Five unique intrinsic rows. Native parameter table 2621440 to
+262348 bytes at 65K; not total memory. No default changed. Exact raw
+reports are byte pinned by the evidence test.
