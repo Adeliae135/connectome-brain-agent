@@ -283,7 +283,15 @@ def checked_int32_learning_index(values,lower,upper):
 
 
 @lru_cache(maxsize=4)
-def build_chunk(skip_inactive_projection=False,compact_indices=False,four_delay_projection=False):
+def build_chunk(skip_inactive_projection=False,compact_indices=False,four_delay_projection=False,budget_identity=False,budget_identity_profile=False):
+    if type(budget_identity) is not bool or type(budget_identity_profile) is not bool:
+        raise TypeError("budget identity options must be boolean")
+    if four_delay_projection and budget_identity:
+        raise ValueError("projection and budget experiments must not be stacked")
+    if budget_identity and (not skip_inactive_projection or compact_indices):
+        raise ValueError("budget identity requires active noncompact CUDA learning")
+    if budget_identity_profile and not budget_identity:
+        raise ValueError("budget diagnostic requires identity path")
     from torch.utils.cpp_extension import load_inline
     os.environ.setdefault("MAX_JOBS","1")
     source=inactive_projection_source(CUDA_SOURCE) if skip_inactive_projection else CUDA_SOURCE
@@ -295,8 +303,14 @@ def build_chunk(skip_inactive_projection=False,compact_indices=False,four_delay_
             raise ValueError("four-delay projection requires existing active noncompact CUDA learning")
         from evaluation.native_cuda_four_delay_projection import four_delay_active_projection_source
         source=four_delay_active_projection_source(source)
-    name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else "")+("_i32" if compact_indices else "")+("_emit_four_delay" if four_delay_projection else "")
-    return load_inline(name=name,cpp_sources=SIGNATURE+";",
+    signature=SIGNATURE
+    if budget_identity:
+        from evaluation.native_cuda_budget_identity import budget_identity_source,budget_profile_source
+        source=budget_identity_source(source)
+        if budget_identity_profile:
+            source,signature=budget_profile_source(source,signature)
+    name="connectome_native_cuda_learning_chunk_v1"+("_active" if skip_inactive_projection else "")+("_i32" if compact_indices else "")+("_emit_four_delay" if four_delay_projection else "")+("_budget_identity" if budget_identity else "")+("_profile" if budget_identity_profile else "")
+    return load_inline(name=name,cpp_sources=signature+";",
         cuda_sources=source,functions=["native_learning_chunk"],with_cuda=True,
         extra_cflags=["-O3","-ffp-contract=off","-fno-fast-math"],
         extra_cuda_cflags=["-O3","--fmad=false","--prec-div=true","--ftz=false"],verbose=False)
@@ -304,14 +318,25 @@ def build_chunk(skip_inactive_projection=False,compact_indices=False,four_delay_
 
 class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
     """Opt-in batch-one CUDA full chunk; all existing boundary checks remain."""
-    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False,compact_indices=False,four_delay_projection=False):
+    def __init__(self,config,*,skip_zero_reward=True,skip_inactive_projection=False,compact_indices=False,four_delay_projection=False,budget_identity=False,budget_identity_profile=False):
         if type(skip_inactive_projection) is not bool or type(compact_indices) is not bool:
             raise TypeError("native index/projection options must be boolean")
         if type(four_delay_projection) is not bool:
             raise TypeError("four_delay_projection must be boolean")
+        if type(budget_identity) is not bool or type(budget_identity_profile) is not bool:
+            raise TypeError("budget identity options must be boolean")
+        if four_delay_projection and budget_identity:
+            raise ValueError("projection and budget experiments must not be stacked")
+        if budget_identity and (not skip_inactive_projection or compact_indices):
+            raise ValueError("budget identity requires active noncompact CUDA learning")
+        if budget_identity_profile and (not budget_identity or not skip_zero_reward):
+            raise ValueError("budget diagnostic requires identity path and zero reward skip")
         if four_delay_projection and (not skip_inactive_projection or compact_indices or config.max_delay!=4):
             raise ValueError("specialized projection requires active noncompact four-delay learning")
         self._four_delay_projection=four_delay_projection
+        self._budget_identity=budget_identity
+        self._budget_identity_profile=budget_identity_profile
+        self.last_budget_identity_profile=None
         if config.connectivity.device.type!="cuda" or config.connectivity.dtype!=torch.float32:
             raise ValueError("native complete learning requires actual FP32 CUDA")
         super().__init__(config,skip_zero_reward=skip_zero_reward)
@@ -334,6 +359,8 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
         reward=isinstance(self._learner,DelayedThreeFactorSTDP)
         rp=self._learner.reward_parameters if reward else None
         self._native_budget=reward and self._learner.budget is not None
+        if budget_identity and not self._native_budget:
+            raise ValueError("budget identity requires full competitive learning")
         budget=float(self._learner.budget) if self._native_budget else 0.
         dt=self._config.dt_ms
         self._constants=(float(self._decay_exc),float(self._decay_inh),c.excitatory_reversal_mV,c.inhibitory_reversal_mV,
@@ -342,7 +369,7 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
             rp.learning_rate if reward else 0.,p.weight_min,p.weight_max,budget,budget*(16*torch.finfo(torch.float32).eps))
         if not all(math.isfinite(x) and abs(x)<=torch.finfo(torch.float32).max for x in self._constants):
             raise ValueError("native learning constants not representable")
-        self._native_chunk=build_chunk(skip_inactive_projection,compact_indices,four_delay_projection)
+        self._native_chunk=build_chunk(skip_inactive_projection,compact_indices,four_delay_projection,budget_identity,budget_identity_profile)
         self.last_native_host_calls=0
         self.last_native_dispatches=0
         self.native_chunk_calls=0
@@ -369,11 +396,27 @@ class NativeCudaChunkLearningCircuit(PreparedLearningCircuit):
         signal=modulator.contiguous() if reward else current_pA.new_zeros((steps,1))
         out=current_pA.new_empty((4,steps,1,n));spikes=torch.empty((steps,1,n),device=g.device,dtype=torch.bool)
         vn=torch.ones(n,device=g.device,dtype=torch.bool);ve=torch.ones(g.edge_count,device=g.device,dtype=torch.bool)
+        profile_extra=()
+        if self._budget_identity_profile:
+            self.last_budget_identity_profile=None
+            if steps>32:raise ValueError("budget diagnostic chunk exceeds 32 steps")
+            budget_flags=torch.zeros((steps,n),device=g.device,dtype=torch.uint8)
+            profile_extra=(budget_flags,)
         endpoints=self._native_compact_endpoints or (g.pre_indices.contiguous(),g.post_indices.contiguous())
         self._native_chunk.native_learning_chunk(state,current_pA.contiguous(),self._native_table,pe,pi,spikes,out,
             ar,post,weights,history,el,g.weights_nS.contiguous(),*endpoints,
             self._native_delay,g.is_inhibitory.contiguous(),*self._native_layout,*self._budget_layout,signal,vn,ve,
-            modes,start%rings,self._config.substeps,self._native_budget,list(self._constants))
+            modes,start%rings,self._config.substeps,self._native_budget,list(self._constants),*profile_extra)
+        if self._budget_identity_profile:
+            from evaluation.native_cuda_budget_identity import summarize_counts
+            flags=budget_flags.cpu()
+            a,b=flags==1,flags==2
+            ptr=self._budget_layout[0].cpu().to(torch.int64)
+            degree=ptr[1:]-ptr[:-1]
+            self.last_budget_identity_profile=summarize_counts(
+                a.sum(1).tolist(),b.sum(1).tolist(),(flags!=0).sum(1).tolist(),
+                (a*degree).sum(1).tolist(),(b*degree).sum(1).tolist(),
+                [m==2 for m in modes],n,g.edge_count)
         self.last_native_host_calls=1
         self.last_native_dispatches=steps*(3+int(g.edge_count>0))+sum(self._native_budget and m==2 for m in modes)
         self.native_chunk_calls+=1;self.native_steps+=steps

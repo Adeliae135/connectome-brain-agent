@@ -1,0 +1,399 @@
+{
+  "kind": "native_cuda_budget_identity_v1",
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 256,
+    "chunk": 128,
+    "learning": "competitive",
+    "dtype": "float32"
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-26T19:50:19.673991+00:00",
+    "python": "3.13.18",
+    "pytorch": "2.14.1+cu130",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "logical_cpu_count": 2,
+    "torch_num_threads": 1,
+    "device": "cuda",
+    "device_type": "cuda",
+    "cuda_available": true,
+    "mps_available": false,
+    "github_sha": null,
+    "github_run_id": null,
+    "cuda_device_name": "Tesla T4"
+  },
+  "independent_parity": {
+    "base": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 3.0517578125e-05,
+        "excitatory_current_pA": 0.00054931640625,
+        "inhibitory_current_pA": 0.00018310546875
+      },
+      "spike_mismatches": 0,
+      "spikes": 1878699,
+      "spike_fraction": 0.11197918653488159,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 142606336
+    },
+    "identity": {
+      "full_checkpoint_parity": "passed",
+      "checkpoint_restore_continuation": "passed",
+      "max_abs_trace_errors": {
+        "voltage_mV": 1.52587890625e-05,
+        "adaptation_pA": 3.0517578125e-05,
+        "excitatory_current_pA": 0.00048828125,
+        "inhibitory_current_pA": 0.00018310546875
+      },
+      "spike_mismatches": 0,
+      "spikes": 1878699,
+      "spike_fraction": 0.11197918653488159,
+      "changed_batch_edges": 839325,
+      "checkpoint_tensor_bytes": 16252928,
+      "max_chunk_trace_tensor_bytes": 142606336
+    }
+  },
+  "profile_requested": true,
+  "limitations": "Bounded 256/128 screen only; diagnostic not timed; no default promotion.",
+  "preflight": {
+    "native_state_elements": 3473408,
+    "native_state_limit": 10000000,
+    "state_allowed": true,
+    "host_estimate_bytes": 2256535552,
+    "device_estimate_bytes": 2122317824,
+    "host_available_bytes": 11679674368,
+    "cuda_free_bytes": 15527116800,
+    "cuda_reclaimable_bytes": 0,
+    "cuda_total_bytes": 15637086208,
+    "allowed": true,
+    "additional_two_variant_reserve_bytes": 679477248
+  },
+  "native_modules": {
+    "base": "connectome_native_cuda_learning_chunk_v1_active",
+    "identity": "connectome_native_cuda_learning_chunk_v1_active_budget_identity"
+  },
+  "threshold": {
+    "base": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "identity": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "exact_native": {
+    "spike_positions": 16777216,
+    "analog_positions": 67108864,
+    "signed_checkpoint": "passed",
+    "restored_continuation": "passed"
+  },
+  "samples_seconds": {
+    "base": [
+      0.3355161619997489,
+      0.33579156699988744,
+      0.336796121000134,
+      0.3340707550000843,
+      0.3460081169996556
+    ],
+    "identity": [
+      0.3175830360000873,
+      0.32934937400023045,
+      0.3168306699999448,
+      0.31678004600007625,
+      0.3167163289999735
+    ]
+  },
+  "sample_orders": [
+    [
+      "base",
+      "identity"
+    ],
+    [
+      "identity",
+      "base"
+    ],
+    [
+      "base",
+      "identity"
+    ],
+    [
+      "identity",
+      "base"
+    ],
+    [
+      "base",
+      "identity"
+    ]
+  ],
+  "native_calls": {
+    "base": {
+      "steps": 1280,
+      "chunks": 10,
+      "last_dispatches": 528,
+      "host_calls": 1
+    },
+    "identity": {
+      "steps": 1280,
+      "chunks": 10,
+      "last_dispatches": 528,
+      "host_calls": 1
+    }
+  },
+  "steps_s": {
+    "base": 762.377692469227,
+    "identity": 808.0025838409034
+  },
+  "paired_ratios": [
+    1.05646751862293,
+    1.0195603620599336,
+    1.0630161562332103,
+    1.054582696158848,
+    1.0924858787425658
+  ],
+  "screen_qualified": true,
+  "budget_profile": {
+    "chunk_steps": 32,
+    "rewarded_steps": [
+      {
+        "step": 5,
+        "identity_targets": 65535,
+        "scaled_targets": 1,
+        "identity_edges": 1048540,
+        "scaled_edges": 36
+      },
+      {
+        "step": 13,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 21,
+        "identity_targets": 65529,
+        "scaled_targets": 7,
+        "identity_edges": 1048354,
+        "scaled_edges": 222
+      },
+      {
+        "step": 29,
+        "identity_targets": 65527,
+        "scaled_targets": 9,
+        "identity_edges": 1048308,
+        "scaled_edges": 268
+      },
+      {
+        "step": 37,
+        "identity_targets": 65470,
+        "scaled_targets": 66,
+        "identity_edges": 1046628,
+        "scaled_edges": 1948
+      },
+      {
+        "step": 45,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 53,
+        "identity_targets": 65176,
+        "scaled_targets": 360,
+        "identity_edges": 1038958,
+        "scaled_edges": 9618
+      },
+      {
+        "step": 61,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 69,
+        "identity_targets": 63185,
+        "scaled_targets": 2351,
+        "identity_edges": 992878,
+        "scaled_edges": 55698
+      },
+      {
+        "step": 77,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 85,
+        "identity_targets": 59372,
+        "scaled_targets": 6164,
+        "identity_edges": 913125,
+        "scaled_edges": 135451
+      },
+      {
+        "step": 93,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 101,
+        "identity_targets": 59097,
+        "scaled_targets": 6439,
+        "identity_edges": 913908,
+        "scaled_edges": 134668
+      },
+      {
+        "step": 109,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 117,
+        "identity_targets": 51312,
+        "scaled_targets": 14224,
+        "identity_edges": 766050,
+        "scaled_edges": 282526
+      },
+      {
+        "step": 125,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 133,
+        "identity_targets": 41594,
+        "scaled_targets": 23942,
+        "identity_edges": 587931,
+        "scaled_edges": 460645
+      },
+      {
+        "step": 141,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 149,
+        "identity_targets": 43214,
+        "scaled_targets": 22322,
+        "identity_edges": 616073,
+        "scaled_edges": 432503
+      },
+      {
+        "step": 157,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 165,
+        "identity_targets": 27162,
+        "scaled_targets": 38374,
+        "identity_edges": 352240,
+        "scaled_edges": 696336
+      },
+      {
+        "step": 173,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 181,
+        "identity_targets": 17949,
+        "scaled_targets": 47587,
+        "identity_edges": 214157,
+        "scaled_edges": 834419
+      },
+      {
+        "step": 189,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 197,
+        "identity_targets": 21351,
+        "scaled_targets": 44185,
+        "identity_edges": 271734,
+        "scaled_edges": 776842
+      },
+      {
+        "step": 205,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 213,
+        "identity_targets": 12408,
+        "scaled_targets": 53128,
+        "identity_edges": 142621,
+        "scaled_edges": 905955
+      },
+      {
+        "step": 221,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 229,
+        "identity_targets": 8449,
+        "scaled_targets": 57087,
+        "identity_edges": 90088,
+        "scaled_edges": 958488
+      },
+      {
+        "step": 237,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      },
+      {
+        "step": 245,
+        "identity_targets": 10366,
+        "scaled_targets": 55170,
+        "identity_edges": 114878,
+        "scaled_edges": 933698
+      },
+      {
+        "step": 253,
+        "identity_targets": 65536,
+        "scaled_targets": 0,
+        "identity_edges": 1048576,
+        "scaled_edges": 0
+      }
+    ],
+    "bitwise_full_output_and_checkpoint": "passed",
+    "checkpoint_restore": "passed",
+    "identity_target_fraction": 0.8228950500488281,
+    "identity_edge_fraction": 0.8027288615703583
+  }
+}
