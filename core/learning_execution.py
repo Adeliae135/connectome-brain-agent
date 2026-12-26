@@ -7,7 +7,7 @@ fail through the same checked native constructor. No silent fallback.
 from core.eligibility_traces import ThreeFactorSTDPParameters
 from core.prepared_heterogeneous_circuit import PreparedLearningCircuit
 
-_PROFILES = ("reference", "metal-packed", "metal-measured")
+_PROFILES = ("reference", "metal-packed", "metal-measured", "metal-dictionary")
 _MEASURED_EDGE512 = (4096, 65536)
 
 
@@ -33,7 +33,12 @@ def prepare_learning_circuit(config, *, profile="reference", skip_zero_reward=Tr
     "metal-packed": validated planar packed separate Metal profile, edge256.
     "metal-measured": same native profile; edge512 only for measured
     competitive 4K/65K dimensions, edge256 otherwise. Requires actual
-    precise MPS/FP32 and the native layout's own checks. No extra trace
+    precise MPS/FP32 and the native layout's own checks.
+    "metal-dictionary": explicit packed scalar edge256 with checked exact
+    intrinsic parameter dictionary for competitive learning. Constructor
+    rejects non-beneficial or unsupported parameter layouts; no fallback.
+    Measured speed applies only to the validated synthetic 262K/2.097M
+    condition, not arbitrary connectivity or smaller sizes. No extra trace
     compression, reduced validity checking, or implicit CPU execution.
     """
     if not isinstance(profile, str) or profile not in _PROFILES:
@@ -47,6 +52,9 @@ def prepare_learning_circuit(config, *, profile="reference", skip_zero_reward=Tr
                    and config.excitatory_budget_nS is not None)
     if graph.n_pre != graph.n_post:
         raise ValueError("native learning requires a recurrent square circuit")
+    dictionary = profile == "metal-dictionary"
+    if dictionary and not competitive:
+        raise ValueError("metal-dictionary requires competitive learning")
     geometry = metal_edge_group_size(graph.n_pre, graph.edge_count, competitive,
                                      measured=profile == "metal-measured")
     # The checked native implementation is still maintained in evaluation;
@@ -55,4 +63,5 @@ def prepare_learning_circuit(config, *, profile="reference", skip_zero_reward=Tr
     return NativeMetalLearningCircuit(config, skip_zero_reward=skip_zero_reward,
         packed_edge_indices=True, single_pass_projection=True, shared_post_factor=True,
         budget_identity=True, target_major=True, aggregate_edge_validity=True,
-        target_block=True, projection_word=True, edge_group_size=geometry)
+        target_block=True, projection_word=True, edge_group_size=geometry,
+        **({"compact_neuron_parameters": True} if dictionary else {}))

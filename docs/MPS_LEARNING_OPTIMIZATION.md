@@ -1458,6 +1458,36 @@ for measured speed improvement, not a bandwidth or speed claim;
 the longer chunk and conditional store gains are not assumed additive.
 No default changes.
 
+**Actual M4 Pro (Virtual) matched screen** ([CircleCI #359](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/359/details?useNewPipelines=true)):
+262,144 neurons, 2,097,152 synthetic edges, 1024/512 full FP32
+competitive learning, dictionary in both configurations. Original
+stores 1,138.05 vs conditional stores 1,134.88 steps/s (-0.28%),
+only one of five pairs faster. The candidate is numerically valid
+(zero spike mismatches across 268,435,456 spike and 1,073,741,824
+analog positions each, exact native outputs and canonical state,
+independent reference and restoration, threshold 116,508).
+It fails the speed gate: retain original store path. No combined
+1024-chunk gain is inferred. Exact raw report and source manifest
+pinned in `evaluation/results/circleci_m4pro_conditional_projection_store*.json`.
+
+### Explicit public dictionary learning profile
+
+`core.learning_execution.prepare_learning_circuit(config, profile="metal-dictionary")`
+selects the existing checked exact intrinsic dictionary Metal backend
+for competitive learning with a recurrent square circuit and supported
+FP32 MPS layout. It uses scalar edge256 and original projection stores,
+not the slower conditional store. The constructor still checks finite
+parameters, exact bit reconstruction, beneficial table representation
+and layout/state integrity. Unavailable or unsuitable configurations
+fail rather than silently switching to CPU or a lower-precision path.
+The default reference and previous packed/measured profiles are unchanged.
+Consumers retain the same trace/state/checkpoint API and are responsible
+for chunk sizing/memory admission. The measured 1,258.34 steps/s is the
+synthetic 262K/2.097M FP32 2048-step/1024-chunk M4 Pro Virtual result,
+not a public-API speed measurement or a promise for other circuits.
+Actual MPS correctness and checkpoint equivalence are tested separately
+through the public entry point.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
