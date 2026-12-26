@@ -2,8 +2,8 @@
 
 ## Existing components, audited at cdb82a6
 
-* `core/online_predictive_model.py` predicts each feature from recent
-  first differences; `core/recurrent_predictive_conductance_circuit.py`
+* `core/cognition/online_predictive_model.py` predicts each feature from recent
+  first differences; `core/cognition/recurrent_predictive_conductance_circuit.py`
   routes sensory prediction errors to an event-driven circuit with delayed
   recurrent feedback (#96, #97). These remain unchanged.
 * `memory/event_memory.py` stores sequence adjacency and provenance (#141),
