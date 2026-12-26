@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "core/prepared_heterogeneous_circuit.py"
+      - "core/execution/prepared_heterogeneous_circuit.py"
+      - "core/_legacy/prepared_heterogeneous_circuit.py"
       - "evaluation/aggregate_static_guard_probe.py"
       - "tests/test_aggregate_static_guard_probe.py"
       - ".github/workflows/aggregate-static-guard-probe.yml"

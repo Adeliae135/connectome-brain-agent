@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "core/compiled_group_projection.py"
+      - "core/execution/compiled_group_projection.py"
+      - "core/_legacy/compiled_group_projection.py"
       - "evaluation/compiled_projection_circuit_benchmark.py"
       - "tests/test_compiled_projection_circuit.py"
       - ".github/workflows/compiled-projection-circuit-benchmark.yml"

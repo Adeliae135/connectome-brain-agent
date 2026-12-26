@@ -16,7 +16,11 @@ on:
   pull_request:
     paths:
       - "core/event_driven_conductance.py"
+      - "core/execution/event_driven_conductance.py"
+      - "core/_legacy/event_driven_conductance.py"
       - "core/event_driven_runtime.py"
+      - "core/execution/event_driven_runtime.py"
+      - "core/_legacy/event_driven_runtime.py"
       - "evaluation/matched_neural_step_benchmark.py"
       - "tests/test_matched_neural_step_benchmark.py"
       - ".github/workflows/matched-neural-step-benchmark.yml"

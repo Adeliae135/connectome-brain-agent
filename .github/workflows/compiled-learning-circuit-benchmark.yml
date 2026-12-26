@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "core/compiled_plasticity.py"
+      - "core/execution/compiled_plasticity.py"
+      - "core/_legacy/compiled_plasticity.py"
       - "evaluation/compiled_learning_circuit_benchmark.py"
       - "tests/test_compiled_learning_circuit.py"
       - ".github/workflows/compiled-learning-circuit-benchmark.yml"

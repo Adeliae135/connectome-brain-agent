@@ -1,6 +1,6 @@
 # Adaptive Multi-Scale Neural Runtime
 
-`core/adaptive_multiscale_runtime.py` connects the adaptive resolution planner
+`core/multiscale/adaptive_multiscale_runtime.py` connects the adaptive resolution planner
 to explicit circuit execution adapters.
 
 ## Execution flow

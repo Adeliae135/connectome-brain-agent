@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "core/fixed_execution.py"
+      - "core/execution/fixed_execution.py"
+      - "core/_legacy/fixed_execution.py"
       - "tests/test_fixed_execution.py"
       - "tests/test_metal_split_palette_key_sell_evidence.py"
       - "evaluation/results/metal_split_palette_key_sell_*_qc.json"

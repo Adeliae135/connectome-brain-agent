@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "core/prepared_heterogeneous_circuit.py"
+      - "core/execution/prepared_heterogeneous_circuit.py"
+      - "core/_legacy/prepared_heterogeneous_circuit.py"
       - "evaluation/active_csr_recurrent_benchmark.py"
       - "tests/test_active_csr_recurrent.py"
       - "tests/test_fused_dense_recurrent.py"

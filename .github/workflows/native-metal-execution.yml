@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "core/learning_execution.py"
+      - "core/execution/learning_execution.py"
+      - "core/_legacy/learning_execution.py"
       - "evaluation/native_metal_learning_chunk.py"
       - "tests/test_learning_execution.py"
       - ".github/workflows/native-metal-execution.yml"
