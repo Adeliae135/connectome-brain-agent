@@ -1,0 +1,183 @@
+{
+  "directed_pairs": 962391,
+  "kind": "h01_actual_unsigned_transport_speed_v1",
+  "numpy": "2.3.5",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "",
+  "results": [
+    {
+      "active_count": 164,
+      "active_edge_visits": 3131,
+      "active_ratio": 0.0001,
+      "dense_projections_per_second": 44.561294556407354,
+      "dense_seconds": [
+        0.6355799889998934,
+        0.8329113029999462,
+        0.7039184610000575,
+        0.7181119919999901,
+        0.7916304679999939
+      ],
+      "destination_count": 3130,
+      "exact": true,
+      "full_edge_visits": 30796512,
+      "paired_speedup": [
+        347.1587574761309,
+        797.9101752280109,
+        378.1190165431075,
+        565.608187574835,
+        706.534089224692
+      ],
+      "repeats": 5,
+      "sparse_projections_per_second": 25204.23305003793,
+      "sparse_seconds": [
+        0.0018308050000541698,
+        0.0010438660000318123,
+        0.0018616319999864572,
+        0.0012696280000454863,
+        0.001120442000001276
+      ],
+      "sparse_wins": 5,
+      "steps": 32
+    },
+    {
+      "active_count": 1639,
+      "active_edge_visits": 30926,
+      "active_ratio": 0.001,
+      "dense_projections_per_second": 42.78373694697198,
+      "dense_seconds": [
+        0.7479477550000411,
+        0.7491779409999708,
+        0.7502641710000262,
+        0.6306913939999959,
+        0.6557018549999611
+      ],
+      "destination_count": 30857,
+      "exact": true,
+      "full_edge_visits": 30796512,
+      "paired_speedup": [
+        131.98234118676552,
+        135.32200541184574,
+        127.3969655216348,
+        106.72294231131744,
+        105.83951872218157
+      ],
+      "repeats": 5,
+      "sparse_projections_per_second": 5433.68996450741,
+      "sparse_seconds": [
+        0.005667029000051116,
+        0.005536260999974729,
+        0.005889184000011483,
+        0.005909613999961039,
+        0.006195245999947474
+      ],
+      "sparse_wins": 5,
+      "steps": 32
+    },
+    {
+      "active_count": 16385,
+      "active_edge_visits": 307462,
+      "active_ratio": 0.01,
+      "dense_projections_per_second": 47.276198377168626,
+      "dense_seconds": [
+        0.6498409079999874,
+        0.6456835550000051,
+        0.7537578269999585,
+        0.6768733760000032,
+        0.7136889670000528
+      ],
+      "destination_count": 301253,
+      "exact": true,
+      "full_edge_visits": 30796512,
+      "paired_speedup": [
+        10.211305211462369,
+        11.282914464480152,
+        12.358495093762455,
+        12.988760202748484,
+        10.913563273253299
+      ],
+      "repeats": 5,
+      "sparse_projections_per_second": 524.6669803409156,
+      "sparse_seconds": [
+        0.06363935800004583,
+        0.05722666400004073,
+        0.06099106900001061,
+        0.052112239000052796,
+        0.06539467899995088
+      ],
+      "sparse_wins": 5,
+      "steps": 32
+    },
+    {
+      "active_count": 163851,
+      "active_edge_visits": 3080025,
+      "active_ratio": 0.1,
+      "dense_projections_per_second": 38.67121233393372,
+      "dense_seconds": [
+        0.731912528999942,
+        0.7959464759999264,
+        0.9585858440000266,
+        0.827488927000104,
+        0.8364156579999644
+      ],
+      "destination_count": 2732308,
+      "exact": true,
+      "full_edge_visits": 30796512,
+      "paired_speedup": [
+        1.3260576410483986,
+        1.5408891632110475,
+        1.3668497230485384,
+        1.418046748936696,
+        1.721079203623174
+      ],
+      "repeats": 5,
+      "sparse_projections_per_second": 57.97666091538121,
+      "sparse_seconds": [
+        0.5519462400000066,
+        0.5165501160000758,
+        0.7013103399999636,
+        0.5835413590000371,
+        0.48598324600004617
+      ],
+      "sparse_wins": 5,
+      "steps": 32
+    },
+    {
+      "active_count": 1638507,
+      "active_edge_visits": 30796512,
+      "active_ratio": 1.0,
+      "dense_projections_per_second": 31.218458838633016,
+      "dense_seconds": [
+        1.1418329800000038,
+        0.9788959119999845,
+        1.0398250030000327,
+        1.0250345850000713,
+        0.9955505089999406
+      ],
+      "destination_count": 22124992,
+      "exact": true,
+      "full_edge_visits": 30796512,
+      "paired_speedup": [
+        0.084628238715626,
+        0.07141240085488032,
+        0.07319099402346889,
+        0.08291848487543191,
+        0.08116449136419536
+      ],
+      "repeats": 5,
+      "sparse_projections_per_second": 2.371716079614396,
+      "sparse_seconds": [
+        13.492340113999944,
+        13.707646015000023,
+        14.207007526999973,
+        12.361955075999958,
+        12.26583808099997
+      ],
+      "sparse_wins": 0,
+      "steps": 32
+    }
+  ],
+  "scipy": "1.17.0",
+  "segment_vertices": 1638507,
+  "source_sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+  "synapse_multiplicity": 962656
+}
