@@ -19,3 +19,23 @@ worst-case construction scratch 64 bytes per theoretical slot.
 dense/native exact, flags, restored canonical checkpoints and
 threshold, five paired trials on free public Mac. Preserve explicit
 refusals. No speed claim before actual qualified measurements.
+
+
+## Actual #493 outcome
+
+Public macOS ARM64 MPS, torch 2.16.0, run 51941261781, synthetic
+18b812ad9713651fb8703da752eebd84c7c23444. Regional 64-value blocks,
+fixed FP32 full analog 512/256 degree16. Every actual row passed
+native exact flags/checkpoints/threshold; zero spike mismatch.
+
+| Neurons | Regime | Scalar steps/s | Block palette steps/s | Gain | Wins | Qualified |
+|---:|---|---:|---:|---:|---:|---|
+| 4096 | sparse | 10176.26 | 11106.64 | +9.14% | 4/5 | yes |
+| 4096 | stress | 11364.26 | 11640.24 | +2.43% | 3/5 | no |
+| 65536 | sparse | 2193.33 | 2379.12 | +8.47% | 4/5 | yes |
+| 65536 | stress | 1551.08 | 1796.99 | +15.85% | 5/5 | yes |
+
+4096 case 8189 global distinct weights; dictionary33268 bytes plus
+516 extra offsets vs407296. 65536 case 131027 global unique weights,
+dictionary532300 bytes plus8196 offsets vs6509056. No default
+change. Raw reports byte pinned.

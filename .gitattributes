@@ -53,3 +53,5 @@ evaluation/results/metal_weight_palette_dictionary_sell_4096_qc.json -text
 evaluation/results/metal_weight_palette_dictionary_sell_65536_qc.json -text
 evaluation/results/metal_wide_weight_palette_dictionary_sell_4096_qc.json -text
 evaluation/results/metal_wide_weight_palette_dictionary_sell_65536_qc.json -text
+evaluation/results/metal_block_weight_palette_dictionary_sell_4096_qc.json -text
+evaluation/results/metal_block_weight_palette_dictionary_sell_65536_qc.json -text
