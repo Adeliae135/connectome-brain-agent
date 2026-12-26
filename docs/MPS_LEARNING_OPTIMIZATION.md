@@ -1398,6 +1398,32 @@ total memory savings. Reserve both extra dictionary and guard;
 matched actual full 1024/512 reference and timing gate required.
 No default change and no biological equivalence claim.
 
+**Actual M4 Pro (Virtual) matched screen** ([CircleCI #349](https://app.circleci.com/pipelines/gh/Adeliae135/connectome-brain-agent/349/details?useNewPipelines=true)):
+262,144 neurons, 2,097,152 edges, FP32 competitive 1024/512,
+base 1,088.58 versus dictionary 1,159.26 steps/s (+6.49%, 5/5
+paired wins), 303.89M neuron-steps/s. Full 268,435,456 spike and
+1,073,741,824 analog positions per variant, 0 spike mismatches,
+exact native outputs/checkpoint, independent reference parity and
+restoration, 116,508 threshold spikes with zero mismatch. Source,
+report and manifest pinned in `evaluation/results/circleci_m4pro_intrinsic_dictionary*.json`.
+The candidate qualified only in this measured condition, and remains
+explicit opt-in; no claim for other scales, activity, or biology.
+
+### Longer matched dictionary learning chunks
+
+The qualifying intrinsic-table path is held fixed for both sides of
+the next explicit 2048-step screen, comparing 512 vs 1024 step chunks
+on the same 262K/2.097M synthetic degree-eight circuit, FP32 full
+competitive learning and original full intrinsic table/guard retained.
+The prior 512- and 1024-step non-dictionary report schemas remain
+unchanged. New distinct schema records the actual dictionary layout and
+reserves both compact table and guard; memory admission is checked
+before allocating. Both paths must pass all 536,870,912 spike and
+2,147,483,648 analog positions against the independent tiled reference,
+threshold, exact final canonical state, restore and signed inputs,
+five alternating timing pairs. The actual speed and memory feasibility
+of the longer chunk are not yet measured. No default promotion.
+
 ### Future reusable kernel library
 
 After CUDA and Metal learning kernels stabilize and their exact numerical
