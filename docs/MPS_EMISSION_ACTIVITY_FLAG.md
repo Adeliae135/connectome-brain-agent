@@ -37,3 +37,31 @@ memory checks retained; add a 2,048-byte logical reservation for two
 chunk flag buffers. Record actual zero-emission steps and valid versus
 empty delay-step pairs, not measured memory transactions or graph
 group counts. Any refused conditions have no timing.
+
+## Actual result, 2026-12-26 (PR #483)
+
+[Run 51928751630](https://github.com/Adeliae135/connectome-brain-agent/actions/runs/51928751630)
+tested exact source `594270d4b310a309ae348b41692b1b48889bec9f` (tree
+`87b3c4b56157df6c6ce734b34c5fd7f4f5e3272e`), synthetic
+`a9848bd3548a238d27f5712452493bdfb7a7d6bd`. Free actual MPS, Apple
+ARM64 macOS 15.8.3, three logical CPUs, PyTorch 2.16.0. Full analog,
+fixed FP32, 512/256, degree16. Both conditions per size passed full
+independent and exact native trace, checkpoint/restore, flag equality
+and threshold criteria. All recorded zero-emission steps: 341 of 512,
+1352 of 2028 valid delay-step pairs empty (66.67%).
+
+| Neurons | Regime | Base steps/s | Flag steps/s | Faster pairs |
+| ---: | :--- | ---: | ---: | ---: |
+| 4096 | sparse | 11060.17 | 9251.53 | 0/5 |
+| 4096 | stress | 11112.80 | 10900.53 | 1/5 |
+| 65536 | sparse | 1582.46 | 1701.04 | 3/5 |
+| 65536 | stress | 1478.31 | 1510.17 | 3/5 |
+
+All four failed the minimum gain and/or repeatability gate; base
+selection retained. The 65K sparse median throughput +7.49% (paired
+median +1.55%) alone is insufficient. No default change. Original
+reports retained under
+`evaluation/results/metal_activity_flag_sell_{4096,65536}_qc.json`
+and SHA-pinned strict validator test. Next evaluate checked group end
+ranks to skip the entire packed key traversal for empty emitted groups,
+while retaining the exact sum order.

@@ -1,0 +1,52 @@
+name: Native Metal group end rank elision
+on:
+  pull_request:
+    paths:
+      - "evaluation/metal_group_end_flag_sell_circuit.py"
+      - "evaluation/metal_group_end_flag_sell_benchmark.py"
+      - "tests/test_metal_group_end_flag_sell.py"
+      - "tests/test_metal_activity_flag_sell_evidence.py"
+      - "evaluation/results/metal_activity_flag_sell_*_qc.json"
+      - ".github/workflows/native-metal-group-end-flag-sell.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-proof:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy psutil pytest
+      - run: python -m pytest -q tests/test_metal_group_end_flag_sell.py tests/test_metal_activity_flag_sell_evidence.py
+  actual-metal:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        neurons: [4096, 65536]
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_metal_group_end_flag_sell.py
+      - run: python -m evaluation.metal_group_end_flag_sell_benchmark --neurons ${{ matrix.neurons }} --output artifacts/metal-group-end-flag-sell.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metal-group-end-flag-sell-${{ matrix.neurons }}
+          path: artifacts/metal-group-end-flag-sell.json
+          if-no-files-found: error
