@@ -1,0 +1,610 @@
+{
+  "complete_network": false,
+  "geometry": {
+    "all_raw_geometry_results": {
+      "both_expected_indexes_exact_unique": 9,
+      "expected_index_unavailable": 1,
+      "geometry_not_in_available_selected_indexes": 4
+    },
+    "raw_directed_pairs": 14,
+    "raw_rows": 14,
+    "unique_exact_code_comparisons": {
+      "1->1": 1,
+      "1->2": 1,
+      "2->2": 7
+    },
+    "unrecovered_observable_pair_raw_rows": {
+      "geometry_not_in_available_selected_indexes": 3
+    }
+  },
+  "independent_pair_by_id_count": 2,
+  "independent_pair_by_id_receipts": [
+    {
+      "generation": "1627588718042787",
+      "sha256": [
+        "7fcb4158e290d362dc8929a659c2d34f0837b6ad151b3a1bb2afe90eb9c92951",
+        "9419f74865649f2cc4997e3d9d61ed55ff4187821b9496c32d823814153086e5",
+        "ea299d21dfbec5da8124848d1fd639d07bed9a726a18961a75680a1cbbd43087"
+      ],
+      "sizes": [
+        16,
+        873,
+        59
+      ]
+    },
+    {
+      "generation": "1627588713330723",
+      "sha256": [
+        "decb4468c02c8fd08cc02dc62c1af176aed6815e6c64c784217699dbedb48ac1",
+        "af706b81a8a2486e676a185d5a031041426cc54942f217f6ff25dee30536d762",
+        "ce8b907310fcd41f5a0ea76e7fe58a6503d7fea092a36facf6584d0c25379166"
+      ],
+      "sizes": [
+        16,
+        870,
+        59
+      ]
+    }
+  ],
+  "kind": "h01_partial_network_reconciliation_v1",
+  "physiological_sign_qualified": false,
+  "relation_receipts": [
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588805680274",
+        "sha256": [
+          "8e24ebfc3651a6ebdf69cf81bdd598104eec4ebc80969187724bbe766583cc3f",
+          "080b4ac82b55fc8b588117b8d322a8337ded49656462cfaf9693818038255581",
+          "b0a794a07e711e775dc2a73396ce44d00beda90da64650b97d8d1e5d30b30bf1"
+        ],
+        "sizes": [
+          16,
+          2589,
+          81923
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 0
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588754006475",
+        "sha256": [
+          "a9ce5e3e233b5f3b865572af4829d678ab4e2433cee1473beb5df4ffac1b0a25",
+          "bb298b55bfea3c94755e38ac132ff1c0d5a7712364f6d94dab4c92c1c6d3c3c8",
+          "6e2af912667a0ee5cca083753bd25f1700981533ab3441c18ef9f94ec65eb03f"
+        ],
+        "sizes": [
+          16,
+          2901,
+          541
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 0
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588782994539",
+        "sha256": [
+          "76e23ba572a537b2845a4d20a849ef0708e90f7a5f3ee1281c54b784ca0ed444",
+          "cc219237e7b66b18e68785b93687db9637b4276bf42f87a3e2de8f936beab2b5",
+          "5b45e52b327db0c394369dba0e91c9cb7510ed1c9a975e4168941826b85d4ebc"
+        ],
+        "sizes": [
+          16,
+          2570,
+          73410
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 1
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588794539000",
+        "sha256": [
+          "b37310ab61625e7ba5397be50b186978cab7119eb5c230f1b8fc01cc23f4d621",
+          "af13aaef43d97c1320178a2022331cccd625c010d50b76f3acb43fc8658aafc1",
+          "ec3dc68a15856bdf8235549388299481b6ac301530e7492ab7aa3984b1d8ef42"
+        ],
+        "sizes": [
+          16,
+          2382,
+          1461
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 1
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588819030767",
+        "sha256": [
+          "cd28a9fa8fe9ec3dd2af3567313958d19e9fb047f87fdc5438e1d16e3051e7e9",
+          "37792bb394bd8cb34bff4705060f4bea914c68ed65040ae0e0e268768183d974",
+          "53d24ba5e2d56c45b2f6b78cd9d304146b9bd84352ae8bbb32f0d3495d50c4ac"
+        ],
+        "sizes": [
+          16,
+          2190,
+          36666
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 2
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588803164785",
+        "sha256": [
+          "2397e178fcae805580603f9382345fc8c121c20434cd76ded923e280a713bc2c",
+          "c8c77c1c9511d228e7b31a44c5395415b3e25bc1b6103917a89be9ac0b157df3",
+          "8cf2903b6e09148672edec272073984355a67a8f5905bb8882cbaab543efc0a4"
+        ],
+        "sizes": [
+          16,
+          1867,
+          1413
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 2
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588814460330",
+        "sha256": [
+          "4ce7d5b75b9a669658990ed02d0394a73faa30fd5cc07f8b0dc2ff49e4a30bb2",
+          "d921cdead2ace15c272d635da6286becaf89bca18fdf6541ecec5dcdcfd88342",
+          "4831cfe8dd96594463e4e681c6524cb7f97103a871a5e509b1de450f281086ca"
+        ],
+        "sizes": [
+          16,
+          2807,
+          81192
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 3
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588791931187",
+        "sha256": [
+          "f9989e9f55ad29f24829a50e49a1a429973e78c7e7cb1cbaf1f2191414b25d67",
+          "7364889b3a9d5548e08b7d0f83fb3727cc6aad49660f4710938583ad98b09507",
+          "88528496e66071768cd63c0d7b6d5b5977be6ef67b1c97e0eee048730129114e"
+        ],
+        "sizes": [
+          16,
+          2631,
+          766
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 3
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588802680406",
+        "sha256": [
+          "640deaf46cfce6edc0d6e2b8ed6d77deb155cb7383f37788525c0020b5da9de3",
+          "0819b198f8d76378dd9459b6bb1e4d2b0a4738857bd3d21c7194c11cc544d987",
+          "76a448f08480cde29fd92b69fc311a081d4aef98e399a2a11e1519961b502b15"
+        ],
+        "sizes": [
+          16,
+          2668,
+          65501
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 4
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588763495530",
+        "sha256": [
+          "bf2340623f71b0adb8593da2a63d69a756ac59fea1d736f890dc4d469b0adcea",
+          "92899c2fa00f073720ed4f56e34188f2db1c09e1f88508f7a5e36370ad32c03d",
+          "c9b23aade59339c1807b7017f899c487452bc38d4eb5ccb84bb6e40565321f19"
+        ],
+        "sizes": [
+          16,
+          2616,
+          934
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 4
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588819030767",
+        "sha256": [
+          "f61cb96e20a80cf165fe84e13d5e7b80182cc1c1cf1b314a31906302acdc2953",
+          "69281f9829941fe85463fc5f54ac08fe4022a27081805faea162142b63d21b9c",
+          "e58f92af158e0c631a9d0a923f91d4f4e6047c874dea02684260fbcac15cf3ab"
+        ],
+        "sizes": [
+          16,
+          2569,
+          229927
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 5
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588803164785",
+        "sha256": [
+          "640f48cc78939b17db8962e875d3e0a92c31853a7ee5056fc7313035ae390344",
+          "4ed7e5129e87f372b2eb8a848c98e2709ccf6f2b80e5399180fc723126fb8510",
+          "5821ae0f21725d70b122fc91d5afcb90e1d2d0f683c164e0e3bcef7cddee83af"
+        ],
+        "sizes": [
+          16,
+          2205,
+          399
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 5
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588783922175",
+        "sha256": [
+          "658cf850f2832b04a296e2ad7e272d9c9c00ad1fe61d3c3995bc93fe425e036f",
+          "224d78fa3bccb915b133727309a8cdcbc46b6dd1bd5763d3679a9abb91777608",
+          "2023529e603549853af6e9c5ab1c4b87f1d7a814ea94a7824cfa60a8bb71f331"
+        ],
+        "sizes": [
+          16,
+          2790,
+          83654
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 6
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588771664838",
+        "sha256": [
+          "e856e0f8400e2288539fc16160ff21f9e0c5d47d7ed0eb7ebda4e830b20a3e81",
+          "1f35a44a9686a7e23e971e42111f0c823567cc6b72312d8cd2c05bc1896ff1f0",
+          "227f1939c3d4f29c1af4ec7dc33b6281c223640bef453021fd1f3ba6a4670c34"
+        ],
+        "sizes": [
+          16,
+          2737,
+          570
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 6
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588805680274",
+        "sha256": [
+          "55aeb484725ce9b159289763df6c1a88ef6616cc1ec00c410ff1b746dfac0333",
+          "543539e4a94938d8bc30b8c9f095887328ae3e61c3ab150e302e1aaa9e208945",
+          "7b750d6deca1416cf6f6939233353e528b585ad3edb205e8e7a19fd16239aad3"
+        ],
+        "sizes": [
+          16,
+          2578,
+          100884
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 7
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588754006475",
+        "sha256": [
+          "42eb663984fb76c7db547728795bae1a1c388a1c0ed39850f9cde3b67ffb6481",
+          "801fffcc4039e3811cd6fea4c8f8a1c11d9307414f55fca948ae83498c390b77",
+          "f8233b221cbc501d4449cb9803df97045cc352fdfc513e8f0bc83bc192f19e29"
+        ],
+        "sizes": [
+          16,
+          2484,
+          236
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 7
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588783922175",
+        "sha256": [
+          "f3e89bbbc8b080948181a50906a399d09863b602edf50933a17bc63dfe955d00",
+          "4b41f3832ef32638ee509301db3421cfb38f57a05897322c0bc76c0d494cb837",
+          "f5fd9219014d94559d828e3a2581f11e10aafb431e7368874f7ed85d48b0b6bf"
+        ],
+        "sizes": [
+          16,
+          2415,
+          57809
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 8
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588791931187",
+        "sha256": [
+          "dd020250267823bad89e107df5d69be6e0edbe727aac8b5b61738bd2137a4fdf",
+          "9938ff5453481babe1941197f9dd763386a7023900a6963f24c1880f87c43a9e",
+          "794713dee18f71b7a551a6eab6367cefd108b1c1bfb5e1d133e884b2f09acc8c"
+        ],
+        "sizes": [
+          16,
+          2424,
+          2467
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 8
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588810708002",
+        "sha256": [
+          "a7b23078d0c09ecb7815dca0607f93b28f5c415b49c146a1c61f0964091a0ba6",
+          "75b9c42c2d65586da02bb7068f799a900a0f277a2009bc033f41299c189cabdc",
+          "e0f4bfbbea982985190b6cabf4c026c8fefb096e2517263f1548011aa7351ef3"
+        ],
+        "sizes": [
+          16,
+          2840,
+          45324
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 9
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588803164785",
+        "sha256": [
+          "0706b6dbc62da2a7a798406cf51452f631d20cf2a8be82a152d16ebdf9b5b290",
+          "2984f2361d025db84de24a93f54267b25cac5430c562a0ba53e71fbd5cc38a1d",
+          "5d3e6fd4b2c590955f53264826ec3cfb61b859cab10846893003deaa42cf0245"
+        ],
+        "sizes": [
+          16,
+          2704,
+          102
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 9
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588821305540",
+        "sha256": [
+          "0b6704e66a767561c3e185896935b8765ac41602f1dd0aa9773bd5ab38cb2184",
+          "e2469cfef13c7036d328488d2fcb6fb1bfad834aafcbd8db419192dff611fccc",
+          "18a4c465e66928f5075c2be8c364fa20e6ebc3ce61f8ad34e68b95bb373df342"
+        ],
+        "sizes": [
+          16,
+          2582,
+          38760
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 10
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588792246680",
+        "sha256": [
+          "2edc4075e41c2add58f8997aa20dd507ed12bc8ece33b8194fa22f19ede1b459",
+          "5b55a7cb27507ee0ac969f0f4cdadd85b498f833e7838871fa8fcb633e2e3142"
+        ],
+        "sizes": [
+          16,
+          2526
+        ]
+      },
+      "status": "index_entry_absent",
+      "vertex_slot": 10
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588821305540",
+        "sha256": [
+          "0d7d63b7848f2834ac7a85d57868e4b9dee4e9d42278052e20a2f9bb738c05c1",
+          "b336a5a75ea742cc5f455a31f71bef1e8c0033358158f7f570d12355a4a51c82",
+          "2bf349a4236fd4a648f39656de20d01ef7f11494327ea85a8572e82288159c9c"
+        ],
+        "sizes": [
+          16,
+          2359,
+          44637
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 11
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588809815859",
+        "sha256": [
+          "f4e0d16f1fd5a70b858e2ccdc80893c880d11233943da48c6c19c6ce782c8353",
+          "b05773d239347e98c8692c6054baacd2a75c86cf1a7c8b8b569a78d388c1df01",
+          "1fde6e924e3a3437bb1642cdd49ac78190f2852564ce43385f071e2cd9a53ae3"
+        ],
+        "sizes": [
+          16,
+          2578,
+          1833
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 11
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588805680274",
+        "sha256": [
+          "9d1a0e068d3a4797ae66aaee733d6631666e441b866780b9e2911162958a0354",
+          "d45f3fc501708cac2b3d9b890dc40b1e21f619a832fe0c6e1998d3c79d42261f",
+          "becfec3d5e3ab5885d114ba13a2a487afa60830d076ff81ca123fa73966ca88c"
+        ],
+        "sizes": [
+          16,
+          2418,
+          18282
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 12
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588754006475",
+        "sha256": [
+          "552eb2039525a6375826f8dba00e3911f98159b7a3fbd6c312296a3f741d8c14",
+          "bb822b15b6431a8c29b3c65e6e06c0ca509470501c97b196fe7b46bf109dc97f",
+          "169fca324320833e36786c563d111e688e41b36cc06c7f70cb5c147574e7241e"
+        ],
+        "sizes": [
+          16,
+          2228,
+          1043
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 12
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": {
+        "generation": "1627588812251585",
+        "sha256": [
+          "8ba688c904975078d0f89f667dc1bc382a85fef0f459c8b08d605f25e384ea95",
+          "8d49fe2f1cc1bac75f664a2e9aa61d8043d47cc7cc6901981ef949b985c61660",
+          "120fc7679642e12028ad524be095aac3166e41242cfc4a7dc0e37a93a1ca2623"
+        ],
+        "sizes": [
+          16,
+          2543,
+          54341
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 13
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588761967860",
+        "sha256": [
+          "19543d330f80686c99bd20689c1af7531603a8acb91a89d482a863f3d29c8d1b",
+          "ac97fd792b67324768a3e528e685456c74728b67f0e0575e2094289804f75a5b",
+          "5e47822732b63d53dff8f1a411973b004185198b568f876a06eec8e8274a00f0"
+        ],
+        "sizes": [
+          16,
+          2629,
+          283
+        ]
+      },
+      "status": "present",
+      "vertex_slot": 13
+    },
+    {
+      "relationship": "post_synaptic_cell",
+      "source": null,
+      "status": "unavailable",
+      "vertex_slot": 14
+    },
+    {
+      "relationship": "pre_synaptic_cell",
+      "source": {
+        "generation": "1627588754006475",
+        "sha256": [
+          "45e15e1d1396134fd9515d32c75cbd4cdbb86af73d7729460e294daf58a229f1",
+          "ae9fa085979adaca19ae9353c856f80139f3f461ca95f3daa321cdbe4c0fe29d"
+        ],
+        "sizes": [
+          16,
+          2231
+        ]
+      },
+      "status": "index_entry_absent",
+      "vertex_slot": 14
+    }
+  ],
+  "relationship": {
+    "observable_ordered_pairs": 210,
+    "observed_annotation_ids": 35,
+    "observed_positive_directed_pairs": 13,
+    "prior_directed_pairs": 14,
+    "prior_pairs_not_recovered_despite_available_index": 3,
+    "prior_pairs_recovered": 10,
+    "prior_pairs_unavailable": 1,
+    "relationship_coverage": {
+      "index_entry_absent": 2,
+      "present": 27,
+      "unavailable": 1
+    },
+    "selected_segments": 15,
+    "self_pairs": 0,
+    "unavailable_ordered_pairs": 15
+  },
+  "source_pins": [
+    {
+      "generation": "1691593249270082",
+      "records": 998235,
+      "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+      "size": 197344616,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082"
+    },
+    {
+      "generation": "1691593311327289",
+      "records": 998694,
+      "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+      "size": 197434059,
+      "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000001?generation=1691593311327289"
+    }
+  ]
+}

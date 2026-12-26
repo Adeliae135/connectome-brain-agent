@@ -1,0 +1,23 @@
+name: H01 partial network reconciliation
+on:
+  pull_request:
+    paths:
+      - 'data/microconnectome/h01_*.py'
+      - 'data/empirical/h01/h01_network_reconciliation_summary.json'
+      - 'tests/test_h01_network_reconciliation.py'
+      - 'docs/H01_NETWORK_RECONCILIATION.md'
+      - '.github/workflows/h01-network-reconciliation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  small-cpu-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy scipy pytest mmh3 fastavro
+      - run: python -m pytest -q tests/test_h01_network_reconciliation.py
