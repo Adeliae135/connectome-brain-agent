@@ -290,3 +290,8 @@ The analysis writes:
 - `topology_report.json`: graph counts, degree ranges, reciprocal-pair statistics, hub rankings, PageRank parameters, community metadata, and limitations.
 
 PageRank uses synapse multiplicity as transition weight and redistributes dangling-node rank uniformly. Community detection uses deterministic synchronous label propagation on the undirected projection of the directed graph. Neither metric represents functional activity, causal influence, anatomical regions, or E/I polarity. Exact all-source betweenness centrality is intentionally not computed at this graph scale. H01 C3 remains an approximately 1 mm³ tissue sample, not a whole-brain connectome.
+
+
+## Pinned actual H01 C3 shard proofs (2026-12-26)
+
+The [unsigned structural audit](../../docs/H01_UNSIGNED_PROOF.md), [soma identity linkage](../../docs/H01_SOMA_LINK_PROOF.md), [annotation identity crosscheck](../../docs/H01_ANNOTATION_IDENTITY.md) and [sparse transport benchmark](../../docs/H01_SPARSE_TRANSPORT.md) use a pinned single shard. The 1,638,507 distinct segmentation IDs are not complete neurons. Do not map raw codes to E/I or infer missing biological links; the selected annotation representations disagree on five selected identity-verified annotation records. Exact boolean graph projection is not neuronal firing or full simulation. Large actual benchmarks run outside CI; the small regression fixtures and aggregate checks are separate. See [current evidence](../../docs/CURRENT_EVIDENCE_AND_INTEGRATION.md) for integration constraints.

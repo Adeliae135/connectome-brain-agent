@@ -534,3 +534,8 @@ quiet-gap weights remained exactly unchanged. Four schedules and two
 synthetic seeds are not independent biological replication or evidence
 of general cognitive ability. Gradient control has no temporal
 simulation, so these results do not justify hardware or energy claims.
+
+
+## Integration with actual topology and regional learning (2026-12-26)
+
+Keep this mouse V1 pilot and its typed circuit/learning proofs distinct from the human H01 structural graph and FlyWire induced models. The next topology-to-dynamics milestone must bind verified edges with explicit confidence and provenance; unresolved signs and weights remain unknown or declared modeling assumptions. From Phase 3 onward, extend anatomical circuit contracts to hippocampal replay, cortical hierarchical learning, thalamic/basal-ganglia gating and prefrontal control, testing region-specific functions before integration. See [current evidence and region plan](CURRENT_EVIDENCE_AND_INTEGRATION.md) for actual data, source candidates, failed qualification gates, and sensory pathways. This is a plan, not an implemented human whole-brain circuit.

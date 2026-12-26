@@ -18,7 +18,7 @@
 
 AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프로젝트는 범용성, 전이 학습, 지속 학습, 추론, 멀티모달 접지, 장기 자율 작업, 불확실성 인식, 안전성을 포함한 평가 체계를 구축합니다.
 
-전체 연구 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md), 코드 구조 변경 순서는 [Repository Refactoring Plan](docs/REFACTOR_PLAN.md)을 참고하세요.
+전체 연구 단계와 종료 기준은 [Brain-Inspired AGI Research Roadmap](docs/AGI_ROADMAP.md), 코드 구조 변경 순서는 [Repository Refactoring Plan](docs/REFACTOR_PLAN.md)을 참고하세요. 2026-12-26 기준 실측 근거, 성능, 미달 기준, 영역별 후속 계획은 [Current Evidence and Integration Plan](docs/CURRENT_EVIDENCE_AND_INTEGRATION.md)에 정리되어 있습니다.
 
 ## 개발 원칙
 
@@ -33,17 +33,18 @@ AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프�
 
 현재 저장소에는 다음 연구 프로토타입이 있습니다.
 
-- 좌·우 반구별 top-k 전문가 라우팅과 합성 예시 커넥톰 기반 연결 prior (`data/empirical/*` 기본 입력)
+- 좌·우 반구별 top-k 전문가 라우팅과 연결 prior (기본 모드는 검증된 파일·manifest를 요구하는 `empirical`; 합성 예시는 명시적인 `synthetic_demo` 전용)
 - 뉴로모듈레이터 출력, 성상교세포 유사 context buffer, 해마 fast-weight memory
 - 잠재 상태 전이 모델과 행동 후보 점수화
 - 화면·카메라·마이크 입력 수집 및 시상 유사 modality gate
 - 피드백이 제공된 경우에 한정한 기억 통합 및 전략/신경발생 실험 모듈
 - 바이트 단위 언어 입출력 및 LLM distillation 유틸리티
 - dry-run 기본값의 제한적인 행동 출력 인터페이스
-- H01 C3 실제 데이터 처리, 품질 감사, 공간 분석, 위상 분석 및 시각화
+- H01 C3 실제 데이터 처리, 품질 감사, 공간·위상 분석, soma ID 교차 확인 및 정확한 희소 연결 전달
+- FlyWire v783 실제 연결 기반 33/129/257 뉴런 재귀 LIF 실험, PyTorch 참조 및 네이티브 CUDA/Metal 학습 커널
 - 신경과학 데이터 출처 레지스트리
 
-**중요한 한계:** 레거시 `perception/stream_capture.py`에는 결정적 랜덤 특징 placeholder가 남아 있지만, 기본 CLI/데몬 경로에서는 더 이상 사용하지 않습니다. 실제 감각 추론은 명시적으로 주입된 검증 가능한 인코더가 구성될 때까지 비활성화됩니다. 현재 사전학습 시각·음성 인코더도 없습니다. 마이크 입력과 PC 시스템/루프백 오디오도 별도 입력 채널로 구현·검증해야 합니다. 세계 모델과 행동 점수기는 task feedback으로 충분히 학습·검증된 상태가 아니며, 실제 PC 자율 제어 기능이 완성된 것도 아닙니다. 생물학적 명칭을 사용한 모듈이 실제 생물학적 동등성을 입증하는 것은 아닙니다.
+**중요한 한계:** 레거시 `perception/stream_capture.py`에는 결정적 랜덤 특징 placeholder가 남아 있지만, 기본 CLI/데몬 경로에서는 더 이상 사용하지 않습니다. 실제 감각 추론은 명시적으로 주입된 검증 가능한 인코더가 구성될 때까지 비활성화됩니다. 시각·음성 인코더의 학습·독립 평가와 마이크/시스템 오디오의 실제 장치별 검증은 아직 필요합니다. 세계 모델과 행동 점수기는 task feedback으로 충분히 학습·검증된 상태가 아니며, 실제 PC 자율 제어 기능이 완성된 것도 아닙니다. 생물학적 명칭을 사용한 모듈이 실제 생물학적 동등성을 입증하는 것은 아닙니다.
 
 ## 실제 커넥톰 데이터 파이프라인
 
@@ -57,7 +58,7 @@ AGI에 대해 합의된 단일 공식 테스트는 없습니다. 따라서 프�
 
 H01 C3는 약 1 mm³의 인간 피질 조직 샘플이지 전체 인간 뇌가 아닙니다. H01의 원본 정수형 synapse type은 검증된 E/I label이 아니므로 E/I 극성으로 추정하지 않습니다. 현재 뉴런 공간 중심점은 soma 또는 실제 morphology centroid가 아닌 관측된 시냅스 위치의 평균입니다.
 
-기존 `data/empirical/*` 파일은 합성 예시이며 H01/HCP의 실측 데이터가 아닙니다. 따라서 현재 에이전트의 기본 연결 prior를 실측 H01/HCP 데이터 기반이라고 해석하면 안 됩니다. 실측 H01 데이터의 다운로드 및 bounded ingestion/품질 분석은 별도 파이프라인과 실행 기록으로 수행했으며, 이를 에이전트 코어에 과학적으로 검증해 통합하는 작업은 아직 남아 있습니다.
+`data/empirical/`에는 실측 연구의 요약과 연결 prior용 레거시 예시가 함께 존재합니다. 연결 prior는 기본 설정에서 실측 파일과 출처 manifest의 SHA-256 검증이 필요하며, `synthetic_demo`는 별도 생성 경로입니다. 현재 실제 인간 H01/HCP 전체 연결망이 기본 에이전트에 통합되었다고 해석하면 안 됩니다. 실측 H01 데이터의 다운로드 및 bounded ingestion/품질 분석은 별도 파이프라인과 실행 기록으로 수행했으며, 이를 에이전트 코어에 과학적으로 검증해 통합하는 작업은 아직 남아 있습니다.
 
 ## Brain Data Registry
 
@@ -77,6 +78,8 @@ python -m data.brain_data_registry --modality electrophysiology
 레지스트리 등록은 다운로드, 사용권 확보, 시뮬레이터 통합 또는 모델 학습 완료를 의미하지 않습니다. 각 데이터셋의 정확한 release/version과 라이선스를 확인한 뒤 별도 acquisition 기록을 남겨야 합니다.
 
 ## 설치 및 실행
+
+기본 실행은 검증된 실측 connectome 파일과 manifest를 요구합니다. 실측 데이터 준비 전에는 아래 Daemon runtime의 명시적 `synthetic_demo` 경로를 개발용으로만 사용하세요.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -111,7 +114,7 @@ pytest -q
 
 ## Daemon runtime
 
-The always-on process coordinator is implemented under `runtime/`. It serializes model access, owns the asynchronous input queue, maintains explicit conversation temporal state, and saves checkpoints on shutdown. `chat_daemon.py` is retained as a compatibility entry point. The daemon deliberately runs one stateful session at a time until astrocyte and hippocampal state are moved out of global model buffers. Peer checkpoint averaging, web-to-weight imprinting, and unsupported online training are excluded from the daemon's critical path. See [Runtime Architecture](docs/RUNTIME_ARCHITECTURE.md).
+The always-on process coordinator is implemented under `runtime/`. It serializes model access, owns the asynchronous input queue, maintains explicit conversation temporal state, and saves checkpoints on shutdown. `chat_daemon.py` is retained as a compatibility entry point. The daemon deliberately serializes model calls. Cortical fast-memory, glial and router state are now explicit session-owned values; independent concurrent multi-session service is not established. Peer checkpoint averaging, web-to-weight imprinting, and unsupported online training are excluded from the daemon's critical path. See [Runtime Architecture](docs/RUNTIME_ARCHITECTURE.md).
 
 Interactive daemon:
 
@@ -132,7 +135,7 @@ on the runner and do not imply that every model operator is backend-compatible.
 
 ## Neural simulation backend strategy
 
-Neural simulation will use a backend-neutral runtime rather than forcing every
+Neural simulation uses backend-neutral reference contracts and measured native CUDA/Metal paths for selected workloads rather than forcing every
 workload through one framework. PyTorch remains the reference and high-level
 learning/cognition stack; specialized engines will be introduced only after
 same-workload correctness and performance benchmarks.
@@ -156,4 +159,4 @@ be explicit and capability-based. Optional engines will not become core install
 requirements until cross-platform packaging and tests are demonstrated.
 
 See [Neural Runtime Backend Strategy](docs/NEURAL_RUNTIME_BACKENDS.md) for the
-selection matrix, benchmark protocol, and staged integration plan.
+selection matrix, benchmark protocol, and staged integration plan. Actual GPU learning and fixed-weight rates, and the separate H01 CPU graph benchmark, are indexed in [Current Evidence](docs/CURRENT_EVIDENCE_AND_INTEGRATION.md).

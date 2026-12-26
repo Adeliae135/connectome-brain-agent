@@ -47,7 +47,7 @@ python -m data.brain_data_registry --integration-status metadata_registered
 
 Use a different registry file with `--registry path/to/registry.json`.
 
-## Initial source inventory
+## Historical initial source inventory (not current status)
 
 | Source | Species | Scale | Main use | Initial status |
 |---|---|---|---|---|
@@ -80,26 +80,29 @@ Use a different registry file with `--registry path/to/registry.json`.
    and preprocessing recipe in a child record rather than overwriting the source
    family entry.
 
-## Recommended next acquisitions
+## Current acquisition priorities (2026-12-26)
 
-1. Allen Cell Types: select a bounded, versioned subset with both morphology
-   and electrophysiology for model calibration.
-2. MICrONS: select a specific mouse visual-cortex release for structure/activity
-   comparisons, keeping it in a separate species-specific model.
-3. DANDI: select one exact Dandiset and version with intracellular or
-   extracellular electrophysiology and clear stimulus metadata.
-4. NeuroMorpho: select reconstructions with reliable species, region, cell-type,
-   and publication metadata.
-5. Allen Human Brain Atlas and HCP: use as contextual human molecular and
-   macro-network layers, not as replacements for microcircuit data.
+At main 5bf95195, the registry has 60 entries: 47 metadata-registered,
+11 acquired-verified-not-integrated, one ingested-for-connectome-pipeline,
+and one catalog without a selected dataset. Parent entries can retain
+metadata-only status while recording bounded partial or child acquisitions.
+For detailed examples, see [current evidence and region plan](CURRENT_EVIDENCE_AND_INTEGRATION.md).
+Do not reinterpret this count as files, full releases or biological validation.
 
-The registry intentionally does not automate bulk downloads. Each acquisition
-should be reviewed for size, terms, provenance, schema, and compatibility first.
+1. H01: preserve the actual single-shard and soma identity proofs and known annotation disagreements; build only traceable circuit subsets.
+2. Human Patch-seq: prioritize independently held-out near-threshold repeated stimulation and active-spike accuracy.
+3. Hippocampus and cortical learning: choose specific source-backed region recordings and connectivity, including replay labels and appropriate controls.
+4. Mouse visual, auditory, tactile, thalamic and basal-ganglia pathways: select versioned sources with anatomy, identity and stimulus metadata. Preserve species-specific constraints.
+5. Allen Human Brain Atlas and HCP: contextual molecular and macro-network layers; HCP originals remain unacquired. Do not replace missing microconnectivity with macro estimates.
+
+The registry intentionally does not automate bulk downloads. Review size,
+terms, provenance, schema and compatibility first. Keep measured edges,
+predicted signs, modeled priors and synthetic fixtures distinct.
 
 ### Verified acquisition without simulator integration
 
 The `acquired_verified_not_integrated` status distinguishes a SHA-verified
 research pilot with an executable acquisition/validation procedure from a
 metadata-only record or a model-integrated dataset. The separate [human
-Patch-seq pilot](HUMAN_PATCHSEQ_PILOT.md) is the first such record; only four
-selected source assets have been checked, not the complete release.
+Patch-seq pilot](HUMAN_PATCHSEQ_PILOT.md) was the first such record; four
+selected assets were checked in that initial pilot, not the complete release. Subsequent independent cohorts are documented separately in the registry and the evidence index.

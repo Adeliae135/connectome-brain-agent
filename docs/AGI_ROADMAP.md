@@ -58,12 +58,12 @@ Validation:
 
 ## 3. Current repository baseline
 
-The repository already contains research prototypes for several pieces. Their existence must not be confused with validated capability.
+The repository already contains research prototypes for several pieces. Their existence must not be confused with validated capability. See the dated [current evidence and region integration plan](CURRENT_EVIDENCE_AND_INTEGRATION.md) for measured results, unresolved gaps, and the latest ordering. The roadmap phase labels are not completion percentages.
 
 | Area | Current repository evidence | Current limitation |
 |---|---|---|
 | Connectome data | H01 C3 ingestion, quality, spatial, visualization, topology pipeline; neuroscience data registry | H01 C3 is a small human cortical sample, not a whole-brain connectome; structure alone does not provide neural activity |
-| Brain-inspired core | Hemispheric expert routing, connectome-shaped masks/routing loaded from `data/empirical/*` synthetic example files by default, astrocyte-like context buffer, neuromodulator outputs | The default `data/empirical/*` inputs are synthetic examples, not measured H01/HCP matrices; the real H01 ingestion pipeline is separate and has not yet been validated as the live agent core's connectivity prior. Architectural analogies are not proof of biological equivalence or cognitive function |
+| Brain-inspired core | Hemispheric expert routing, connectome-shaped masks/routing; explicit `synthetic_demo` inputs or provenance-verified empirical files, astrocyte-like context buffer, neuromodulator outputs | Default config requests empirical mode and refuses missing/unverified inputs. Legacy synthetic examples are not measured matrices; the actual H01 pipeline has not been validated as the live agent core's connectivity prior. Architectural analogies are not proof of biological equivalence or cognitive function |
 | Memory | Hippocampal fast-weight memory prototype | Needs explicit episodic/semantic representations, retrieval tests, persistence and interference/retention evaluation |
 | World model | Latent transition and value-scoring MLP | Requires task-grounded training data and calibrated prediction/decision evaluation; currently not validated planning |
 | Perception | Screen, camera, microphone and system-audio capture foundations; timestamp-aware sensor windows; self-supervised vision and raw-audio encoder baselines | Encoder architectures and training scripts exist, but trained checkpoints and held-out sensory competence are not yet established; audio/vision latent spaces are not yet aligned |
@@ -132,6 +132,7 @@ Exit criteria:
 **Goal:** Demonstrate learning from experience, including biologically motivated local learning that does not depend on end-to-end backpropagation.
 
 Deliverables:
+- Region-specific anatomical circuit and projection contracts with explicit provenance for hippocampal encoding/replay, cortical hierarchical learning, thalamic/basal-ganglia routing and prefrontal control; validate each before cross-region integration.
 - Explicit Hebbian and STDP experiments, with LTP/LTD where supported by the chosen model/data.
 - Eligibility traces and three-factor learning rules that combine pre/post synaptic activity with delayed modulatory or reward signals.
 - Homeostatic plasticity, inhibitory/excitatory balance controls, and stability constraints.
@@ -239,15 +240,14 @@ Evaluation rules:
 
 ## 5. Immediate next implementation sequence
 
-After the H01 topology analysis and Brain Data Registry have merged:
+As of 2026-12-26, baseline, empirical acquisition and calibration, heterogeneous AdEx, local learning, and exact native-kernel proofs exist; they do not satisfy all biological exit criteria. Proceed in the following order, using [current evidence and region integration plan](CURRENT_EVIDENCE_AND_INTEGRATION.md) for source-specific status:
 
-1. Establish a reproducible baseline/evaluation harness for the existing prototype.
-2. Audit and test the current perception path. Explicitly separate microphone capture from PC system audio/loopback; add timestamps and synchronized stream records.
-3. Replace random-feature placeholders in controlled experiments with real vision/audio encoders and establish unimodal baselines.
-4. Select one versioned electrophysiology dataset and build the first LIF/AdEx calibration experiment.
-5. Connect calibrated neural dynamics to a small, well-characterized circuit before attempting large-scale H01 simulation.
-6. Add a task-feedback loop and measure memory, prediction, transfer, and retention.
-7. Only then expand agentic desktop actions behind permission and safety gates.
+1. Finish matched activity-aware transport checks; integrate actual topology with bounded recurrent dynamics (first source-verified signs or explicit unknowns, never infer H01 polarity from raw codes). Preserve dense/sparse parity and benchmark full simulation separately from unsigned transport.
+2. Improve human held-out firing reproduction with independent, protocol-appropriate data. Keep negative results and withhold parameter promotion until thresholds pass.
+3. Starting in Phase 3, require anatomical circuit and projection provenance for learning/memory: hippocampal encoding/replay, neocortical hierarchy, thalamic and basal-ganglia routing, prefrontal control. Implement and validate modules separately before cross-region learning. Maintain measured, predicted and modeled evidence boundaries.
+4. Link sensory pathways to timestamped screen/camera/microphone/system-audio streams using validated encoders or source-grounded circuit representations. Compare local learning with matched reference baselines, including backpropagation.
+5. Integrate memory, predictive world model, grounded language and executive control with held-out task and transfer evaluation. Only then expand permissioned agentic actions.
+6. Continue validated performance optimization at each stage, separating fixed inference, learning, transport, and cognition metrics. Large-model runs use verified free cloud/web resources; GitHub CI remains bounded. No paid substitutions or weakening of integrity gates.
 
 This sequence intentionally prioritizes measurable capability over adding more architecture names or visualizations.
 
@@ -486,7 +486,7 @@ Keep parameter count, data exposure, compute budget, and evaluation splits as co
 
 ## 10. Biologically grounded cortical microcircuit foundation
 
-The next circuit milestone moves beyond a homogeneous recurrent population to
+The cortical circuit research track moves beyond a homogeneous recurrent population to
 an explicit, evidence-traceable laminar cortical circuit. The first bounded
 pilot is mouse primary visual cortex (V1), selected because structural and
 functional connectomics and cell-level physiology/morphology resources can be
@@ -505,7 +505,7 @@ models, but separate datasets are not the same individual cells without a
 verified shared identity. Human H01 remains a separate structural pathway and
 does not supply missing electrophysiology or mouse V1 semantics.
 
-Implementation is staged: (1) typed anatomical/circuit schema and validation;
+The staged implementation (with partial proofs already documented in the linked circuit foundation) is: (1) typed anatomical/circuit schema and validation;
 (2) deterministic small laminar circuit builder; (3) adapter to existing
 backend-neutral neural runtime; (4) held-out electrophysiology and circuit
 calibration; (5) homeostasis and cell-/synapse-specific plasticity. Existing
