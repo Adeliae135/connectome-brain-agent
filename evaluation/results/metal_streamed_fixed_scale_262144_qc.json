@@ -1,0 +1,128 @@
+{
+  "kind": "metal_streamed_fixed_scale_v1",
+  "status": "complete",
+  "environment": {
+    "timestamp_utc": "2026-12-26T12:36:12.401372+00:00",
+    "python": "3.12.10",
+    "pytorch": "2.16.0",
+    "platform": "macOS-15.8.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "logical_cpu_count": 3,
+    "torch_num_threads": 2,
+    "device": "mps",
+    "device_type": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "github_sha": "bb92e63dc00e249aff5bb9e2560442e3716e79f1",
+    "github_run_id": "51948413579"
+  },
+  "condition": {
+    "neurons": 262144,
+    "edges": 4194304,
+    "steps": 512,
+    "chunk": 64,
+    "degree": 16
+  },
+  "source_high_bits": 2,
+  "graph_preflight": {
+    "neurons": 262144,
+    "edges": 4194304,
+    "steps": 512,
+    "chunk": 64,
+    "host_required_bytes": 1074790400,
+    "device_required_bytes": 637534208,
+    "max_generated_drive_bytes": 67108864,
+    "base_cpu_bytes": 1048576,
+    "unified_required_bytes": 1712324608,
+    "host_available_bytes": 3406430208,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "certified_padded_slots": 6501920,
+  "construction": {
+    "neurons": 262144,
+    "edges": 4194304,
+    "steps": 512,
+    "chunk": 64,
+    "host_required_bytes": 1074790400,
+    "device_required_bytes": 637534208,
+    "max_generated_drive_bytes": 67108864,
+    "base_cpu_bytes": 1048576,
+    "unified_required_bytes": 2645189248,
+    "padded_slots": 6501920,
+    "flag_reserve_bytes": 512,
+    "group_reserve_bytes": 134217728,
+    "packed_reserve_bytes": 54525952,
+    "intrinsic_reserve_bytes": 744120448,
+    "host_available_bytes": 3408887808,
+    "mps_recommended_bytes": 5010800640,
+    "mps_driver_allocated_bytes": 16384,
+    "allowed": true
+  },
+  "rows": [],
+  "skipped": [
+    {
+      "regime": "sparse",
+      "reason": "insufficient_measured_headroom",
+      "memory": {
+        "allowed": false,
+        "estimated_headroom_required_bytes": 1392508928,
+        "host_available_bytes": 1957724160,
+        "mps_recommended_remaining_bytes": 3933979136,
+        "flag_reserve_bytes": 512,
+        "group_reserve_bytes": 134217728,
+        "packed_reserve_bytes": 54525952,
+        "intrinsic_reserve_bytes": 744120448,
+        "required_with_flags": 2325373568
+      }
+    },
+    {
+      "regime": "stress",
+      "reason": "insufficient_measured_headroom",
+      "memory": {
+        "allowed": false,
+        "estimated_headroom_required_bytes": 1392508928,
+        "host_available_bytes": 1957888000,
+        "mps_recommended_remaining_bytes": 3933979136,
+        "flag_reserve_bytes": 512,
+        "group_reserve_bytes": 134217728,
+        "packed_reserve_bytes": 54525952,
+        "intrinsic_reserve_bytes": 744120448,
+        "required_with_flags": 2325373568
+      }
+    }
+  ],
+  "threshold": {
+    "base": {
+      "spike_mismatches": 0,
+      "outside_voltage_tolerance": 0,
+      "max_abs_trace_errors": {
+        "voltage_mV": 0.0,
+        "adaptation_pA": 0.0,
+        "excitatory_current_pA": 0.0,
+        "inhibitory_current_pA": 0.0
+      },
+      "reference_spikes": 116508,
+      "native_spikes": 116508
+    },
+    "split": {
+      "spike_mismatches": 0,
+      "outside_voltage_tolerance": 0,
+      "max_abs_trace_errors": {
+        "voltage_mV": 0.0,
+        "adaptation_pA": 0.0,
+        "excitatory_current_pA": 0.0,
+        "inhibitory_current_pA": 0.0
+      },
+      "reference_spikes": 116508,
+      "native_spikes": 116508
+    }
+  },
+  "limitations": [
+    "Same fixed-weight full analog FP32; both variants use identical packed ranks and intrinsic dictionary; candidate splits the same block-local key into uint16 low source and upper byte of remaining source/local ID bits. Both generate exact global drive chunks on demand, measured timing includes generation and transfer.",
+    "Logical native key and weight buffer bytes exclude canonical graph and construction scratch; no physical bandwidth or transaction claim.",
+    "No throughput claim for refused workloads; no defaults or cognition claim."
+  ]
+}

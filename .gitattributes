@@ -61,3 +61,5 @@ evaluation/results/metal_target_activity_sell_4096_qc.json -text
 evaluation/results/metal_target_activity_sell_65536_qc.json -text
 evaluation/results/metal_wide_split_palette_key_sell_65536_qc.json -text
 evaluation/results/metal_wide_split_palette_key_sell_131072_qc.json -text
+evaluation/results/metal_streamed_fixed_scale_131072_qc.json -text
+evaluation/results/metal_streamed_fixed_scale_262144_qc.json -text
