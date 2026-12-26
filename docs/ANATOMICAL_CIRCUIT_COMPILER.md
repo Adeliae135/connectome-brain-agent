@@ -1,6 +1,6 @@
 # M2: deterministic anatomical circuit compiler
 
-`core/biological_circuit_compiler.py` compiles an explicit
+`core/anatomy/biological_circuit_compiler.py` compiles an explicit
 `BiologicalCircuitSpec` into the existing `SparseConnectivity` runtime
 representation.
 

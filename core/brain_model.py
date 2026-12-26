@@ -4,8 +4,8 @@ import torch.nn as nn
 from core.connectome_moe import H01MicroExpert, HCPConnectomeRouter
 from core.dynamic_circuits import HippocampalFastMemory
 from core.neural_state import AstrocyteState, CortexState, HippocampalMemoryState, RouterState
-from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
-from core.cortical_memory_attention import CorticalMemoryAttention
+from core.memory.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
+from core.memory.cortical_memory_attention import CorticalMemoryAttention
 from core.cortical_plasticity_runtime import CorticalPlasticityRuntime
 
 

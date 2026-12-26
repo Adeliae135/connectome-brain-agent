@@ -15,7 +15,7 @@ import torch.nn.functional as F
 
 from core.dynamic_circuits import HippocampalFastMemory
 from core.neural_state import HippocampalMemoryState
-from core.sleep_runtime import EpisodicTensorTrace
+from core.memory.sleep_runtime import EpisodicTensorTrace
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 # M3: evidence-traceable laminar projection rules
 
-`core/laminar_connectivity.py` introduces a data-driven rule layer above
+`core/anatomy/laminar_connectivity.py` introduces a data-driven rule layer above
 `BiologicalCircuitSpec`. A rule specifies source and target cortical layers,
 optional cortical-area and cell-class filters, a population-level connection
 probability, conductance weight, delay, and evidence records.

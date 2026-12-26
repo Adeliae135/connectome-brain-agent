@@ -9,7 +9,7 @@ import argparse,json,hashlib
 from pathlib import Path
 import numpy as np
 from data.empirical.flywire.shiu_subset_lif import load_actual,run,SUBSET_SHA
-from core.context_sequence_memory import ContextSequenceMemory,ContextSequenceConfig
+from core.memory.context_sequence_memory import ContextSequenceMemory,ContextSequenceConfig
 
 BIN_STEPS=100
 TRAIN_REPEATS=10

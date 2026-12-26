@@ -7,11 +7,11 @@ import math
 import torch
 from torch import nn
 
-from core.cortical_memory_retrieval import (
+from core.memory.cortical_memory_retrieval import (
     CorticalMemoryRetrieval,
     retrieve_cortical_memory,
 )
-from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
+from core.memory.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
 
 
 @dataclass(frozen=True)

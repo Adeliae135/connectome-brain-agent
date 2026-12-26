@@ -1,0 +1,28 @@
+# Core package organization
+
+This is a staged, behavior-preserving refactor of the flat core directory.
+The initial move creates two functional groups:
+
+| Package | Role |
+|---|---|
+| `core.anatomy` | Biological circuit schema, laminar constraints, compiler, AdEx adapter |
+| `core.memory` | Context sequence memory, cortical retrieval/attention, hippocampal consolidation, sleep scheduling |
+
+New callers import the canonical package; existing historical
+`core.<module>` imports continue through compatibility modules in
+`core/_legacy/`. The package search path is extended only within
+`core`, not global Python import paths. Each compatibility module
+aliases the canonical module object, preserving class identity,
+monkeypatch visibility and historical pickle global lookup.
+Package initializers do not import PyTorch or optional accelerators.
+No learning equations, state schemas, algorithm defaults, numerical
+thresholds or biological claims change. Existing historical import
+tests remain in place; explicit identity and import-order tests cover
+both names. New serialized Python globals use canonical paths; loading
+new pickles in a checkout predating the migration is not promised.
+
+Next moves should follow the dependency inventory: dynamics and synapses;
+plasticity; event and execution runtime; adaptive multi-scale runtime;
+cognition and control; shared state and persistence. Keep backend
+capability checks, CI path filters, checkpoint schemas, and required
+fallback behavior intact. Verify each staged move before proceeding.

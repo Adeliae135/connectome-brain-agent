@@ -38,6 +38,11 @@ leave the default branch testable on Linux, Windows, and Apple Silicon macOS.
 
 See [current evidence and integration plan](CURRENT_EVIDENCE_AND_INTEGRATION.md) for the 2026-12-26 research status; migration-stage completion alone is not biological validation.
 
+## Core package organization
+
+The staged layout and historical import compatibility contract are documented
+in [Core package organization](CORE_PACKAGE_ORGANIZATION.md).
+
 ## Current refactoring decisions
 
 ### Keep, but move behind explicit APIs

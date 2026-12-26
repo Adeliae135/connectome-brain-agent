@@ -9,7 +9,7 @@ from collections import Counter,defaultdict
 from pathlib import Path
 import numpy as np
 from data.empirical.flywire.shiu_subset_lif import load_actual,run,SUBSET_SHA
-from core.context_sequence_memory import ContextSequenceMemory,ContextSequenceConfig
+from core.memory.context_sequence_memory import ContextSequenceMemory,ContextSequenceConfig
 from evaluation.flywire_context import stimuli,observe_patterns,BIN_STEPS
 
 MOTIFS=((2,0,3,4),(3,0,2,4),(4,0,3,4))

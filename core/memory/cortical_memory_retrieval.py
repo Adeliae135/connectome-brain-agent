@@ -13,7 +13,7 @@ from typing import Tuple
 import torch
 import torch.nn.functional as F
 
-from core.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
+from core.memory.hippocampal_cortical_consolidation import CorticalAssociativeMemoryState
 
 
 @dataclass(frozen=True)

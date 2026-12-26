@@ -11,7 +11,7 @@ from typing import Mapping
 
 import torch
 
-from core.biological_circuit import BiologicalCircuitSpec, CellPolarity
+from core.anatomy.biological_circuit import BiologicalCircuitSpec, CellPolarity
 from core.sparse_connectivity import SparseConnectivity
 
 
