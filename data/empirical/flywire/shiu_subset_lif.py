@@ -23,7 +23,7 @@ def load_actual(path):
     return s
 
 def validate_graph(n,rows):
-    if type(n) is not int or not 1<=n<=64 or type(rows) is not list or len(rows)>n*n:raise ValueError("graph bounds")
+    if type(n) is not int or not 1<=n<=257 or type(rows) is not list or len(rows)>n*n:raise ValueError("graph bounds")
     last=(-1,-1)
     for r in rows:
         if type(r) is not list or len(r)!=5 or any(type(x) is not int for x in r):raise ValueError("invalid graph row")
@@ -33,7 +33,7 @@ def validate_graph(n,rows):
 
 def run(n,rows,pulses,*,steps=4000,dense=False,disable_recurrence=False):
     validate_graph(n,rows)
-    if type(steps) is not int or not 1<=steps<=100000:raise ValueError("step bound")
+    if type(steps) is not int or not 1<=steps<=100000 or steps*n>4_000_000:raise ValueError("step bound")
     if any(type(t) is not int or not 0<=t<steps or type(i) is not int or not 0<=i<n for t,i in pulses):raise ValueError("invalid pulse")
     p=PARAMS;delay=p["delay_steps"];ring=np.zeros((delay+1,n),dtype=np.int64)
     w=np.zeros((n,n),np.int64);out=[[] for _ in range(n)]
@@ -91,7 +91,8 @@ def benchmark(s):
                 silent_steps=int((~f.any(axis=1)).sum()))
         result[name]=dict(sources=list(sources),pulse_count=len(pulses),exact_sparse_dense=True,
             stimulated=metrics(sparse),no_recurrence=metrics(no_edges),no_stimulation=metrics(no_stim))
-    return dict(kind="shiu_v783_subset_voltage_lif_v1",subset_sha256=SUBSET_SHA,
+    digest=hashlib.sha256(json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+    return dict(kind="shiu_v783_subset_voltage_lif_v1",subset_sha256=digest,
         neurons=n,directed_pairs=len(rows),steps=4000,parameters=PARAMS,cases=result)
 
 def main():

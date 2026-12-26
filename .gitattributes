@@ -73,3 +73,4 @@ evaluation/results/contextual_spike_qc.json -text
 evaluation/results/contextual_spike_discrimination_qc.json -text
 data/empirical/flywire/shiu_v783_summary.json -text
 data/empirical/flywire/shiu_v783_lif_summary.json -text
+data/empirical/flywire/shiu_v783_*_summary.json -text
