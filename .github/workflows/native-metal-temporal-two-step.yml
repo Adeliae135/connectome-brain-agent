@@ -1,0 +1,47 @@
+name: Native Metal temporal two-step
+on:
+  pull_request:
+    paths:
+      - "evaluation/metal_temporal_two_step_sell_circuit.py"
+      - "evaluation/metal_temporal_two_step_benchmark.py"
+      - "tests/test_metal_temporal_two_step.py"
+      - "tests/test_metal_streamed_fixed_compact_evidence.py"
+      - "evaluation/results/metal_streamed_fixed_compact_262144_*_qc.json"
+      - ".github/workflows/native-metal-temporal-two-step.yml"
+permissions:
+  contents: read
+jobs:
+  cpu-proof:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install numpy psutil pytest
+      - run: python -m pytest -q tests/test_metal_temporal_two_step.py tests/test_metal_streamed_fixed_compact_evidence.py
+  actual-metal-small:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 12
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      CONNECTOME_NATIVE_TEST_DEVICE: "mps"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install torch==2.16.0 numpy psutil pytest
+      - run: python -m pytest -q tests/test_metal_temporal_two_step.py tests/test_metal_streamed_fixed_compact_evidence.py
+      - run: python -m evaluation.metal_temporal_two_step_benchmark --neurons 4096 --output artifacts/metal-temporal-two-step.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metal-temporal-two-step-4096
+          path: artifacts/metal-temporal-two-step.json
+          if-no-files-found: error

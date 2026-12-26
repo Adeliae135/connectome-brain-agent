@@ -26,3 +26,13 @@ full validator. Split sparse and stress into independent public Mac
 jobs, each with the same 512/32/16 and complete checks, 45-minute limit,
 and no cross-regime speed inference. Both jobs must succeed and each
 artifact must validate its explicitly requested regime before merge.
+
+Final split jobs run 51955189198: both complete on real MPS, 15 actual
+tests passed per regime. Exact 262144 neurons, 4194304 edges, 512/32/16,
+134217728 inputs and full outputs per regime. Threshold 116508, zero
+spike/analog/flags/checkpoint errors. Sparse: 96.5333 → 96.5384 steps/s
+(3/5, +0.0052% median throughput). Stress: 88.2110 → 94.8032
+(4/5, +7.47% throughput but paired median +2.56%). Both fail the
+full speed adoption gate. No runtime defaults changed. The earlier 102.7
+partial sparse speed was not reproduced in final split trials.
+Raw complete reports pinned in evaluation/results with SHA256 validation.
