@@ -2,7 +2,8 @@
 import json,hashlib,unittest,tempfile
 from pathlib import Path
 import numpy as np
-import pyarrow as pa
+import pytest
+pa = pytest.importorskip("pyarrow", reason="optional source-acquisition dependency; dedicated FlyWire CI requires it")
 import pyarrow.parquet as pq
 from data.empirical.flywire.shiu_v783_audit import COLUMNS,read_ids,audit_graph,induced_subset,summarize
 
