@@ -1,0 +1,286 @@
+{
+  "kind": "adaptive_exact_field_storage_cpu_v1",
+  "observed_counts": {
+    "metal_535": {
+      "source_commit": "6f96ca1975fe8e1f3d1843ccd814188adf7c200e",
+      "report_path": "evaluation/results/native_metal_contiguous_budget_65k_qc.json",
+      "report_git_blob": "a8882d0d2220ac92d0876b9a0430c58a99fb913d",
+      "tiled_validation_blob": "34b855a3cda504252643ceadee7c22c3d02e4b2a",
+      "neurons": 65536,
+      "edges": 1048576,
+      "batch": 1,
+      "changed_numeric_weights": 839325,
+      "scope": "synthetic competitive FP32 MPS 512-step end-state count, numeric not bitwise occupancy; trace occupancy unknown"
+    },
+    "synthetic_proof": {
+      "source_commit": "9cfd7c5af2e7eda41d424d12e47d912c0fbbb5d8",
+      "report_path": "benchmarks/results/procedural_connectivity_proof.json",
+      "report_git_blob": "9d29688622b5196a9eecac9167512fa3e401fae9",
+      "neurons": 31,
+      "edges": 217,
+      "max_delta_edges": 153,
+      "max_trace_edges": 154,
+      "scope": "integer-conductance synthetic peaks across proof; not necessarily same timestep, not biological"
+    }
+  },
+  "cases": {
+    "metal_535": {
+      "neurons": 65536,
+      "fanout": 16,
+      "batches": 1,
+      "slots": 1048576,
+      "stable_id_bytes": 4,
+      "pages": 16,
+      "weight": {
+        "occupancy": 839325,
+        "ratio": 0.8004426956176758,
+        "sparse_bytes": 6714668,
+        "dense_bytes": 4194304,
+        "choose": "dense"
+      },
+      "trace": null,
+      "weight_threshold": {
+        "dense_bytes": 4194304,
+        "max_strictly_smaller_sparse_count": 524279,
+        "max_strictly_smaller_sparse_fraction": 0.49999141693115234,
+        "max_demote_count": 498065,
+        "min_promote_count": 551874,
+        "margin_percent": 5
+      },
+      "epoch_trace_threshold": {
+        "dense_bytes": 16777216,
+        "max_strictly_smaller_sparse_count": 838857,
+        "max_strictly_smaller_sparse_fraction": 0.7999963760375977,
+        "max_demote_count": 796914,
+        "min_promote_count": 883008,
+        "margin_percent": 5
+      },
+      "normalized_dense_trace_comparator_only": {
+        "dense_bytes": 8388608,
+        "max_strictly_smaller_sparse_count": 419426,
+        "max_strictly_smaller_sparse_fraction": 0.3999958038330078,
+        "max_demote_count": 398455,
+        "min_promote_count": 441503,
+        "margin_percent": 5
+      },
+      "field_checkpoint_envelope_bytes": 192
+    },
+    "synthetic_proof": {
+      "neurons": 31,
+      "fanout": 7,
+      "batches": 1,
+      "slots": 217,
+      "stable_id_bytes": 4,
+      "pages": 1,
+      "weight": {
+        "occupancy": 153,
+        "ratio": 0.7050691244239631,
+        "sparse_bytes": 1232,
+        "dense_bytes": 868,
+        "choose": "dense"
+      },
+      "trace": {
+        "occupancy": 154,
+        "ratio": 0.7096774193548387,
+        "sparse_bytes": 3088,
+        "dense_bytes": 3472,
+        "choose": "sparse"
+      },
+      "weight_threshold": {
+        "dense_bytes": 868,
+        "max_strictly_smaller_sparse_count": 107,
+        "max_strictly_smaller_sparse_fraction": 0.4930875576036866,
+        "max_demote_count": 102,
+        "min_promote_count": 114,
+        "margin_percent": 5
+      },
+      "epoch_trace_threshold": {
+        "dense_bytes": 3472,
+        "max_strictly_smaller_sparse_count": 173,
+        "max_strictly_smaller_sparse_fraction": 0.7972350230414746,
+        "max_demote_count": 164,
+        "min_promote_count": 183,
+        "margin_percent": 5
+      },
+      "normalized_dense_trace_comparator_only": {
+        "dense_bytes": 1736,
+        "max_strictly_smaller_sparse_count": 86,
+        "max_strictly_smaller_sparse_fraction": 0.39631336405529954,
+        "max_demote_count": 82,
+        "min_promote_count": 91,
+        "margin_percent": 5
+      },
+      "field_checkpoint_envelope_bytes": 192
+    },
+    "scale_100M_K16": {
+      "neurons": 100000000,
+      "fanout": 16,
+      "batches": 1,
+      "slots": 1600000000,
+      "stable_id_bytes": 4,
+      "pages": 24415,
+      "weight": null,
+      "trace": null,
+      "weight_threshold": {
+        "dense_bytes": 6400000000,
+        "max_strictly_smaller_sparse_count": 799987791,
+        "max_strictly_smaller_sparse_fraction": 0.499992369375,
+        "max_demote_count": 759987792,
+        "min_promote_count": 842093056,
+        "margin_percent": 5
+      },
+      "epoch_trace_threshold": {
+        "dense_bytes": 25600000000,
+        "max_strictly_smaller_sparse_count": 1279995116,
+        "max_strictly_smaller_sparse_fraction": 0.7999969475,
+        "max_demote_count": 1215995116,
+        "min_promote_count": 1347363538,
+        "margin_percent": 5
+      },
+      "normalized_dense_trace_comparator_only": {
+        "dense_bytes": 12800000000,
+        "max_strictly_smaller_sparse_count": 639995116,
+        "max_strictly_smaller_sparse_fraction": 0.3999969475,
+        "max_demote_count": 607995116,
+        "min_promote_count": 673679328,
+        "margin_percent": 5
+      },
+      "field_checkpoint_envelope_bytes": 192
+    },
+    "scale_100M_K64": {
+      "neurons": 100000000,
+      "fanout": 64,
+      "batches": 1,
+      "slots": 6400000000,
+      "stable_id_bytes": 8,
+      "pages": 24415,
+      "weight": null,
+      "trace": null,
+      "weight_threshold": {
+        "dense_bytes": 25600000000,
+        "max_strictly_smaller_sparse_count": 2133325194,
+        "max_strictly_smaller_sparse_fraction": 0.3333320615625,
+        "max_demote_count": 2026658528,
+        "min_promote_count": 2245605897,
+        "margin_percent": 5
+      },
+      "epoch_trace_threshold": {
+        "dense_bytes": 102400000000,
+        "max_strictly_smaller_sparse_count": 4266662597,
+        "max_strictly_smaller_sparse_fraction": 0.66666603078125,
+        "max_demote_count": 4053329264,
+        "min_promote_count": 4491219932,
+        "margin_percent": 5
+      },
+      "normalized_dense_trace_comparator_only": {
+        "dense_bytes": 51200000000,
+        "max_strictly_smaller_sparse_count": 2133329263,
+        "max_strictly_smaller_sparse_fraction": 0.33333269734375,
+        "max_demote_count": 2026662597,
+        "min_promote_count": 2245609966,
+        "margin_percent": 5
+      },
+      "field_checkpoint_envelope_bytes": 192
+    },
+    "batched_65K_32": {
+      "neurons": 65536,
+      "fanout": 16,
+      "batches": 32,
+      "slots": 33554432,
+      "stable_id_bytes": 4,
+      "pages": 512,
+      "weight": null,
+      "trace": null,
+      "weight_threshold": {
+        "dense_bytes": 134217728,
+        "max_strictly_smaller_sparse_count": 16776959,
+        "max_strictly_smaller_sparse_fraction": 0.49999234080314636,
+        "max_demote_count": 15938098,
+        "min_promote_count": 17659971,
+        "margin_percent": 5
+      },
+      "epoch_trace_threshold": {
+        "dense_bytes": 536870912,
+        "max_strictly_smaller_sparse_count": 26843442,
+        "max_strictly_smaller_sparse_fraction": 0.7999969124794006,
+        "max_demote_count": 25501265,
+        "min_promote_count": 28256262,
+        "margin_percent": 5
+      },
+      "normalized_dense_trace_comparator_only": {
+        "dense_bytes": 268435456,
+        "max_strictly_smaller_sparse_count": 13421670,
+        "max_strictly_smaller_sparse_fraction": 0.39999693632125854,
+        "max_demote_count": 12750581,
+        "min_promote_count": 14128080,
+        "margin_percent": 5
+      },
+      "field_checkpoint_envelope_bytes": 192
+    }
+  },
+  "fixture": {
+    "slots": 217,
+    "mixed_checkpoint_bytes": 4148,
+    "stored_epoch": 5,
+    "migration_events": [
+      {
+        "field": "weights",
+        "previous": 0,
+        "target": 1,
+        "count": 153,
+        "packed_previous_bytes": 1232,
+        "packed_target_bytes": 868,
+        "packed_coexistence_lower_bound_bytes": 5188,
+        "status": "converted"
+      },
+      {
+        "field": "weights",
+        "previous": 1,
+        "target": 0,
+        "count": 8,
+        "packed_previous_bytes": 868,
+        "packed_target_bytes": 72,
+        "packed_coexistence_lower_bound_bytes": 1228,
+        "status": "converted"
+      },
+      {
+        "field": "traces",
+        "previous": 0,
+        "target": 1,
+        "count": 217,
+        "packed_previous_bytes": 4348,
+        "packed_target_bytes": 3472,
+        "packed_coexistence_lower_bound_bytes": 7892,
+        "status": "converted"
+      },
+      {
+        "field": "traces",
+        "previous": 1,
+        "target": 0,
+        "count": 17,
+        "packed_previous_bytes": 3472,
+        "packed_target_bytes": 348,
+        "packed_coexistence_lower_bound_bytes": 3892,
+        "status": "converted"
+      }
+    ],
+    "blocked_migrations": [
+      {
+        "field": "weights",
+        "previous": 0,
+        "target": 1,
+        "count": 153,
+        "packed_previous_bytes": 1232,
+        "packed_target_bytes": 868,
+        "packed_coexistence_lower_bound_bytes": 5188,
+        "status": "blocked_packed_peak"
+      }
+    ],
+    "exact_raw_bits_state_epoch_and_checkpoint": true,
+    "final_checkpoint_bytes": 612
+  },
+  "actual_gpu": false,
+  "actual_ssd": false,
+  "biological_equivalence": false,
+  "default_change": false
+}

@@ -123,3 +123,8 @@ core/_legacy/delayed_three_factor_stdp.py -text
 scripts/procedural_checkpoint_bridge.py -text
 docs/PROCEDURAL_CHECKPOINT_BRIDGE.md -text
 benchmarks/results/procedural_checkpoint_bridge.json -text
+docs/ADAPTIVE_EXACT_FIELD_STORAGE.md -text
+evaluation/adaptive_exact_field_storage.py -text
+evaluation/results/adaptive_exact_field_storage_cpu.json -text
+evaluation/results/adaptive_exact_field_storage_cpu.manifest.json -text
+tests/test_adaptive_exact_field_storage.py -text
