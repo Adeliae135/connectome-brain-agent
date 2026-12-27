@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "base_commit": "af92402934592ad0995d7656acdf199f09664594",
+  "date_utc": "2026-12-27",
+  "source_scope": "Five existing convenience-cohort OSF normalized 90x90 seed-to-visited proportions plus exact ordered atlas labels; no raw counts, MRI, demographics or clinical data. No fitting or population claim.",
+  "source_pins": {
+    "source_doi": "10.17605/OSF.IO/YW5VF",
+    "publication_doi": "10.1038/s41597-022-01596-9",
+    "license": "CC BY 4.0",
+    "manifest_git_blob": "5c29104e43b05d7566d4b17de5b1d28e1af66f47",
+    "manifest_sha256": "eba194c35af0c72194357c670c8d4364e38caab9c5aa44a2d6b8fa720d83f43b",
+    "label_sha256": "c26dd24d785a88534186db280eff83f4a206743f1797a5282252b99e38fe3a0b",
+    "label_bytes": 2047,
+    "prior_acquisition_report_git_blob": "c642afa5b20cf2f4a1db92a1e5468a6def0a525f",
+    "prior_acquisition_report_sha256": "e35ffee07a1bbc314040307a879260964a2d7960c3d1a940fe0bffe751080432",
+    "allowlist_helper_git_blob": "3a795ddb396a19c1396c5107d74243c6dfbddde7",
+    "allowlist_helper_sha256": "eb1046b9cd3576276adf6f256096d33a9140bc65f233940936e2c465d6117f91",
+    "qc_helper_git_blob": "277266219ca1a34b5f84d1a76e8256336aed5f0b",
+    "qc_helper_sha256": "91524ecdae75df3fb988b442078f89c3efcffc2f92f97cd054b4fe58e0928dbe",
+    "roadmap_git_blob": "2ba726c57f39d0952227d389085db6a20f782f43",
+    "registry_git_blob": "f169d4d21ffcb91226ed69e029c64dfb44580361"
+  },
+  "sequence_record": [
+    {
+      "step": 1,
+      "event": "Before empirical matrix reads, fixed exact source allowlist, paired comparison design, metric, mask and controls; reported implementation and synthetic tests to coordinator.",
+      "initial_suffix_implementation_sha256": "14506d77350cee9a9a93d38638fc168756fd40956c278652e2d0daa90e681fec",
+      "initial_suffix_test_sha256": "d89878c135d2399d48c32d37faae4e662f2e1f37fc919cc4f3b94e9dfe05b65b",
+      "synthetic_tests_passed": 10
+    },
+    {
+      "step": 2,
+      "event": "Initial actual run refused exact suffix grammar at atlas admission. Verified publisher label file contains 90 prefix labels, zero suffix labels. No normalized matrix files had been opened; this was a source schema refusal, not a profile score.",
+      "error": "missing exact bilateral label suffix",
+      "normalized_matrix_files_opened": 0,
+      "observed_suffix_matches": 0,
+      "source_label_count": 90,
+      "profile_comparisons_executed": 0
+    },
+    {
+      "step": 3,
+      "event": "Coordinator approved a single prospective source-backed correction. Exact prefix grammar replaces exact suffix grammar; no fit, mask, metric, control or sample-selection changes. No matrix values seen.",
+      "revised_prefix_implementation_sha256": "309032162ed4f3798f2ed46f9351ccf710a257c6a937dc2b7f2eafe62d3b4f2a",
+      "revised_prefix_test_sha256": "8aa4647db779337400679d8f9c9aec2a61e8dd42d036bc88c2081af6753c51e3",
+      "synthetic_tests_passed": 11
+    },
+    {
+      "step": 4,
+      "event": "Single revised actual run executed all six verified selected files. No post-outcome implementation changes."
+    }
+  ],
+  "schema_revision": {
+    "old_regex": "([A-Za-z][A-Za-z0-9_]*)_(L|R)",
+    "new_regex": "([LR]) ([A-Za-z][A-Za-z0-9.()_-]*(?: [A-Za-z0-9.()_-]+)*)",
+    "changed_source_lines": 4,
+    "exactly_matched_base_case_and_spacing_required": true,
+    "expected_named_bilateral_pairs": 45,
+    "mirror_requires_bijective_involution": true
+  },
+  "frozen_design": {
+    "source_matrix_slots": 5,
+    "unordered_source_pairs": 10,
+    "source_rows_per_pair": 90,
+    "planned_comparisons": 900,
+    "order": "Earlier lexicographic source slot as source, later as comparison slot; all 90 source rows once for each unordered slot pair, both L and R counterparts.",
+    "decoy": "For each seed, sorted exact base-name order plus one cyclic position, selecting opposite seed hemisphere. Fixed-point-free, no outcome adaptation.",
+    "mask": "Exclude both hemisphere labels of the actual seed base and the wrong-base decoy seed, identically from source and all target-profile comparisons; 86 remaining columns.",
+    "correct": "Compare source row to exact opposite-hemisphere named counterpart row, with target columns mirrored by the lexical atlas map.",
+    "baselines": [
+      "Wrong-base opposite-hemisphere row with mirrored target columns.",
+      "Correct counterpart row with unmirrored target columns."
+    ],
+    "metric": "Exact squared cosine on stored nonnegative Decimal proportions converted losslessly to Fraction; no probability renormalization or matrix mutation.",
+    "eligibility": "Zero norm in any of four profiles makes the entire paired comparison ineligible; retain all planned and ineligible counts plus reason patterns. Invalid source data/pins fail entire run; no partial cohort substitution.",
+    "aggregate": "Exact wins/ties/losses, strict majority and paired median differences versus each decoy; pooled and all ten anonymous ordinal source-pair group aggregates; binary64 display only.",
+    "limits": "Controls are descriptive alignment decoys, not anatomy-negative or formal statistical nulls. Overlapping source pairs and rows are nonindependent."
+  },
+  "serialization_note": "Protocol JSON serialized after actual execution from procedure and hashes communicated prospectively before outcomes; not a claim of a pre-outcome Git commit.",
+  "functional_promotion": false
+}
