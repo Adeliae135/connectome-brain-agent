@@ -1,0 +1,43 @@
+{
+  "schema": "procedural_memory_scale_analysis_v1",
+  "base_commit": "1ab10a1e60abcc3ce4b4a3d39d4d6e2439e95528",
+  "base_pr": 534,
+  "intent": "isolated analytical and bounded CPU reference; no runtime/default/graph change",
+  "tests": {
+    "command": "python -m unittest discover -s tests -p test_procedural_memory_scale.py -v",
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "analytic_scenarios": 48,
+  "page_sensitivity_scenarios": 12,
+  "actual_cpu_fixture_neurons": 257,
+  "replay_bytes_identical": true,
+  "actual_mps": false,
+  "actual_cuda": false,
+  "actual_ssd": false,
+  "biological_equivalence": false,
+  "hardware_speed_claim": false,
+  "files": {
+    "evaluation/procedural_memory_scale.py": {
+      "bytes": 27467,
+      "sha256": "48cd030fb222791d01eeebed6305091de9616947ac9f51e70f0c82bdfcf1bf5c",
+      "git_blob_sha1": "d5455a05890814a12cb90f4a93aff69b361b49ff"
+    },
+    "tests/test_procedural_memory_scale.py": {
+      "bytes": 9468,
+      "sha256": "327f4e8d28b09b27d42921090277a35b561a802e5dd969f365940d2e7696a35b",
+      "git_blob_sha1": "2eb08401e0269a5516e3ec91c41bfe7358ebbcb7"
+    },
+    "docs/PROCEDURAL_MEMORY_SCALE.md": {
+      "bytes": 15158,
+      "sha256": "339ca0d606aa0904544884cbee8ec28fd326dec4f84af5e6b901f5811e6b0521",
+      "git_blob_sha1": "384e54d5263de95c98422c3b0d6ae63e4b1bb08f"
+    },
+    "evaluation/results/procedural_memory_scale_analytic_cpu.json": {
+      "bytes": 420878,
+      "sha256": "2e81b94f0e3551d6ec2f0021106cdc6c7a0c80adca4ed6a78e8fb0a3aa1e0457",
+      "git_blob_sha1": "43bcd22bdfe4ea5ccc6970584400deacd61175d7"
+    }
+  }
+}
