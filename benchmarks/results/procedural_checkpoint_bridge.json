@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic_fp32_weight_checkpoint_codec_only",
+  "source_commit": "1ab10a1e60abcc3ce4b4a3d39d4d6e2439e95528",
+  "proof_commit": "9cfd7c5af2e7eda41d424d12e47d912c0fbbb5d8",
+  "standalone_cpu_tests_passed": 9,
+  "standalone_cpu_tests_failed": 0,
+  "synthetic_fixture_checkpoints": 64,
+  "weight_bit_positions_compared": 2688,
+  "sparse_records": 44,
+  "dense_records": 20,
+  "actual_engine_execution": "blocked_torch_and_checkout_unavailable",
+  "actual_engine_probe_prepared": true,
+  "actual_engine_continuation_verified": false,
+  "hardware_benchmark": false,
+  "biological_validation": false,
+  "default_changed": false
+}
