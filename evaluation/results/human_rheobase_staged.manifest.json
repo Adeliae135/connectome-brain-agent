@@ -1,0 +1,85 @@
+{
+  "kind": "human_rheobase_staged_prospective_v1",
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "status": "synthetic_only_not_biologically_validated",
+  "source_git_blobs": {
+    "docs/HUMAN_000142_PROSPECTIVE.md": "941e77bbd1b68eb835600f4a6b4634f00d68bd73",
+    "docs/HUMAN_L1_COUNT_DISTRIBUTION_EVALUATION.md": "364e5f2dd2649f47b4cd6217d55044314046b54f",
+    "docs/HUMAN_HOLDING_INITIALIZATION.md": "2828144aa550143a2371c6c2049057a0776f9469",
+    "docs/HUMAN_L1_REPEAT_VARIABILITY.md": "269de5838846d524463ef857e775d396646f7dfa",
+    "docs/HUMAN_RHEOBASE_WEIGHTED.md": "22bb2be0f89c65e250bc6f41a030c5ca37fa5e9e",
+    "docs/HUMAN_L1_FIRST_EVENT_PROTOCOL.md": "11172e803d0b8ec7447371ed22daba20a76ea650",
+    "data/empirical/human_patchseq/rheobase_weighted.py": "caf6f4ec89aa062751d8ba320241b34fd115abd5",
+    "data/empirical/human_patchseq/l1_voltage_calibration.py": "a8ccdc480a68bb276f49639bf617912c577f79be",
+    "data/empirical/human_patchseq/additional_active.py": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "data/empirical/human_patchseq/l1_active_calibration.py": "0a870d761e540c31f684c1557d4f86260b43c62c",
+    "data/empirical/human_patchseq/rheobase_prior_counts.json": "c876650481110e7757cd4d43a4a13558d16fc3d0"
+  },
+  "outputs": [
+    {
+      "path": "docs/HUMAN_RHEOBASE_STAGED_PROSPECTIVE.md",
+      "bytes": 10843,
+      "sha256": "ea5373d042a4388c24a5a7da6073596c1f1e1debca66c7049d0d153e6f5ab14a",
+      "git_blob": "b4cf59394c52e463a8b676781a45f6d936ad2574"
+    },
+    {
+      "path": "scripts/human_rheobase_staged.py",
+      "bytes": 20423,
+      "sha256": "221630632aa2b11ef601a810a2cdf44789a1c1570aac76922f2efb36b3457ea8",
+      "git_blob": "a68084bd5d97363b7140869ebccada5c64aebd59"
+    }
+  ],
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "compute": "Dot-owned CPU",
+    "new_paid_compute": false
+  },
+  "tests": {
+    "unit": {
+      "passed": 7,
+      "failed": 0
+    },
+    "reference_first_event_parity": {
+      "cases": 512,
+      "spiking": 395,
+      "silent": 117,
+      "mismatch": 0
+    },
+    "known_default_smoke": {
+      "synthetic_training_rows": 24,
+      "training_bracket_pA": [
+        48,
+        54
+      ],
+      "stage1_candidates": 257,
+      "stage2_candidates": 129,
+      "stage1_index": 0,
+      "stage1_loss": 0,
+      "stage2_index": 0,
+      "stage2_loss": 0,
+      "stage2_first_predictions_exact": 3096
+    }
+  },
+  "actual_human": {
+    "fresh_waveforms": "not available locally",
+    "raw_data_downloaded_bytes": 0,
+    "validation_waveforms_opened": 0,
+    "test_waveforms_opened": 0,
+    "training_waveforms_opened": 0,
+    "fit": "not run",
+    "biological_improvement": "not established"
+  },
+  "policy": {
+    "passive_gate_unchanged": true,
+    "deterministic_gate_unchanged": true,
+    "heldout_retuning": false,
+    "raw_redistribution": false,
+    "model_promotion": false,
+    "raw_adapter_implemented": false
+  },
+  "commands": [
+    "PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 python -B scripts/human_rheobase_staged.py",
+    "PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 python -B scripts/human_rheobase_staged.py --reference-root ."
+  ]
+}
