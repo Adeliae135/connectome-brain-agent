@@ -88,3 +88,7 @@ evaluation/results/native_cuda_four_delay_t4_qc.json -text
 evaluation/results/native_cuda_budget_identity_t4_qc.json -text
 data/empirical/human_patchseq/l1_first_event_cohort.json -text
 data/empirical/h01/h01_network_reconciliation_summary.json -text
+evaluation/results/native_cuda_budget_identity_long_t4_provenance.json -text
+evaluation/results/native_cuda_budget_identity_long_t4_qc.json -text
+evaluation/results/native_metal_gpu_horizon1024_namespace_m4.json -text
+evaluation/results/native_metal_gpu_horizon1024_namespace_m4.manifest.json -text

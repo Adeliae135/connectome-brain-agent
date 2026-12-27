@@ -1,0 +1,42 @@
+{
+  "commands": [
+    {
+      "exit": 0,
+      "log_sha256": "4794ba1cbaef29f699d34840014a0d6401c914bf6a7bc95b37e92c1ec1b97240",
+      "name": "long-plan",
+      "seconds": 3.685002974999975
+    },
+    {
+      "exit": 0,
+      "log_sha256": "97077f998edf1486d67411fe54eade9eb1bcea3b6919d40450c41351a19b4b7f",
+      "name": "identity-cuda",
+      "seconds": 337.305532995
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "bounded-run",
+      "seconds": 225.80327843199996
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "report-gates",
+      "seconds": 2.682128961999979
+    }
+  ],
+  "commit": "82ece5473929d02eee1e6ec0b980a4bca775741b",
+  "cuda": "13.0",
+  "device": "Tesla T4",
+  "profile": false,
+  "status": "finished",
+  "torch": "2.14.1+cu130",
+  "tree": "8d3b54c12c5153162a07306403cab87912d529fe",
+  "verified_git_blobs": {
+    "evaluation/native_cuda_budget_long_benchmark.py": "29e2d81ec827c01a2f20efaf929c83bed31afaa0",
+    "evaluation/native_cuda_budget_long_plan.py": "7d4758793108f40f1a9bb249226fd6bc7ce4301a",
+    "evaluation/native_cuda_learning_chunk.py": "230c1a831b5d4b47cf229a6de1998c5031e1eba5",
+    "tests/test_native_cuda_budget_identity.py": "35e7eb456beb5eb318a298334c92efcb871f3cda",
+    "tests/test_native_cuda_budget_long_plan.py": "6f0f98988283f13eef0dc426ac057e102817f584"
+  }
+}
