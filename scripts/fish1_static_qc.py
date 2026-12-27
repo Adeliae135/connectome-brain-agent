@@ -342,7 +342,9 @@ def contact_sequence(value) -> ContactSequence:
     operators, f-strings, calls, comprehensions and implicit concatenation.
     Then inspect an AST, requiring literal scalar types exactly.
     """
-    if value is None or (type(value) is str and not value.strip()):
+    # Author export uses n/a to mark unavailable tracing; it is neither a
+    # malformed contact list nor evidence of an observed empty list.
+    if value is None or (type(value) is str and value.strip().lower() in ("", "n/a")):
         return ContactSequence("missing")
     if type(value) is not str:
         return ContactSequence("malformed")

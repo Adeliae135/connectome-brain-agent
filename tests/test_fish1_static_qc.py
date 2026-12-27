@@ -223,6 +223,8 @@ class FishStaticQCTest(unittest.TestCase):
         self.assertEqual(qc.contact_sequence("[]").records, ())
         self.assertEqual(qc.contact_sequence("").status, "missing")
         self.assertEqual(qc.contact_sequence(None).status, "missing")
+        self.assertEqual(qc.contact_sequence("n/a").status, "missing")
+        self.assertEqual(qc.contact_sequence(" N/A ").status, "missing")
 
     def test_contact_invalid_grammar_and_caps(self):
         for value in (
