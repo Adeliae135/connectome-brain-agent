@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "kind": "fish1_hmi_output_only_topology_protocol_v1",
+  "base_commit": "2dc318cd81f06cde391dfac84fad8d7531a6f7c9",
+  "source": {
+    "provider": "https://fish1-release.storage.googleapis.com/paper.html",
+    "policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+    "publication_doi": "10.1101/2025.06.10.658982",
+    "archive": "HMI_analysis.zip",
+    "generation": "1778524806228774",
+    "size": 1467376,
+    "md5": "d7949e9619c0dec09b334f7962945daa",
+    "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca",
+    "workbook": "HMI_analysis/data/em_zfish1_dataframe.xlsx",
+    "sheet": "Sheet1",
+    "id_scope": "workbook-referenced IDs only; segmentation/materialization unknown"
+  },
+  "exact_source_pins": [
+    {
+      "path": "scripts/fish1_static_qc.py",
+      "git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+      "sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+    },
+    {
+      "path": "data/microconnectome/h01_unsigned_proof.py",
+      "git_blob": "a3717f90ad22f2b95611f7d6bdbe42cdc8d84056",
+      "sha256": "6f92dfb59375860ba8e3f60d2eee068770cb03232b073a319fe1cc089e72b9f2"
+    },
+    {
+      "path": "data/empirical/fish1_static/actual_structural_qc.json",
+      "git_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+      "sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b"
+    }
+  ],
+  "admission": {
+    "query_rows_max": 4096,
+    "output_contacts_max": 100000,
+    "observed_vertices_max": 100000,
+    "duplicate_query_rows": "refuse",
+    "unknown_malformed_entries": "excluded explicitly",
+    "prior_qc_scope": "workbook and outputs only"
+  },
+  "selection": {
+    "node_cap": 64,
+    "seed": "max unique observed outdegree",
+    "tie": "smallest exact workbook ID",
+    "traversal": "FIFO directional BFS ascending exact target ID",
+    "induced_pairs": "all source-observed positive ordered pairs among selected vertices with integer multiplicities",
+    "pad_unreachable": false
+  },
+  "transport": {
+    "steps": 8,
+    "representation": "separate binary unit engineering message adjacency",
+    "parity": "existing dense/sparse unsigned reach",
+    "control": "all edges removed",
+    "nonvacuity": "at least one distinct observed downstream target",
+    "not_neuronal_activity": true
+  },
+  "output": "aggregate only plus canonical private induced topology digest",
+  "no_inputs_join_or_sum": true,
+  "no_ten_hmi_join": true,
+  "physiological_weights_sign_delay_inferred": false,
+  "functional_integration_ready": false,
+  "biological_validation": "not_established",
+  "validation_status": "10 synthetic tests passed; actual archive not accessed by adapter author",
+  "validator": "scripts/fish1_hmi_output_topology.py",
+  "tests": "tests/test_fish1_hmi_output_topology.py"
+}

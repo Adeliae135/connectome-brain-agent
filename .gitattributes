@@ -146,3 +146,11 @@ data/empirical/fish1_static/actual_structural_qc.json -text
 docs/FISH1_STATIC_ACTUAL_QC.md -text
 tests/test_fish1_static_qc.py -text
 tests/test_osf_aal_actual_qc.py -text
+scripts/fish1_hmi_output_topology.py -text
+tests/test_fish1_hmi_output_topology.py -text
+docs/FISH1_HMI_OUTPUT_TOPOLOGY.md -text
+data/empirical/fish1_static/hmi_output_topology_protocol.json -text
+data/empirical/fish1_static/hmi_output_topology_actual.json -text
+docs/FISH1_HMI_OUTPUT_TOPOLOGY_ACTUAL.md -text
+tests/test_fish1_hmi_actual_report.py -text
+data/microconnectome/h01_unsigned_proof.py -text
