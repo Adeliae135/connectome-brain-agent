@@ -261,3 +261,9 @@ scripts/human_noise_binary_checkpoint.py -text
 tests/test_human_noise_binary_checkpoint.py -text
 docs/HUMAN_NOISE_BINARY_CHECKPOINT_HARDENING.md -text
 evaluation/results/human_noise_binary_checkpoint_hardened_synthetic.json -text
+evaluation/native_metal_tiled_horizon.py -text
+evaluation/native_metal_combined_scale.py -text
+evaluation/metal_deferred_dispatch_adapter.py -text
+evaluation/native_metal_deferred_zero_reward_emission.py -text
+tests/test_metal_deferred_dispatch_adapter_host.py -text
+benchmarks/results/metal_deferred_dispatch_adapter_host.json -text
