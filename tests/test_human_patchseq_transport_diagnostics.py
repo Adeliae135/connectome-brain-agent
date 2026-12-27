@@ -321,10 +321,11 @@ class TransportDiagnosticTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name=="posix" and hasattr(os,"O_NOFOLLOW"),"POSIX private cache")
 class PrivateCacheFilesystemTests(unittest.TestCase):
-    # Additional actual filesystem fixtures for writable root review.
+    # Canonicalize the trusted temporary fixture root (macOS may use /var -> /private/var).
+    # The explicit alias and nested symlink rejection fixtures remain noncanonical.
     def test_private_real_transaction_and_cache_reuse(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d);cache=PrivateCache(path)
+            path=Path(d).resolve(strict=True);cache=PrivateCache(path)
             r=run(plan(),cache,FakeOpener(meta_response(),raw_response()))
             f=path/NAME
             self.assertEqual(r["outcome"],"verified")
@@ -335,7 +336,7 @@ class PrivateCacheFilesystemTests(unittest.TestCase):
             self.assertTrue(r["cache_hit"])
     def test_insecure_directory_and_symlink_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d);bad=path/"bad";bad.mkdir(mode=0o755)
+            path=Path(d).resolve(strict=True);bad=path/"bad";bad.mkdir(mode=0o755)
             # Explicitly establish the insecure fixture even under a private umask.
             bad.chmod(0o755)
             o=FakeOpener();r=run(plan(),PrivateCache(bad),o)
@@ -347,7 +348,7 @@ class PrivateCacheFilesystemTests(unittest.TestCase):
             self.assertEqual(len(o.calls),0)
     def test_stale_partial_never_deleted_or_resumed(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d);part=path/("."+NAME+".part")
+            path=Path(d).resolve(strict=True);part=path/("."+NAME+".part")
             part.write_bytes(b"prior partial");part.chmod(0o600)
             o=FakeOpener(meta_response());r=run(plan(),PrivateCache(path),o)
             self.assertEqual(r["reason"],"unresolved_partial_present_no_resume")
@@ -355,14 +356,14 @@ class PrivateCacheFilesystemTests(unittest.TestCase):
             self.assertEqual(len(o.calls),1)
     def test_bad_existing_cache_preserved(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d);f=path/NAME;f.write_bytes(b"bad");f.chmod(0o600)
+            path=Path(d).resolve(strict=True);f=path/NAME;f.write_bytes(b"bad");f.chmod(0o600)
             o=FakeOpener(meta_response());r=run(plan(),PrivateCache(path),o)
             self.assertEqual(r["reason"],"cache_digest_or_size_mismatch")
             self.assertEqual(f.read_bytes(),b"bad")
             self.assertEqual(len(o.calls),1)
     def test_symlink_cached_file_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d);target=path/"target";target.write_bytes(BODY);target.chmod(0o600)
+            path=Path(d).resolve(strict=True);target=path/"target";target.write_bytes(BODY);target.chmod(0o600)
             (path/NAME).symlink_to(target)
             o=FakeOpener(meta_response());r=run(plan(),PrivateCache(path),o)
             self.assertEqual(r["reason"],"cache_file_unavailable")
@@ -370,7 +371,7 @@ class PrivateCacheFilesystemTests(unittest.TestCase):
             self.assertEqual(len(o.calls),1)
     def test_final_collision_no_overwrite(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d)
+            path=Path(d).resolve(strict=True)
             with PrivateCache(path) as c:
                 with self.assertRaisesRegex(TransportGate,"final_cache_collision_no_overwrite"):
                     with c.begin(NAME) as txn:
@@ -382,7 +383,7 @@ class PrivateCacheFilesystemTests(unittest.TestCase):
                 self.assertFalse((path/("."+NAME+".part")).exists())
     def test_denial_removes_only_owned_partial(self):
         with tempfile.TemporaryDirectory() as d:
-            path=Path(d)
+            path=Path(d).resolve(strict=True)
             r=run(plan(),PrivateCache(path),FakeOpener(meta_response(),HTTPError(RAW,403,"denied",{},io.BytesIO(b""))))
             self.assertEqual(r["raw_http_status"],403)
             self.assertFalse((path/("."+NAME+".part")).exists())
