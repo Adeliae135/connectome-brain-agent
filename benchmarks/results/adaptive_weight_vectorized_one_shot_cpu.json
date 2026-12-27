@@ -1,0 +1,259 @@
+{
+  "kind": "adaptive_vectorized_one_shot_control_cpu_v1",
+  "candidate_blob": "c9883f52c7a265ad39274f614abc4504ea0485a3",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "scope": "one-shot canonical-origin field creation plus materialization, full original validations; not engine checkpoint or hardware speed",
+  "actual_engine": false,
+  "actual_gpu": false,
+  "default_change": false,
+  "cases": [
+    {
+      "neurons": 1024,
+      "fanout": 4,
+      "slots": 4096,
+      "changed_count": 40,
+      "changed_ratio": 0.009765625,
+      "resident_mode": "sparse",
+      "one_shot_prepare_and_materialize": {
+        "times_ns": {
+          "base": [
+            228586222,
+            210937925,
+            234223132,
+            274175285,
+            253429255
+          ],
+          "candidate": [
+            274805249,
+            276576205,
+            313198105,
+            304366717,
+            355277030
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          0.831811702403108,
+          0.7626756068910556,
+          0.747843388132888,
+          0.900805737573468,
+          0.7133285678502773
+        ],
+        "median_time_ratio": 0.7695425252426664,
+        "median_paired_ratio": 0.7626756068910556,
+        "faster_pairs": 0,
+        "qualified": false,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 1024,
+      "fanout": 4,
+      "slots": 4096,
+      "changed_count": 3276,
+      "changed_ratio": 0.7998046875,
+      "resident_mode": "dense",
+      "one_shot_prepare_and_materialize": {
+        "times_ns": {
+          "base": [
+            221510536,
+            298389537,
+            244421492,
+            214492104,
+            192596624
+          ],
+          "candidate": [
+            330552167,
+            329480183,
+            300261386,
+            279560795,
+            273197678
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          0.670122776717419,
+          0.9056372807708438,
+          0.8140290540056323,
+          0.7672467235615066,
+          0.7049716725630443
+        ],
+        "median_time_ratio": 0.7377256827822676,
+        "median_paired_ratio": 0.7672467235615066,
+        "faster_pairs": 0,
+        "qualified": false,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 2048,
+      "fanout": 8,
+      "slots": 16384,
+      "changed_count": 163,
+      "changed_ratio": 0.00994873046875,
+      "resident_mode": "sparse",
+      "one_shot_prepare_and_materialize": {
+        "times_ns": {
+          "base": [
+            884157684,
+            1215875506,
+            1372780442,
+            797987312,
+            791841016
+          ],
+          "candidate": [
+            1103103507,
+            1125743951,
+            1128815992,
+            1098274251,
+            995469199
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          0.8015183329482426,
+          1.0800639922781161,
+          1.2161241971490424,
+          0.7265829197701914,
+          0.7954450190879286
+        ],
+        "median_time_ratio": 0.8015183329482426,
+        "median_paired_ratio": 0.8015183329482426,
+        "faster_pairs": 2,
+        "qualified": false,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 2048,
+      "fanout": 8,
+      "slots": 16384,
+      "changed_count": 13107,
+      "changed_ratio": 0.79998779296875,
+      "resident_mode": "dense",
+      "one_shot_prepare_and_materialize": {
+        "times_ns": {
+          "base": [
+            795749529,
+            675906857,
+            687348127,
+            713233702,
+            690211282
+          ],
+          "candidate": [
+            1061300895,
+            1086478394,
+            1002970936,
+            1038125395,
+            1053712919
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          0.7497869197594523,
+          0.6221079597465056,
+          0.6853121085853678,
+          0.6870400294947028,
+          0.6550278254678967
+        ],
+        "median_time_ratio": 0.6550278254678967,
+        "median_paired_ratio": 0.6853121085853678,
+        "faster_pairs": 0,
+        "qualified": false,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    }
+  ]
+}

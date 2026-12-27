@@ -1,0 +1,696 @@
+{
+  "kind": "adaptive_verified_binding_lifecycle_cpu_v1",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5"
+  },
+  "scope": "bounded exact checkpoint-boundary synthetic CPU; repeated, new epoch amortized, fresh owner one-shot",
+  "actual_engine": false,
+  "actual_gpu": false,
+  "default_change": false,
+  "original_bridge_encode_validation_retained": true,
+  "source_pins_checked_each_use": true,
+  "cases": [
+    {
+      "neurons": 1024,
+      "fanout": 4,
+      "slots": 4096,
+      "changed_count": 40,
+      "changed_ratio": 0.009765625,
+      "mode": "sparse",
+      "retained_immutable_base_bytes": 16384,
+      "packed_coexistence_lower_bound_bytes": 16724,
+      "owner_admission_ns_separate": 47855341,
+      "cap_refusal_verified": true,
+      "repeated_materialization": {
+        "times_ns": {
+          "base": [
+            126327607,
+            128827075,
+            124755297,
+            120031094,
+            123226928
+          ],
+          "candidate": [
+            46188013,
+            53583274,
+            47763881,
+            49778102,
+            46589180
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          2.735073426951707,
+          2.404240453840129,
+          2.6119170885632177,
+          2.4113232360687435,
+          2.644968810354679
+        ],
+        "median_time_ratio": 2.6119170885632177,
+        "median_paired_ratio": 2.6119170885632177,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      },
+      "amortized_new_state_epochs": {
+        "times_ns": {
+          "base": [
+            232544371,
+            238026698,
+            221917612,
+            215269463,
+            213788065
+          ],
+          "candidate": [
+            99977560,
+            109942771,
+            117379646,
+            101233625,
+            99407996
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "median_time_ratio": 2.192133414169452,
+        "median_paired_ratio": 2.150612361202815,
+        "paired_time_ratios": [
+          2.325965656693362,
+          2.165005446333529,
+          1.8905970461011614,
+          2.1264620623829287,
+          2.150612361202815
+        ],
+        "faster_pairs": 5,
+        "qualified": true,
+        "exact_bytes_verified": true
+      },
+      "fresh_binding_one_shot": {
+        "times_ns": {
+          "base": [
+            265241823,
+            263675388,
+            292969025,
+            257498157,
+            259537863
+          ],
+          "candidate": [
+            139513804,
+            144100605,
+            146611633,
+            144317022,
+            145547134
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          1.9011869463469007,
+          1.8298007006979602,
+          1.998265887946286,
+          1.7842535373270105,
+          1.7831877266645457
+        ],
+        "median_time_ratio": 1.8270567417889207,
+        "median_paired_ratio": 1.8298007006979602,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 1024,
+      "fanout": 4,
+      "slots": 4096,
+      "changed_count": 3276,
+      "changed_ratio": 0.7998046875,
+      "mode": "dense",
+      "retained_immutable_base_bytes": 16384,
+      "packed_coexistence_lower_bound_bytes": 32768,
+      "owner_admission_ns_separate": 45296455,
+      "cap_refusal_verified": true,
+      "repeated_materialization": {
+        "times_ns": {
+          "base": [
+            94952675,
+            99507095,
+            90888748,
+            115915784,
+            89620907
+          ],
+          "candidate": [
+            47577099,
+            44892311,
+            47667964,
+            46758691,
+            45050824
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          1.995764285670297,
+          2.216573234556804,
+          1.9067050566707653,
+          2.4790211513833866,
+          1.9893289188228833
+        ],
+        "median_time_ratio": 2.0306957480909804,
+        "median_paired_ratio": 1.995764285670297,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      },
+      "amortized_new_state_epochs": {
+        "times_ns": {
+          "base": [
+            205518244,
+            194510998,
+            180471952,
+            182772220,
+            185000202
+          ],
+          "candidate": [
+            104971117,
+            96085704,
+            92513453,
+            93172802,
+            94861277
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "median_time_ratio": 1.9502183383004636,
+        "median_paired_ratio": 1.957855168865165,
+        "paired_time_ratios": [
+          1.957855168865165,
+          2.0243489916044117,
+          1.9507644147711145,
+          1.96164777785689,
+          1.9502183383004636
+        ],
+        "faster_pairs": 5,
+        "qualified": true,
+        "exact_bytes_verified": true
+      },
+      "fresh_binding_one_shot": {
+        "times_ns": {
+          "base": [
+            247380238,
+            247240256,
+            231584751,
+            246008030,
+            274897424
+          ],
+          "candidate": [
+            142101669,
+            143311868,
+            143642982,
+            142684014,
+            142921851
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          1.7408679274555179,
+          1.7251903799062893,
+          1.612224612546682,
+          1.724145705628943,
+          1.9234107456388876
+        ],
+        "median_time_ratio": 1.7298982224908352,
+        "median_paired_ratio": 1.7251903799062893,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 1024,
+      "fanout": 8,
+      "slots": 8192,
+      "changed_count": 81,
+      "changed_ratio": 0.0098876953125,
+      "mode": "sparse",
+      "retained_immutable_base_bytes": 32768,
+      "packed_coexistence_lower_bound_bytes": 33436,
+      "owner_admission_ns_separate": 87150230,
+      "cap_refusal_verified": true,
+      "repeated_materialization": {
+        "times_ns": {
+          "base": [
+            261241982,
+            253216001,
+            289923946,
+            261396669,
+            250950969
+          ],
+          "candidate": [
+            91005072,
+            93713574,
+            89659929,
+            89127441,
+            92625985
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          2.870631012741795,
+          2.7020205311986074,
+          3.2335955340763207,
+          2.9328416261833437,
+          2.7092933910500383
+        ],
+        "median_time_ratio": 2.870631012741795,
+        "median_paired_ratio": 2.870631012741795,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      },
+      "amortized_new_state_epochs": {
+        "times_ns": {
+          "base": [
+            474638330,
+            431818003,
+            425892765,
+            425171918,
+            449837549
+          ],
+          "candidate": [
+            196992896,
+            184532112,
+            180390834,
+            180638008,
+            181688154
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "median_time_ratio": 2.3766987197195037,
+        "median_paired_ratio": 2.3609445976617636,
+        "paired_time_ratios": [
+          2.409418510198459,
+          2.340069694753182,
+          2.3609445976617636,
+          2.3537234644438727,
+          2.475877150471791
+        ],
+        "faster_pairs": 5,
+        "qualified": true,
+        "exact_bytes_verified": true
+      },
+      "fresh_binding_one_shot": {
+        "times_ns": {
+          "base": [
+            504432513,
+            510268163,
+            593956777,
+            624778415,
+            522026392
+          ],
+          "candidate": [
+            291989495,
+            269068976,
+            276102657,
+            287512292,
+            277116024
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          1.7275707572972787,
+          1.896421395679597,
+          2.1512171720969713,
+          2.1730494047885784,
+          1.8837827725184164
+        ],
+        "median_time_ratio": 1.8837827725184164,
+        "median_paired_ratio": 1.896421395679597,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    },
+    {
+      "neurons": 1024,
+      "fanout": 8,
+      "slots": 8192,
+      "changed_count": 6553,
+      "changed_ratio": 0.7999267578125,
+      "mode": "dense",
+      "retained_immutable_base_bytes": 32768,
+      "packed_coexistence_lower_bound_bytes": 65536,
+      "owner_admission_ns_separate": 87715108,
+      "cap_refusal_verified": true,
+      "repeated_materialization": {
+        "times_ns": {
+          "base": [
+            183482363,
+            169159733,
+            192332994,
+            178318726,
+            212631285
+          ],
+          "candidate": [
+            87657592,
+            88738639,
+            87441327,
+            95718300,
+            87150954
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          2.093171382120558,
+          1.9062691844980855,
+          2.1995662760241506,
+          1.8629533328527565,
+          2.4398044455141594
+        ],
+        "median_time_ratio": 2.093171382120558,
+        "median_paired_ratio": 2.093171382120558,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      },
+      "amortized_new_state_epochs": {
+        "times_ns": {
+          "base": [
+            357141887,
+            371527912,
+            374665000,
+            375247309,
+            471616526
+          ],
+          "candidate": [
+            180443925,
+            191105438,
+            188348553,
+            216475960,
+            216888182
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "median_time_ratio": 1.9605145929965635,
+        "median_paired_ratio": 1.9792402930716564,
+        "paired_time_ratios": [
+          1.9792402930716564,
+          1.9440991103560328,
+          1.989210928527813,
+          1.7334364009749628,
+          2.1744685286725303
+        ],
+        "faster_pairs": 5,
+        "qualified": true,
+        "exact_bytes_verified": true
+      },
+      "fresh_binding_one_shot": {
+        "times_ns": {
+          "base": [
+            482271370,
+            462132600,
+            456592226,
+            481907495,
+            505752961
+          ],
+          "candidate": [
+            310040622,
+            297803765,
+            295990604,
+            273431940,
+            271439638
+          ]
+        },
+        "sample_order": [
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "base"
+          ],
+          [
+            "base",
+            "candidate"
+          ]
+        ],
+        "paired_time_ratios": [
+          1.5555102647162151,
+          1.5518024092140004,
+          1.542590270872247,
+          1.762440390102195,
+          1.863224416030204
+        ],
+        "median_time_ratio": 1.6281175432176895,
+        "median_paired_ratio": 1.5555102647162151,
+        "faster_pairs": 5,
+        "qualified": true,
+        "comparison_count": 5,
+        "exact_bytes_verified": true
+      }
+    }
+  ]
+}
