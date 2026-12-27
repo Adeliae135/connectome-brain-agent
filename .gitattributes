@@ -218,3 +218,15 @@ scripts/fish1_ten_adex_opt_in.py -text
 tests/test_fish1_ten_adex_opt_in.py -text
 data/empirical/fish1_static/ten_recurrent_reference_protocol.json -text
 docs/FISH1_TEN_RECURRENT_REFERENCE.md -text
+core/execution/prepared_heterogeneous_circuit.py -text
+core/execution/compiled_dynamics.py -text
+core/execution/compiled_group_projection.py -text
+core/execution/compiled_plasticity.py -text
+core/_legacy/prepared_heterogeneous_circuit.py -text
+core/_legacy/compiled_dynamics.py -text
+core/_legacy/compiled_group_projection.py -text
+core/_legacy/compiled_plasticity.py -text
+scripts/active_mask_compaction_cpu.py -text
+scripts/active_mask_compaction_actual_cpu.py -text
+scripts/active_mask_compaction_host_probe.py -text
+benchmarks/results/active_mask_compaction_host_cpu.json -text
