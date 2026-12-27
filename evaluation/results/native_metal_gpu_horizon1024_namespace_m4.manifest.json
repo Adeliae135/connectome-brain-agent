@@ -1,0 +1,107 @@
+{
+  "schema": "connectome.native_metal_gpu_horizon1024.namespace_evidence.v1",
+  "purpose": "Single-allocation, matched-scale competitive-training measurement; no implementation or default change.",
+  "source": {
+    "repository": "Adeliae135/connectome-brain-agent",
+    "commit": "82ece5473929d02eee1e6ec0b980a4bca775741b",
+    "tree": "8d3b54c12c5153162a07306403cab87912d529fe",
+    "pre_run_clean_status": true,
+    "entrypoint": "evaluation.native_metal_gpu_horizon1024",
+    "workflow_postcheck": ".github/workflows/native-metal-gpu-horizon1024.yml",
+    "git_blob_ids": {
+      ".github/workflows/native-metal-gpu-horizon1024.yml": "6af9a3bc861a3a090155c938190dc603435d0dad",
+      "evaluation/heterogeneous_learning_benchmark.py": "fc1a4f0192377a49c6b5b6a6ea555e819ad825e1",
+      "evaluation/native_cuda_budget_long_benchmark.py": "29e2d81ec827c01a2f20efaf929c83bed31afaa0",
+      "evaluation/native_metal_combined_scale.py": "94d7ba44ea9b617ca2b757218d56366d93dbd270",
+      "evaluation/native_metal_gpu_drive.py": "d5d596835fd2e4330d7925b1799a99da1627dad5",
+      "evaluation/native_metal_gpu_horizon1024.py": "7957622d27307923468e43c7e954963cc7a7103f",
+      "evaluation/native_metal_learning_chunk.py": "13334e7425f590549846c9d47a72f3869233382d",
+      "evaluation/native_metal_streamed_drive.py": "b4801e12f88a60371c1fc0b53254bbe954020d53",
+      "evaluation/native_metal_tiled_validation.py": "34b855a3cda504252643ceadee7c22c3d02e4b2a"
+    }
+  },
+  "report": {
+    "path": "evaluation/results/native_metal_gpu_horizon1024_namespace_m4.json",
+    "bytes": 6054,
+    "sha256": "4ad27e45f8cf26905f5c495eb8678e7a4a92e791025c69602aee3f7fb0ec8bcf",
+    "byte_verified_after_export": true,
+    "timestamp_utc": "2026-12-27T07:15:52.146976+00:00"
+  },
+  "hardware_receipt": {
+    "source": "Actual private Namespace macOS guest: system_profiler hardware fields and Swift MTLCreateSystemDefaultDevice().name; software reported by the live job.",
+    "chip": "Apple M4 Pro (Virtual)",
+    "virtual_cpus": 6,
+    "guest_ram_gb_reported": 14,
+    "metal_device": "Apple Paravirtual device",
+    "mps_available": true,
+    "python": "3.14.11",
+    "pytorch": "2.16.0",
+    "os": "macOS 26.7.5 arm64",
+    "torch_threads": 2
+  },
+  "workload": {
+    "kind": "synthetic competitive FP32 full learning",
+    "batch": 1,
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 1024,
+    "short_chunk": 256,
+    "long_chunk": 512,
+    "reference_tile": 64,
+    "activity": "Periodic deterministic stress input; exact GPU generation and reward checked in both arms.",
+    "timing": "One untimed warm-up per arm, five alternating-order paired repetitions; device synchronization brackets complete 1024-step execution including generated input. Report steps divided by median elapsed time; paired gain is the median of the five per-pair time ratios.",
+    "runtime_flags": {
+      "PYTORCH_ENABLE_MPS_FALLBACK": "0",
+      "PYTORCH_MPS_FAST_MATH": "0",
+      "CONNECTOME_NATIVE_TEST_DEVICE": "mps"
+    },
+    "hard_process_limit_seconds": 290
+  },
+  "observed": {
+    "status": "complete",
+    "benchmark_exit_code": 0,
+    "short_median_steps_s": 2186.0476359291265,
+    "long_median_steps_s": 2926.9861280894365,
+    "median_throughput_ratio": 1.3389397742219795,
+    "median_paired_ratio": 1.3512435290965354,
+    "long_faster_pairs": 5,
+    "sample_pairs": 5
+  },
+  "validation": {
+    "official_workflow_evidence_checks": "passed against raw report",
+    "memory_gate_required_bytes": 3288334336,
+    "observed_host_available_bytes": 7997177856,
+    "mps_recommended_bytes": 10021601280,
+    "plasticity_state_elements": 3473408,
+    "unchanged_state_cap": 10000000,
+    "unchanged_gates": true,
+    "per_arm_spike_positions": 67108864,
+    "per_arm_spike_mismatches": 0,
+    "per_arm_analog_positions": 268435456,
+    "independent_analog_tolerance": {
+      "rtol": 0.0001,
+      "atol": 0.002
+    },
+    "per_arm_spikes": 7471104,
+    "per_arm_changed_edges": 839325,
+    "per_arm_restored_continuation": "passed",
+    "native_final_checkpoint": "exact across chunkings, including sign bits",
+    "defaults_modified": false
+  },
+  "cleanup_receipt": {
+    "source": "Post-run Namespace Devbox overview and concurrency dashboard",
+    "created_private_disposable_macos_devboxes": 1,
+    "stopped": true,
+    "deleted_after_verified_raw_export": true,
+    "remaining_owned_devboxes": 0,
+    "active_macos_vcpu": 0,
+    "active_macos_ram_gb": 0,
+    "paid_plan_selected": false,
+    "caveat": "Time-limited trial. No paid plan or payment method was added for this run. The trial's included limit was not shown; cleanup and contemporaneous status are not a guarantee against later billing."
+  },
+  "limitations": [
+    "This is full learning and a within-virtual-Mac chunking comparison, not fixed-weight inference or biological validation.",
+    "CUDA PR #527 uses the same nominal dimensions, 512-step chunk and deterministic competitive learning recipe, but prebuilds inputs before timing and compares two CUDA budget-update variants. No cross-device bitwise execution or hardware-only speedup is established.",
+    "Memory observations are boundary samples, not true allocation peaks. No universal chunk-size recommendation or automatic promotion is made."
+  ]
+}
