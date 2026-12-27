@@ -97,3 +97,5 @@ evaluation/results/native_metal_contiguous_budget_65k_manifest.json -text
 evaluation/native_metal_learning_chunk.py -text
 evaluation/results/native_cuda_budget_identity_long_131k_t4_qc.json -text
 evaluation/results/native_cuda_budget_identity_long_131k_t4_provenance.json -text
+scripts/procedural_connectivity_proof.py -text
+benchmarks/results/procedural_connectivity_proof.json -text
