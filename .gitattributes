@@ -154,3 +154,17 @@ data/empirical/fish1_static/hmi_output_topology_actual.json -text
 docs/FISH1_HMI_OUTPUT_TOPOLOGY_ACTUAL.md -text
 tests/test_fish1_hmi_actual_report.py -text
 data/microconnectome/h01_unsigned_proof.py -text
+evaluation/native_cuda_budget_long_benchmark.py -text
+evaluation/native_cuda_budget_long_plan.py -text
+evaluation/native_cuda_dynamic_projection.py -text
+evaluation/native_cuda_learning_chunk.py -text
+evaluation/native_cuda_single_pass_learning_benchmark.py -text
+evaluation/native_cuda_single_pass_learning_builder.py -text
+evaluation/native_cuda_single_pass_learning_circuit.py -text
+evaluation/native_cuda_single_pass_learning_plan.py -text
+evaluation/native_cuda_single_pass_learning_projection.py -text
+evaluation/native_incoming_circuit.py -text
+tests/test_native_cuda_single_pass_learning_plan.py -text
+tests/test_native_cuda_single_pass_learning_projection.py -text
+evaluation/results/native_cuda_single_pass_learning_long_t4_qc.json -text
+evaluation/results/native_cuda_single_pass_learning_long_t4_provenance.json -text

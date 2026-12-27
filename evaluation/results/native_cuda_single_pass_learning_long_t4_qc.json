@@ -1,0 +1,175 @@
+{
+  "kind": "native_cuda_single_pass_learning_long_v1",
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 1024,
+    "chunk": 512,
+    "reference_tile": 64,
+    "learning": "competitive",
+    "dtype": "float32",
+    "allow_131k": false
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-27T09:54:57.480696+00:00",
+    "python": "3.13.18",
+    "pytorch": "2.14.1+cu130",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "logical_cpu_count": 2,
+    "torch_num_threads": 1,
+    "device": "cuda:0",
+    "device_type": "cuda",
+    "cuda_available": true,
+    "mps_available": false,
+    "github_sha": null,
+    "github_run_id": null,
+    "cuda_device_name": "Tesla T4"
+  },
+  "source_blobs": {
+    "native_cuda_learning_chunk.py": "230c1a831b5d4b47cf229a6de1998c5031e1eba5",
+    "native_cuda_dynamic_projection.py": "df753f9e6bfd3d5e6603d36e1eea8bcd553c1bb0",
+    "native_incoming_circuit.py": "fe49bb4cab64e69d5923f1805d45e8f528f743fd",
+    "native_cuda_single_pass_learning_projection.py": "1dc9885d28dba4fd0b2588c65893159083b58c04",
+    "native_cuda_single_pass_learning_builder.py": "6bdf07181d4aec96247b28dd8e683baef9f087ba",
+    "native_cuda_single_pass_learning_circuit.py": "b5c28149a7fb48be285314ca2b7bc837dcef5330",
+    "native_cuda_budget_long_benchmark.py": "29e2d81ec827c01a2f20efaf929c83bed31afaa0",
+    "native_cuda_budget_long_plan.py": "7d4758793108f40f1a9bb249226fd6bc7ce4301a"
+  },
+  "profile_requested": false,
+  "deadline_seconds": 900,
+  "limitations": "One synthetic full-learning condition. Logical cursor reads are not hardware memory traffic. No identity stacking, no automatic promotion.",
+  "preflight": {
+    "original_plan": {
+      "native_state_elements": 3473408,
+      "native_state_limit": 10000000,
+      "state_allowed": true,
+      "host_estimate_bytes": 3892314112,
+      "device_estimate_bytes": 3556769792
+    },
+    "additional_reserve": {
+      "second_layout": 268435456,
+      "second_native_trace": 570425344,
+      "reference_tile": 71303168,
+      "strict_headroom": 1073741824
+    },
+    "host_available_bytes": 11215200256,
+    "cuda_free_bytes": 15527116800,
+    "cuda_total_bytes": 15637086208,
+    "host_required_bytes": 5876219904,
+    "cuda_required_bytes": 5540675584,
+    "allowed": true
+  },
+  "native_modules": {
+    "base": "connectome_native_cuda_learning_chunk_v1_active",
+    "single_pass": "connectome_native_cuda_learning_chunk_v1_active_emit_single_pass"
+  },
+  "logical_key_reads_per_step": {
+    "nested_reads": 1476148,
+    "single_pass_reads": 1048576,
+    "logical_reads_avoided": 427572
+  },
+  "threshold": {
+    "base": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "single_pass": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "validation": {
+    "compared_spike_positions": 67108864,
+    "compared_analog_positions": 268435456,
+    "native_chunks": 2,
+    "reference_tiles": 16,
+    "native_signed_outputs_and_checkpoint": "passed",
+    "base_restore": "passed",
+    "independent_reference": "passed",
+    "candidate_reference_via_exact_native": "passed",
+    "spike_mismatches": 0,
+    "spikes": 7471104,
+    "changed_batch_edges": 839325,
+    "checkpoint_tensor_bytes": 16252928,
+    "max_abs_trace_errors": {
+      "voltage_mV": 2.288818359375e-05,
+      "adaptation_pA": 0.0001220703125,
+      "excitatory_current_pA": 0.0006103515625,
+      "inhibitory_current_pA": 0.00018310546875
+    },
+    "max_native_pair_trace_bytes": 1140850688,
+    "max_native_reference_trace_bytes": 641728512,
+    "single_pass_restore": "passed"
+  },
+  "samples_seconds": {
+    "base": [
+      0.9757082319999881,
+      0.9900063759999966,
+      0.9912571200000002,
+      1.0040613660000872,
+      1.0091803689999779
+    ],
+    "single_pass": [
+      0.9327454420000549,
+      0.9249271830000225,
+      0.933349718000045,
+      0.9440348509999694,
+      1.0615077520000114
+    ]
+  },
+  "sample_orders": [
+    [
+      "base",
+      "single_pass"
+    ],
+    [
+      "single_pass",
+      "base"
+    ],
+    [
+      "base",
+      "single_pass"
+    ],
+    [
+      "single_pass",
+      "base"
+    ],
+    [
+      "base",
+      "single_pass"
+    ]
+  ],
+  "native_calls": {
+    "base": {
+      "steps": 5120,
+      "chunks": 10,
+      "last_dispatches": 2112,
+      "host_calls": 1
+    },
+    "single_pass": {
+      "steps": 5120,
+      "chunks": 10,
+      "last_dispatches": 2112,
+      "host_calls": 1
+    }
+  },
+  "steps_s": {
+    "base": 1033.0316719440057,
+    "single_pass": 1097.1235971380565
+  },
+  "paired_ratios": [
+    1.0460605735127577,
+    1.0703614232515994,
+    1.0620425558428812,
+    1.063585062496935,
+    0.9507046623998343
+  ],
+  "screen_qualified": true
+}
