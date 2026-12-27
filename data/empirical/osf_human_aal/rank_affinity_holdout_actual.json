@@ -1,0 +1,259 @@
+{
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "biological_validation_established": false,
+  "both_heldouts_common_comparisons_available": true,
+  "both_heldouts_directionally_better_than_both_controls": true,
+  "clinical_demographic_or_mri_files_opened": 0,
+  "consensus_training_row_statuses": {
+    "boundary_tie": 0,
+    "eligible": 90,
+    "insufficient_positive": 0
+  },
+  "empty_comparison_is_not_a_negative_result": true,
+  "global_popularity_training_baseline_row_statuses": {
+    "boundary_tie": 84,
+    "eligible": 6,
+    "insufficient_positive": 0
+  },
+  "heldout_manifest_slots": [
+    4,
+    5
+  ],
+  "heldout_results": [
+    {
+      "chance_interpretation": "analytic uniform nonself target subset; not degree-matched biological null",
+      "common_three_way_eligible_rows": 6,
+      "consensus_and_heldout_eligible_rows": 90,
+      "directional_descriptive_advantage": {
+        "consensus_more_overlap_than_popularity": true,
+        "consensus_more_overlap_than_uniform_chance": true,
+        "not_inferential_significance_or_model_promotion": true
+      },
+      "excluded_from_common_comparison_rows": 84,
+      "heldout_manifest_slot": 4,
+      "heldout_row_statuses": {
+        "boundary_tie": 0,
+        "eligible": 90,
+        "insufficient_positive": 0
+      },
+      "metrics": {
+        "consensus_hit_fraction": {
+          "decimal_approximation": 0.8,
+          "denominator": 5,
+          "numerator": 4
+        },
+        "consensus_mean_jaccard": {
+          "decimal_approximation": 0.6984126984126984,
+          "denominator": 63,
+          "numerator": 44
+        },
+        "consensus_mean_shared_targets": {
+          "decimal_approximation": 4.0,
+          "denominator": 1,
+          "numerator": 4
+        },
+        "consensus_overlap_histogram": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 2,
+          "5": 2
+        },
+        "consensus_shared_targets": 24,
+        "paired_row_comparison": {
+          "consensus_more": 6,
+          "equal": 0,
+          "popularity_more": 0
+        },
+        "popularity_hit_fraction": {
+          "decimal_approximation": 0.03333333333333333,
+          "denominator": 30,
+          "numerator": 1
+        },
+        "popularity_mean_jaccard": {
+          "decimal_approximation": 0.018518518518518517,
+          "denominator": 54,
+          "numerator": 1
+        },
+        "popularity_mean_shared_targets": {
+          "decimal_approximation": 0.16666666666666666,
+          "denominator": 6,
+          "numerator": 1
+        },
+        "popularity_overlap_histogram": {
+          "0": 5,
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "popularity_shared_targets": 1,
+        "uniform_chance_expected_shared_targets_total": {
+          "decimal_approximation": 1.6853932584269662,
+          "denominator": 89,
+          "numerator": 150
+        }
+      },
+      "popularity_and_heldout_eligible_rows": 6,
+      "selection_status_patterns": {
+        "consensus:eligible|popularity:boundary_tie|heldout:eligible": 84,
+        "consensus:eligible|popularity:eligible|heldout:eligible": 6
+      },
+      "source_rows": 90,
+      "uniform_nonself_chance_hit_fraction": {
+        "decimal_approximation": 0.056179775280898875,
+        "denominator": 89,
+        "numerator": 5
+      },
+      "uniform_nonself_chance_shared_targets_per_row": {
+        "decimal_approximation": 0.2808988764044944,
+        "denominator": 89,
+        "numerator": 25
+      }
+    },
+    {
+      "chance_interpretation": "analytic uniform nonself target subset; not degree-matched biological null",
+      "common_three_way_eligible_rows": 6,
+      "consensus_and_heldout_eligible_rows": 90,
+      "directional_descriptive_advantage": {
+        "consensus_more_overlap_than_popularity": true,
+        "consensus_more_overlap_than_uniform_chance": true,
+        "not_inferential_significance_or_model_promotion": true
+      },
+      "excluded_from_common_comparison_rows": 84,
+      "heldout_manifest_slot": 5,
+      "heldout_row_statuses": {
+        "boundary_tie": 0,
+        "eligible": 90,
+        "insufficient_positive": 0
+      },
+      "metrics": {
+        "consensus_hit_fraction": {
+          "decimal_approximation": 0.7666666666666667,
+          "denominator": 30,
+          "numerator": 23
+        },
+        "consensus_mean_jaccard": {
+          "decimal_approximation": 0.6686507936507936,
+          "denominator": 504,
+          "numerator": 337
+        },
+        "consensus_mean_shared_targets": {
+          "decimal_approximation": 3.8333333333333335,
+          "denominator": 6,
+          "numerator": 23
+        },
+        "consensus_overlap_histogram": {
+          "0": 0,
+          "1": 0,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 2
+        },
+        "consensus_shared_targets": 23,
+        "paired_row_comparison": {
+          "consensus_more": 6,
+          "equal": 0,
+          "popularity_more": 0
+        },
+        "popularity_hit_fraction": {
+          "decimal_approximation": 0.06666666666666667,
+          "denominator": 15,
+          "numerator": 1
+        },
+        "popularity_mean_jaccard": {
+          "decimal_approximation": 0.037037037037037035,
+          "denominator": 27,
+          "numerator": 1
+        },
+        "popularity_mean_shared_targets": {
+          "decimal_approximation": 0.3333333333333333,
+          "denominator": 3,
+          "numerator": 1
+        },
+        "popularity_overlap_histogram": {
+          "0": 4,
+          "1": 2,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "popularity_shared_targets": 2,
+        "uniform_chance_expected_shared_targets_total": {
+          "decimal_approximation": 1.6853932584269662,
+          "denominator": 89,
+          "numerator": 150
+        }
+      },
+      "popularity_and_heldout_eligible_rows": 6,
+      "selection_status_patterns": {
+        "consensus:eligible|popularity:boundary_tie|heldout:eligible": 84,
+        "consensus:eligible|popularity:eligible|heldout:eligible": 6
+      },
+      "source_rows": 90,
+      "uniform_nonself_chance_hit_fraction": {
+        "decimal_approximation": 0.056179775280898875,
+        "denominator": 89,
+        "numerator": 5
+      },
+      "uniform_nonself_chance_shared_targets_per_row": {
+        "decimal_approximation": 0.2808988764044944,
+        "denominator": 89,
+        "numerator": 25
+      }
+    }
+  ],
+  "individual_training_row_statuses": [
+    {
+      "boundary_tie": 0,
+      "eligible": 90,
+      "insufficient_positive": 0
+    },
+    {
+      "boundary_tie": 0,
+      "eligible": 90,
+      "insufficient_positive": 0
+    },
+    {
+      "boundary_tie": 0,
+      "eligible": 90,
+      "insufficient_positive": 0
+    }
+  ],
+  "kind": "osf_human_aal_normalized_rank_affinity_holdout_v1",
+  "license": "CC BY 4.0",
+  "manifest_blob": "5c29104e43b05d7566d4b17de5b1d28e1af66f47",
+  "manifest_sha256": "eba194c35af0c72194357c670c8d4364e38caab9c5aa44a2d6b8fa720d83f43b",
+  "model_promotion": false,
+  "no_population_or_biological_generalization_claim": true,
+  "paper_doi": "10.1038/s41597-022-01596-9",
+  "prior_qc_report_blob": "c642afa5b20cf2f4a1db92a1e5468a6def0a525f",
+  "prior_qc_report_sha256": "e35ffee07a1bbc314040307a879260964a2d7960c3d1a940fe0bffe751080432",
+  "private_template_membership_sha256": "fb6ca9135d393b787e8ae4dcd88e84cf5d03e89f2723cc3d0b646d05898ccefb",
+  "raw_count_equivalence_established": false,
+  "raw_count_files_opened": 0,
+  "raw_count_semantic_qc_pass": false,
+  "sample_scope": "first five manifest positions from one cohort, not external replication",
+  "source_doi": "10.17605/OSF.IO/YW5VF",
+  "source_matrices_renormalized_or_symmetrized": false,
+  "source_meaning": "row seed-to-visited target tractography proportion rank; not axonal direction",
+  "source_parser_blob": "277266219ca1a34b5f84d1a76e8256336aed5f0b",
+  "source_parser_sha256": "91524ecdae75df3fb988b442078f89c3efcffc2f92f97cd054b4fe58e0928dbe",
+  "source_rows": 90,
+  "synaptic_weights_or_physiological_sign_inferred": false,
+  "template_frozen_before_heldout_access": true,
+  "top_positive_nonself_targets": 5,
+  "train_manifest_slots": [
+    1,
+    2,
+    3
+  ],
+  "verified_atlas_records_in_source_order": 90,
+  "verified_normalized_descriptive_qc_unchanged": true,
+  "verified_normalized_matrices": 5,
+  "whole_human_brain_or_microconnectome_claim": false
+}
