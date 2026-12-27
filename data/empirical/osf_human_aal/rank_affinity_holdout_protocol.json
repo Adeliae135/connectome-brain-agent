@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "kind": "osf_human_aal_rank_affinity_holdout_protocol_v1",
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "source_doi": "10.17605/OSF.IO/YW5VF",
+  "paper_doi": "10.1038/s41597-022-01596-9",
+  "license": "CC BY 4.0",
+  "exact_pins": [
+    {
+      "path": "data/empirical/osf_human_aal/frozen_manifest.json",
+      "git_blob": "5c29104e43b05d7566d4b17de5b1d28e1af66f47",
+      "sha256": "eba194c35af0c72194357c670c8d4364e38caab9c5aa44a2d6b8fa720d83f43b"
+    },
+    {
+      "path": "scripts/osf_aal_qc_actual.py",
+      "git_blob": "277266219ca1a34b5f84d1a76e8256336aed5f0b",
+      "sha256": "91524ecdae75df3fb988b442078f89c3efcffc2f92f97cd054b4fe58e0928dbe"
+    },
+    {
+      "path": "data/empirical/osf_human_aal/actual_acquisition_qc_report.json",
+      "git_blob": "c642afa5b20cf2f4a1db92a1e5468a6def0a525f",
+      "sha256": "e35ffee07a1bbc314040307a879260964a2d7960c3d1a940fe0bffe751080432"
+    }
+  ],
+  "data_admission": {
+    "normalized_matrix_files": 5,
+    "atlas_label_files": 1,
+    "shape": [
+      90,
+      90
+    ],
+    "exact_source_hashes_and_sizes": true,
+    "raw_count_files_opened": 0,
+    "clinical_mri_demographic_files_opened": 0,
+    "symlink_refusal": true,
+    "raw_count_semantic_qc_pass": false,
+    "raw_count_equivalence_established": false
+  },
+  "split": {
+    "training_manifest_slots": [
+      1,
+      2,
+      3
+    ],
+    "heldout_manifest_slots": [
+      4,
+      5
+    ],
+    "template_frozen_before_heldout_access": true,
+    "template_scores": "exact per-cell odd-sample Decimal median",
+    "rank_membership": "five positive nonself targets per source row",
+    "boundary_tie_or_insufficient_positive": "row ineligible, no arbitrary tie/padding"
+  },
+  "controls": {
+    "popularity": "training-only target frequencies from eligible individual training top-5 rows; exact cutoff-tie and insufficient-positive refusal",
+    "uniform_nonself_chance_expected_overlap_per_row": "25/89",
+    "uniform_nonself_chance_expected_hit_fraction": "5/89",
+    "not_degree_matched_biological_null": true
+  },
+  "evaluation": {
+    "heldouts_separate": true,
+    "common_three_way_eligible_rows_only": true,
+    "metrics": [
+      "shared target count",
+      "hit fraction",
+      "mean Jaccard",
+      "overlap histogram",
+      "paired row comparison"
+    ],
+    "zero_common_rows": "undefined, not negative",
+    "directional_descriptive_indicator": "both holdouts measurable and consensus shared count strictly exceeds popularity baseline and analytic chance on each; no significance or promotion"
+  },
+  "scope": "macro-scale regional sampling rank affinity only; not axonal direction, physiological weights or pathways",
+  "no_raw_counts_renormalization_or_symmetrization": true,
+  "biological_validation_established": false,
+  "model_promotion": false,
+  "synthetic_cpu_tests_passed": 10,
+  "actual_run_status": "not run by protocol author"
+}

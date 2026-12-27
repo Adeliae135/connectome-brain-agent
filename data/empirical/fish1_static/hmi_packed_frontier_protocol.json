@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "kind": "fish1_hmi_packed_frontier_protocol_v1",
+  "base_commit": "8959f93bb45f9d9b4190b6032e027420a305680d",
+  "source_archive": {
+    "generation": "1778524806228774",
+    "size": 1467376,
+    "md5": "d7949e9619c0dec09b334f7962945daa",
+    "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca"
+  },
+  "exact_pins": [
+    {
+      "path": "scripts/fish1_hmi_output_topology.py",
+      "git_blob": "d1ccba0a1d57538b15f29878e492d0a705b39a0b",
+      "sha256": "2a122aaa03bc46cd07f1c30f69d8feb512d899f0e54144623722a5125541854a"
+    },
+    {
+      "path": "data/microconnectome/h01_sparse_transport.py",
+      "git_blob": "2e4565c34ba33fa0b28d8193402b7eb6b04746dc",
+      "sha256": "403cb79d8a2162bb20a2e1ce8bde988ba44e91d13ce6a08790af3ed1339bd025"
+    },
+    {
+      "path": "data/microconnectome/h01_hybrid_transport.py",
+      "git_blob": "de8005147410604870a106f00d726ab649ef42d6",
+      "sha256": "f56d905e0ff7e0ee7fef4463ffc3b82a8d544fac54b0e11246456008def6afda"
+    },
+    {
+      "path": "data/empirical/fish1_static/hmi_output_topology_actual.json",
+      "git_blob": "434e6e2ee8697400e372c0391042c3f44d4eba96",
+      "sha256": "7fabf74edc8e7b99d7a373fbb90fed303e386748d81171862ac2836758df6409"
+    }
+  ],
+  "benchmark": {
+    "max_vertices": 2048,
+    "max_pairs": 200000,
+    "projections_per_regime": 256,
+    "repeats": 5,
+    "seed": 20261227,
+    "activity_fractions": [
+      [
+        1,
+        1000
+      ],
+      [
+        1,
+        100
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "active_count_rule": "positive half-up rounding, minimum one",
+    "secondary": "observed-nonzero-outdegree singleton, fixed sorted cycle",
+    "arms": [
+      "dense_bool",
+      "full_csr",
+      "active_csr",
+      "hybrid",
+      "packed"
+    ],
+    "order": "five cyclic rotations",
+    "parity": "every exact destination array warm and timed against true dense boolean; all-edge-removed control untimed exact empty",
+    "candidate_review_threshold": ">=1.05 paired median speedup and 5/5 wins versus fastest baseline by median per regime, no adoption"
+  },
+  "scope": "same full observed HMI graph, output-only unsigned binary engineering message projection, not neural steps",
+  "report": "aggregate only; graph and schedule digests; no raw IDs/coordinates",
+  "actual_measurement_status": "not run by packet author; root private source run required",
+  "synthetic_cpu_tests_passed": 10,
+  "functional_integration_ready": false,
+  "biological_validation": "not_established",
+  "default_adoption": false
+}
