@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "base_main": "ef04a39374f75e9b80d2a98638fe8ff6b1197c69",
+  "status": "synthetic_only_abstain_no_real_data_no_promotion",
+  "source_git_blob_shas": {
+    "docs/HUMAN_000142_PROSPECTIVE.md": "941e77bbd1b68eb835600f4a6b4634f00d68bd73",
+    "docs/HUMAN_L1_COUNT_DISTRIBUTION_EVALUATION.md": "364e5f2dd2649f47b4cd6217d55044314046b54f",
+    "docs/HUMAN_HOLDING_INITIALIZATION.md": "2828144aa550143a2371c6c2049057a0776f9469",
+    "docs/HUMAN_L1_REPEAT_VARIABILITY.md": "269de5838846d524463ef857e775d396646f7dfa",
+    "docs/HUMAN_RHEOBASE_WEIGHTED.md": "22bb2be0f89c65e250bc6f41a030c5ca37fa5e9e",
+    "data/empirical/human_patchseq/rheobase_weighted.py": "caf6f4ec89aa062751d8ba320241b34fd115abd5",
+    "data/empirical/human_patchseq/l1_voltage_calibration.py": "a8ccdc480a68bb276f49639bf617912c577f79be",
+    "docs/HUMAN_L1_FIRST_EVENT_PROTOCOL.md": "11172e803d0b8ec7447371ed22daba20a76ea650",
+    "data/empirical/human_patchseq/first_event_forecast.py": "7b2b517686b4b41d68e66988ded649cdde630603",
+    "docs/ALLEN_HUMAN_NOISE_PROTOCOL.md": "cbdab8b5969055ede853e6049883020129ef6dc7",
+    "data/empirical/human_patchseq/additional_active.py": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962"
+  },
+  "files": [
+    {
+      "name": "HUMAN_STOCHASTIC_ADEX_PROSPECTIVE.md",
+      "bytes": 12915,
+      "sha256": "4d6a16e00108f5d660d6c5cd688b6bed62831c413666f616267f4657fdf5f56b"
+    },
+    {
+      "name": "human_stochastic_candidate.py",
+      "bytes": 19066,
+      "sha256": "f404ba88418ee625ccdb4fb18a73c00a9be0bbbb849721dc160b7c34c7ad7ef7"
+    }
+  ],
+  "reproduction": "PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 python human_stochastic_candidate.py",
+  "runtime": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "synthetic_test_groups": 6,
+    "result": "OK",
+    "reported_test_runtime_s": 0.181
+  },
+  "raw_data_acquired_bytes": 0,
+  "raw_data_opened": false,
+  "actual_human_fit": false,
+  "model_promoted": false,
+  "remote_writes": false
+}
