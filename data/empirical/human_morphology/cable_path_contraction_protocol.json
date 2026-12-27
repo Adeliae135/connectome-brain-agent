@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "human_cng_cable_path_contraction_protocol_v1",
+  "base_commit": "769079b1b17ce27b69c729f49a86e4fc30f02a69",
+  "source": "NeuroMorpho.Org release 8.8 observed 2026-12-23; Allen Cell Types CNG; noncommercial research only",
+  "pins": [
+    {
+      "path": "data/empirical/human_morphology/verify_swc.py",
+      "git_blob": "b6f941b17012c8cc55364a6722b4d7c527e9916a",
+      "sha256": "60ca41eca717eb6f791e0c21cfc2324068e8b7530cb4eec4fe51a9d228db774b"
+    },
+    {
+      "path": "data/empirical/human_morphology/nmo_cohort.json",
+      "git_blob": "167c7551167679399628a4f083a3121af0bcbce1",
+      "sha256": "86ffa0508f69fe9454b11bbb07200f17fc453a2e426c36b8be5adc81e399d9cd"
+    },
+    {
+      "path": "docs/HUMAN_MORPHOLOGY_PILOT.md",
+      "git_blob": "705b87630ea17db35fbb89dd4c926a044c20b446",
+      "sha256": "e9ec439b5ca814ae6dcd7e421e0a411f16760cb8225e00d3cf88b4492dd1c720"
+    }
+  ],
+  "prior_verified_aggregate": {
+    "reconstructions": 4,
+    "bytes": 1931061,
+    "source_nodes": 47100,
+    "source_edges": 47096,
+    "neurite_branches": 309,
+    "neurite_terminals": 335,
+    "neurite_length_um": 56641.665164,
+    "not_new_measurement": true
+  },
+  "contraction": {
+    "retained_boundaries": [
+      "soma",
+      "root",
+      "neurite_branch",
+      "neurite_terminal",
+      "both_sides_of_type_transition_including_soma_exit"
+    ],
+    "removable": "non-soma exactly one child and equal parent,self,child source type",
+    "exact_checks": [
+      "every original edge partitioned once",
+      "continuous chains",
+      "no retained boundary skipped",
+      "retained degrees exact",
+      "type invariant"
+    ],
+    "arc_length": "sum original source edge lengths not chord",
+    "relative_length_tolerance": 1e-12,
+    "absolute_length_tolerance_um": 1e-8,
+    "zero_arcs": "preserved; relative chord deficit undefined"
+  },
+  "actual_status": "blocked: no exact originals in current verified cloud cache; no reacquisition",
+  "synthetic_tests_passed": 9,
+  "raw_geometry_losslessly_preserved": false,
+  "electrical_equivalence_established": false,
+  "model_training": false,
+  "default_change": false,
+  "raw_publication": false
+}
