@@ -1,0 +1,43 @@
+# Procedural connectivity and sparse learned deltas: bounded reference proof
+
+## Scope and source audit
+
+Current engine source was read at commit `1ab10a1e60abcc3ce4b4a3d39d4d6e2439e95528`, pinned blobs:
+
+| File | Blob SHA-1 |
+|---|---|
+| `README.md` | `c4ad0551b1f7f9ade3c934ed47e64685353788e5` |
+| `docs/AGI_ROADMAP.md` | `2ba726c57f39d0952227d389085db6a20f782f43` |
+| `core/anatomy/laminar_connectivity.py` | `a46b014ed63239b445e523ce6779bedce4e4cb3f` |
+| `core/anatomy/biological_circuit_compiler.py` | `74e906f0d1098a0f7ea418cbac6b89dbed8ee7fd` |
+| `core/anatomy/biological_adex_adapter.py` | `521c34b835ab8e2c4270c89baa963bd140eae380` |
+| `core/connectivity/sparse_connectivity.py` | `00e0a046ca188e1f0fa1ac3db8c90cb02c7e17b6` |
+| `core/plasticity/delayed_pair_stdp.py` | `ec5261594801194559354843a10d519c747d7309` |
+| `core/plasticity/delayed_three_factor_stdp.py` | `563a2f8282c0aa63070a9d4de520f28c3773bc34` |
+| `core/dynamics/heterogeneous_adex_circuit.py` | `fb3f43d84ffed2abf0539391c293c72ab313eea0` |
+| `core/execution/prepared_heterogeneous_circuit.py` | `8445756e0846bda7d20be29759bc52af1ca4f2ed` |
+| `core/state/runtime_state_checkpoint.py` | `93b64f07d9f5b7575477ec26acaf59207b9ab2eb` |
+
+The existing biological compiler already expands population rules, sorts population and connection identifiers, and samples directed edges using a seeded CPU Torch generator. It materializes a Bernoulli candidate matrix and then edge tensors, capped at 5 million candidate pairs. It excludes same-population autapses but does not enforce degree distributions or spatial geometry. `CompiledBiologicalCircuit.edge_connection_ids` repeats the population rule identifier for sampled edges and is not a unique individual-synapse identifier. `LaminarProjectionRule` and `expand_laminar_projection_rules` are population-level templates with evidence retention; they do not generate measured neuron-level anatomy. The AdEx adapter pins source fingerprint, seed, ordered assignment, and positive integer delay conversion.
+
+`SparseConnectivity` owns explicit pre/post int64 vectors, floating conductance weights and inhibitory bool flags. `PreparedFixedCircuit._prepare` copies and guards static tensors, then groups delay/polarity and builds stable CSR-style source order for active-only projection. It still materializes the graph. `HeterogeneousCircuitConfiguration.fingerprint` hashes exact ordered connectivity, weights, dtype, delay, neuron and learning configuration. `DelayedPairSTDPState` stores dense arrival traces, weights, post traces and spike history; `DelayedThreeFactorSTDPState` adds per-edge eligibility. The target budget may change many incoming weights; a zero reward may still evolve eligibility. `HeterogeneousCircuitState.to_sections/from_sections` includes the neuron, pending E/I ring, conductance and plasticity state. Generic `save_runtime_state/load_runtime_state` enforce envelope and configuration bindings. The reference simulation projects emitted spikes with pre-update weights, then updates the learner. In-flight conductance remains its emission-time value.
+
+Those audited paths do not provide index-free generated neighborhoods plus a sparse learned-weight override with complete state continuation. Default-branch connector search returned no relevant hits, so this is not an exhaustive repository-wide absence claim.
+
+## Predeclared experiment
+
+This independent synthetic CPU-only proof does not import Torch, call Adelie's neuron integrator, or modify its runtime/defaults. The graph intentionally uses fixed outdegree, not the current Bernoulli population compiler. One topology definition and seed is frozen per run. Versioned canonical spec fingerprint identifies the topology namespace; the local edge key is (presynaptic ID, row slot). Identity is valid only at the same fingerprint. SHA-256 counter draws use bounded rejection sampling and domain separation, with partial Fisher–Yates selection without replacement and no autapses. E/I is defined solely from the synthetic presynaptic class and immutable. Conductance is an artificial integer unit, not fitted nS. Delays are integral 1–4 steps.
+
+The materialized oracle uses a separate full-list Fisher–Yates implementation of the same draw protocol; compare every metadata field and stable row identity in scrambled source order. The procedural backend generates only requested neighborhoods. This establishes deterministic graph equivalence only for the new frozen topology distribution; not equivalence to any existing graph.
+
+Both independent synthetic backends advance a bounded integer trace on arrivals; they decay traces by one unit, increase by three per excitatory arrival up to sixteen, and update weights (0–64 units) using the signed reward and trace. All projections use pre-update weights and store a due-step emission snapshot; reward updates only future projections. This toy is not STDP, does not model membrane state, and is not a biological calibration. The materialized backend retains full topology and full weight/trace maps. The procedural backend starts with an empty signed weight-delta map, allocates nonzero deltas only on actual effective weight changes, removes them on exact reversion, and separately retains nonzero trace state regardless of reward. No structural changes or re-randomization.
+
+Acceptance: exact equality of all edge fields and graph invariants, no I updates, E/I increments, effective weights, eligibility, due-step queue including old conductance snapshots, logical step, and resumed trajectory. Validate schema, version, topology fingerprint, checksum, semantic bounds, unique identities, canonical form and pending events. Wrong seed/size/class/fanout, malformed/duplicate/zero/inhibitory sparse rows, invalid due steps and checksum corruption must fail closed. Checkpoint checksum detects accidental corruption, not malicious replacement of valid data and checksum; production snapshots must still use trusted repository state-manager integrity controls. Tests cover zero reward with nonzero trace, reverted delta and pending old weight across learning/checkpoint. A fixed golden vector pins the final generated protocol. The first pre-update-alignment implementation passed eleven tests; source audit confirmed the order and an explicit synthetic ordering correction and golden-vector test were applied before final twelve-test run. No thresholds were retuned against measurements.
+
+## Measured proof (CPU)
+
+Final 12/12 tests passed, 11,944 exact generated/materialized edge comparisons, 700 chronological steps across five seeds (31 neurons, 217 edges per trajectory), 25 exact checkpoint resumes, 1,909 base reversions. Nonzero excitatory output 694 steps; nonzero inhibitory output 687; nonempty learned-delta map 685; nonempty eligibility 694. Peak changed delta occupancy 153/217 (~70.5%), separate peak trace occupancy 154/217 (~71.0%). Sparse occupancy depends on workload and can become high. This demonstration measures correctness, not throughput or memory advantage; CPU timing is not a benchmark. Integer units avoid floating arithmetic ambiguity only in this synthetic proof. No cross-device or native backend execution, no source anatomical graph, and no evidence of biological equivalence. No default changed, no production state migrated.
+
+## Next engineering gate
+
+Introduce opt-in generation specification anchored to existing provenance and a canonical real runtime materialization adapter. First compare identical generated topology materialized to SparseConnectivity versus lazy generated delivery in the actual reference engine with no learning, preserve accumulation order and exact delay/EI/current/voltage/spike checkpoints. Then independently compare existing floating delayed pair and three-factor STDP rules with full per-synapse state and all pending history; an absolute override may be required if additive deltas cannot reconstruct float bits (including signed zero). Preserve eligibility/arrival traces and competitive incoming-budget semantics even for unmodified weights, use exact materialized checkpoints for compatibility or a distinct schema with validated migration. Compare sparse occupancy, actual resident/peak memory and useful throughput across fixed topology seeds, fanout/learning/active state densities; ceiling and dense fallback must be validated and not introduced silently. Explicit measured connectome pathways, their immutable provenance and stable individual identities must be preserved separately from generated priors. Never replace a measured pathway by a random seed or claim fixed-degree synthesis reproduces the brain.

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic_integer_conductance_correctness_only",
+  "source_commit": "1ab10a1e60abcc3ce4b4a3d39d4d6e2439e95528",
+  "runtime_engine_executed": false,
+  "generated_topology_version": "synthetic-fixed-degree-sha256-v1",
+  "cpu_tests_passed": 12,
+  "cpu_tests_failed": 0,
+  "topology_edges_checked": 11944,
+  "chronological_steps": 700,
+  "midtrajectory_restores": 25,
+  "base_reversions": 1909,
+  "nonzero_exc_steps": 694,
+  "nonzero_inh_steps": 687,
+  "nonempty_delta_steps": 685,
+  "nonempty_eligibility_steps": 694,
+  "max_delta_edges": 153,
+  "max_trace_edges": 154,
+  "trajectory_edges": 217,
+  "trajectory_neurons": 31,
+  "trajectory_seeds": [
+    0,
+    1,
+    2,
+    1234,
+    "18446744073709551615"
+  ],
+  "actual_hardware_benchmark": false,
+  "biological_validation": false,
+  "default_changed": false
+}
