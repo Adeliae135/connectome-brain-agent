@@ -1,0 +1,138 @@
+{
+  "archive": {
+    "generation": "1777086199106112",
+    "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+    "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92",
+    "size": 3487626
+  },
+  "archive_members": {
+    "TEN_analysis/outgoing_synapses.csv": {
+      "sha256": "d3df6c35140a12252d8f3e3a5caa10c00c1bf9e19daeb99e1d8bd4ff7ccd123b",
+      "size": 742386
+    },
+    "TEN_analysis/synapse_sizes.csv": {
+      "sha256": "1ecb28d33addf70d0949802dc5de86f6c4d47e6adcf605c1a0f6da76bb141c72",
+      "size": 2711012
+    }
+  },
+  "author_documentation_members": {
+    "TEN_analysis/README.txt": {
+      "sha256": "f3a33500569aed5bdf8236ca291eb2750b4c81ef3cb5808f904c8197576c5043",
+      "size": 522
+    },
+    "TEN_analysis/TENanalysisScript_colab.ipynb": {
+      "sha256": "1a3dfae41ea0344e16aabf9b4df4966405a47d3f5a17dfaa4f1605d8ee3351dd",
+      "size": 53561
+    }
+  },
+  "base_commit": "db4d135bd84abddfa68185472618a34664239cf5",
+  "biological_validation": "not_established",
+  "controls": {
+    "cyclic_target_decoy": {
+      "decoy_self_pairs": 26,
+      "decoy_supported_pairs": 1067,
+      "fixed_points": 0,
+      "observed_target_ids": 7072,
+      "original_self_pairs": 0,
+      "original_supported_pairs": 12169,
+      "same_pair_cardinality": true,
+      "same_row_multiplicity_total": true,
+      "status": "computed"
+    },
+    "reversal": {
+      "both_directions_size_supported_pairs": 69,
+      "comparable_nonself_outgoing_pairs": 1448,
+      "direct_only_supported_pairs": 1379,
+      "direct_size_supported_pairs": 1448,
+      "neither_supported_pairs": 0,
+      "reversed_only_supported_pairs": 0,
+      "reversed_size_supported_pairs": 69
+    }
+  },
+  "eligible_query_and_observed_target_scope": {
+    "both_positive_equal_multiplicity_pairs": 12044,
+    "both_positive_larger_outgoing_multiplicity_pairs": 0,
+    "both_positive_larger_size_multiplicity_pairs": 125,
+    "both_positive_pairs": 12169,
+    "outgoing_all_positive_pairs_equal_row_multiplicity": false,
+    "outgoing_all_positive_pairs_size_supported": true,
+    "outgoing_entries_both_positive": 17720,
+    "outgoing_only_entries": 0,
+    "outgoing_only_positive_pairs": 0,
+    "outgoing_positive_pairs": 12169,
+    "outgoing_total_entries": 17720,
+    "size_only_positive_pairs": 1404,
+    "size_only_rows": 1736,
+    "size_positive_pairs": 13573,
+    "size_rows_both_positive": 17904,
+    "size_total_rows": 19640
+  },
+  "eligible_query_source_scope": {
+    "both_positive_equal_multiplicity_pairs": 12044,
+    "both_positive_larger_outgoing_multiplicity_pairs": 0,
+    "both_positive_larger_size_multiplicity_pairs": 125,
+    "both_positive_pairs": 12169,
+    "outgoing_all_positive_pairs_equal_row_multiplicity": false,
+    "outgoing_all_positive_pairs_size_supported": true,
+    "outgoing_entries_both_positive": 17720,
+    "outgoing_only_entries": 0,
+    "outgoing_only_positive_pairs": 0,
+    "outgoing_positive_pairs": 12169,
+    "outgoing_total_entries": 17720,
+    "size_only_positive_pairs": 52164,
+    "size_only_rows": 60057,
+    "size_positive_pairs": 64333,
+    "size_rows_both_positive": 17904,
+    "size_total_rows": 77961
+  },
+  "eligible_source_size_rows_excluded_target_not_observed": 58321,
+  "functional_integration_ready": false,
+  "model_promotion": false,
+  "negative_control_limit": "Reversal may be observed and cyclic relabeling is a deterministic decoy, not proof of absent anatomy or a statistical null.",
+  "observability_limit": "Unmatched pairs, missing rows and unobserved targets are not anatomical negatives. No common materialization version established.",
+  "outgoing": {
+    "complete_soma_list_entries": 17720,
+    "complete_synapse_list_entries": 42640,
+    "eligible_explicit_empty_soma_rows": 0,
+    "eligible_rows": 720,
+    "eligible_soma_entries": 17720,
+    "invalid_query_rows": 0,
+    "malformed_rows": 0,
+    "missing_rows": 89,
+    "non_subset_rows": 0,
+    "positive_pairs": 12169,
+    "positive_sources": 720,
+    "positive_targets": 7072,
+    "rows": 809,
+    "self_entries": 0,
+    "self_pairs": 0,
+    "truncated_rows": 0,
+    "unique_valid_queries": 809
+  },
+  "paper": "https://doi.org/10.1101/2025.06.10.658982",
+  "policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+  "qc_source": {
+    "git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+    "sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+  },
+  "schema_version": 1,
+  "scope": "Same TEN archive; exact directed ID pairs and row multiplicities only. Not independent replications or unique identified synapses.",
+  "size_rows_excluded_source_not_eligible": 5362,
+  "sizes": {
+    "excluded_rows": 103,
+    "invalid_both_endpoint_rows": 0,
+    "invalid_dimension_rows": 0,
+    "invalid_endpoint_rows": 103,
+    "invalid_post_rows": 103,
+    "invalid_pre_rows": 0,
+    "positive_pairs": 69029,
+    "positive_sources": 1105,
+    "positive_targets": 57931,
+    "rows": 83426,
+    "self_pairs": 0,
+    "self_rows": 0,
+    "valid_rows": 83323
+  },
+  "source": "https://fish1-release.storage.googleapis.com/paper.html",
+  "status": "same_archive_positive_pair_crosscheck_completed"
+}

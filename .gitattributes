@@ -198,3 +198,6 @@ docs/HUMAN_ADEX_PATTERN_SEARCH.md -text
 scripts/human_adex_pattern_search.py -text
 evaluation/results/human_adex_pattern_search.json -text
 tests/test_human_evidence_integration.py -text
+scripts/fish1_ten_pair_crosscheck.py -text
+tests/test_fish1_ten_pair_crosscheck.py -text
+data/empirical/fish1_static/ten_pair_crosscheck_actual.json -text

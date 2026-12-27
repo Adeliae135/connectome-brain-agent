@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "scope": "Same-archive directed positive-pair reconciliation. Not independent replication, anatomical absence, unique-contact pairing, or physiological integration.",
+  "base_commit": "db4d135bd84abddfa68185472618a34664239cf5",
+  "source_archive": {
+    "generation": "1777086199106112",
+    "size": 3487626,
+    "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+    "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92"
+  },
+  "evidence": {
+    "roadmap_git_blob": "2ba726c57f39d0952227d389085db6a20f782f43",
+    "registry_git_blob": "f169d4d21ffcb91226ed69e029c64dfb44580361",
+    "previous_qc_report_git_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+    "qc_helper_git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+    "qc_helper_sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+  },
+  "source_semantics": {
+    "author_notebook_cells_zero_based": [
+      4,
+      7,
+      11
+    ],
+    "README_sha256": "f3a33500569aed5bdf8236ca291eb2750b4c81ef3cb5808f904c8197576c5043",
+    "notebook_sha256": "1a3dfae41ea0344e16aabf9b4df4966405a47d3f5a17dfaa4f1605d8ee3351dd",
+    "directed_join": "query_neuron -> outgoing_with_soma; exact pre_neuron_id -> post_id from synapse_sizes.csv",
+    "no_archived_code_execution": true
+  },
+  "admission": [
+    "Archive exact size, MD5, SHA256, member paths/caps, CRC and lengths via pinned original QC.",
+    "Unique exact positive uint64 query IDs; duplicate identity fails closed; invalid query separately excluded.",
+    "Both synapse and with-soma sequences complete and exact, with-soma multiset subset; missing, truncated, malformed and non-subset rows separately excluded.",
+    "Valid size rows require both exact positive uint64 endpoints and nonnegative finite dimensions; no rounding or size threshold.",
+    "Retain list-entry and table-row multiplicities; do not equate them with matched individual contacts."
+  ],
+  "comparisons": [
+    "Primary size scope: presynaptic endpoint in eligible outgoing query set.",
+    "Secondary size scope: primary plus postsynaptic endpoint in observed with-soma target set.",
+    "Report both-positive, outgoing-only, size-only and both-positive equal/unequal row multiplicity; no negative absence or scope completeness claim.",
+    "All-positive-pair support and equal-multiplicity predicates false if unmet and null if empty; not readiness gates for physiological promotion."
+  ],
+  "controls": [
+    "Direction reversal restricted to nonself outgoing pairs whose target is also eligible query; report direct/reverse/both/neither. Reversal can be a real edge.",
+    "Fixed cyclic target relabeling, using ascending exact observed target IDs and +1 wrapping. No fixed points; preserves pair cardinality and row multiplicity total; report self-edge changes. Fewer than two targets -> insufficient.",
+    "Synthetic tests verify duplicate/missing/truncated/malformed/refusal, exact uint64, positive pair accounting, disjoint and reciprocal examples, decoy and archive checks."
+  ],
+  "frozen_pre_outcome": {
+    "script_sha256": "6d1a4bf3fd64526301647744e69c4072ec54c6c6ebcbb8d414b0ec39f4fa5405",
+    "test_sha256": "0faf78f9bb0a9d19d871e779a2c12851edc178c266d518be7be71dcb7f64acd7",
+    "synthetic_tests_passed": 13,
+    "record": "The analysis criteria, script/test hashes and synthetic test result were sent to the parent before the empirical tables were parsed; this JSON serialization is retrospective."
+  },
+  "no_model_promotion": true
+}
