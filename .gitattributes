@@ -209,3 +209,6 @@ scripts/osf_aal_bilateral_profile_alignment.py -text
 tests/test_osf_aal_bilateral_profile_alignment.py -text
 data/empirical/osf_human_aal/bilateral_profile_alignment_protocol.json -text
 data/empirical/osf_human_aal/bilateral_profile_alignment_actual.json -text
+benchmarks/results/quiet_span_opportunity_negative_ci.json -text
+tests/test_quiet_span_opportunity_negative_evidence.py -text
+docs/QUIET_SPAN_OPPORTUNITY_NEGATIVE_CI.md -text
