@@ -146,3 +146,11 @@ data/empirical/fish1_static/actual_structural_qc.json -text
 docs/FISH1_STATIC_ACTUAL_QC.md -text
 tests/test_fish1_static_qc.py -text
 tests/test_osf_aal_actual_qc.py -text
+evaluation/native_cuda_learning_chunk.py -text
+evaluation/native_cuda_dynamic_projection.py -text
+evaluation/native_incoming_circuit.py -text
+evaluation/native_cuda_zero_reward_edge.py -text
+evaluation/native_cuda_zero_reward_learning_builder.py -text
+evaluation/native_cuda_zero_reward_learning_circuit.py -text
+evaluation/native_cuda_budget_long_benchmark.py -text
+evaluation/native_cuda_budget_long_plan.py -text
