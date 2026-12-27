@@ -1,0 +1,215 @@
+{
+  "biological_validation": "not_established",
+  "full_graph_coverage": {
+    "exported_output_entries_from_these_ids_all_destinations": {
+      "contacts": 2415,
+      "identified": 1509,
+      "malformed": 77,
+      "unknown": 829
+    },
+    "interpretation": "complete means parsed, not anatomically exhaustive",
+    "parsed_rows_with_unknown_or_malformed_contacts": 42,
+    "vertex_output_row_states": {
+      "complete": 42,
+      "malformed": 0,
+      "missing": 799,
+      "unlisted": 0
+    }
+  },
+  "full_observed_graph": {
+    "absence_interpretation": "unobserved, not proven disconnected biologically",
+    "observed_directed_pairs": 1212,
+    "observed_id_vertices": 841,
+    "observed_identified_contact_multiplicity": 1509,
+    "observed_self_contact_multiplicity": 0,
+    "observed_self_pairs": 0,
+    "ordered_pairs_without_observed_positive_contact": 706069
+  },
+  "functional_integration_ready": false,
+  "graph_boundary_accounting": {
+    "from_inside_to_outside": {
+      "observed_directed_pairs": 165,
+      "observed_identified_contact_multiplicity": 211
+    },
+    "from_outside_to_inside": {
+      "observed_directed_pairs": 66,
+      "observed_identified_contact_multiplicity": 83
+    },
+    "inside": {
+      "observed_directed_pairs": 65,
+      "observed_identified_contact_multiplicity": 77
+    },
+    "outside": {
+      "observed_directed_pairs": 916,
+      "observed_identified_contact_multiplicity": 1138
+    }
+  },
+  "id_scope": "exact workbook-referenced identifiers, not verified neurons",
+  "implementation_base": "2dc318cd81f06cde391dfac84fad8d7531a6f7c9",
+  "induced_graph_coverage": {
+    "exported_output_entries_from_these_ids_all_destinations": {
+      "contacts": 480,
+      "identified": 288,
+      "malformed": 3,
+      "unknown": 189
+    },
+    "interpretation": "complete means parsed, not anatomically exhaustive",
+    "parsed_rows_with_unknown_or_malformed_contacts": 4,
+    "vertex_output_row_states": {
+      "complete": 4,
+      "malformed": 0,
+      "missing": 60,
+      "unlisted": 0
+    }
+  },
+  "induced_observed_graph": {
+    "absence_interpretation": "unobserved, not proven disconnected biologically",
+    "observed_directed_pairs": 65,
+    "observed_id_vertices": 64,
+    "observed_identified_contact_multiplicity": 77,
+    "observed_self_contact_multiplicity": 0,
+    "observed_self_pairs": 0,
+    "ordered_pairs_without_observed_positive_contact": 4031
+  },
+  "inputs_not_summed_or_joined": true,
+  "kind": "fish1_hmi_output_only_induced_topology_v1",
+  "outputs": {
+    "complete_rows": 44,
+    "contacts": 2471,
+    "distinct_identified_directed_pairs": 1212,
+    "empty_complete_rows": 0,
+    "identified_contacts": 1509,
+    "malformed_contacts": 113,
+    "malformed_rows": 0,
+    "missing_rows": 955,
+    "self_contacts": 0,
+    "unknown_contacts": 849
+  },
+  "outputs_only": true,
+  "physiological_ei_sign_delay_efficacy": "not inferred",
+  "prior_output_only_qc_counters_exact": true,
+  "prior_qc_report_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+  "prior_qc_report_sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b",
+  "private_induced_graph_sha256": "f2e6491b669770aecf977cc8c10801d67902ffcb6fdde85fabd0ff4dcb1cd720",
+  "segmentation_materialization": "not established by archive generation",
+  "selection": {
+    "cap": 64,
+    "method": "fixed_max_unique_outdegree_directed_bfs",
+    "no_padding_unreachable_vertices": true,
+    "tie_break": "smallest exact exporter ID",
+    "transport_steps": 8
+  },
+  "source_hmi_pin": {
+    "generation": "1778524806228774",
+    "md5": "d7949e9619c0dec09b334f7962945daa",
+    "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca",
+    "size": 1467376
+  },
+  "source_validator_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+  "source_validator_sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421",
+  "status": "bounded_observed_structural_transport_checked",
+  "ten_hmi_cross_join": false,
+  "transport": {
+    "dense_sparse_exact": true,
+    "disconnection_control_passed": true,
+    "forward": [
+      {
+        "active_vertices": 63,
+        "cumulative_vertices": 64,
+        "step": 1
+      },
+      {
+        "active_vertices": 2,
+        "cumulative_vertices": 64,
+        "step": 2
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 3
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 4
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 5
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 6
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 7
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 64,
+        "step": 8
+      }
+    ],
+    "kind": "synthetic_binary_unsigned_message_transport",
+    "no_edges": [
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 1
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 2
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 3
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 4
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 5
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 6
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 7
+      },
+      {
+        "active_vertices": 0,
+        "cumulative_vertices": 1,
+        "step": 8
+      }
+    ],
+    "nonvacuous_distinct_downstream": true,
+    "not_neuronal_activity": true,
+    "observed_counts_unmodified": true,
+    "root_observed_distinct_other_targets": 63,
+    "transport_qualification": "nonvacuous_engineering_control_passed"
+  },
+  "unknown_or_malformed_entries_never_edges": true,
+  "unsigned_structural_helper_blob": "a3717f90ad22f2b95611f7d6bdbe42cdc8d84056",
+  "unsigned_structural_helper_sha256": "6f92dfb59375860ba8e3f60d2eee068770cb03232b073a319fe1cc089e72b9f2",
+  "workbook": {
+    "duplicate_query_rows": 0,
+    "invalid_query_rows": 0,
+    "rows": 999,
+    "unique_query_ids": 999
+  }
+}
