@@ -178,3 +178,8 @@ scripts/adaptive_weight_vectorized_one_shot.py -text
 tests/test_adaptive_verified_binding_engine.py -text
 tests/test_adaptive_verified_binding_lifecycle.py -text
 tests/test_adaptive_weight_materialize_vectorized.py -text
+benchmarks/results/procedural_canonical_generation_cpu.json -text
+scripts/procedural_canonical_generation.py -text
+scripts/procedural_canonical_generation_probe.py -text
+tests/test_procedural_canonical_generation.py -text
+tests/test_procedural_canonical_generation_engine.py -text
