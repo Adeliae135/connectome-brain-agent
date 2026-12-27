@@ -212,3 +212,9 @@ data/empirical/osf_human_aal/bilateral_profile_alignment_actual.json -text
 benchmarks/results/quiet_span_opportunity_negative_ci.json -text
 tests/test_quiet_span_opportunity_negative_evidence.py -text
 docs/QUIET_SPAN_OPPORTUNITY_NEGATIVE_CI.md -text
+scripts/fish1_ten_recurrent_reference.py -text
+tests/test_fish1_ten_recurrent_reference.py -text
+scripts/fish1_ten_adex_opt_in.py -text
+tests/test_fish1_ten_adex_opt_in.py -text
+data/empirical/fish1_static/ten_recurrent_reference_protocol.json -text
+docs/FISH1_TEN_RECURRENT_REFERENCE.md -text
