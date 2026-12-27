@@ -253,3 +253,11 @@ tests/metal_deferred_emission_host_fixture.cpp -text
 tests/test_metal_deferred_zero_reward_emission_host.py -text
 docs/MPS_DEFERRED_ZERO_REWARD_EMISSION.md -text
 benchmarks/results/metal_deferred_zero_reward_emission_host.json -text
+evaluation/fixtures/binary_checkpoint_v1/human_noise_binary_checkpoint.py.txt -text
+evaluation/fixtures/binary_checkpoint_v1/test_human_noise_binary_checkpoint.py.txt -text
+docs/HUMAN_NOISE_BINARY_CHECKPOINT_PROSPECTIVE.md -text
+evaluation/results/human_noise_binary_checkpoint_synthetic.json -text
+scripts/human_noise_binary_checkpoint.py -text
+tests/test_human_noise_binary_checkpoint.py -text
+docs/HUMAN_NOISE_BINARY_CHECKPOINT_HARDENING.md -text
+evaluation/results/human_noise_binary_checkpoint_hardened_synthetic.json -text
