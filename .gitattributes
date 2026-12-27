@@ -92,3 +92,11 @@ evaluation/results/native_cuda_budget_identity_long_t4_provenance.json -text
 evaluation/results/native_cuda_budget_identity_long_t4_qc.json -text
 evaluation/results/native_metal_gpu_horizon1024_namespace_m4.json -text
 evaluation/results/native_metal_gpu_horizon1024_namespace_m4.manifest.json -text
+evaluation/native_cuda_learning_chunk.py -text
+evaluation/native_cuda_dynamic_projection.py -text
+evaluation/native_incoming_circuit.py -text
+evaluation/native_cuda_single_pass_learning_projection.py -text
+evaluation/native_cuda_single_pass_learning_builder.py -text
+evaluation/native_cuda_single_pass_learning_circuit.py -text
+evaluation/native_cuda_budget_long_benchmark.py -text
+evaluation/native_cuda_budget_long_plan.py -text
