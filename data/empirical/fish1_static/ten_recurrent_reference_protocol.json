@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "base_commit": "a815f95eea764206be98bd0edefc26538930a90c",
+  "date_utc": "2026-12-27",
+  "purpose": "Phase 1 bounded source-verified recurrent motif with explicit modeled unknown signs; not actual AdEx execution or biological validation.",
+  "source_authorized_private_only": {
+    "archive_generation": "1777086199106112",
+    "archive_sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92",
+    "archive_size": 3487626,
+    "archive_md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+    "prior_crosscheck_git_blob": "40d68256df21dcb337cb0edfd584d3008261474f",
+    "prior_crosscheck_sha256": "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d",
+    "qc_helper_git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+    "qc_helper_sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421",
+    "crosscheck_helper_git_blob": "3722f5598fccb44ab68d318c073f97f30a5fe412",
+    "crosscheck_helper_sha256": "6d1a4bf3fd64526301647744e69c4072ec54c6c6ebcbb8d414b0ec39f4fa5405",
+    "source": "https://fish1-release.storage.googleapis.com/paper.html",
+    "paper": "https://doi.org/10.1101/2025.06.10.658982",
+    "policy": "https://fish1-release.storage.googleapis.com/data_policy.html"
+  },
+  "prospective_selection": [
+    "Reproduce exact prior #548 aggregate (admission only) with original pinned archive, parser and QC; no new external access.",
+    "Strict graph vertices: eligible complete unique positive exact outgoing query IDs. Strict edge: both endpoints eligible, observed outgoing_with_soma pair has exact matching positive size-table row multiplicity. No inference of individual synapse identity or sign.",
+    "Validate SCC partition independently by in-component reachability and acyclic condensation. Select largest nontrivial SCC with 2 through 64 vertices, ties lexicographic sorted exact source IDs. All induced observed strict edges retained. If no eligible SCC, refuse modeled comparison.",
+    "Retain counts of all components and omitted oversized components. No selection change after seeing actual topology. No edge/ID map publication."
+  ],
+  "fixed_model": {
+    "kind": "dimensionless integer LIF-like reference, not Torch/AdEx",
+    "threshold": 2,
+    "modeled_current_magnitude": 2,
+    "leak_toward_zero": 1,
+    "refractory_steps": 1,
+    "synthetic_delay_steps": 1,
+    "steps": 64,
+    "restore_after_steps": 32,
+    "sign_scenarios": [
+      "all-positive assumption",
+      "all-negative assumption"
+    ],
+    "drive": "single threshold pulse at first step from each chosen vertex separately and no-drive control",
+    "comparison": "independently materialized destination-by-source dense projection and source-adjacency sparse projection; full voltage/refractory/spikes/pending state exact every step; canonical serialized checkpoint and exact split continuation",
+    "controls": [
+      "disconnected",
+      "fixed observed-edge subset retaining source slot < target slot (DAG; not matched-edge control)",
+      "silent no-pulse control"
+    ],
+    "source_multiplicity_is_current": false
+  },
+  "chronology": {
+    "reference_implementation_sha256": "8c6e3a95984c9cf5f8eb888b7639aec3432738fc2f04b107d4b0a1a92f3b8a14",
+    "reference_synthetic_tests_sha256": "56b58aca78dbf7ac5cbc2bdf47450d08e30d93d72602f05aa226972fbd6c9f9b",
+    "synthetic_passed_before_actual": 10,
+    "record": "Procedure and source/test hashes sent to coordinator before extraction, selected aggregate scope separately recorded before dynamics; this protocol serialization is retrospective. No outcome changes."
+  },
+  "prospective_adex_adapter": {
+    "status": "source-reviewed_and_compile_checked_only; Torch unavailable locally; actual engine/source execution and synthetic engine tests unexecuted",
+    "runtime_api": "SparseConnectivity, HeterogeneousCircuitConfiguration, simulate_heterogeneous_circuit, PreparedFixedCircuit dense/active_csr, HeterogeneousCircuitState sections",
+    "engine_config": "CPU float64, homogeneous default AdEx engineering parameters, 0.2ms dt, substeps4, fixed 2nS modeled weights, delay1, two explicit all-positive/all-negative model-sign scenarios, single 1e6pA pulse separately per seed plus silent batch, no plasticity",
+    "engine_steps": 64,
+    "engine_restore_splits": [
+      1,
+      32
+    ],
+    "engine_checks": "reference vs prepared dense/active CSR; exact trace tensors and nested section values, signs of zeros, nonvacuous delay/pending events, opposite-mode restore, disconnected independent neurons",
+    "adapter_sha256": "61e0bfcf02e6530dc174510acd4f41abc96bd62b99b23bc581f774c4fbf952ed",
+    "synthetic_engine_test_sha256": "c0c06c2509828af8492a39fed06bd2fc7477a25d63d9dec43b22b12a7b1104f5",
+    "source_input": "private archive re-extracted and matched to exact private reference receipt digest supplied at invocation; no source topology shipped with synthetic CI test"
+  },
+  "publication_scope": "Exact local receipt contains anonymous topology digest and feedback-cut source multiplicity subtotal that may disclose per-edge counts in a tiny motif. Keep private; public summary may report selected total counts and aggregate modeled outcomes only, no per-edge or private digest/subtotal.",
+  "no_runtime_defaults_changed": true
+}
