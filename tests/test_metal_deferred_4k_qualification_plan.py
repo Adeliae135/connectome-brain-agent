@@ -170,6 +170,27 @@ class Deferred4KPlan(unittest.TestCase):
             root=Path(d)/"repo";root.mkdir();external=Path(d)/"outside.json"
             self.assertEqual(runner._fresh_external_output(external,root),external.resolve())
             with self.assertRaisesRegex(RuntimeError,"outside"):runner._fresh_external_output(root/"x.json",root)
+            # Portable unresolved root and output aliases; no symlink privilege required.
+            root_alias=root/".."/root.name
+            self.assertEqual(runner._fresh_external_output(external,root_alias),external.resolve())
+            for inside in (root,root/"x.json",root_alias/"x.json"):
+                with self.assertRaisesRegex(RuntimeError,"outside"):
+                    runner._fresh_external_output(inside,root_alias)
+            with self.assertRaisesRegex(RuntimeError,"existing directory"):
+                runner._fresh_external_output(external,root/"missing")
+            not_a_directory=root/"file";not_a_directory.write_text("not a directory")
+            with self.assertRaisesRegex(RuntimeError,"existing directory"):
+                runner._fresh_external_output(external,not_a_directory)
+            alias=Path(d)/"repo-alias"
+            try:
+                alias.symlink_to(root,target_is_directory=True)
+            except (OSError,NotImplementedError):
+                pass  # The unresolved aliases above exercise canonicalization everywhere.
+            else:
+                self.assertEqual(runner._fresh_external_output(external,alias),external.resolve())
+                for inside,checkout in ((root/"x.json",alias),(alias/"x.json",root),(alias,root)):
+                    with self.assertRaisesRegex(RuntimeError,"outside"):
+                        runner._fresh_external_output(inside,checkout)
             external.with_name(external.name+".partial").write_text("do not replace")
             with self.assertRaisesRegex(RuntimeError,"fresh external"):runner._fresh_external_output(external,root)
             self.assertEqual(external.with_name(external.name+".partial").read_text(),"do not replace")

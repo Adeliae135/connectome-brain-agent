@@ -22,6 +22,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def _fresh_external_output(path,root=ROOT):
+    # Compare canonical paths on every platform, including checkout root aliases.
+    try:
+        root=Path(root).resolve(strict=True)
+    except (OSError,RuntimeError) as exc:
+        raise RuntimeError("4K qualification refused: checkout root must be an existing directory") from exc
+    p.require(root.is_dir(),"checkout root must be an existing directory")
     path=Path(path).resolve()
     p.require(path!=root and root not in path.parents,"output must be outside exact checkout")
     p.require(path.parent.is_dir() and not path.exists() and not path.with_name(path.name+".partial").exists(),
