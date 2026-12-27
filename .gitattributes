@@ -201,3 +201,6 @@ tests/test_human_evidence_integration.py -text
 scripts/fish1_ten_pair_crosscheck.py -text
 tests/test_fish1_ten_pair_crosscheck.py -text
 data/empirical/fish1_static/ten_pair_crosscheck_actual.json -text
+scripts/quiet_span_actual_cpu.py -text
+scripts/quiet_span_opportunity_cpu.py -text
+tests/test_quiet_span_opportunity_cpu.py -text
