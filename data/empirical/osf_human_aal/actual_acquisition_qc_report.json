@@ -1,0 +1,183 @@
+{
+  "schema": "osf_human_aal_actual_acquisition_qc_v1",
+  "source_doi": "10.17605/OSF.IO/YW5VF",
+  "paper_doi": "10.1038/s41597-022-01596-9",
+  "license": "CC BY 4.0",
+  "manifest_sha256": "eba194c35af0c72194357c670c8d4364e38caab9c5aa44a2d6b8fa720d83f43b",
+  "original_validator_sha256": "ff35320bc05614b118fa16e2cbc21def755c114a39847934159d06ecffbbd6d8",
+  "label_schema_validator_sha256": "91524ecdae75df3fb988b442078f89c3efcffc2f92f97cd054b4fe58e0928dbe",
+  "download_verified_files": 11,
+  "download_verified_bytes": 721570,
+  "actual_source_integrity_pass": true,
+  "atlas_order_verified": true,
+  "synthetic_label_gate_tests_passed": 10,
+  "frozen_semantic_qc_pass": false,
+  "failure": "noninteger rawcount values; no source-supported rounding or transformation",
+  "rawcounts_descriptive": {
+    "scope": "five source-verified raw Count matrices; numeric schema gate remains failed; no normalization or rounding",
+    "matrices": [
+      {
+        "shape": [
+          90,
+          90
+        ],
+        "values": 8100,
+        "nonfinite": 0,
+        "negative": 0,
+        "fractional": 5820,
+        "out_of_range": 0,
+        "min": "0",
+        "max": "1217536.000035"
+      },
+      {
+        "shape": [
+          90,
+          90
+        ],
+        "values": 8100,
+        "nonfinite": 0,
+        "negative": 0,
+        "fractional": 5353,
+        "out_of_range": 0,
+        "min": "0",
+        "max": "1158420.999855"
+      },
+      {
+        "shape": [
+          90,
+          90
+        ],
+        "values": 8100,
+        "nonfinite": 0,
+        "negative": 0,
+        "fractional": 6212,
+        "out_of_range": 0,
+        "min": "0",
+        "max": "1458596.9999955"
+      },
+      {
+        "shape": [
+          90,
+          90
+        ],
+        "values": 8100,
+        "nonfinite": 0,
+        "negative": 0,
+        "fractional": 5781,
+        "out_of_range": 0,
+        "min": "0",
+        "max": "798164.9998575"
+      },
+      {
+        "shape": [
+          90,
+          90
+        ],
+        "values": 8100,
+        "nonfinite": 0,
+        "negative": 0,
+        "fractional": 5877,
+        "out_of_range": 0,
+        "min": "0",
+        "max": "1641679.0001475"
+      }
+    ],
+    "integer_distance_diagnostic": [
+      {
+        "max_distance_to_integer": "0.000202",
+        "fractional_above_1e-2": 0,
+        "fractional_above_1e-1": 0,
+        "fractional_gt_0": 5820
+      },
+      {
+        "max_distance_to_integer": "0.0002165",
+        "fractional_above_1e-2": 0,
+        "fractional_above_1e-1": 0,
+        "fractional_gt_0": 5353
+      },
+      {
+        "max_distance_to_integer": "0.000267",
+        "fractional_above_1e-2": 0,
+        "fractional_above_1e-1": 0,
+        "fractional_gt_0": 6212
+      },
+      {
+        "max_distance_to_integer": "0.0002455",
+        "fractional_above_1e-2": 0,
+        "fractional_above_1e-1": 0,
+        "fractional_gt_0": 5781
+      },
+      {
+        "max_distance_to_integer": "0.0003255",
+        "fractional_above_1e-2": 0,
+        "fractional_above_1e-1": 0,
+        "fractional_gt_0": 5877
+      }
+    ]
+  },
+  "normalized_only_descriptive": {
+    "scope": "separate descriptive QC; exact source hashes, official atlas order, finite nonnegative 90x90 proportions in [0,1]; no rawcount equivalence, no biological validation",
+    "normalized_matrices": [
+      {
+        "dimension": 90,
+        "positions": 8100,
+        "nonzero": 6026,
+        "diagonal_nonzero": 0,
+        "min": "0",
+        "max": "0.652449",
+        "asymmetry": 0.3825258808199726,
+        "row_sum_min": "0.1753842858",
+        "row_sum_max": "1.5232465760"
+      },
+      {
+        "dimension": 90,
+        "positions": 8100,
+        "nonzero": 5618,
+        "diagonal_nonzero": 0,
+        "min": "0",
+        "max": "0.8084143498",
+        "asymmetry": 0.4003007361565296,
+        "row_sum_min": "0.1590925166",
+        "row_sum_max": "2.1797229509"
+      },
+      {
+        "dimension": 90,
+        "positions": 8100,
+        "nonzero": 6369,
+        "diagonal_nonzero": 0,
+        "min": "0",
+        "max": "0.7895979487",
+        "asymmetry": 0.3921436067555626,
+        "row_sum_min": "0.2541172996",
+        "row_sum_max": "1.6031107691"
+      },
+      {
+        "dimension": 90,
+        "positions": 8100,
+        "nonzero": 5862,
+        "diagonal_nonzero": 0,
+        "min": "0",
+        "max": "0.630958794",
+        "asymmetry": 0.4015930752806156,
+        "row_sum_min": "0.1723927708",
+        "row_sum_max": "1.1421015870"
+      },
+      {
+        "dimension": 90,
+        "positions": 8100,
+        "nonzero": 5940,
+        "diagonal_nonzero": 0,
+        "min": "0",
+        "max": "0.5929057377",
+        "asymmetry": 0.3759494168804276,
+        "row_sum_min": "0.2984205987",
+        "row_sum_max": "1.3327098445"
+      }
+    ],
+    "all_diagonals_zero": true,
+    "raw_count_gate_pass": false
+  },
+  "raw_count_equivalence_established": false,
+  "biological_validation_established": false,
+  "runtime_changed": false
+}

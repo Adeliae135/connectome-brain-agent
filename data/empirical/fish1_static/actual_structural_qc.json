@@ -1,0 +1,146 @@
+{
+  "HMI": {
+    "cached_soma": {
+      "interpretation": "inventory only",
+      "rows": 30346
+    },
+    "contacts": {
+      "directions_not_summed": true,
+      "identified_pair_overlap_between_direction_tables": 2,
+      "inputs": {
+        "complete_rows": 6,
+        "contacts": 542,
+        "distinct_identified_directed_pairs": 104,
+        "empty_complete_rows": 0,
+        "identified_contacts": 137,
+        "malformed_contacts": 0,
+        "malformed_rows": 0,
+        "missing_rows": 993,
+        "self_contacts": 0,
+        "unknown_contacts": 405
+      },
+      "outputs": {
+        "complete_rows": 44,
+        "contacts": 2471,
+        "distinct_identified_directed_pairs": 1212,
+        "empty_complete_rows": 0,
+        "identified_contacts": 1509,
+        "malformed_contacts": 113,
+        "malformed_rows": 0,
+        "missing_rows": 955,
+        "self_contacts": 0,
+        "unknown_contacts": 849
+      },
+      "workbook": {
+        "duplicate_query_rows": 0,
+        "invalid_query_rows": 0,
+        "rows": 999,
+        "unique_query_ids": 999
+      }
+    },
+    "integrity": "directory, caps, CRC and streamed lengths checked",
+    "pins": {
+      "generation": "1778524806228774",
+      "md5": "d7949e9619c0dec09b334f7962945daa",
+      "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca",
+      "size": 1467376
+    },
+    "segmentation_materialization": "not established by archive generation",
+    "zip_expanded_bytes": 4405562,
+    "zip_members_including_directories": 38
+  },
+  "TEN": {
+    "DMV_ids": {
+      "duplicate_valid_rows": 62,
+      "invalid_rows": 0,
+      "rows": 455,
+      "unique_valid_ids": 393
+    },
+    "DMV_input_ids": {
+      "duplicate_valid_rows": 0,
+      "invalid_rows": 0,
+      "rows": 134,
+      "unique_valid_ids": 134
+    },
+    "TEN_categories": {
+      "interpretation": "inventory only",
+      "rows": 44
+    },
+    "incoming": {
+      "complete_rows": 864,
+      "duplicate_queries": 0,
+      "invalid_query": 0,
+      "malformed_rows": 0,
+      "missing_rows": 210,
+      "rows": 1090,
+      "synapse_entries": 142786,
+      "synapse_explicit_empty_rows": 0,
+      "synapse_list_complete_rows": 1074,
+      "synapse_list_missing_rows": 0,
+      "truncated_rows": 16,
+      "unique_query_ids": 1090,
+      "with_soma_entries": 5461,
+      "with_soma_explicit_empty_rows": 0,
+      "with_soma_list_complete_rows": 864,
+      "with_soma_list_missing_rows": 210,
+      "with_soma_non_subset_rows": 0,
+      "with_soma_not_in_synapse_entries": 0
+    },
+    "integrity": "directory, caps, CRC and streamed lengths checked",
+    "mapping": {
+      "duplicate_valid_pairs": 0,
+      "hires_with_multiple_lores": 995,
+      "invalid_rows": 4982,
+      "lores_with_multiple_hires": 0,
+      "rows": 187052,
+      "unique_valid_hires": 180781,
+      "unique_valid_lores": 182070,
+      "unique_valid_pairs": 182070,
+      "valid_rows": 182070
+    },
+    "outgoing": {
+      "complete_rows": 720,
+      "duplicate_queries": 0,
+      "invalid_query": 0,
+      "malformed_rows": 0,
+      "missing_rows": 89,
+      "rows": 809,
+      "synapse_entries": 42640,
+      "synapse_explicit_empty_rows": 0,
+      "synapse_list_complete_rows": 809,
+      "synapse_list_missing_rows": 0,
+      "truncated_rows": 0,
+      "unique_query_ids": 809,
+      "with_soma_entries": 17720,
+      "with_soma_explicit_empty_rows": 0,
+      "with_soma_list_complete_rows": 720,
+      "with_soma_list_missing_rows": 89,
+      "with_soma_non_subset_rows": 0,
+      "with_soma_not_in_synapse_entries": 0
+    },
+    "pins": {
+      "generation": "1777086199106112",
+      "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+      "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92",
+      "size": 3487626
+    },
+    "segmentation_materialization": "not established by archive generation",
+    "synapse_sizes": {
+      "invalid_dimension_rows": 0,
+      "invalid_endpoint_rows": 103,
+      "rows": 83426
+    },
+    "zip_expanded_bytes": 8888623,
+    "zip_members_including_directories": 10
+  },
+  "archive_generation_note": "Receipt SHA256/MD5 pins bind known generation bytes; no network.",
+  "biological_validation": "not_established",
+  "functional_integration_ready": false,
+  "paper": "https://doi.org/10.1101/2025.06.10.658982",
+  "policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+  "schema_guide": "https://fish1-release.storage.googleapis.com/programmatic.html",
+  "schema_version": 1,
+  "scope": "Static 7-dpf zebrafish analysis exports only; descriptions not physiological weights, signs, cross-release identity, whole-brain wiring or model validation.",
+  "source": "https://fish1-release.storage.googleapis.com/paper.html",
+  "status": "bounded_descriptive_qc_completed"
+}

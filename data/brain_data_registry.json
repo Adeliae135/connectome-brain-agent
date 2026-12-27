@@ -3403,6 +3403,134 @@
       "source_release": "FlyWire v783 author-model commit 91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
       "acquisition_qc": "data/empirical/flywire/shiu_v783_summary.json",
       "pilot_qc": "data/empirical/flywire/shiu_v783_lif_summary.json"
+    },
+    {
+      "dataset_id": "osf-yw5vf-human-aal-probabilistic-tractography",
+      "display_name": "Škoch et al. — human AAL probabilistic-tractography structural connectivity matrices (OSF YW5VF)",
+      "source_kind": "dataset",
+      "species": [
+        "human"
+      ],
+      "brain_regions": [
+        "90 non-cerebellar AAL ROIs; source ROI_MNI_v4 ordering"
+      ],
+      "spatial_scale": "macro",
+      "modalities": [
+        "diffusion MRI",
+        "probabilistic tractography"
+      ],
+      "data_types": [
+        "ROI-to-ROI streamline reach fraction",
+        "un-normalized streamline counts",
+        "source ordered ROI names"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static tractography-derived structural estimates, not neural activity."
+      },
+      "source_url": "https://doi.org/10.17605/OSF.IO/YW5VF",
+      "access_mode": "public_download",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC BY 4.0",
+        "notes": "Official OSF public project yw5vf license 563c1cf88c5e4a3877f9e96a; 2022 publication DOI 10.1038/s41597-022-01596-9. Exact file version 1 and hashes verified for bounded acquisition after transient timeout; preserve attribution."
+      },
+      "simulator_roles": [
+        "candidate human macro-scale regional structural priors",
+        "independent structural atlas-mapping and matrix QA"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "priority": "high",
+      "limitations": [
+        "Not HCP; independent Czech study source. No individual-level demographic or clinical file access.",
+        "Probabilistic tractography is indirect; seeded ROI-to-visited ROI asymmetry is not physical axonal direction.",
+        "Streamline counts/fractions are neither axon counts nor synaptic conductance or E/I. Cerebellum excluded.",
+        "Row sums need not equal one because a sampled streamline may enter multiple or no other ROIs.",
+        "Five paired matrices and source-ordered AAL labels acquired and integrity-verified; normalized-only structural QC passed, strict integer raw-count criterion failed. No rounding, no biological validation or model training."
+      ],
+      "source_release": "OSF yw5vf, selected file versions 1, acquired 2026-12-27",
+      "pilot_acquisition": {
+        "files_verified": 11,
+        "bytes": 721570,
+        "normalized_matrices": 5,
+        "raw_count_matrices": 5,
+        "roi_count": 90,
+        "source_cohort_matrix_pairs": 88,
+        "source_integrity_pass": true,
+        "normalized_descriptive_qc_pass": true,
+        "raw_count_semantic_qc_pass": false,
+        "fractional_raw_count_positions": 29043,
+        "raw_count_positions": 40500,
+        "biological_validation_established": false,
+        "model_promotion": false,
+        "frozen_manifest": "data/empirical/osf_human_aal/frozen_manifest.json",
+        "qc_report": "data/empirical/osf_human_aal/actual_acquisition_qc_report.json"
+      }
+    },
+    {
+      "dataset_id": "fish1-static-ten-hmi-analysis",
+      "display_name": "Fish1 — generation-pinned zebrafish TEN and HMI static analysis archives",
+      "source_kind": "dataset",
+      "species": [
+        "Danio rerio"
+      ],
+      "brain_regions": [
+        "Tegmental excitatory nucleus (TEN)",
+        "Hindbrain motion integrator (HMI); 7-dpf larval zebrafish"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electron microscopy",
+        "author static synapse analysis",
+        "cell annotations"
+      ],
+      "data_types": [
+        "source contact lists and segment crosswalk",
+        "directed identified contact pairs",
+        "cached soma inventory"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static author analysis exports, not time-resolved physiology."
+      },
+      "source_url": "https://fish1-release.storage.googleapis.com/paper.html",
+      "access_mode": "public_generation_pinned_static_archives",
+      "license": {
+        "status": "verified_for_release",
+        "label": null,
+        "notes": "Provider data policy permits independent scientific analysis with attribution to Petkova/Januszewski et al., DOI 10.1101/2025.06.10.658982. No named ZIP license inferred from publication; raw private, review any broader redistribution or training use."
+      },
+      "simulator_roles": [
+        "candidate targeted vertebrate microcircuit topology",
+        "contact-count and mapping integrity diagnostics"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "priority": "high",
+      "limitations": [
+        "Targeted analysis exports only, not whole Fish1 brain or human tissue.",
+        "Source archive generation proves bytes, not common segmentation/materialization provenance.",
+        "TEN truncated and missing lists do not imply absence of connections; endpoint-invalid mapping rows remain explicit.",
+        "HMI input and output contact lists have overlapping pairs; keep direction tables separate.",
+        "Source contact multiplicities are not physiological synapse weights, delays, or experimental E/I signs.",
+        "No biological validation, model integration or promotion."
+      ],
+      "source_release": "TEN generation 1777086199106112 and HMI generation 1778524806228774, acquired 2026-12-27",
+      "pilot_acquisition": {
+        "files_verified": 2,
+        "bytes": 4955002,
+        "source_integrity_pass": true,
+        "bounded_descriptive_qc_completed": true,
+        "ten_valid_mapping_pairs": 182070,
+        "ten_invalid_mapping_rows": 4982,
+        "hmi_unique_workbook_ids": 999,
+        "hmi_input_distinct_identified_pairs": 104,
+        "hmi_output_distinct_identified_pairs": 1212,
+        "hmi_direction_pair_overlap": 2,
+        "biological_validation_established": false,
+        "model_promotion": false,
+        "frozen_manifest": "data/empirical/fish1_static/frozen_manifest.json",
+        "qc_report": "data/empirical/fish1_static/actual_structural_qc.json"
+      }
     }
   ],
   "discovery_metadata": {
