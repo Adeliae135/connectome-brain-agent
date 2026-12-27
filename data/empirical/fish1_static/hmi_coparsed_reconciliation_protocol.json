@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "kind": "fish1_hmi_coparsed_reconciliation_protocol_v1",
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "source_archive": {
+    "generation": "1778524806228774",
+    "size": 1467376,
+    "md5": "d7949e9619c0dec09b334f7962945daa",
+    "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca",
+    "workbook": "HMI_analysis/data/em_zfish1_dataframe.xlsx"
+  },
+  "exact_pins": [
+    {
+      "path": "scripts/fish1_static_qc.py",
+      "git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+      "sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+    },
+    {
+      "path": "data/empirical/fish1_static/actual_structural_qc.json",
+      "git_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+      "sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b"
+    }
+  ],
+  "already_disclosed_qc": {
+    "input_parsed_rows": 6,
+    "input_positive_pairs": 104,
+    "output_parsed_rows": 44,
+    "output_positive_pairs": 1212,
+    "overall_positive_pair_overlap": 2,
+    "not_new_validation": true
+  },
+  "admission": {
+    "max_query_rows": 4096,
+    "max_contacts_per_direction": 100000,
+    "max_coparsed_ordered_pairs": 100000,
+    "duplicate_query_rows": "refuse"
+  },
+  "full_denominator": "Cartesian product of parsed output source rows and parsed input target rows, including self",
+  "strict_denominator": "same but both parsed rows have zero unknown or malformed tuples; parsed empty permitted; not exhaustive biology",
+  "category_order": [
+    "both_positive_equal",
+    "both_positive_unequal",
+    "output_positive_only",
+    "input_positive_only",
+    "neither_positive_observed"
+  ],
+  "pair_multiplicities": "separate outputs and inputs; never summed or unioned",
+  "absence_interpretation": "unobserved in export; never anatomical negative",
+  "report": "aggregate only, same-workbook diagnostic not independent replication",
+  "individual_synapse_identity_or_coordinate_match": "not established",
+  "biological_validation": "not_established",
+  "functional_integration_ready": false,
+  "output_only_graph_unchanged": true,
+  "synthetic_tests_passed": 9,
+  "actual_result_status": "not run by packet author"
+}
