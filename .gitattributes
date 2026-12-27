@@ -168,3 +168,8 @@ tests/test_native_cuda_single_pass_learning_plan.py -text
 tests/test_native_cuda_single_pass_learning_projection.py -text
 evaluation/results/native_cuda_single_pass_learning_long_t4_qc.json -text
 evaluation/results/native_cuda_single_pass_learning_long_t4_provenance.json -text
+core/execution/prepared_heterogeneous_circuit.py -text
+evaluation/native_cuda_packed_edge.py -text
+evaluation/native_cuda_packed_edge_layout.py -text
+evaluation/native_cuda_packed_edge_learning_builder.py -text
+evaluation/native_cuda_packed_edge_learning_circuit.py -text
