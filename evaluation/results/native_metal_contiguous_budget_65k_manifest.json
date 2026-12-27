@@ -1,0 +1,47 @@
+{
+  "schema": "native_metal_contiguous_budget_external_capture_v1",
+  "source": {
+    "commit": "b106f7b22a347133b2e322e07be74aa402172380",
+    "tree": "6c2053de016be05484e56fdba0323b58b73862be"
+  },
+  "capture": {
+    "before_checkout": {
+      "commit": "b106f7b22a347133b2e322e07be74aa402172380",
+      "tree": "6c2053de016be05484e56fdba0323b58b73862be",
+      "status_porcelain": ""
+    },
+    "after_checkout": {
+      "commit": "b106f7b22a347133b2e322e07be74aa402172380",
+      "tree": "6c2053de016be05484e56fdba0323b58b73862be",
+      "status_porcelain": ""
+    },
+    "status_argv": [
+      "git",
+      "status",
+      "--porcelain=v1",
+      "--untracked-files=all",
+      "--ignore-submodules=none"
+    ],
+    "exit_code": 0,
+    "observed_actual_mps": true,
+    "fallback": "0",
+    "fast_math": "0",
+    "provider": "Namespace",
+    "hardware": "Apple M4 Pro (Virtual); Apple Paravirtual device; 6 vCPU; 15032385536 bytes guest RAM",
+    "external_output": "/private/tmp/adelie-contiguous-budget-once/capture/native-metal-contiguous-budget-65k.json",
+    "argv": [
+      "python",
+      "-m",
+      "evaluation.native_metal_contiguous_budget_benchmark",
+      "--neurons",
+      "65536",
+      "--output",
+      "/private/tmp/adelie-contiguous-budget-once/capture/native-metal-contiguous-budget-65k.json"
+    ]
+  },
+  "report": {
+    "path": "evaluation/results/native_metal_contiguous_budget_65k_qc.json",
+    "bytes": 6362,
+    "sha256": "758d64f4d151e7a6a25e998a39ec83b6189af31b963d7120c038cbb8a730e622"
+  }
+}
