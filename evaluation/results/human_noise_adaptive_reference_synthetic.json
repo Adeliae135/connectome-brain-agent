@@ -1,0 +1,98 @@
+{
+  "schema": "adelie-adaptive-DOP853-independent-synthetic-1s-v1",
+  "status": "short_synthetic_reference_pass_not_full_qualification",
+  "fixture": {
+    "sha256": "e9c46ea324c6d15279ff85865f37182cb6d2dd0ecbc6751844a6b7a381fc679d",
+    "bytes": 1416,
+    "git_blob": "47a11f589a08568331216ab402423687f701f7a4",
+    "independently_sealed_before_solver_implementation": true,
+    "synthetic_only": true,
+    "absolute_current_half_open_native_bins": true,
+    "reverified_after_run": true
+  },
+  "solver": {
+    "sha256": "277c909d509e6698db114eb23181bf7e51bf22823b68ab738cc01fbea987a024",
+    "bytes": 8250,
+    "git_blob": "cf00c66e87b2a8efec52c0e233a5c1917dad8ca5",
+    "scipy_version": "1.18.1",
+    "method": "DOP853",
+    "native_ms": 0.02,
+    "horizon_ms": 1000,
+    "initial_adaptation_pA": 0,
+    "candidate": {
+      "rtol": 1e-8,
+      "atol": [
+        1e-9,
+        1e-8
+      ],
+      "max_step_ms": 0.01
+    },
+    "finer": {
+      "rtol": 1e-10,
+      "atol": [
+        1e-11,
+        1e-10
+      ],
+      "max_step_ms": 0.005
+    },
+    "budget_seconds": 240,
+    "budget_rhs_calls": 15000000,
+    "root_residual_mV": 1e-7,
+    "min_upward_dv_mV_per_ms": 0.000001,
+    "near_cutoff_mV": 0.01
+  },
+  "source_pins": {
+    "legacy_additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "variable_current_synthetic_contract": "6367e4b705638a42772f8bbcaf806eb54a81b51a",
+    "previous_RK4_negative_remedy": "456ea22ac5efa0a76fdd89054f857c650cca2ddd"
+  },
+  "unit_tests": {
+    "passed": 6,
+    "discovered": 6,
+    "seconds": 0.138,
+    "sha256": "5f7f52bf28888e7f3b88a50ad18d395841b1397e74b2e38cee0b703a60db4947"
+  },
+  "predeclared_gate": {
+    "equal_nonzero_complete_event_counts": true,
+    "max_ordered_displacement_ms": 0.5,
+    "max_full_common_voltage_rmse_mV": 0.5,
+    "no_missing_fixture_replacement": true,
+    "one_run": true
+  },
+  "actual": {
+    "fixture_sha256": "e9c46ea324c6d15279ff85865f37182cb6d2dd0ecbc6751844a6b7a381fc679d",
+    "fixture_bytes": 1416,
+    "solver_sha256": "277c909d509e6698db114eb23181bf7e51bf22823b68ab738cc01fbea987a024",
+    "synthetic_only": true,
+    "one_shot": true,
+    "full_19s_qualification": false,
+    "rigorous_crossing_proof": false,
+    "result": {
+      "candidate_events": 19,
+      "finer_events": 19,
+      "equal_count": true,
+      "max_ordered_event_displacement_ms": 7.83273890192504e-10,
+      "full_common_voltage_rmse_mV": 5.360059633454101e-9,
+      "candidate_rhs_calls": 1619923,
+      "finer_rhs_calls": 3131686,
+      "numerically_eligible": true,
+      "short_synthetic_only": true,
+      "full_19s_qualification": false,
+      "rigorous_crossing_proof": false,
+      "biological_pass": false
+    },
+    "total_rhs_calls": 4751609,
+    "elapsed_seconds": 59.595652409000195
+  },
+  "limitations": [
+    "One independently sealed 1s synthetic case; now disclosed and no longer fresh for future tuning/validation.",
+    "Candidate and finer profiles share DOP853 implementation; convergence agreement is numerical not independent physical truth or rigorous crossing proof.",
+    "Finite dense sampling cannot guarantee no missed grazing/double crossing.",
+    "No 19s qualification, real waveform access, candidate fitting, model promotion or existing gate change.",
+    "Long-horizon cost and event handling remain unqualified; no additional run or extrapolation used as evidence."
+  ],
+  "real_source_access": false,
+  "full_19s_qualification": false,
+  "biological_qualification": false,
+  "model_promotion": false
+}

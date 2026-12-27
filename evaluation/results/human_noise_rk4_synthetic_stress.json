@@ -1,0 +1,66 @@
+{
+  "schema": "adelie-human-noise-event-localized-rk4-synthetic-stress-v1",
+  "status": "numerical_remedy_not_qualified",
+  "synthetic_only": true,
+  "no_real_source_access": true,
+  "no_fit": true,
+  "no_model_promotion": true,
+  "source_pins": {
+    "legacy_additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "prior_variable_diagnostic": "6367e4b705638a42772f8bbcaf806eb54a81b51a",
+    "prior_multprotocol_proper_score": "17e6875d37fb41af3b078994a8342aac9563f9e6",
+    "remedy_sha256": "18a5fe484a54e7be2f3653b397a6c3bf1fcacc3b3d654d0e88f48b291aa01c57",
+    "frozen_fixture_sha256": "a39e74d0bb17f58bdfb13c038dc1fdf3a58a615bff55034eccbd84a6f0349f1c"
+  },
+  "predeclared": {
+    "candidate_dt_ms": 0.01,
+    "reference_dt_ms": 0.005,
+    "native_dt_ms": 0.02,
+    "horizon_ms": 19000,
+    "compared_all_common_voltage_samples": true,
+    "require_nonzero_equal_complete_counts": true,
+    "max_ordered_difference_ms": 0.5,
+    "max_full_voltage_rmse_mV": 0.5,
+    "bisection_steps": 20,
+    "both_fixtures_required": true,
+    "one_shot": true
+  },
+  "short_unit_tests": {
+    "discovered": 4,
+    "passed": 4,
+    "elapsed_seconds": 0.249
+  },
+  "actual_heldout_synthetic_result": {
+    "final": {
+      "chopped_chirp": {
+        "candidate_events": 64,
+        "reference_events": 64,
+        "equal_count": true,
+        "max_ordered_event_displacement_ms": 0.0012716436394839548,
+        "full_common_voltage_rmse_mV": 0.1199041281005179,
+        "numerically_eligible": true,
+        "biological_pass": false,
+        "elapsed_seconds": 15.977015878999964
+      },
+      "modulated_pulse_bursts": {
+        "numerically_eligible": false,
+        "abstention": "unbracketed_event_prefix",
+        "elapsed_seconds": 0.29303924600003484
+      }
+    },
+    "all_fixtures_pass": false,
+    "elapsed_seconds": 16.632071236,
+    "synthetic_only": true,
+    "no_real_data": true,
+    "no_optimization": true
+  },
+  "passed_fixtures": 1,
+  "total_fixtures": 2,
+  "retune_or_repeat": false,
+  "limitations": [
+    "Synthetic held-out fixtures are now disclosed and cannot be reused as fresh generalization evidence.",
+    "Pulse-burst trajectory aborted at unbracketed event prefix; no complete candidate/reference event or voltage metrics.",
+    "The finest .005-ms reference is itself numerical, not exact biological truth.",
+    "No change to prior Euler runtime or original long-square validation gate; real-noise fit remains blocked."
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "absolute_initial_current_pA": 12.0,
+  "active_VT_Delta_reset_a_tauw_b": [
+    -52.0,
+    1.4,
+    -68.0,
+    1.8,
+    110.0,
+    30.0
+  ],
+  "current_segments_bins": [
+    [
+      4500,
+      5250,
+      420
+    ],
+    [
+      5250,
+      5500,
+      80
+    ],
+    [
+      5500,
+      6100,
+      360
+    ],
+    [
+      9600,
+      10250,
+      480
+    ],
+    [
+      10250,
+      10400,
+      -35
+    ],
+    [
+      14500,
+      16000,
+      330
+    ],
+    [
+      17100,
+      17500,
+      500
+    ],
+    [
+      22000,
+      22600,
+      440
+    ],
+    [
+      22600,
+      22900,
+      100
+    ],
+    [
+      22900,
+      23900,
+      390
+    ],
+    [
+      28500,
+      30500,
+      350
+    ],
+    [
+      33250,
+      33800,
+      490
+    ],
+    [
+      38000,
+      39000,
+      300
+    ],
+    [
+      39000,
+      39250,
+      -65
+    ],
+    [
+      39250,
+      40400,
+      450
+    ],
+    [
+      45000,
+      46250,
+      400
+    ]
+  ],
+  "horizon_ms": 1000.0,
+  "initial_adaptation_pA": 0.0,
+  "initial_voltage_mV": -66.0,
+  "native_dt_ms": 0.02,
+  "note": "All intervals half-open, integer native sample bins. No seed or external source. Fixed independently before solver implementation. No replacement if silent or failed.",
+  "origin": "synthetic",
+  "passive_C_pF_gL_nS_EL_mV": [
+    140.0,
+    7.0,
+    -66.0
+  ],
+  "samples": 50000,
+  "schema": "adelie-independent-rapid-pulse-synthetic-v1"
+}
