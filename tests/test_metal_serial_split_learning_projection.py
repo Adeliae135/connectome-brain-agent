@@ -57,7 +57,24 @@ def fragment(source):
     return source[start:end]
 
 
-def compile_host(n, directory):
+def release_windows_host_library(module):
+    # Each call is synchronous and there are no callbacks or workers. A
+    # partially initialized CDLL may have only one cached function. Drop
+    # every cached export before releasing the exact loader reference.
+    if os.name != "nt":
+        return
+    from _ctypes import FreeLibrary
+    handle = module._handle
+    if not handle:
+        raise RuntimeError("host library handle already released")
+    for name in ("original", "candidate"):
+        if name in vars(module):
+            delattr(module, name)
+    FreeLibrary(handle)
+    module._handle = 0
+
+
+def compile_host(n, directory, register_cleanup):
     baseline = original_source(n)
     candidate = serial_split_source(baseline, n)
     a, b = fragment(baseline), fragment(candidate)
@@ -90,6 +107,10 @@ template<class T,class U> T as_type(U x){
     subprocess.run([compiler, "-std=c++17", "-O2", "-fno-fast-math", "-ffp-contract=off",
                     "-shared", "-fPIC", str(cpp), "-o", str(lib)], check=True)
     module = ctypes.CDLL(str(lib))
+    if os.name == "nt":
+        # Register immediately, including partial export initialization
+        # failures. Unittest executes class cleanups even if setup fails.
+        register_cleanup(release_windows_host_library, module)
     module.original.argtypes = [ctypes.c_void_p] * 12 + [ctypes.c_uint]
     module.candidate.argtypes = [ctypes.c_void_p] * 14 + [ctypes.c_uint]
     module.original.restype = module.candidate.restype = None
@@ -176,11 +197,15 @@ class SerialSplitLearningProjectionHostTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix="adelie_metal_serial_split_")
-        cls.modules = {n:compile_host(n,cls.temp.name) for n in (64,96,65536)}
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.temp.cleanup()
+        # LIFO: Windows unloads all registered loader handles, then drops
+        # CDLL references, then removes the directory. The normal directory
+        # cleanup also runs when a later compiler/load step fails.
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.modules = {}
+        if os.name == "nt":
+            cls.addClassCleanup(cls.modules.clear)
+        for n in (64,96,65536):
+            cls.modules[n] = compile_host(n,cls.temp.name,cls.addClassCleanup)
 
     def test_source_isolation_and_exact_packing(self):
         for n in (64,96,65536):
