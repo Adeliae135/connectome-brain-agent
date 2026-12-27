@@ -1,0 +1,177 @@
+{
+  "all_coparsed": {
+    "absence_interpretation": "not positively observed in that export; not anatomical absence",
+    "absolute_contact_count_difference_only_both_positive": 0,
+    "both_positive_pairs": 2,
+    "coparsed_ordered_pairs_including_self": 264,
+    "eligible_input_target_rows": 6,
+    "eligible_output_source_rows": 44,
+    "multiplicity_by_category_kept_separate": {
+      "both_positive_equal": {
+        "input_observed_contacts": 3,
+        "output_observed_contacts": 3
+      },
+      "both_positive_unequal": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "input_positive_only": {
+        "input_observed_contacts": 1,
+        "output_observed_contacts": 0
+      },
+      "neither_positive_observed": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "output_positive_only": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 2
+      }
+    },
+    "ordered_pair_categories": {
+      "both_positive_equal": 2,
+      "both_positive_unequal": 0,
+      "input_positive_only": 1,
+      "neither_positive_observed": 259,
+      "output_positive_only": 2
+    },
+    "self_ordered_pairs": 4,
+    "self_with_positive_observation": 0,
+    "strict_literal_only": false
+  },
+  "already_disclosed_pair_overlap": 2,
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "biological_validation": "not_established",
+  "direction_contact_multiplicities_never_summed_or_unioned": true,
+  "functional_integration_ready": false,
+  "individual_synapse_identity_or_coordinate_match": "not established",
+  "kind": "fish1_hmi_coparsed_directional_reconciliation_v1",
+  "output_only_model_graph_unchanged": true,
+  "physiological_sign_delay_weight_inferred": false,
+  "positive_pair_counterpart_row_availability": {
+    "inputs": {
+      "complete": {
+        "observed_contact_multiplicity": 4,
+        "positive_directed_pairs": 3
+      },
+      "malformed": {
+        "observed_contact_multiplicity": 0,
+        "positive_directed_pairs": 0
+      },
+      "missing": {
+        "observed_contact_multiplicity": 133,
+        "positive_directed_pairs": 101
+      },
+      "unlisted": {
+        "observed_contact_multiplicity": 0,
+        "positive_directed_pairs": 0
+      }
+    },
+    "outputs": {
+      "complete": {
+        "observed_contact_multiplicity": 5,
+        "positive_directed_pairs": 4
+      },
+      "malformed": {
+        "observed_contact_multiplicity": 0,
+        "positive_directed_pairs": 0
+      },
+      "missing": {
+        "observed_contact_multiplicity": 1504,
+        "positive_directed_pairs": 1208
+      },
+      "unlisted": {
+        "observed_contact_multiplicity": 0,
+        "positive_directed_pairs": 0
+      }
+    }
+  },
+  "prior_qc_counters_exact": true,
+  "prior_qc_report_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+  "prior_qc_report_sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b",
+  "same_workbook_diagnostic_not_independent_replication": true,
+  "source_hmi_pin": {
+    "generation": "1778524806228774",
+    "md5": "d7949e9619c0dec09b334f7962945daa",
+    "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca",
+    "size": 1467376
+  },
+  "source_qc": {
+    "directions_not_summed": true,
+    "identified_pair_overlap_between_direction_tables": 2,
+    "inputs": {
+      "complete_rows": 6,
+      "contacts": 542,
+      "distinct_identified_directed_pairs": 104,
+      "empty_complete_rows": 0,
+      "identified_contacts": 137,
+      "malformed_contacts": 0,
+      "malformed_rows": 0,
+      "missing_rows": 993,
+      "self_contacts": 0,
+      "unknown_contacts": 405
+    },
+    "outputs": {
+      "complete_rows": 44,
+      "contacts": 2471,
+      "distinct_identified_directed_pairs": 1212,
+      "empty_complete_rows": 0,
+      "identified_contacts": 1509,
+      "malformed_contacts": 113,
+      "malformed_rows": 0,
+      "missing_rows": 955,
+      "self_contacts": 0,
+      "unknown_contacts": 849
+    },
+    "workbook": {
+      "duplicate_query_rows": 0,
+      "invalid_query_rows": 0,
+      "rows": 999,
+      "unique_query_ids": 999
+    }
+  },
+  "source_validator_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+  "source_validator_sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421",
+  "strict_all_tuples_identified": {
+    "absence_interpretation": "not positively observed in that export; not anatomical absence",
+    "absolute_contact_count_difference_only_both_positive": 0,
+    "both_positive_pairs": 0,
+    "coparsed_ordered_pairs_including_self": 0,
+    "eligible_input_target_rows": 0,
+    "eligible_output_source_rows": 0,
+    "multiplicity_by_category_kept_separate": {
+      "both_positive_equal": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "both_positive_unequal": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "input_positive_only": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "neither_positive_observed": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      },
+      "output_positive_only": {
+        "input_observed_contacts": 0,
+        "output_observed_contacts": 0
+      }
+    },
+    "ordered_pair_categories": {
+      "both_positive_equal": 0,
+      "both_positive_unequal": 0,
+      "input_positive_only": 0,
+      "neither_positive_observed": 0,
+      "output_positive_only": 0
+    },
+    "self_ordered_pairs": 0,
+    "self_with_positive_observation": 0,
+    "strict_literal_only": true
+  },
+  "strict_literal_definition": "parsed fields with no unknown/malformed tuples; not anatomically exhaustive",
+  "ten_hmi_cross_join": false
+}
