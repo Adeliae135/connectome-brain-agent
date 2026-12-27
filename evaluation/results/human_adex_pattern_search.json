@@ -1,0 +1,681 @@
+{
+  "status": "synthetic_only",
+  "human_waveform_count": 0,
+  "model_promotion": false,
+  "train_levels_pA": [
+    15,
+    45,
+    55,
+    85,
+    95,
+    125
+  ],
+  "validation_levels_planned_pA": [
+    25,
+    65,
+    105
+  ],
+  "test_levels_planned_pA": [
+    35,
+    75,
+    115
+  ],
+  "training_cases": [
+    {
+      "case": 1,
+      "truth": [
+        -56,
+        1,
+        -70,
+        0.7,
+        60,
+        15
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 2.770318181333078,
+      "control_loss": 0.6524871662154926,
+      "candidate_loss": 0.49467817819722865,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -56.477954280649364,
+        0.9860333254761022,
+        -67.61216818260128,
+        1.9367093031701557,
+        71.00041103470836,
+        10.100467974458017
+      ],
+      "candidate_parameters": [
+        -57.01919742276412,
+        1.4430253068517749,
+        -63.7827632146956,
+        2.1218761540777162,
+        22.221908692518316,
+        39.12301444481586
+      ],
+      "candidate_global_loss": 0.8514692510916418,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 0.5995561061095315,
+          "moved": true
+        },
+        {
+          "round": 1,
+          "loss": 0.5549517529870717,
+          "moved": true
+        },
+        {
+          "round": 2,
+          "loss": 0.5526506347049706,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.5073220254492388,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.4987744421835428,
+          "moved": true
+        },
+        {
+          "round": 5,
+          "loss": 0.4987744421835428,
+          "moved": false
+        },
+        {
+          "round": 6,
+          "loss": 0.49715018805559746,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.49467817819722865,
+          "moved": true
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 3,
+        "strict_spiking_pass": 2,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.41396159508896196,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 5
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 2,
+        "strict_spiking_pass": 1,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.4527077619942686,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 6
+      }
+    },
+    {
+      "case": 2,
+      "truth": [
+        -48,
+        3.1,
+        -60,
+        3.2,
+        210,
+        55
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 3.886914127546085,
+      "control_loss": 0.45846741370082134,
+      "candidate_loss": 0.2943567412359445,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -47.77199617519107,
+        3.3477691544215626,
+        -66.38315066062988,
+        4.064857219171191,
+        285.4229883270926,
+        74.75108312546486
+      ],
+      "candidate_parameters": [
+        -47.77199617519107,
+        3.336831654421563,
+        -60.25815066062988,
+        3.5961072191711914,
+        252.17298832709258,
+        53.75108312546486
+      ],
+      "candidate_global_loss": 0.45846741370082134,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 0.41487159802101775,
+          "moved": true
+        },
+        {
+          "round": 1,
+          "loss": 0.38445995143056894,
+          "moved": true
+        },
+        {
+          "round": 2,
+          "loss": 0.33523735766885077,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.3311560593927582,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.31534894983973183,
+          "moved": true
+        },
+        {
+          "round": 5,
+          "loss": 0.3039138640957552,
+          "moved": true
+        },
+        {
+          "round": 6,
+          "loss": 0.29631076620010094,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.29435674123594446,
+          "moved": true
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 4,
+        "silent": 2,
+        "strict_pass": 5,
+        "strict_spiking_pass": 3,
+        "strict_silent_pass": 2,
+        "spiking_mean_f1": 0.7954545454545454,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 5,
+        "voltage_gate_pass": 5
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 4,
+        "silent": 2,
+        "strict_pass": 5,
+        "strict_spiking_pass": 3,
+        "strict_silent_pass": 2,
+        "spiking_mean_f1": 0.8653846153846154,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 5
+      }
+    },
+    {
+      "case": 3,
+      "truth": [
+        -53,
+        2.7,
+        -59,
+        0.4,
+        275,
+        10
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 1.9877189212875077,
+      "control_loss": 0.8503597566783684,
+      "candidate_loss": 0.8166832482765057,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -53.041156053825276,
+        2.6933150528576366,
+        -58.800571416097604,
+        2.558233955272743,
+        308.7426130997071,
+        8.062138314683029
+      ],
+      "candidate_parameters": [
+        -53.52887253818244,
+        2.6835435012075455,
+        -55.10219716968639,
+        2.813012805396667,
+        320.73285016000773,
+        5.3885451704053855
+      ],
+      "candidate_global_loss": 0.8872173030199563,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 0.8703053415107468,
+          "moved": true
+        },
+        {
+          "round": 1,
+          "loss": 0.8394484291114925,
+          "moved": true
+        },
+        {
+          "round": 2,
+          "loss": 0.8372911896321761,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.834160893094773,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.834160893094773,
+          "moved": false
+        },
+        {
+          "round": 5,
+          "loss": 0.8213498411113346,
+          "moved": true
+        },
+        {
+          "round": 6,
+          "loss": 0.8166832482765057,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.8166832482765057,
+          "moved": false
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 1,
+        "strict_spiking_pass": 0,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.36338121338121343,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 3,
+        "voltage_gate_pass": 6
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 1,
+        "strict_spiking_pass": 0,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.33372161172161174,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 3,
+        "voltage_gate_pass": 6
+      }
+    },
+    {
+      "case": 4,
+      "truth": [
+        -59,
+        0.8,
+        -72,
+        4.1,
+        80,
+        70
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 3.0361115638264113,
+      "control_loss": 0.7155925378233968,
+      "candidate_loss": 0.7446925336147752,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -59.77354579964396,
+        1.5371275526548154,
+        -69.32157058072222,
+        3.2460509953412795,
+        93.19367850979265,
+        66.76483301846558
+      ],
+      "candidate_parameters": [
+        -57.35865550219603,
+        2.0911848205066907,
+        -66.75269779218603,
+        1.8114144519162778,
+        68.00418001007407,
+        65.20296148414465
+      ],
+      "candidate_global_loss": 0.9408614389692634,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 0.8539700413116217,
+          "moved": true
+        },
+        {
+          "round": 1,
+          "loss": 0.802010481489782,
+          "moved": true
+        },
+        {
+          "round": 2,
+          "loss": 0.763563243003562,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.753775027048942,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.752495860063933,
+          "moved": true
+        },
+        {
+          "round": 5,
+          "loss": 0.7451074268855904,
+          "moved": true
+        },
+        {
+          "round": 6,
+          "loss": 0.7446925336147753,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.7446925336147753,
+          "moved": false
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 1,
+        "strict_spiking_pass": 0,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.24079997590434027,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 2
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 3,
+        "strict_spiking_pass": 2,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.49111111111111105,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 3
+      }
+    },
+    {
+      "case": 5,
+      "truth": [
+        -46,
+        3.6,
+        -64,
+        1.6,
+        340,
+        90
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 4.806104837676224,
+      "control_loss": 1.002471331171523,
+      "candidate_loss": 0.8847304236445592,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -47.729490300171676,
+        3.0720269832756983,
+        -62.74516092599112,
+        4.195816198784371,
+        307.07739768992394,
+        81.4083258611025
+      ],
+      "candidate_parameters": [
+        -47.77199617519107,
+        3.074331654421563,
+        -69.88315066062988,
+        3.7523572191711914,
+        278.2979883270926,
+        92.75108312546486
+      ],
+      "candidate_global_loss": 1.2215401337392644,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 1.082046770412399,
+          "moved": true
+        },
+        {
+          "round": 1,
+          "loss": 1.07181132390893,
+          "moved": true
+        },
+        {
+          "round": 2,
+          "loss": 1.0271417686446949,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.9870204128099037,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.9723922578696048,
+          "moved": true
+        },
+        {
+          "round": 5,
+          "loss": 0.9192691072135458,
+          "moved": true
+        },
+        {
+          "round": 6,
+          "loss": 0.8926049839938796,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.8847304236445592,
+          "moved": true
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 4,
+        "silent": 2,
+        "strict_pass": 2,
+        "strict_spiking_pass": 0,
+        "strict_silent_pass": 2,
+        "spiking_mean_f1": 0.35416666666666663,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 3
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 4,
+        "silent": 2,
+        "strict_pass": 3,
+        "strict_spiking_pass": 1,
+        "strict_silent_pass": 2,
+        "spiking_mean_f1": 0.41666666666666663,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 4
+      }
+    },
+    {
+      "case": 6,
+      "truth": [
+        -52,
+        1.8,
+        -67,
+        2.6,
+        145,
+        45
+      ],
+      "status": "compared",
+      "oracle_loss": 0,
+      "default_loss": 2.1015379860584047,
+      "control_loss": 0.5640138305920349,
+      "candidate_loss": 0.675957800242528,
+      "control_candidate_evaluations": 386,
+      "candidate_evaluations": 386,
+      "control_parameters": [
+        -51.878148206167815,
+        3.0573333177280664,
+        -52.58226018756322,
+        2.416165984021936,
+        163.2315795390855,
+        38.4064952114537
+      ],
+      "candidate_parameters": [
+        -50.89942025589968,
+        3.405981941761388,
+        -52.457432954767185,
+        1.733407002321072,
+        127.80808018016005,
+        49.541252354209014
+      ],
+      "candidate_global_loss": 0.7080160776047939,
+      "rounds": [
+        {
+          "round": 0,
+          "loss": 0.7080160776047939,
+          "moved": false
+        },
+        {
+          "round": 1,
+          "loss": 0.7080160776047939,
+          "moved": false
+        },
+        {
+          "round": 2,
+          "loss": 0.705846594219604,
+          "moved": true
+        },
+        {
+          "round": 3,
+          "loss": 0.6926030117639491,
+          "moved": true
+        },
+        {
+          "round": 4,
+          "loss": 0.679049142506868,
+          "moved": true
+        },
+        {
+          "round": 5,
+          "loss": 0.6784817039509177,
+          "moved": true
+        },
+        {
+          "round": 6,
+          "loss": 0.675957800242528,
+          "moved": true
+        },
+        {
+          "round": 7,
+          "loss": 0.675957800242528,
+          "moved": false
+        }
+      ],
+      "control_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 2,
+        "strict_spiking_pass": 1,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.3548717948717949,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 4
+      },
+      "candidate_training_gate": {
+        "all": 6,
+        "spiking": 5,
+        "silent": 1,
+        "strict_pass": 3,
+        "strict_spiking_pass": 2,
+        "strict_silent_pass": 1,
+        "spiking_mean_f1": 0.46290598290598284,
+        "missed_firing": 0,
+        "false_firing": 0,
+        "count_gate_pass": 6,
+        "voltage_gate_pass": 4
+      }
+    }
+  ],
+  "training_gate": {
+    "strict_wins": 4,
+    "all_compared": true,
+    "no_loss_regressions": false,
+    "qualified": false
+  },
+  "validation": {
+    "status": "not_generated"
+  },
+  "test": {
+    "status": "not_generated"
+  },
+  "source_base": "769079b1b17ce27b69c729f49a86e4fc30f02a69",
+  "source_git_blobs": {
+    "data/empirical/human_patchseq/additional_active.py": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "data/empirical/human_patchseq/l1_voltage_calibration.py": "a8ccdc480a68bb276f49639bf617912c577f79be",
+    "data/empirical/human_patchseq/l1_active_calibration.py": "0a870d761e540c31f684c1557d4f86260b43c62c"
+  },
+  "prior_mechanistic_review_commit": "cb07ca429ed263a5218f13e513e58f899aefd582",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "compute": "Dot-owned CPU"
+  },
+  "unit_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "policy": {
+    "same_model": true,
+    "same_loss": true,
+    "equal_candidate_budget": true,
+    "strict_gates_unchanged": true,
+    "validation_waveforms_generated": 0,
+    "test_waveforms_generated": 0,
+    "human_fit": false,
+    "adopt": false
+  }
+}

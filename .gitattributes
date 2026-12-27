@@ -188,3 +188,13 @@ data/microconnectome/h01_hybrid_transport.py -text
 data/empirical/fish1_static/hmi_packed_frontier_actual.json -text
 data/empirical/fish1_static/hmi_coparsed_reconciliation_actual.json -text
 data/empirical/osf_human_aal/rank_affinity_holdout_actual.json -text
+docs/HUMAN_L1_PROCESSED_PRIOR.md -text
+scripts/human_l1_processed_prior.py -text
+evaluation/results/human_l1_processed_prior.json -text
+docs/HUMAN_FITTING_MECHANISTIC_DIAGNOSTIC.md -text
+scripts/human_fitting_mechanistic_diagnostic.py -text
+evaluation/results/human_fitting_mechanistic_diagnostic.json -text
+docs/HUMAN_ADEX_PATTERN_SEARCH.md -text
+scripts/human_adex_pattern_search.py -text
+evaluation/results/human_adex_pattern_search.json -text
+tests/test_human_evidence_integration.py -text
