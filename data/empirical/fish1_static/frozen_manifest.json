@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "source_id": "fish1-static-ten-hmi-analysis",
+  "species": "Danio rerio",
+  "release_description": "Targeted 7-dpf larval zebrafish static paper-analysis archives",
+  "source_page": "https://fish1-release.storage.googleapis.com/paper.html",
+  "data_policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+  "schema_guide": "https://fish1-release.storage.googleapis.com/programmatic.html",
+  "publication_doi": "10.1101/2025.06.10.658982",
+  "license_note": "Provider policy permits independent scientific analysis with citation; no named ZIP license inferred from paper license.",
+  "archive_generation_is_not_segmentation_materialization": true,
+  "acquisition_scope": "Exactly two generation-pinned original ZIP files; no refresh, additional source acquisition, or raw publication.",
+  "validation_status": "synthetic_contract_tests_passed_actual_qc_not_run_by_packet_author",
+  "total_expected_bytes": 4955002,
+  "archives": [
+    {
+      "role": "TEN",
+      "name": "TEN_analysis.zip",
+      "url": "https://storage.googleapis.com/fish1-release/paper_data/TEN_analysis.zip?generation=1777086199106112",
+      "generation": "1777086199106112",
+      "metageneration": "1",
+      "size": 3487626,
+      "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+      "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92"
+    },
+    {
+      "role": "HMI",
+      "name": "HMI_analysis.zip",
+      "url": "https://storage.googleapis.com/fish1-release/paper_data/HMI_analysis.zip?generation=1778524806228774",
+      "generation": "1778524806228774",
+      "metageneration": "1",
+      "size": 1467376,
+      "md5": "d7949e9619c0dec09b334f7962945daa",
+      "sha256": "5507d2d32e0a111faf8a07ab69edb33f8325f4a1bbc3c74ddd5fb33f6383feca"
+    }
+  ],
+  "validator": "scripts/fish1_static_qc.py",
+  "test": "tests/test_fish1_static_qc.py",
+  "functional_integration_ready": false,
+  "biological_validation": "not_established"
+}
