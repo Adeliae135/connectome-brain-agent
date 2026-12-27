@@ -1,0 +1,50 @@
+{
+  "schema": "adaptive_exact_field_storage_cpu_v1",
+  "base_commit": "d1aef3df15441ca47fdeb3fa12e6550e834c7604",
+  "base_pr": 535,
+  "scope": "isolated bit-preserving representation codec and analytical crossover; no engine/default changes",
+  "observations": {
+    "metal_535_report_blob": "a8882d0d2220ac92d0876b9a0430c58a99fb913d",
+    "metal_535_numeric_changed_weights": 839325,
+    "metal_535_edges": 1048576,
+    "procedural_proof_blob": "9d29688622b5196a9eecac9167512fa3e401fae9",
+    "synthetic_max_changed": 153,
+    "synthetic_max_trace": 154,
+    "synthetic_edges": 217
+  },
+  "tests": {
+    "command": "python -m unittest discover -s tests -p test_adaptive_exact_field_storage.py -v",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "randomized_updates": 280
+  },
+  "replay_bytes_identical": true,
+  "actual_mps": false,
+  "actual_cuda": false,
+  "actual_ssd": false,
+  "biological_equivalence": false,
+  "default_changed": false,
+  "files": {
+    "evaluation/adaptive_exact_field_storage.py": {
+      "bytes": 22754,
+      "sha256": "42545ed6f8be03b6802fd0c99af33f1b24a3f25be379ffaba29276b4870d7718",
+      "git_blob_sha1": "52a5506477135a568e10d0d209d66cee5c010555"
+    },
+    "tests/test_adaptive_exact_field_storage.py": {
+      "bytes": 9238,
+      "sha256": "abe3a72184de743a0278f8b0a0140cba2f09a059be4e39bf8ab5f962d4ea0b38",
+      "git_blob_sha1": "c45302605e796489138690b28818ecfd26b770e8"
+    },
+    "docs/ADAPTIVE_EXACT_FIELD_STORAGE.md": {
+      "bytes": 10551,
+      "sha256": "0a4699666e474af9f1b8ccd37cc90fd9dfcc1449bb93ecd6ed5175c53b030522",
+      "git_blob_sha1": "0b75a0214edf106acbf2074a5b9b9c73810cf1a8"
+    },
+    "evaluation/results/adaptive_exact_field_storage_cpu.json": {
+      "bytes": 9133,
+      "sha256": "e05cd3924e79e0e71609ee0e5245f52f42bc17b513a26264dcc2be26a1d5e093",
+      "git_blob_sha1": "03d6ce2f1273eb2a648695fa361002ba64f6ec38"
+    }
+  }
+}
