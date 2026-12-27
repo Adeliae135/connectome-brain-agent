@@ -1,0 +1,65 @@
+{
+  "absolute_baseline_current_pA": 14,
+  "active_VT_Delta_reset_a_tauw_b": [
+    -50.5,
+    1.8,
+    -67.0,
+    1.5,
+    130.0,
+    26.0
+  ],
+  "generator": {
+    "blocks": [
+      {
+        "amplitude_pA": 50,
+        "base_pA": 235,
+        "noise_scale_pA": 1,
+        "period_bins": 8350,
+        "start": 65000,
+        "stop": 185000
+      },
+      {
+        "amplitude_pA": 65,
+        "base_pA": 205,
+        "noise_scale_pA": 2,
+        "period_bins": 11600,
+        "start": 260000,
+        "stop": 415000
+      },
+      {
+        "amplitude_pA": 55,
+        "base_pA": 260,
+        "noise_scale_pA": 1,
+        "period_bins": 7250,
+        "start": 510000,
+        "stop": 705000
+      },
+      {
+        "amplitude_pA": 45,
+        "base_pA": 215,
+        "noise_scale_pA": 2,
+        "period_bins": 9900,
+        "start": 745000,
+        "stop": 890000
+      }
+    ],
+    "description": "For every sample k from 0 to 949999, update unsigned 32-bit LCG state=(1664525*state+1013904223) mod 2^32, q=(state>>16)%81-40. Outside active blocks current=14. In active half-open bin interval [start,stop), current=base_pA + q*noise_scale_pA + triangular modulation. Triangular term = ((k-start)%period_bins); use integer index z=phase if phase<period_bins/2 else period_bins-phase, modulation=floor(2*amplitude_pA*z/(period_bins/2))-amplitude_pA. LCG state updates for every bin including baseline. Blocks nonoverlapping. All values exact integer pA; no waveform from human data.",
+    "increment": 1013904223,
+    "modulus": 4294967296,
+    "multiplier": 1664525,
+    "seed_uint32": 3628739841
+  },
+  "horizon_ms": 19000.0,
+  "initial_adaptation_pA": 0.0,
+  "initial_voltage_mV": -67.5,
+  "native_dt_ms": 0.02,
+  "note": "Independent synthetic fixture sealed before long-horizon module construction, no outcome inspection. Half-open current bins and original unchanged numerical tolerances. No replacement if silent, ambiguous or time budget exceeded.",
+  "origin": "synthetic",
+  "passive_C_pF_gL_nS_EL_mV": [
+    160.0,
+    8.5,
+    -67.5
+  ],
+  "samples": 950000,
+  "schema": "adelie-independent-adaptive-long-synthetic-v1"
+}

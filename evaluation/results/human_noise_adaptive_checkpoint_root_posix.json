@@ -1,0 +1,33 @@
+{
+  "schema": "adelie-synthetic-checkpoint-local-posix-root-review-v1",
+  "status": "surviving_local_posix_fixture_checks_passed",
+  "synthetic_only": true,
+  "os": "Linux",
+  "python_version": "3.12.16",
+  "source_sha256": {
+    "scripts/human_noise_adaptive_checkpoint.py": "76c150263092dffdbda9f3f01ab9c9cdd9059f03e3e1f613e393a27620f272f1",
+    "tests/test_human_noise_adaptive_checkpoint.py": "e4144c1da29c3ac74d5eb1aa770117300569376e7c0ffecfeb885038489600e6"
+  },
+  "original_child_receipt_sha256": "4b108eec121aa1608d31bad761195c191274604a1fc67748cfa7dfb6f429515d",
+  "original_root_writable_test": {
+    "discovered": 6,
+    "passed": 6,
+    "skipped": 0,
+    "elapsed_seconds": 1.43
+  },
+  "scoped_hardening_root_test": {
+    "discovered": 8,
+    "passed": 8,
+    "skipped": 0,
+    "elapsed_seconds": 1.68,
+    "coverage": "POSIX owner/alias/hard-link/non-POSIX fail-closed checks plus original split and CAS tests"
+  },
+  "numeric_algorithm_changed": false,
+  "provider_vm_rollback_persistence_verified": false,
+  "external_durable_store_implemented": false,
+  "real_source_allowed": false,
+  "full_19s_execution_allowed": false,
+  "real_calibration_qualified": false,
+  "no_long_rerun": true,
+  "no_model_promotion": true
+}

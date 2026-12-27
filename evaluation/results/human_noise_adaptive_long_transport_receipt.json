@@ -1,0 +1,128 @@
+{
+  "schema": "adelie-adaptive-DOP853-independent-synthetic-19s-v1",
+  "status": "transport_lost_after_confirmed_candidate_no_finer_result",
+  "fixture": {
+    "bytes": 2135,
+    "sha256": "23e151a02c50a53928755198a277d29e3b38d0f2c4d06627d468cf09d20edd15",
+    "independently_sealed_before_long_module": true,
+    "synthetic_only": true,
+    "verified_before_parse": true,
+    "post_run_reverification_not_available": true
+  },
+  "command": {
+    "fixture_sha256": "23e151a02c50a53928755198a277d29e3b38d0f2c4d06627d468cf09d20edd15",
+    "fixture_bytes": 2135,
+    "native_samples": 950000,
+    "absolute_pA_command_int32le_sha256": "e24579442da9249aa14b9517d9c5f568520da2e7f93c7a9e7f0c58be12071b74",
+    "absolute_pA_command_float64le_sha256": "dcce227411662f5734a82b2897afd2a26760060d7a852773265f179ff297ff80",
+    "active_blocks": 4,
+    "all_lcg_updates": 950000
+  },
+  "source": {
+    "original_short_solver_git_blob": "cf00c66e87b2a8efec52c0e233a5c1917dad8ca5",
+    "original_short_solver_sha256": "277c909d509e6698db114eb23181bf7e51bf22823b68ab738cc01fbea987a024",
+    "long_solver_git_blob": "7088c7e08e42b986e0ff91dadd38b32b574f91e9",
+    "long_solver_sha256": "a75624fc38c95d6d7df2350222522e9a5e1f4fb37f811ebc6f3239c7f06c51b4",
+    "exact_inverse_text_and_AST_match": true,
+    "changes": [
+      [
+        "One fixed 1-s rapid-input qualification fixture, error-controlled native-bin",
+        "One fixed 19-s independent synthetic fixture, error-controlled native-bin"
+      ],
+      [
+        "No real source adapter, fitting, runtime change or 19-s qualification.",
+        "No real source adapter, fitting, runtime change or biological qualification."
+      ],
+      [
+        "HORIZON_MS=1000.",
+        "HORIZON_MS=19000."
+      ],
+      [
+        "NATIVE_SAMPLES=50_000",
+        "NATIVE_SAMPLES=950_000"
+      ],
+      [
+        "MAX_CPU_SECONDS=240.",
+        "MAX_CPU_SECONDS=1800."
+      ],
+      [
+        "MAX_RHS_CALLS=15_000_000",
+        "MAX_RHS_CALLS=150_000_000"
+      ],
+      [
+        "\"not_predeclared_short_1000ms_fixture\"",
+        "\"not_predeclared_long_19000ms_fixture\""
+      ],
+      [
+        "\"short_synthetic_only\":True,\"full_19s_qualification\":False,",
+        "\"long_synthetic_only\":True,\"single_19s_fixture_only\":True,"
+      ]
+    ]
+  },
+  "unit_tests": {
+    "discovered": 7,
+    "passed": 7,
+    "elapsed_seconds": 0.144,
+    "sha256": "8a2cdc48a3a3d6d7bb30a8d8ab91b63538d1040de9fc870007408cdd0782f789"
+  },
+  "scope": {
+    "candidate_rtol": 1e-8,
+    "candidate_atol": [
+      1e-9,
+      1e-8
+    ],
+    "candidate_max_step_ms": 0.01,
+    "finer_rtol": 1e-10,
+    "finer_atol": [
+      1e-11,
+      1e-10
+    ],
+    "finer_max_step_ms": 0.005,
+    "native_dt_ms": 0.02,
+    "horizon_ms": 19000,
+    "global_wall_limit_seconds": 1800,
+    "global_rhs_limit": 150000000,
+    "equal_nonzero_counts": true,
+    "max_ordered_displacement_ms": 0.5,
+    "max_full_common_voltage_rmse_mV": 0.5
+  },
+  "confirmed_start": {
+    "started_utc": "2026-12-27T19:33:30.865844+00:00",
+    "command_float64le_sha256": "dcce227411662f5734a82b2897afd2a26760060d7a852773265f179ff297ff80",
+    "solver_sha256": "a75624fc38c95d6d7df2350222522e9a5e1f4fb37f811ebc6f3239c7f06c51b4",
+    "status": "candidate_running"
+  },
+  "confirmed_candidate": {
+    "candidate_complete": true,
+    "events": 210,
+    "rhs_calls": 30546230,
+    "elapsed_seconds": 421.7867129420001
+  },
+  "finer": {
+    "status": "unobserved_after_transport_disconnect",
+    "events": null,
+    "rhs_calls": null,
+    "ordered_event_displacement_ms": null,
+    "full_common_voltage_rmse_mV": null
+  },
+  "transport": {
+    "observed": "exec server transport disconnected; session recovery timed out after45s",
+    "same_environment_reconnection": "attached",
+    "same_original_command_matches": 0,
+    "original_output_unavailable": true
+  },
+  "qualification": {
+    "numerically_qualified": false,
+    "scientific_failure_determined": false,
+    "full_19s_result": false,
+    "rigorous_crossing_proof": false,
+    "biological_pass": false
+  },
+  "no_retry": true,
+  "no_replacement": true,
+  "no_threshold_change": true,
+  "no_real_source_access": true,
+  "no_fit": true,
+  "no_model_promotion": true,
+  "note": "The candidate completed. The finer process outcome is unknown; no finer numerical failure, success, or final work total is inferred. This is a lost transport record, not a completed numerical comparison."
+}

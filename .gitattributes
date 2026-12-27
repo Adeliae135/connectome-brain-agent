@@ -240,3 +240,7 @@ evaluation/results/native_cuda_edge_phase_learning_long_t4_provenance.json -text
 evaluation/fixtures/independent_adaptive_1s_synthetic.json -text
 evaluation/results/human_noise_rk4_synthetic_stress.json -text
 evaluation/results/human_noise_adaptive_reference_synthetic.json -text
+evaluation/fixtures/independent_adaptive_19s_synthetic.json -text
+evaluation/results/human_noise_adaptive_long_transport_receipt.json -text
+evaluation/results/human_noise_adaptive_checkpoint_synthetic.json -text
+evaluation/results/human_noise_adaptive_checkpoint_root_posix.json -text

@@ -1,0 +1,58 @@
+{
+  "schema": "adelie-synthetic-native-boundary-checkpoint-v1",
+  "status": "short_in_memory_parity_verified_filesystem_unverified",
+  "synthetic_only": true,
+  "prototype_max_native_bins": 5000,
+  "original_solver_pin": "277c909d509e6698db114eb23181bf7e51bf22823b68ab738cc01fbea987a024",
+  "prior_transport_lost_receipt_blob": "ea52299d959a78d2d8d213d3d4e39bb445b215ff",
+  "unit_tests": {
+    "discovered": 6,
+    "passed": 5,
+    "skipped": 1,
+    "elapsed_seconds": 0.555,
+    "skip_reason": "child filesystem read-only; root must run"
+  },
+  "actual_development_fixture": {
+    "native_bins": 250,
+    "horizon_ms": 5,
+    "comparison": {
+      "candidate_events": 1,
+      "finer_events": 1,
+      "candidate_rhs": 8543,
+      "finer_rhs": 16352,
+      "total_rhs": 24895,
+      "original_total_rhs": 24895,
+      "events_bitwise": true,
+      "common_voltage_bitwise": true,
+      "final_state_bitwise": true,
+      "rhs_bitwise": true,
+      "common_samples_each": 50,
+      "planned_resume_boundaries": [
+        1,
+        7,
+        26,
+        69,
+        250
+      ],
+      "original_deadline_preserved": true,
+      "candidate_receipt_saved_before_finer": true
+    },
+    "scope": "development-only repeated unit fixture; not independent generalization"
+  },
+  "limits": {
+    "provider_vm_persistence_verified": false,
+    "atomic_disk_write_tested_in_child": false,
+    "real_source_allowed": false,
+    "full_19s_execution_allowed": false,
+    "external_durable_store_implemented": false,
+    "real_calibration_qualified": false
+  },
+  "no_long_rerun": true,
+  "no_model_promotion": true,
+  "notes": [
+    "Planned pause/restart at committed native boundaries preserves exact state.",
+    "A pending claimed lease with unknown work must be terminally charged; never replay it.",
+    "The candidate aggregate receipt precedes finer phase in the logical journal. External independently durable authorized private witness and readback are required for any future provider-rollback-resistant long execution.",
+    "Local fsync and CAS do not guarantee VM snapshot persistence."
+  ]
+}
