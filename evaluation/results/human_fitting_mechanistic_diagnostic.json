@@ -1,0 +1,820 @@
+{
+  "status": "synthetic_only",
+  "model_promotion": false,
+  "human_waveform_count": 0,
+  "positive_controls": [
+    {
+      "truth": [
+        -50,
+        2,
+        -65,
+        2,
+        100,
+        20
+      ],
+      "selected": [
+        -50,
+        2,
+        -65,
+        2,
+        100,
+        20
+      ],
+      "oracle_training_loss": 0,
+      "selected_training_loss": 0,
+      "default_training_loss": 0,
+      "train_levels_pA": [
+        10,
+        30,
+        40,
+        60,
+        70,
+        90,
+        100,
+        120
+      ],
+      "heldout_levels_pA": [
+        20,
+        50,
+        80,
+        110
+      ],
+      "oracle": [
+        {
+          "metrics": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "actual_spike_count": 10,
+            "predicted_spike_count": 10,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.959
+          },
+          "criteria": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "actual_spike_count": 22,
+            "predicted_spike_count": 22,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.9098
+          },
+          "criteria": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        }
+      ],
+      "fitted": [
+        {
+          "metrics": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "actual_spike_count": 10,
+            "predicted_spike_count": 10,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.959
+          },
+          "criteria": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "actual_spike_count": 22,
+            "predicted_spike_count": 22,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.9098
+          },
+          "criteria": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        }
+      ],
+      "oracle_summary": {
+        "passed": 4,
+        "spiking": 2,
+        "spiking_passed": 2,
+        "missed_firing": 0,
+        "false_firing": 0
+      },
+      "fitted_summary": {
+        "passed": 4,
+        "spiking": 2,
+        "spiking_passed": 2,
+        "missed_firing": 0,
+        "false_firing": 0
+      }
+    },
+    {
+      "truth": [
+        -54,
+        1.3,
+        -61,
+        1.1,
+        170,
+        35
+      ],
+      "selected": [
+        -54.36974819953709,
+        2.013297105721394,
+        -66.87368125361414,
+        1.663251826989889,
+        173.64949692141704,
+        33.25760036443173
+      ],
+      "oracle_training_loss": 0,
+      "selected_training_loss": 0.3210302735580848,
+      "default_training_loss": 1.801230489952073,
+      "train_levels_pA": [
+        10,
+        30,
+        40,
+        60,
+        70,
+        90,
+        100,
+        120
+      ],
+      "heldout_levels_pA": [
+        20,
+        50,
+        80,
+        110
+      ],
+      "oracle": [
+        {
+          "metrics": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "actual_spike_count": 4,
+            "predicted_spike_count": 4,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.9836
+          },
+          "criteria": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "actual_spike_count": 10,
+            "predicted_spike_count": 10,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.9591
+          },
+          "criteria": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "actual_spike_count": 15,
+            "predicted_spike_count": 15,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0,
+            "subthreshold_coverage": 0.9385
+          },
+          "criteria": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        }
+      ],
+      "fitted": [
+        {
+          "metrics": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "actual_spike_count": 0,
+            "predicted_spike_count": 0,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": null,
+            "event_f1_5ms": 1,
+            "subthreshold_rmse_mV": 0.4998838004742353,
+            "subthreshold_coverage": 1
+          },
+          "criteria": {
+            "step_pA": 20,
+            "sweep_number": 0,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": true,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "actual_spike_count": 4,
+            "predicted_spike_count": 4,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0.3000000000000007,
+            "event_f1_5ms": 0.5,
+            "subthreshold_rmse_mV": 1.7576208498917927,
+            "subthreshold_coverage": 0.9734
+          },
+          "criteria": {
+            "step_pA": 50,
+            "sweep_number": 1,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "actual_spike_count": 10,
+            "predicted_spike_count": 10,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0.7000000000000011,
+            "event_f1_5ms": 0.1,
+            "subthreshold_rmse_mV": 2.797996424400767,
+            "subthreshold_coverage": 0.9215
+          },
+          "criteria": {
+            "step_pA": 80,
+            "sweep_number": 2,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": false,
+            "voltage_ok": true,
+            "pass": false
+          }
+        },
+        {
+          "metrics": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "actual_spike_count": 15,
+            "predicted_spike_count": 15,
+            "count_absolute_error": 0,
+            "first_spike_abs_error_ms": 0.7000000000000011,
+            "event_f1_5ms": 0.8,
+            "subthreshold_rmse_mV": 2.033373085272609,
+            "subthreshold_coverage": 0.8913
+          },
+          "criteria": {
+            "step_pA": 110,
+            "sweep_number": 3,
+            "count_ok": true,
+            "latency_ok": true,
+            "latency_not_applicable": false,
+            "event_ok": true,
+            "voltage_ok": true,
+            "pass": true
+          }
+        }
+      ],
+      "oracle_summary": {
+        "passed": 4,
+        "spiking": 3,
+        "spiking_passed": 3,
+        "missed_firing": 0,
+        "false_firing": 0
+      },
+      "fitted_summary": {
+        "passed": 3,
+        "spiking": 3,
+        "spiking_passed": 2,
+        "missed_firing": 0,
+        "false_firing": 0
+      }
+    }
+  ],
+  "reduced_input_collision": {
+    "fixed_observable_pairs": 12,
+    "latent_dendrite_initial_mV": [
+      -80,
+      -50
+    ],
+    "two_compartment_repeat_exact": true,
+    "first_gate_impossible_pairs": 5,
+    "count_gate_impossible_pairs": 0,
+    "pairs": [
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 10
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 20
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 30
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 40
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 50
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 60
+      },
+      {
+        "spike_counts": [
+          0,
+          0
+        ],
+        "first_ms": [
+          null,
+          null
+        ],
+        "both_fired_first_difference_ms": null,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": false,
+        "count_intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 70
+      },
+      {
+        "spike_counts": [
+          1,
+          1
+        ],
+        "first_ms": [
+          114.60000000000001,
+          26
+        ],
+        "both_fired_first_difference_ms": 88.60000000000001,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": true,
+        "count_intervals": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 80
+      },
+      {
+        "spike_counts": [
+          1,
+          2
+        ],
+        "first_ms": [
+          63.900000000000006,
+          19
+        ],
+        "both_fired_first_difference_ms": 44.900000000000006,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": true,
+        "count_intervals": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 90
+      },
+      {
+        "spike_counts": [
+          8,
+          8
+        ],
+        "first_ms": [
+          48.400000000000006,
+          15.600000000000001
+        ],
+        "both_fired_first_difference_ms": 32.800000000000004,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": true,
+        "count_intervals": [
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            10
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 100
+      },
+      {
+        "spike_counts": [
+          12,
+          12
+        ],
+        "first_ms": [
+          39,
+          13.4
+        ],
+        "both_fired_first_difference_ms": 25.6,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": true,
+        "count_intervals": [
+          [
+            10,
+            14
+          ],
+          [
+            10,
+            14
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 110
+      },
+      {
+        "spike_counts": [
+          15,
+          16
+        ],
+        "first_ms": [
+          32.5,
+          11.8
+        ],
+        "both_fired_first_difference_ms": 20.7,
+        "presence_mismatch": false,
+        "first_gate_impossible_for_identical_prediction": true,
+        "count_intervals": [
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            19
+          ]
+        ],
+        "count_gate_impossible_for_identical_prediction": false,
+        "step_pA": 120
+      }
+    ],
+    "point_identical_voltage_event_pairs": 12
+  },
+  "source_base": "769079b1b17ce27b69c729f49a86e4fc30f02a69",
+  "source_git_blobs": {
+    "additional_active.py": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "l1_voltage_calibration.py": "a8ccdc480a68bb276f49639bf617912c577f79be",
+    "l1_active_calibration.py": "0a870d761e540c31f684c1557d4f86260b43c62c",
+    "docs/HUMAN_RHEOBASE_WEIGHTED.md": "22bb2be0f89c65e250bc6f41a030c5ca37fa5e9e"
+  },
+  "unit_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "compute": "Dot-owned CPU"
+  },
+  "limitations": [
+    "Synthetic self-reproduction with pinned original loss, not biological acceptance",
+    "Reduced-input counterexample is not evidence of a human dendritic cause",
+    "No real source waveform, new fit on human data, default changes or promotion",
+    "No test response tuning or search-budget increase"
+  ]
+}
