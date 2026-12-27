@@ -1,0 +1,808 @@
+{
+  "base_commit": "4f78e24ab5b1486b4835484d6ea2ac7ea219ce86",
+  "cases": [
+    [
+      "fixed",
+      "mixed_hub_cold"
+    ],
+    [
+      "fixed",
+      "mixed_burst_quiet"
+    ],
+    [
+      "fixed",
+      "sparse_control"
+    ],
+    [
+      "fixed",
+      "stress_control"
+    ],
+    [
+      "competitive",
+      "mixed_hub_cold"
+    ],
+    [
+      "competitive",
+      "mixed_burst_quiet"
+    ],
+    [
+      "competitive",
+      "sparse_control"
+    ],
+    [
+      "competitive",
+      "stress_control"
+    ]
+  ],
+  "development_evidence_scope": "Nine earlier actual CPU CI jobs, parsed marker receipts not log bytes: development only. No repeated run.",
+  "development_receipts": [
+    {
+      "checkout": "311265ae87508e9faf58376d9cc2b118be3e2e80",
+      "job_id": "161201875863",
+      "parsed_marker_bytes": 15232,
+      "parsed_marker_sha256": "cf594a33876c3f230f6420e29aceee778c408eae0c5eb82e419e9b276381805f",
+      "platform": "Windows-10-10.0.26100-SP0",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 2,
+          "median_ratio": 1.0035117037973826,
+          "paired_median_ratio": 0.9607276340601394,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1924606550404084,
+          "paired_median_ratio": 1.1710123351765207,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0065361865208406,
+          "paired_median_ratio": 1.0027765929192856,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.0689937850306936,
+          "paired_median_ratio": 1.064913087395034,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132332045"
+    },
+    {
+      "checkout": "311265ae87508e9faf58376d9cc2b118be3e2e80",
+      "job_id": "161201876258",
+      "parsed_marker_bytes": 15328,
+      "parsed_marker_sha256": "a88272a4623c2e31d1613784a5660229e29f43c85e41d5e263736c1b7b06eb69",
+      "platform": "macOS-15.8.3-arm64-arm-64bit",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 1,
+          "median_ratio": 0.9426089251112408,
+          "paired_median_ratio": 0.9426089251112408,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.244688050388084,
+          "paired_median_ratio": 1.2090146880128507,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.31456227496779,
+          "paired_median_ratio": 1.2879680909320839,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 1,
+          "median_ratio": 0.7929006306205455,
+          "paired_median_ratio": 0.7929006306205455,
+          "qualified": false,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132332045"
+    },
+    {
+      "checkout": "311265ae87508e9faf58376d9cc2b118be3e2e80",
+      "job_id": "161201876427",
+      "parsed_marker_bytes": 15362,
+      "parsed_marker_sha256": "189a35815c7e97c17114a71926fc5a4100ef5e60cfa0aa1b42f209a8ddfd1bbd",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0005096488169305,
+          "paired_median_ratio": 1.0135537729079132,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1475557598050634,
+          "paired_median_ratio": 1.1475557598050634,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0085479386015732,
+          "paired_median_ratio": 1.0086158357820534,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 4,
+          "median_ratio": 1.0705096572120105,
+          "paired_median_ratio": 1.0705096572120105,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132332045"
+    },
+    {
+      "checkout": "fd5dbf60a40a63b40abdd92810a85905281fbf4d",
+      "job_id": "161201960632",
+      "parsed_marker_bytes": 15350,
+      "parsed_marker_sha256": "948266c51ebfb777e68cd5a536bf482b926f7ad0383dc1733ed8b408b7d3a670",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 2,
+          "median_ratio": 0.9913053599411326,
+          "paired_median_ratio": 0.9998836657467735,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.2209707366914275,
+          "paired_median_ratio": 1.2106022052586938,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.005025342013518,
+          "paired_median_ratio": 1.0047717092329562,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.0918195109314783,
+          "paired_median_ratio": 1.0875385822123589,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132359091"
+    },
+    {
+      "checkout": "fd5dbf60a40a63b40abdd92810a85905281fbf4d",
+      "job_id": "161201961105",
+      "parsed_marker_bytes": 15328,
+      "parsed_marker_sha256": "0720212929ea8a75fd880fe4690e2c6df7c6c11ac2ad73a36eb2137625f1f050",
+      "platform": "macOS-15.8.3-arm64-arm-64bit",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 1,
+          "median_ratio": 0.9386325449190462,
+          "paired_median_ratio": 0.9203914647241574,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 4,
+          "median_ratio": 1.306423042614603,
+          "paired_median_ratio": 1.2760028152036438,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 2,
+          "median_ratio": 0.9656106140080223,
+          "paired_median_ratio": 0.9844519679202312,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1054454798408935,
+          "paired_median_ratio": 1.136402651537081,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132359091"
+    },
+    {
+      "checkout": "fd5dbf60a40a63b40abdd92810a85905281fbf4d",
+      "job_id": "161201961118",
+      "parsed_marker_bytes": 15242,
+      "parsed_marker_sha256": "eeb7f1f8bc6559d8ee610f7d609545337b7ecd2012c904d98ce449b5b1224e8d",
+      "platform": "Windows-10-10.0.26100-SP0",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0099307322589766,
+          "paired_median_ratio": 1.0126755253981716,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1626034981628137,
+          "paired_median_ratio": 1.1626034981628137,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0216866590131881,
+          "paired_median_ratio": 1.0216866590131881,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1101683100793889,
+          "paired_median_ratio": 1.1167712367966054,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52132359091"
+    },
+    {
+      "checkout": "4f78e24ab5b1486b4835484d6ea2ac7ea219ce86",
+      "job_id": "161204135927",
+      "parsed_marker_bytes": 15339,
+      "parsed_marker_sha256": "a3dbfb13ee13d637edb850611e28dde3f3703ce57b9b830afaa9b4a8f7940a92",
+      "platform": "macOS-15.8.3-arm64-arm-64bit",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 1,
+          "median_ratio": 0.8697077939459469,
+          "paired_median_ratio": 0.8316645629101591,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 4,
+          "median_ratio": 1.0367053664733725,
+          "paired_median_ratio": 1.1506174631882924,
+          "qualified": false,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.090324483260142,
+          "paired_median_ratio": 1.0533287349842069,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 3,
+          "median_ratio": 1.4230115990920083,
+          "paired_median_ratio": 1.1549382198278149,
+          "qualified": false,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52133041059"
+    },
+    {
+      "checkout": "4f78e24ab5b1486b4835484d6ea2ac7ea219ce86",
+      "job_id": "161204136481",
+      "parsed_marker_bytes": 15227,
+      "parsed_marker_sha256": "14889a691deb8aa36b920ec996747ec445e12abda4d45886a78a8e84cde34cc3",
+      "platform": "Windows-10-10.0.26100-SP0",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 4,
+          "median_ratio": 1.0379398334676335,
+          "paired_median_ratio": 1.0784967919340056,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.2124322436646877,
+          "paired_median_ratio": 1.1652465554749818,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 2,
+          "median_ratio": 1.009267190581039,
+          "paired_median_ratio": 0.9976372113344869,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.0823360406652303,
+          "paired_median_ratio": 1.0920934240016578,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52133041059"
+    },
+    {
+      "checkout": "4f78e24ab5b1486b4835484d6ea2ac7ea219ce86",
+      "job_id": "161204136490",
+      "parsed_marker_bytes": 15357,
+      "parsed_marker_sha256": "17f61a79308a612cd95c748d71d14909650fb69217f4a42f54bb84a1d663c785",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "rows": [
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0514371323217988,
+          "paired_median_ratio": 1.1000921543544742,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.1758263529585093,
+          "paired_median_ratio": 1.133508706971587,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "fixed"
+        },
+        {
+          "event_fraction": 0.004032135009765625,
+          "faster_pairs": 3,
+          "median_ratio": 1.0616904003976289,
+          "paired_median_ratio": 1.0595636945973224,
+          "qualified": false,
+          "regime": "sparse",
+          "rule": "competitive"
+        },
+        {
+          "event_fraction": 0.125,
+          "faster_pairs": 5,
+          "median_ratio": 1.104313014799793,
+          "paired_median_ratio": 1.1565814211999506,
+          "qualified": true,
+          "regime": "stress",
+          "rule": "competitive"
+        }
+      ],
+      "run_id": "52133041059"
+    }
+  ],
+  "no_default": true,
+  "no_new_results": true,
+  "orders": [
+    [
+      "csr",
+      "mask",
+      "mixed"
+    ],
+    [
+      "mask",
+      "mixed",
+      "csr"
+    ],
+    [
+      "mixed",
+      "csr",
+      "mask"
+    ],
+    [
+      "csr",
+      "mixed",
+      "mask"
+    ],
+    [
+      "mixed",
+      "mask",
+      "csr"
+    ],
+    [
+      "mask",
+      "csr",
+      "mixed"
+    ]
+  ],
+  "paired_triplets": 5,
+  "primary": {
+    "invalid_or_incomplete_qualifies": false,
+    "mixed_paired_each_baseline_min": 1.05,
+    "mixed_ratio_each_baseline_min": 1.05,
+    "mixed_wins_each_min": 4,
+    "specialist_control_paired_min": 0.95,
+    "specialist_control_ratio_min": 0.95
+  },
+  "schema": "mixed_active_selector_preregistration_v1",
+  "soft_seconds": 28.0,
+  "source_blobs": {
+    "core/execution/prepared_heterogeneous_circuit.py": "8445756e0846bda7d20be29759bc52af1ca4f2ed",
+    "scripts/active_mask_compaction_actual_cpu.py": "40dbc7784175773cf6454866c4ad1aee0d8a1236",
+    "scripts/active_mask_compaction_cpu.py": "444e807a4c355027af8d24e29d5222075c16c5ea",
+    "scripts/mixed_active_projection_workloads.py": "536cf9f7d353249b5d2f86c674f1d39aa02d8c21"
+  },
+  "threshold_denominator": 16,
+  "workloads": [
+    {
+      "case": "mixed_hub_cold",
+      "degree_histogram": {
+        "10": 128,
+        "64": 128,
+        "9": 768
+      },
+      "edges": 16384,
+      "intra_cluster_edge_count": 12288,
+      "neurons": 1024,
+      "pulse_outgoing_edges": [
+        36,
+        0,
+        2048,
+        0,
+        288,
+        0,
+        36,
+        0,
+        2048,
+        0,
+        288,
+        0,
+        36,
+        0,
+        2048,
+        288
+      ],
+      "pulse_predicted_routes": [
+        "csr",
+        "none",
+        "mask",
+        "none",
+        "csr",
+        "none",
+        "csr",
+        "none",
+        "mask",
+        "none",
+        "csr",
+        "none",
+        "csr",
+        "none",
+        "mask",
+        "csr"
+      ],
+      "pulse_sources": [
+        4,
+        0,
+        32,
+        0,
+        32,
+        0,
+        4,
+        0,
+        32,
+        0,
+        32,
+        0,
+        4,
+        0,
+        32,
+        32
+      ],
+      "seed": 20261229,
+      "tensor_sha256": {
+        "delay": "0551944c3d96a5be9f19a12f0573b503f44b1e64fbbd9546c663f280e0d1e244",
+        "drive": "6c36881cfb90192cbcb985869dad2b405aa690df22d1b7c10ef54f4156acdf49",
+        "inhibitory": "700c743421dcfb457829ba98682cc64e03b7d580eeafa843c8617409013fa5f0",
+        "post": "2c0315d4e4f73ed4b7d61fb30a7d8231cd40d6d15679a3c9a3fc4a57157de259",
+        "pre": "f3878898e8fc4f158f164646bba949263bd27b2de2921882f9ea417bcc371406",
+        "reward": "b8405f5592d1091bc19fa6ea070b765eee08d2a8c2ebbdef44585af2a31c6ae5",
+        "weight": "529f077f656205223b6a416e2b845c76ede87ada21e6f7094052d75548c8e152"
+      }
+    },
+    {
+      "case": "mixed_burst_quiet",
+      "degree_histogram": {
+        "10": 128,
+        "64": 128,
+        "9": 768
+      },
+      "edges": 16384,
+      "intra_cluster_edge_count": 12288,
+      "neurons": 1024,
+      "pulse_outgoing_edges": [
+        2624,
+        2624,
+        2624,
+        2624,
+        0,
+        0,
+        0,
+        0,
+        0,
+        288,
+        288,
+        288,
+        288,
+        0,
+        0,
+        0
+      ],
+      "pulse_predicted_routes": [
+        "mask",
+        "mask",
+        "mask",
+        "mask",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "csr",
+        "csr",
+        "csr",
+        "csr",
+        "none",
+        "none",
+        "none"
+      ],
+      "pulse_sources": [
+        96,
+        96,
+        96,
+        96,
+        0,
+        0,
+        0,
+        0,
+        0,
+        32,
+        32,
+        32,
+        32,
+        0,
+        0,
+        0
+      ],
+      "seed": 20261230,
+      "tensor_sha256": {
+        "delay": "1a4e03da40077401b8ed65631a9c5c75059c934d780b139bb91eb8118bd40d72",
+        "drive": "02a0afc9d6475fa4aad0ec7f276bfc708af6cab2b0ced83d5ff666a8b5ad6e59",
+        "inhibitory": "92ac50ee2d6f864df89ca023f70ca2d5d648440cc5284e59022eece208a60659",
+        "post": "a6d6bf36d9627ff7f490f925c4a8e722dff46dd8ecce5522dfe724de79fabd7f",
+        "pre": "ea6bfab947f43bba26b487f9388b836112b2f53b77791bc24b9242ee6685f157",
+        "reward": "b8405f5592d1091bc19fa6ea070b765eee08d2a8c2ebbdef44585af2a31c6ae5",
+        "weight": "529f077f656205223b6a416e2b845c76ede87ada21e6f7094052d75548c8e152"
+      }
+    },
+    {
+      "case": "sparse_control",
+      "degree_histogram": {
+        "10": 128,
+        "64": 128,
+        "9": 768
+      },
+      "edges": 16384,
+      "intra_cluster_edge_count": 12288,
+      "neurons": 1024,
+      "pulse_outgoing_edges": [
+        36,
+        0,
+        0,
+        36,
+        0,
+        0,
+        36,
+        0,
+        0,
+        36,
+        0,
+        0,
+        36,
+        0,
+        0,
+        36
+      ],
+      "pulse_predicted_routes": [
+        "csr",
+        "none",
+        "none",
+        "csr",
+        "none",
+        "none",
+        "csr",
+        "none",
+        "none",
+        "csr",
+        "none",
+        "none",
+        "csr",
+        "none",
+        "none",
+        "csr"
+      ],
+      "pulse_sources": [
+        4,
+        0,
+        0,
+        4,
+        0,
+        0,
+        4,
+        0,
+        0,
+        4,
+        0,
+        0,
+        4,
+        0,
+        0,
+        4
+      ],
+      "seed": 20261231,
+      "tensor_sha256": {
+        "delay": "b4dc3c9450ff59ad5652e4de2e5ffe1cf902e8dd8d8c495e712aef8e258d638a",
+        "drive": "9df827eac45d9001cec77154cfcfe36fb153af9555abefcff12e550fd4bd4b0b",
+        "inhibitory": "ae3c21c5850d887eefb649daafd0e4838a733442910aa34e54167a4dd951aa5f",
+        "post": "dd56bbf342e1fdef42d0c47afd2bda377b96597f439be4b516d3e30ca50362b9",
+        "pre": "3af667a51bf79910e579fb024750acc8c3834445983ed8a617e2dba58fe4497d",
+        "reward": "b8405f5592d1091bc19fa6ea070b765eee08d2a8c2ebbdef44585af2a31c6ae5",
+        "weight": "529f077f656205223b6a416e2b845c76ede87ada21e6f7094052d75548c8e152"
+      }
+    },
+    {
+      "case": "stress_control",
+      "degree_histogram": {
+        "10": 128,
+        "64": 128,
+        "9": 768
+      },
+      "edges": 16384,
+      "intra_cluster_edge_count": 12288,
+      "neurons": 1024,
+      "pulse_outgoing_edges": [
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0,
+        4096,
+        0
+      ],
+      "pulse_predicted_routes": [
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none",
+        "mask",
+        "none"
+      ],
+      "pulse_sources": [
+        256,
+        0,
+        256,
+        0,
+        256,
+        0,
+        256,
+        0,
+        256,
+        0,
+        256,
+        0,
+        256,
+        0,
+        256,
+        0
+      ],
+      "seed": 20261232,
+      "tensor_sha256": {
+        "delay": "9d9ff890bc5a153d88fb6d72ed648fc257f881700794180c487a57e7433adcc1",
+        "drive": "8d310281fa2d4856d8580970c0e8150f541b12e6f80955cde8b82aaa7c2ce7ff",
+        "inhibitory": "89d8afe5f16e533a0975abbd11be21a6e72a38332990e948b4dd184809880dea",
+        "post": "ae31d05593247ff29fb28c693d762a9d3510ba4a92c277b12fba52a15ca823af",
+        "pre": "99472ee2f80b29d5f3fd525e7e2a74834497fe907e3abeadd5494517b7e0ad50",
+        "reward": "b8405f5592d1091bc19fa6ea070b765eee08d2a8c2ebbdef44585af2a31c6ae5",
+        "weight": "529f077f656205223b6a416e2b845c76ede87ada21e6f7094052d75548c8e152"
+      }
+    }
+  ]
+}
