@@ -1,0 +1,83 @@
+{
+  "commands": [
+    {
+      "exit": 0,
+      "log_sha256": "4232774cca9f23b3effeea73214de8660dcbf29555bbe7ac428811d5c0787d25",
+      "name": "long-plan",
+      "seconds": 3.3936689949999845
+    },
+    {
+      "exit": 0,
+      "log_sha256": "f516af3263bfcc3b4f70302f95584dd0abec82391eb6b26fc0741045d6540310",
+      "name": "scale-preflight",
+      "seconds": 3.266927868000039
+    },
+    {
+      "exit": 0,
+      "log_sha256": "f4bd9f4350e47d37504c0d28ccc4c4ddf379a045f191f62e938f998cdc976a96",
+      "name": "identity-cuda",
+      "seconds": 318.326700072
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "bounded-run",
+      "seconds": 286.860482273
+    },
+    {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "report-gates",
+      "seconds": 2.069100906000017
+    }
+  ],
+  "commit": "82ece5473929d02eee1e6ec0b980a4bca775741b",
+  "condition": {
+    "allow_131k": true,
+    "chunk": 256,
+    "dtype": "float32",
+    "edges": 2097152,
+    "learning": "competitive",
+    "neurons": 131072,
+    "reference_tile": 64,
+    "steps": 512
+  },
+  "cuda": "13.0",
+  "deadline_seconds": 600,
+  "device": "Tesla T4",
+  "early_memory_preflight": {
+    "additional_reserve": {
+      "reference_tile": 142606336,
+      "second_layout": 536870912,
+      "second_native_trace": 570425344,
+      "strict_headroom": 2147483648
+    },
+    "allowed": true,
+    "cuda_free_bytes": 15527116800,
+    "cuda_required_bytes": 7155482624,
+    "cuda_total_bytes": 15637086208,
+    "host_available_bytes": 11485196288,
+    "host_required_bytes": 7558135808,
+    "original_plan": {
+      "device_estimate_bytes": 3758096384,
+      "host_estimate_bytes": 4160749568,
+      "native_state_elements": 6946816,
+      "native_state_limit": 10000000,
+      "state_allowed": true
+    }
+  },
+  "profile": false,
+  "status": "finished",
+  "torch": "2.14.1+cu130",
+  "tree": "8d3b54c12c5153162a07306403cab87912d529fe",
+  "verified_git_blobs": {
+    "evaluation/native_cuda_budget_identity.py": "da7a3ff44b84d7d7e2ebb9094e7cf232e9d03d14",
+    "evaluation/native_cuda_budget_long_benchmark.py": "29e2d81ec827c01a2f20efaf929c83bed31afaa0",
+    "evaluation/native_cuda_budget_long_plan.py": "7d4758793108f40f1a9bb249226fd6bc7ce4301a",
+    "evaluation/native_cuda_dynamic_projection.py": "df753f9e6bfd3d5e6603d36e1eea8bcd553c1bb0",
+    "evaluation/native_cuda_learning_chunk.py": "230c1a831b5d4b47cf229a6de1998c5031e1eba5",
+    "evaluation/native_incoming_circuit.py": "fe49bb4cab64e69d5923f1805d45e8f528f743fd",
+    "tests/test_native_cuda_budget_identity.py": "35e7eb456beb5eb318a298334c92efcb871f3cda",
+    "tests/test_native_cuda_budget_long_plan.py": "6f0f98988283f13eef0dc426ac057e102817f584"
+  }
+}
