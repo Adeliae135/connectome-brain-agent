@@ -1,0 +1,115 @@
+{
+  "kind": "human_synphys_scalar_priors_prospective_v1",
+  "base_commit": "b20c9e3d1e28b6145e0bda395a5dcc54a616acf9",
+  "status": "metadata_and_synthetic_only",
+  "source_pins": {
+    "docs/ALLEN_SYNAPTIC_PHYSIOLOGY_SOURCE.md": "43a94df75a412ee2e48468053e396d22bd1b86e5",
+    "data/empirical/allen_synphys/database_manifest.json": "440e7fd9b763ee48264faac50d99c3658716f8d6",
+    "data/empirical/allen_synphys/aggregate_database.py": "2eca719bdbd2194c35fe0d5011fdec46fc36d2d9",
+    "data/empirical/allen_synphys/aggregate_qc.json": "8b0f4088392f45b368422389bd69921672bb98d3",
+    "tests/test_allen_synphys_aggregate.py": "8eb6cfee551399fcef4331244856c01e5a457680"
+  },
+  "database_prior_receipt": {
+    "key": "synphys_r2.1_small.sqlite",
+    "release": "2.1",
+    "schema": "22",
+    "bytes": 176771072,
+    "sha256": "7372499fdd874f057565080d5769baaf2659ef39d9f3bc3c7147dd1e1c280a53",
+    "source_pair_count": 17490,
+    "confirmed_human_chemical": 487,
+    "ex": 376,
+    "in": 111,
+    "dynamics_qc_pass": 284,
+    "prior_verified": true,
+    "available_now": false,
+    "actual_pair_level_access_this_work": false,
+    "new_downloaded_bytes": 0
+  },
+  "panels": {
+    "static": [
+      "latency",
+      "psc_amplitude",
+      "psc_rise_time",
+      "psc_decay_tau"
+    ],
+    "dynamics": [
+      "stp_initial_50hz",
+      "stp_induction_50hz",
+      "stp_recovery_250ms"
+    ]
+  },
+  "split": {
+    "scope": "human confirmed chemical pair; grouped by slice, no donor claim",
+    "hash_salt": "20261227-human-synphys-r21-slice-forecast-v1",
+    "group_rank_mod5": {
+      "train": [
+        0,
+        1,
+        2
+      ],
+      "validation": [
+        3
+      ],
+      "test": [
+        4
+      ]
+    },
+    "minimum_by_type": {
+      "train": {
+        "pairs": 15,
+        "slices": 3
+      },
+      "validation": {
+        "pairs": 5,
+        "slices": 3
+      },
+      "test": {
+        "pairs": 5,
+        "slices": 3
+      }
+    },
+    "outcome_queries_enforced_by_future_adapter": true
+  },
+  "scores": {
+    "variogram_exponent": 0.5,
+    "relative_improvement_vs_both": 0.05,
+    "strict_slice_majority": true,
+    "per_coordinate_marginal_crps_noninferior": true,
+    "scale": "pooled train-only slice-weighted median/IQR",
+    "controls": [
+      "typed independent marginals",
+      "pooled joint"
+    ]
+  },
+  "tests": {
+    "passed": 6,
+    "failed": 0,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "actual_human_pair_records_read": 0
+  },
+  "outputs": [
+    {
+      "path": "docs/HUMAN_SYNPHYS_SCALAR_PRIORS.md",
+      "bytes": 12110,
+      "sha256": "a60e8aae1541db701f8d234543922b6296da9e03e58958e6d28ed510a2d6258c",
+      "git_blob": "033020f2262161cb4593287374c7fbb158aec5bf"
+    },
+    {
+      "path": "scripts/human_synphys_scalar_priors.py",
+      "bytes": 12298,
+      "sha256": "70fd085a6e48fe642b8ff85db89bc4fd08b0fa36698bd2466b7f1d8fecb30705",
+      "git_blob": "f14630632624d73195b5672be4abc68fef37087f"
+    }
+  ],
+  "limitations": {
+    "license": "noncommercial research",
+    "database_adapter_implemented": false,
+    "raw_waveform_access": false,
+    "model_promotion": false,
+    "biological_improvement": "not evaluated",
+    "mechanistic_STP_fit": false,
+    "new_donor_generalization": false,
+    "source_rows_or_forecast_support_published": false
+  }
+}
