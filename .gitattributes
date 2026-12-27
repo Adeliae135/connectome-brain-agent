@@ -235,3 +235,5 @@ scripts/mixed_active_projection_cpu.py -text
 scripts/mixed_active_projection_prereg.py -text
 scripts/mixed_active_projection_actual_cpu.py -text
 benchmarks/results/mixed_active_projection_preregistered.json -text
+evaluation/results/native_cuda_edge_phase_learning_long_t4_qc.json -text
+evaluation/results/native_cuda_edge_phase_learning_long_t4_provenance.json -text
