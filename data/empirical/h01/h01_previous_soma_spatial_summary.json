@@ -1,0 +1,149 @@
+{
+  "both_folds_support_conditional_residual_excess": false,
+  "distance_metric": "coordinate-axis absolute separations; no physical unit conversion",
+  "folds": {
+    "A": {
+      "balance": {
+        "axis_order": [
+          "x",
+          "y",
+          "z"
+        ],
+        "mean_signed_log_separation_ratio": [
+          0.04269865723926199,
+          0.006608381005567036,
+          -0.015298282588637102
+        ],
+        "median_absolute_log_separation_ratio": [
+          0.14183871812401921,
+          0.0943548084141725,
+          0.10272198710740446
+        ],
+        "passed": true
+      },
+      "candidate_consumed_by_prior_assignment": 0,
+      "case_minus_control_same_layer_fraction": -0.1875,
+      "case_vertex_coordinate_missing": 0,
+      "coincident_soma_case_directions": 0,
+      "coordinate_complete_noncoincident": 268,
+      "coordinate_coverage_passed": true,
+      "descriptive_residual_excess_supported": false,
+      "eligible_prior_labeled_nonself_directions": 268,
+      "invalid_coordinate_case_directions": 0,
+      "match_coverage_passed": false,
+      "match_order_and_layer_renaming_invariance": true,
+      "matched": 48,
+      "matched_outcomes": {
+        "both_cross_layer": 15,
+        "both_same": 12,
+        "case_only_same": 6,
+        "control_only_same": 15
+      },
+      "no_geometric_candidate": 220,
+      "not_attempted_due_to_coordinate_coverage": 0,
+      "status": "insufficient_for_matched_contrast"
+    },
+    "B": {
+      "balance": {
+        "axis_order": [
+          "x",
+          "y",
+          "z"
+        ],
+        "mean_signed_log_separation_ratio": [
+          0.030550611034325218,
+          -0.00010470815286117503,
+          0.0013957778245110369
+        ],
+        "median_absolute_log_separation_ratio": [
+          0.11394184801858187,
+          0.12375921171658862,
+          0.08004270767353637
+        ],
+        "passed": true
+      },
+      "candidate_consumed_by_prior_assignment": 0,
+      "case_minus_control_same_layer_fraction": -0.22641509433962265,
+      "case_vertex_coordinate_missing": 0,
+      "coincident_soma_case_directions": 0,
+      "coordinate_complete_noncoincident": 256,
+      "coordinate_coverage_passed": true,
+      "descriptive_residual_excess_supported": false,
+      "eligible_prior_labeled_nonself_directions": 256,
+      "invalid_coordinate_case_directions": 0,
+      "match_coverage_passed": false,
+      "match_order_and_layer_renaming_invariance": true,
+      "matched": 53,
+      "matched_outcomes": {
+        "both_cross_layer": 13,
+        "both_same": 22,
+        "case_only_same": 3,
+        "control_only_same": 15
+      },
+      "no_geometric_candidate": 203,
+      "not_attempted_due_to_coordinate_coverage": 0,
+      "status": "insufficient_for_matched_contrast"
+    }
+  },
+  "kind": "h01_previous_soma_layer_spatial_diagnostic_v1",
+  "previous_implementation_sha256": "d60f71bdff298d2f4895cd853d291b863ddca0f95125c593f1f9eb653b59063b",
+  "previous_report_replay_sha256": "6591fd38b9816df2612539adb3d366af3d914642be2fa090500c1677e0ec20ae",
+  "protocol_sha256": "9b738b3b35f7c0ae09b88ab323cd9cbfb0e6625c5934ed2d7b301cb8c99cb8e3",
+  "qualification": {
+    "biological_connection_probability_inferred": false,
+    "fresh_evidence": false,
+    "independent_biological_replication": false,
+    "inferential_significance_claimed": false,
+    "nonobserved_controls_are_confirmed_disconnected": false,
+    "physical_distances_verified": false,
+    "region_registered": false,
+    "runtime_or_model_promoted": false
+  },
+  "source_endpoint_qc": [
+    {
+      "both_missing": 0,
+      "missing_post": 22344,
+      "missing_pre": 13235,
+      "records": 998235
+    },
+    {
+      "both_missing": 0,
+      "missing_post": 22351,
+      "missing_pre": 13383,
+      "records": 998694
+    }
+  ],
+  "sources": {
+    "license": "CC BY 4.0",
+    "provider": "H01 public release, Google Research and Lichtman Laboratory (Harvard University)",
+    "soma_release": {
+      "equal_unique_representatives": 45079,
+      "generation": "1634603773378964",
+      "rows": 49379,
+      "sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+      "size": 6258384,
+      "url": "https://storage.googleapis.com/h01-release/data/20210601/c3/tables/somas.csv?generation=1634603773378964"
+    },
+    "source_page": "https://h01-release.storage.googleapis.com/data.html",
+    "synapse_export_shards": [
+      {
+        "generation": "1691593249270082",
+        "records": 998235,
+        "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+        "size": 197344616,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082"
+      },
+      {
+        "generation": "1691593311327289",
+        "records": 998694,
+        "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+        "size": 197434059,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000001?generation=1691593311327289"
+      }
+    ]
+  },
+  "synapse_metadata_sha256": "3b81ffe96235db87df8c906cce615a386342fa28a8bc4d9b8ab18068d30cdd35",
+  "viewer_and_synapse_dimensions_agree": true,
+  "viewer_dimensions_not_assigned_to_csv": true,
+  "viewer_sha256": "e77db7b5e2454062a8161563632e6a7b780fed88bac3e188fa8095fb4f53ccea"
+}

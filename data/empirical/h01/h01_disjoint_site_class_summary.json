@@ -1,0 +1,486 @@
+{
+  "both_roles_internal_cross_shard_stability_gate": false,
+  "both_selected_endpoint_raw_pairs": {
+    "directions_with_at_least_one_both_stable_site_pair_record": 23,
+    "distinct_directed_segment_pairs": 27,
+    "self_directed_segment_pairs": 0,
+    "self_site_pair_records": 0,
+    "site_pair_records": 28,
+    "site_pair_records_both_endpoints_stable_and_recognized": 23,
+    "site_pair_records_neither_endpoint_stable_and_recognized": 0,
+    "site_pair_records_one_endpoint_stable_and_recognized": 5,
+    "stable_recognized_source_tokens_axis_order": [
+      "AXON",
+      "AIS",
+      "DENDRITE",
+      "SOMA",
+      "CILIA"
+    ],
+    "stable_site_pair_token_matrix_pre_rows_post_columns": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        17,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "distinct_original_site_pair_records": 1996929,
+  "duplicate_original_site_pair_records": 0,
+  "kind": "h01_disjoint_raw_site_class_consistency_v1",
+  "merged_source_git_blobs": {
+    "h01_soma_link_proof.py": "e156e1347c0a8bd1d0ad3f2445b08774f3892481",
+    "h01_two_shard.py": "1b19a4978837de6a18685d8d477cffecf46e56fa",
+    "h01_unsigned_proof.py": "a3717f90ad22f2b95611f7d6bdbe42cdc8d84056"
+  },
+  "previous_named_soma_layer_aggregate_sha256": "6591fd38b9816df2612539adb3d366af3d914642be2fa090500c1677e0ec20ae",
+  "protocol_sha256": "5db12bba18340025ef8b3d245c0a2178fc613d9f633dcbd2ed856528bd09f66c",
+  "qualification": {
+    "biological_compartments_verified": false,
+    "complete_cell_or_connectome": false,
+    "independent_annotation_validation": false,
+    "model_promotion": false,
+    "physiological_polarity_or_weight_assigned": false,
+    "runtime_activated": false,
+    "source_tokens_are_nullable_literal_strings": true,
+    "true_cell_subtypes_verified": false
+  },
+  "role_summaries": {
+    "post_synaptic_partner": {
+      "by_source_soma_morphology": {
+        "SPINY_ATYPICAL": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 22657,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 142
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 211,
+            "AXON": 23,
+            "CILIA": 1,
+            "DENDRITE": 21948,
+            "SOMA": 474
+          },
+          "participating_selected_segments": 1435,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 211,
+            "AXON": 23,
+            "CILIA": 1,
+            "DENDRITE": 21950,
+            "SOMA": 474,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 142,
+            "unsupported": 0
+          }
+        },
+        "SPINY_STELLATE": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 5139,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 35
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 48,
+            "AXON": 1,
+            "CILIA": 0,
+            "DENDRITE": 4980,
+            "SOMA": 110
+          },
+          "participating_selected_segments": 188,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 48,
+            "AXON": 1,
+            "CILIA": 0,
+            "DENDRITE": 4980,
+            "SOMA": 110,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 35,
+            "unsupported": 0
+          }
+        },
+        "UNCLASSIFIED_NEURON": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 1981,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 392
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 21,
+            "AXON": 1,
+            "CILIA": 1,
+            "DENDRITE": 1795,
+            "SOMA": 163
+          },
+          "participating_selected_segments": 387,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 21,
+            "AXON": 1,
+            "CILIA": 1,
+            "DENDRITE": 1796,
+            "SOMA": 163,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 392,
+            "unsupported": 0
+          }
+        }
+      },
+      "cross_shard_endpoint_by_token_status": [
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "cross_shard_internal_stability_gate": false,
+      "cross_shard_keys_with_endpoint_or_known_token_conflict": 0,
+      "cross_shard_repeated_keys": 2,
+      "cross_shard_stable_endpoint_and_recognized_token": 2,
+      "eligible_role_site_keys": 30346,
+      "endpoint_by_token_status": [
+        [
+          29777,
+          569,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "endpoint_status": {
+        "endpoint_conflict": 0,
+        "endpoint_consistent": 30346,
+        "endpoint_missing": 0
+      },
+      "endpoint_status_row_order": [
+        "endpoint_consistent",
+        "endpoint_missing",
+        "endpoint_conflict"
+      ],
+      "occurrence_source_token_counts": {
+        "AIS": 280,
+        "AXON": 25,
+        "CILIA": 2,
+        "DENDRITE": 28726,
+        "SOMA": 747,
+        "empty": 0,
+        "null": 0,
+        "source_UNKNOWN": 569,
+        "unsupported": 0
+      },
+      "occurrences_all_source_rows_for_keys": 30349,
+      "repeat_endpoint_by_token_status": [
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "repeat_keys": 3,
+      "source_token_status": {
+        "consistent_known_token": 29777,
+        "known_label_conflict": 0,
+        "not_fully_labeled": 569
+      },
+      "stable_endpoint_and_recognized_token_keys": 29777,
+      "token_status_column_order": [
+        "consistent_known_token",
+        "not_fully_labeled",
+        "known_label_conflict"
+      ],
+      "within_shard_repeated_keys": [
+        1,
+        0
+      ]
+    },
+    "pre_synaptic_site": {
+      "by_source_soma_morphology": {
+        "SPINY_ATYPICAL": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 622,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 33
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 7,
+            "AXON": 96,
+            "CILIA": 0,
+            "DENDRITE": 436,
+            "SOMA": 83
+          },
+          "participating_selected_segments": 427,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 7,
+            "AXON": 96,
+            "CILIA": 0,
+            "DENDRITE": 436,
+            "SOMA": 83,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 33,
+            "unsupported": 0
+          }
+        },
+        "SPINY_STELLATE": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 135,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 6
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 0,
+            "AXON": 11,
+            "CILIA": 0,
+            "DENDRITE": 100,
+            "SOMA": 24
+          },
+          "participating_selected_segments": 83,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 0,
+            "AXON": 11,
+            "CILIA": 0,
+            "DENDRITE": 100,
+            "SOMA": 24,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 6,
+            "unsupported": 0
+          }
+        },
+        "UNCLASSIFIED_NEURON": {
+          "consistent_endpoint_site_key_token_status": {
+            "consistent_known_token": 129,
+            "known_label_conflict": 0,
+            "not_fully_labeled": 62
+          },
+          "consistent_endpoint_stable_recognized_site_tokens": {
+            "AIS": 0,
+            "AXON": 25,
+            "CILIA": 0,
+            "DENDRITE": 73,
+            "SOMA": 31
+          },
+          "participating_selected_segments": 102,
+          "rare_endpoint_occurrence_source_tokens": {
+            "AIS": 0,
+            "AXON": 25,
+            "CILIA": 0,
+            "DENDRITE": 74,
+            "SOMA": 31,
+            "empty": 0,
+            "null": 0,
+            "source_UNKNOWN": 62,
+            "unsupported": 0
+          }
+        }
+      },
+      "cross_shard_endpoint_by_token_status": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "cross_shard_internal_stability_gate": false,
+      "cross_shard_keys_with_endpoint_or_known_token_conflict": 0,
+      "cross_shard_repeated_keys": 0,
+      "cross_shard_stable_endpoint_and_recognized_token": 0,
+      "eligible_role_site_keys": 987,
+      "endpoint_by_token_status": [
+        [
+          886,
+          101,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "endpoint_status": {
+        "endpoint_conflict": 0,
+        "endpoint_consistent": 987,
+        "endpoint_missing": 0
+      },
+      "endpoint_status_row_order": [
+        "endpoint_consistent",
+        "endpoint_missing",
+        "endpoint_conflict"
+      ],
+      "occurrence_source_token_counts": {
+        "AIS": 7,
+        "AXON": 132,
+        "CILIA": 0,
+        "DENDRITE": 610,
+        "SOMA": 138,
+        "empty": 0,
+        "null": 0,
+        "source_UNKNOWN": 101,
+        "unsupported": 0
+      },
+      "occurrences_all_source_rows_for_keys": 988,
+      "repeat_endpoint_by_token_status": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "repeat_keys": 1,
+      "source_token_status": {
+        "consistent_known_token": 886,
+        "known_label_conflict": 0,
+        "not_fully_labeled": 101
+      },
+      "stable_endpoint_and_recognized_token_keys": 886,
+      "token_status_column_order": [
+        "consistent_known_token",
+        "not_fully_labeled",
+        "known_label_conflict"
+      ],
+      "within_shard_repeated_keys": [
+        1,
+        0
+      ]
+    }
+  },
+  "selected_eligible_numeric_site_ids_observed_in_both_role_namespaces_not_merged": 0,
+  "selected_segments_overlap_with_previous_named_population": 0,
+  "selected_segments_participating_in_any_raw_role": {
+    "SPINY_ATYPICAL": 1438,
+    "SPINY_STELLATE": 189,
+    "UNCLASSIFIED_NEURON": 402
+  },
+  "selected_source_soma_morphology_counts": {
+    "SPINY_ATYPICAL": 1470,
+    "SPINY_STELLATE": 189,
+    "UNCLASSIFIED_NEURON": 653
+  },
+  "source_endpoint_qc": [
+    {
+      "both_missing": 0,
+      "missing_post": 22344,
+      "missing_pre": 13235,
+      "records": 998235
+    },
+    {
+      "both_missing": 0,
+      "missing_post": 22351,
+      "missing_pre": 13383,
+      "records": 998694
+    }
+  ],
+  "sources": {
+    "license": "CC BY 4.0",
+    "provider": "H01 public release, Google Research and Lichtman Laboratory (Harvard University)",
+    "soma_release": {
+      "equal_unique_representatives": 45079,
+      "generation": "1634603773378964",
+      "rows": 49379,
+      "sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+      "size": 6258384,
+      "url": "https://storage.googleapis.com/h01-release/data/20210601/c3/tables/somas.csv?generation=1634603773378964"
+    },
+    "source_page": "https://h01-release.storage.googleapis.com/data.html",
+    "synapse_export_shards": [
+      {
+        "generation": "1691593249270082",
+        "records": 998235,
+        "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+        "size": 197344616,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082"
+      },
+      {
+        "generation": "1691593311327289",
+        "records": 998694,
+        "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+        "size": 197434059,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000001?generation=1691593311327289"
+      }
+    ]
+  }
+}
