@@ -1,0 +1,40 @@
+{
+  "kind": "adaptive_checkpoint_boundary_synthetic_cpu_v1",
+  "main_commit": "5c2a30fa9899139ab7b601b8d06a889ca5b839ee",
+  "adaptive_staged_commit": "79bc7261c9b8a25d7b517211e200858f05be7520",
+  "source_pins": {
+    "bridge": "3955750cd641716b5d35617e313f338b4ab270a8",
+    "procedural_proof": "4ed87c7163a0d342b087e2f433b02b7ce8269646",
+    "adaptive": "52a5506477135a568e10d0d209d66cee5c010555"
+  },
+  "prior_538_bridge_actual_ci": {
+    "run_id": 52084795002,
+    "jobs": {
+      "ubuntu-latest-3.11": "success",
+      "windows-latest-3.11": "success",
+      "macos-15-3.11": "success"
+    },
+    "is_new_adaptive_boundary_result": false
+  },
+  "current_bridge_source_pins_verified": 22,
+  "synthetic_tests_passed": 5,
+  "synthetic_tests_failed": 0,
+  "synthetic_weight_occupancies": 31,
+  "resident_mode_cases": 62,
+  "logical_weight_positions": 2604,
+  "cap_refusal_cases": 62,
+  "additional_pre_enumeration_refusal_verified": true,
+  "transport_resident_policy_difference_counts": [
+    19,
+    20
+  ],
+  "signed_zero_and_no_alias_verified": true,
+  "wrong_binding_shape_dtypes_rejected": true,
+  "unchanged_v1_wire_bytes": true,
+  "actual_adaptive_engine_probe": "NOT_RUN_TORCH_UNAVAILABLE",
+  "mandatory_actual_test_discovered": true,
+  "actual_adaptive_engine_results": null,
+  "actual_new_gpu_or_ssd_benchmark": false,
+  "default_changed": false,
+  "prior_audit_manifest_sha256": "81f4a64d47d6b3582873136e8f46edca7faf46c3354fb2cee06ef3e604ec64d8"
+}

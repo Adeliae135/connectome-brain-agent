@@ -128,3 +128,7 @@ evaluation/adaptive_exact_field_storage.py -text
 evaluation/results/adaptive_exact_field_storage_cpu.json -text
 evaluation/results/adaptive_exact_field_storage_cpu.manifest.json -text
 tests/test_adaptive_exact_field_storage.py -text
+scripts/adaptive_checkpoint_boundary_probe.py -text
+tests/test_adaptive_checkpoint_boundary.py -text
+docs/ADAPTIVE_CHECKPOINT_BOUNDARY.md -text
+benchmarks/results/adaptive_checkpoint_boundary_cpu.json -text
