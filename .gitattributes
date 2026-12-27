@@ -95,3 +95,5 @@ evaluation/results/native_metal_gpu_horizon1024_namespace_m4.manifest.json -text
 evaluation/results/native_metal_contiguous_budget_65k_qc.json -text
 evaluation/results/native_metal_contiguous_budget_65k_manifest.json -text
 evaluation/native_metal_learning_chunk.py -text
+evaluation/results/native_cuda_budget_identity_long_131k_t4_qc.json -text
+evaluation/results/native_cuda_budget_identity_long_131k_t4_provenance.json -text
