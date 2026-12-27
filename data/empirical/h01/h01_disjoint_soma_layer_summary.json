@@ -1,0 +1,417 @@
+{
+  "aggregate_anchors_sha256": {
+    "h01_anatomical_intake_summary.json": "5bd04238556917e75854fff8260d0054f976bc0d6e21b6cee9efb58e699459b0",
+    "h01_network_reconciliation_summary.json": "c2949aa31de8f135d28248189c1d1c5665925912d41aee7c9f9d437f8c273555",
+    "h01_two_shard_summary.json": "8b2c070575e57b948614c673680771174bddd140510e831047a9f603460d2889"
+  },
+  "all_excluded_vertex_overlap_in_folds": 0,
+  "base_commit": "82ece5473929d02eee1e6ec0b980a4bca775741b",
+  "base_tree": "8d3b54c12c5153162a07306403cab87912d529fe",
+  "between_fold_vertex_overlap": 0,
+  "cross_fold_excluded": {
+    "directed_segment_pairs": 496,
+    "participating_segments": 916,
+    "site_pair_records": 503
+  },
+  "duplicate_raw_site_pairs": 0,
+  "folds": {
+    "A": {
+      "directed_segment_pairs": 281,
+      "directions_matrix_pre_rows_post_columns_L1_to_L6": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          85,
+          31,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          11,
+          40,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          18
+        ]
+      ],
+      "layer_coverage": {
+        "both_known": {
+          "directions": 268,
+          "records": 278
+        },
+        "neither_known": {
+          "directions": 2,
+          "records": 2
+        },
+        "post_only_known": {
+          "directions": 8,
+          "records": 8
+        },
+        "pre_only_known": {
+          "directions": 3,
+          "records": 3
+        }
+      },
+      "participating_segments": 513,
+      "records_matrix_pre_rows_post_columns_L1_to_L6": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          32,
+          2,
+          3,
+          0
+        ],
+        [
+          0,
+          11,
+          42,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          23
+        ]
+      ],
+      "secondary_null": {
+        "eligible_nonself_fully_labeled_directions": 268,
+        "nonself_directions_excluded_unknown": 13,
+        "null_ge_observed": 0,
+        "null_max": 88,
+        "null_mean": 68.56956956956957,
+        "null_min": 51,
+        "null_sum": 68501,
+        "permutations": 999,
+        "positive": true,
+        "same_soma_layer_directions": 193,
+        "self_directions_excluded": 0,
+        "status": "scored",
+        "upper_tail_p": 0.001
+      },
+      "segments_by_named_morphology": {
+        "INTERNEURON": 108,
+        "PYRAMIDAL": 405
+      },
+      "segments_by_source_soma_layer_L1_to_L6": [
+        0,
+        194,
+        121,
+        78,
+        59,
+        48
+      ],
+      "segments_without_single_source_soma_layer": 13,
+      "site_pair_records": 291
+    },
+    "B": {
+      "directed_segment_pairs": 262,
+      "directions_matrix_pre_rows_post_columns_L1_to_L6": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          28,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9,
+          40,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "layer_coverage": {
+        "both_known": {
+          "directions": 256,
+          "records": 257
+        },
+        "neither_known": {
+          "directions": 4,
+          "records": 4
+        },
+        "post_only_known": {
+          "directions": 2,
+          "records": 2
+        },
+        "pre_only_known": {
+          "directions": 0,
+          "records": 0
+        }
+      },
+      "participating_segments": 486,
+      "records_matrix_pre_rows_post_columns_L1_to_L6": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          28,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9,
+          41,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "secondary_null": {
+        "eligible_nonself_fully_labeled_directions": 256,
+        "nonself_directions_excluded_unknown": 6,
+        "null_ge_observed": 0,
+        "null_max": 95,
+        "null_mean": 69.47247247247248,
+        "null_min": 51,
+        "null_sum": 69403,
+        "permutations": 999,
+        "positive": true,
+        "same_soma_layer_directions": 171,
+        "self_directions_excluded": 0,
+        "status": "scored",
+        "upper_tail_p": 0.001
+      },
+      "segments_by_named_morphology": {
+        "INTERNEURON": 116,
+        "PYRAMIDAL": 370
+      },
+      "segments_by_source_soma_layer_L1_to_L6": [
+        0,
+        190,
+        128,
+        71,
+        62,
+        26
+      ],
+      "segments_without_single_source_soma_layer": 9,
+      "site_pair_records": 263
+    }
+  },
+  "historical_raw_selection_receipt_matched": true,
+  "kind": "h01_disjoint_soma_layer_intake_v2",
+  "merged_source_git_blobs": {
+    "h01_annotation_identity.py": "fe646d688f5dd911414d1464fd86fb884ce3ad24",
+    "h01_annotation_type_crosscheck.py": "e292adf4fcb794716dcac9d27d35f5f0e8e92c74",
+    "h01_network_reconciliation.py": "116949eba882f5e3fb05773e3f46163b4a06b46e",
+    "h01_relationship_probe.py": "10f92ab5e55aef454018284d85f3e07fd888a513",
+    "h01_soma_link_proof.py": "e156e1347c0a8bd1d0ad3f2445b08774f3892481",
+    "h01_two_shard.py": "1b19a4978837de6a18685d8d477cffecf46e56fa",
+    "h01_unsigned_proof.py": "a3717f90ad22f2b95611f7d6bdbe42cdc8d84056"
+  },
+  "named_raw_union": {
+    "directed_segment_pairs": 1067,
+    "participating_segments": 1786,
+    "site_pair_records": 1085
+  },
+  "old_component_excluded": {
+    "directed_segment_pairs": 14,
+    "participating_segments": 15,
+    "site_pair_records": 14
+  },
+  "other_tied_maximum_excluded": {
+    "directed_segment_pairs": 14,
+    "participating_segments": 15,
+    "site_pair_records": 14
+  },
+  "overlapping_named_directions_between_shards": 7,
+  "prescore_amendment_sha256": "c5ddf20e4c01b03a4e8a781a9beccc27ef0778fc0c50cbc7c5f77059bdb79673",
+  "previous_component_discrepant_raw_pairs_not_reconciled": 3,
+  "previous_component_unavailable_ordered_pairs_not_reconciled": 15,
+  "previous_vertex_overlap_in_folds": 0,
+  "protocol_sha256": "202e641284f43e8ca321723b81f760ae8ba153eac48fe8859229c8c370e645e0",
+  "qualification": {
+    "atlas_region_assigned": false,
+    "complete_cell_identity_established": false,
+    "independent_specimen_replication": false,
+    "model_promotion": false,
+    "old_aggregate_promoted": false,
+    "physiological_sign_weight_or_delay_assigned": false,
+    "raw_site_pairs_independently_matched_in_relationship_indexes_for_this_study": 0,
+    "runtime_activated": false,
+    "scope": "raw-export directed segment pairs joined to source soma layer; counts are not densities",
+    "synapse_layer_assigned": false
+  },
+  "same_layer_contrast_supported_in_both_within_sample_folds": true,
+  "source_endpoint_qc": [
+    {
+      "both_missing": 0,
+      "missing_post": 22344,
+      "missing_pre": 13235,
+      "records": 998235
+    },
+    {
+      "both_missing": 0,
+      "missing_post": 22351,
+      "missing_pre": 13383,
+      "records": 998694
+    }
+  ],
+  "sources": {
+    "license": "CC BY 4.0",
+    "provider": "H01 public release, Google Research and Lichtman Laboratory (Harvard University)",
+    "soma_release": {
+      "equal_unique_representatives": 45079,
+      "generation": "1634603773378964",
+      "rows": 49379,
+      "sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+      "size": 6258384,
+      "url": "https://storage.googleapis.com/h01-release/data/20210601/c3/tables/somas.csv?generation=1634603773378964"
+    },
+    "source_page": "https://h01-release.storage.googleapis.com/data.html",
+    "synapse_export_shards": [
+      {
+        "generation": "1691593249270082",
+        "records": 998235,
+        "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+        "size": 197344616,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000000?generation=1691593249270082"
+      },
+      {
+        "generation": "1691593311327289",
+        "records": 998694,
+        "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+        "size": 197434059,
+        "url": "https://storage.googleapis.com/h01-release/data/20210729/c3/synapses/exported/export000000000001?generation=1691593311327289"
+      }
+    ]
+  },
+  "unique_raw_site_pair_records_checked": 1996929,
+  "v1_gate": {
+    "largest_segments_per_component": 15,
+    "reason": "largest_weak_component_not_unique",
+    "status": "stopped_before_layer_scoring",
+    "tied_maxima": 2,
+    "v1_implementation_sha256": "123a6c7bbf24d384b45d90464125b41e810eb3dff3a43006992f5297394b204c"
+  }
+}
