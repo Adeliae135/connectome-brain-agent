@@ -230,3 +230,8 @@ scripts/active_mask_compaction_cpu.py -text
 scripts/active_mask_compaction_actual_cpu.py -text
 scripts/active_mask_compaction_host_probe.py -text
 benchmarks/results/active_mask_compaction_host_cpu.json -text
+scripts/mixed_active_projection_workloads.py -text
+scripts/mixed_active_projection_cpu.py -text
+scripts/mixed_active_projection_prereg.py -text
+scripts/mixed_active_projection_actual_cpu.py -text
+benchmarks/results/mixed_active_projection_preregistered.json -text
