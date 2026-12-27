@@ -244,3 +244,12 @@ evaluation/fixtures/independent_adaptive_19s_synthetic.json -text
 evaluation/results/human_noise_adaptive_long_transport_receipt.json -text
 evaluation/results/human_noise_adaptive_checkpoint_synthetic.json -text
 evaluation/results/human_noise_adaptive_checkpoint_root_posix.json -text
+evaluation/metal_contiguous_budget.py -text
+evaluation/native_metal_contiguous_budget.py -text
+evaluation/native_metal_contiguous_budget_benchmark.py -text
+evaluation/native_metal_streamed_drive.py -text
+evaluation/metal_deferred_zero_reward_emission.py -text
+tests/metal_deferred_emission_host_fixture.cpp -text
+tests/test_metal_deferred_zero_reward_emission_host.py -text
+docs/MPS_DEFERRED_ZERO_REWARD_EMISSION.md -text
+benchmarks/results/metal_deferred_zero_reward_emission_host.json -text
