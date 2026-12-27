@@ -1,0 +1,187 @@
+{
+  "blocked_public_documentation_attempts": [
+    {
+      "observed": "CAPTCHA; no alternate access",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11718559/"
+    },
+    {
+      "observed": "sign-in; no login or alternate access",
+      "url": "https://colab.sandbox.google.com/gist/jbms/1ec1192c34ec816c2c517a3b51a8ed6c/h01_data_access.ipynb"
+    }
+  ],
+  "kind": "h01_release_semantic_sources_v1",
+  "local_metadata_rechecked": {
+    "raw_avro_header_schemas": [
+      {
+        "generation": "1691593249270082",
+        "gs_path": "gs://h01-release/data/20210729/c3/synapses/exported/export000000000000",
+        "header_metadata_keys": [
+          "avro.codec",
+          "avro.schema"
+        ],
+        "schema_role_facts": {
+          "post_synaptic_partner": {
+            "class_label_doc_present": false,
+            "class_label_type": [
+              "null",
+              "string"
+            ],
+            "tags_field_present": false
+          },
+          "pre_synaptic_site": {
+            "class_label_doc_present": false,
+            "class_label_type": [
+              "null",
+              "string"
+            ],
+            "tags_field_present": false
+          }
+        },
+        "sha256": "e6176e0c282a408faa4c804bd63ab50998143f7203d0937cde13746b427123cd",
+        "size_bytes": 197344616,
+        "sorted_compact_schema_json_sha256": "708cb00f43fe2c1d310170b7851837db42ecd094be30fd7cac6f46fe5cf0bed8"
+      },
+      {
+        "generation": "1691593311327289",
+        "gs_path": "gs://h01-release/data/20210729/c3/synapses/exported/export000000000001",
+        "header_metadata_keys": [
+          "avro.codec",
+          "avro.schema"
+        ],
+        "schema_role_facts": {
+          "post_synaptic_partner": {
+            "class_label_doc_present": false,
+            "class_label_type": [
+              "null",
+              "string"
+            ],
+            "tags_field_present": false
+          },
+          "pre_synaptic_site": {
+            "class_label_doc_present": false,
+            "class_label_type": [
+              "null",
+              "string"
+            ],
+            "tags_field_present": false
+          }
+        },
+        "sha256": "76c9edfbd4e34ed6fad206173ee2238586ebc404fedea68a5967b30ed44d716d",
+        "size_bytes": 197434059,
+        "sorted_compact_schema_json_sha256": "708cb00f43fe2c1d310170b7851837db42ecd094be30fd7cac6f46fe5cf0bed8"
+      }
+    ],
+    "soma_table": {
+      "generation": "1634603773378964",
+      "gs_path": "gs://h01-release/data/20210601/c3/tables/somas.csv",
+      "header_columns": [
+        "soma_id",
+        "base_seg_id",
+        "c2_rep_strict",
+        "c2_rep_manual",
+        "c3_rep_strict",
+        "c3_rep_manual",
+        "proofread_104_rep",
+        "x",
+        "y",
+        "z",
+        "celltype",
+        "layer"
+      ],
+      "sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+      "size_bytes": 6258384
+    },
+    "synapse_annotation_metadata": {
+      "annotation_dimensions": {
+        "x": [
+          8e-09,
+          "m"
+        ],
+        "y": [
+          8e-09,
+          "m"
+        ],
+        "z": [
+          3.3e-08,
+          "m"
+        ]
+      },
+      "sha256": "3b81ffe96235db87df8c906cce615a386342fa28a8bc4d9b8ab18068d30cdd35",
+      "size_bytes": 5955
+    },
+    "viewer": {
+      "explicit_visualization_label_codes_zero_to_five": {
+        "0": "axon",
+        "1": "dendrite",
+        "2": "astrocyte",
+        "3": "soma",
+        "4": "cilium",
+        "5": "AIS"
+      },
+      "sha256": "e77db7b5e2454062a8161563632e6a7b780fed88bac3e188fa8095fb4f53ccea",
+      "size_bytes": 12428,
+      "subcompartment_annotation_source": "precomputed://gs://h01-release/data/20210601/c3/subcompartments/annotations",
+      "workspace_dimensions": {
+        "x": [
+          8e-09,
+          "m"
+        ],
+        "y": [
+          8e-09,
+          "m"
+        ],
+        "z": [
+          3.3e-08,
+          "m"
+        ]
+      }
+    }
+  },
+  "official_sources": [
+    {
+      "scope": "June 2021 six-class product and July 2021 raw export paths; EM sampling; CC BY 4.0",
+      "url": "https://h01-release.storage.googleapis.com/data.html"
+    },
+    {
+      "scope": "author code index",
+      "url": "https://h01-release.storage.googleapis.com/code.html"
+    },
+    {
+      "scope": "role-specific class_label queried as structure, AIS literal, synapse voxel scale; exact July export equivalence unknown",
+      "url": "https://github.com/ashapsoncoe/h01/blob/7d9d435d5da7eed6ac01462d605c694ee1d3fef5/get_connection_type_accuracy_summary_table.py"
+    },
+    {
+      "scope": "different author analysis input; true coordinate substitution",
+      "url": "https://github.com/ashapsoncoe/h01/blob/a469c5b4fdc83e30554ecd83b4b131e9279e4848/classify_layers_all_segments.py"
+    },
+    {
+      "scope": "different author JSON coordinate conversion",
+      "url": "https://github.com/ashapsoncoe/h01/blob/a469c5b4fdc83e30554ecd83b4b131e9279e4848/get_circular_cluster_bounds.py"
+    },
+    {
+      "scope": "method context, not validation of these site labels",
+      "url": "https://research.google/pubs/neuronal-subcompartment-classification-and-merge-error-correction/"
+    },
+    {
+      "scope": "publication reference only",
+      "url": "https://doi.org/10.1126/science.adk4858"
+    },
+    {
+      "scope": "provider 2024 synapse validation dataset metadata only; no acquisition",
+      "url": "https://doi.org/10.5281/zenodo.10864205"
+    }
+  ],
+  "qualification": {
+    "exact_cached_csv_coordinate_units_or_frame_verified": false,
+    "exact_july_export_numeric_to_string_crosswalk_verified": false,
+    "june_c3_visualization_numeric_label_meanings_documented": true,
+    "model_promoted": false,
+    "new_raw_data_acquired": false,
+    "physical_distances_or_atlas_regions_qualified": false,
+    "previous_statistical_results_changed": false,
+    "selected_site_compartment_correctness_verified": false,
+    "structural_intent_of_role_class_label_supported_by_author_code": true
+  },
+  "review_date_utc": "2026-12-27",
+  "review_document_sha256": "8590d2a4ccd7166b4d875cb7e252dd4534b4b74bd35696b654a35c600c0606a4"
+}
