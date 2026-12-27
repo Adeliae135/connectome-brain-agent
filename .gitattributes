@@ -132,3 +132,17 @@ scripts/adaptive_checkpoint_boundary_probe.py -text
 tests/test_adaptive_checkpoint_boundary.py -text
 docs/ADAPTIVE_CHECKPOINT_BOUNDARY.md -text
 benchmarks/results/adaptive_checkpoint_boundary_cpu.json -text
+scripts/osf_aal_qc_actual.py -text
+scripts/osf_aal_descriptive_qc.py -text
+data/empirical/osf_human_aal/actual_acquisition_qc_report.json -text
+docs/OSF_HUMAN_AAL_ACQUISITION.md -text
+data/empirical/osf_human_aal/frozen_manifest.json -text
+scripts/osf_aal_qc.py -text
+data/empirical/osf_human_aal/registry_metadata_entry.json -text
+scripts/fish1_static_qc.py -text
+docs/FISH1_STATIC_ARCHIVE_QC.md -text
+data/empirical/fish1_static/frozen_manifest.json -text
+data/empirical/fish1_static/actual_structural_qc.json -text
+docs/FISH1_STATIC_ACTUAL_QC.md -text
+tests/test_fish1_static_qc.py -text
+tests/test_osf_aal_actual_qc.py -text

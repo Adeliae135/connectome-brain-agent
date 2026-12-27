@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory", "allen-synphys-human-mouse", "flywire-shiu-v783-author-model"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory", "allen-synphys-human-mouse", "flywire-shiu-v783-author-model", "osf-yw5vf-human-aal-probabilistic-tractography", "fish1-static-ten-hmi-analysis"}
     flywire=next(x for x in records if x["dataset_id"]=="flywire-shiu-v783-author-model")
     assert flywire["species"]==["Drosophila melanogaster"]
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
@@ -362,3 +362,25 @@ def test_allen_synphys_actual_aggregate():
     q = r["aggregate_verification"]
     assert q["ordered_pair_records"] == 123506 and q["human_confirmed_synapse_records"] == 487
     assert q["mouse_confirmed_synapse_records"] == 2810 and q["model_promotion"] is False
+
+def test_bounded_actual_source_pilots_remain_distinct_and_not_integrated():
+    records = {r["dataset_id"]: r for r in load_registry()["datasets"]}
+    assert records["fish1-zebrafish-connectome"]["integration_status"] == "metadata_registered"
+    osf = records["osf-yw5vf-human-aal-probabilistic-tractography"]
+    fish = records["fish1-static-ten-hmi-analysis"]
+    assert osf["species"] == ["human"] and osf["spatial_scale"] == "macro"
+    assert fish["species"] == ["Danio rerio"] and fish["spatial_scale"] == "micro"
+    assert all(r["integration_status"] == "acquired_verified_not_integrated" for r in (osf, fish))
+    a, b = osf["pilot_acquisition"], fish["pilot_acquisition"]
+    assert a["files_verified"] == 11 and a["bytes"] == 721570
+    assert a["normalized_matrices"] == a["raw_count_matrices"] == 5 < a["source_cohort_matrix_pairs"] == 88
+    assert a["source_integrity_pass"] and a["normalized_descriptive_qc_pass"]
+    assert a["raw_count_semantic_qc_pass"] is False
+    assert a["raw_count_positions"] == 5 * 90 * 90
+    assert 0 < a["fractional_raw_count_positions"] < a["raw_count_positions"]
+    assert b["files_verified"] == 2 and b["bytes"] == 4955002
+    assert b["source_integrity_pass"] and b["bounded_descriptive_qc_completed"]
+    assert b["ten_valid_mapping_pairs"] == 182070 and b["ten_invalid_mapping_rows"] == 4982
+    assert b["hmi_unique_workbook_ids"] == 999
+    assert b["hmi_direction_pair_overlap"] == 2
+    assert all(not r["biological_validation_established"] and not r["model_promotion"] for r in (a, b))

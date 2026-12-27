@@ -1,0 +1,45 @@
+{
+  "dataset_id": "osf-yw5vf-human-aal-probabilistic-tractography",
+  "display_name": "Škoch et al. — human AAL probabilistic-tractography structural connectivity matrices (OSF YW5VF)",
+  "source_kind": "dataset",
+  "species": [
+    "human"
+  ],
+  "brain_regions": [
+    "90 non-cerebellar AAL ROIs; source ROI_MNI_v4 ordering"
+  ],
+  "spatial_scale": "macro",
+  "modalities": [
+    "diffusion MRI",
+    "probabilistic tractography"
+  ],
+  "data_types": [
+    "ROI-to-ROI streamline reach fraction",
+    "un-normalized streamline counts",
+    "source ordered ROI names"
+  ],
+  "temporal_resolution": {
+    "available": false,
+    "description": "Static tractography-derived structural estimates, not neural activity."
+  },
+  "source_url": "https://doi.org/10.17605/OSF.IO/YW5VF",
+  "access_mode": "public_download",
+  "license": {
+    "status": "verified_for_release",
+    "label": "CC BY 4.0",
+    "notes": "Official OSF public project yw5vf license 563c1cf88c5e4a3877f9e96a; 2022 publication DOI 10.1038/s41597-022-01596-9. File version 1 pins recorded metadata-only; direct HEAD redirected then timed out; no raw bytes acquired. Preserve attribution."
+  },
+  "simulator_roles": [
+    "candidate human macro-scale regional structural priors",
+    "independent structural atlas-mapping and matrix QA"
+  ],
+  "integration_status": "metadata_registered",
+  "priority": "high",
+  "limitations": [
+    "Not HCP; independent Czech study source. No individual-level demographic or clinical file access.",
+    "Probabilistic tractography is indirect; seeded ROI-to-visited ROI asymmetry is not physical axonal direction.",
+    "Streamline counts/fractions are neither axon counts nor synaptic conductance or E/I. Cerebellum excluded.",
+    "Row sums need not equal one because a sampled streamline may enter multiple or no other ROIs.",
+    "Prospective 5-pair + ordered-label pilot 721,570 bytes pinned; download and actual validation blocked by downstream timeout/read-only storage. No integration or model training."
+  ]
+}
