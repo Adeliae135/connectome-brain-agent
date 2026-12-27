@@ -1,0 +1,44 @@
+{
+  "schema": "adelie-scalable-binary-checkpoint-synthetic-design-v1",
+  "status": "synthetic_in_memory_contract_tests_pass_no_durable_backend",
+  "scope": {
+    "origin": "synthetic_only",
+    "actual_long_or_real_run": false,
+    "backend_upload": false,
+    "provider_persistence_verified": false
+  },
+  "format": {
+    "dtype": "<f8",
+    "max_native_bins": 950000,
+    "max_common_per_profile": 190000,
+    "max_events_per_profile": 1900000,
+    "max_part_bytes": 262144,
+    "max_parts": 256,
+    "max_array_bytes": 41943040,
+    "max_manifest_bytes": 131072,
+    "common_voltage_two_profiles_bytes": 3040000,
+    "representative_210_events_each_array_bytes": 3043392,
+    "theoretical_two_profile_max_array_bytes": 33440032,
+    "theoretical_max_section_parts": 130
+  },
+  "actual_test": {
+    "discovered": 7,
+    "passed": 7,
+    "elapsed_seconds": 0.034,
+    "scope": "fresh small purely synthetic in-memory mock",
+    "bitwise_binary_roundtrip": true,
+    "signed_zero_preserved": true,
+    "candidate_receipt_witness_before_finer": true,
+    "missing_or_stale_head_refused": true,
+    "tampered_length_hash_extra_part_refused": true,
+    "modified_completed_prefix_and_changed_partition_refused": true,
+    "unknown_pending_lease_terminal_charged": true,
+    "global_cap_not_reset": true
+  },
+  "limits": [
+    "No physical durable backend, actual local staging, owner identity verification or external storage implementation.",
+    "Content-addressed checks detect corruption with an independently retained trusted head, not malicious replacement of entire trust chain.",
+    "The long experiment remains transport-lost. No prior or real data used, and no new numerical fit."
+  ],
+  "no_model_promotion": true
+}

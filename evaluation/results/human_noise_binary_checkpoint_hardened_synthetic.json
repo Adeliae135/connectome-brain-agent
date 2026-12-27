@@ -1,0 +1,49 @@
+{
+  "schema": "adelie-scalable-binary-checkpoint-synthetic-hardening-v2",
+  "status": "mock_contract_adversarial_hardening_verified_no_backend",
+  "prior": {
+    "code_blob": "5c9118bf760e2ce4a82a11105cfefbb749500683",
+    "test_blob": "7039c06d181ac5fbe384edd38106f02b79fa8c4c",
+    "result_blob": "5f6568948922b09876fb968f0f3b4cf165fe18f3",
+    "result_preserved_exact": true
+  },
+  "diff": {
+    "bytes": 21036,
+    "sha256": "4b76b2621270246e5d172d7a51f3cbe7bc186f6197053136420c354d583338a7",
+    "code_added": 55,
+    "code_removed": 20,
+    "test_added": 139,
+    "test_removed": 6
+  },
+  "actual_test": {
+    "discovered": 11,
+    "passed": 11,
+    "elapsed_seconds": 0.076,
+    "scope": "small synthetic in-memory contract only",
+    "original_tests_retained": 7,
+    "additional_adversarial_tests": 4
+  },
+  "hardening": {
+    "candidate_receipt_and_budget_frozen_all_finer_transitions": true,
+    "immutable_initial_live_state_pin": true,
+    "actual_fixture_binding_verified": false,
+    "wall_charge_elapsed_guard": true,
+    "lease_start_wall_immutable": true,
+    "terminal_exact_lost_lease_and_charge": true,
+    "unknown_cpu_fabrication_rejected": true,
+    "version2_incompatible_with_unverified_v1_snapshot": true
+  },
+  "limits": {
+    "provider_durability_proven": false,
+    "actual_external_witness": false,
+    "raw_or_human_access": false,
+    "long_run": false,
+    "model_promotion": false
+  },
+  "notes": [
+    "Recomputed candidate receipt with changed budget rejected in finer reserve, claim, commit and lost-lease transition despite identical candidate arrays.",
+    "Synthetic original initial state/content pin binds finer init to generation zero, not to an external authenticated fixture or solver computation.",
+    "Unknown terminal reservation charge can conservatively exceed elapsed clock, explicitly not actual consumed wall time. Active commits require elapsed wall consistency.",
+    "Prior original transport-lost and synthetic v1 receipts remain exact historical evidence; neither is rerun."
+  ]
+}
