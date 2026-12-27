@@ -154,3 +154,5 @@ data/empirical/fish1_static/hmi_output_topology_actual.json -text
 docs/FISH1_HMI_OUTPUT_TOPOLOGY_ACTUAL.md -text
 tests/test_fish1_hmi_actual_report.py -text
 data/microconnectome/h01_unsigned_proof.py -text
+data/microconnectome/h01_sparse_transport.py -text
+data/microconnectome/h01_hybrid_transport.py -text
