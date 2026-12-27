@@ -168,3 +168,13 @@ tests/test_native_cuda_single_pass_learning_plan.py -text
 tests/test_native_cuda_single_pass_learning_projection.py -text
 evaluation/results/native_cuda_single_pass_learning_long_t4_qc.json -text
 evaluation/results/native_cuda_single_pass_learning_long_t4_provenance.json -text
+benchmarks/results/adaptive_verified_binding_lifecycle_cpu.json -text
+benchmarks/results/adaptive_weight_vectorized_cpu.json -text
+benchmarks/results/adaptive_weight_vectorized_one_shot_cpu.json -text
+scripts/adaptive_verified_binding_engine_probe.py -text
+scripts/adaptive_verified_binding_lifecycle.py -text
+scripts/adaptive_weight_materialize_vectorized.py -text
+scripts/adaptive_weight_vectorized_one_shot.py -text
+tests/test_adaptive_verified_binding_engine.py -text
+tests/test_adaptive_verified_binding_lifecycle.py -text
+tests/test_adaptive_weight_materialize_vectorized.py -text
