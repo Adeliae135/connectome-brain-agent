@@ -12,6 +12,11 @@ on:
       - 'docs/H01_NETWORK_RECONCILIATION.md'
       - 'docs/H01_RECURRENT_TOPOLOGY.md'
       - 'docs/H01_ANATOMICAL_INTAKE.md'
+      - 'data/empirical/h01/h01_disjoint_soma_layer_summary.json'
+      - 'tests/test_h01_disjoint_soma_layers.py'
+      - 'docs/H01_DISJOINT_SOMA_LAYERS.md'
+      - 'docs/H01_DISJOINT_SOMA_LAYER_PROTOCOL.md'
+      - 'docs/H01_DISJOINT_SOMA_LAYER_AMENDMENT.md'
       - '.github/workflows/h01-network-reconciliation.yml'
   workflow_dispatch:
 permissions:
@@ -26,4 +31,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install numpy scipy pytest mmh3 fastavro
-      - run: python -m pytest -q -rs tests/test_h01_network_reconciliation.py tests/test_h01_recurrent_topology.py tests/test_h01_anatomical_intake.py
+      - run: python -m pytest -q -rs tests/test_h01_network_reconciliation.py tests/test_h01_recurrent_topology.py tests/test_h01_anatomical_intake.py tests/test_h01_disjoint_soma_layers.py
