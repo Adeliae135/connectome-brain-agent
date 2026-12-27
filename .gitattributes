@@ -204,3 +204,8 @@ data/empirical/fish1_static/ten_pair_crosscheck_actual.json -text
 scripts/quiet_span_actual_cpu.py -text
 scripts/quiet_span_opportunity_cpu.py -text
 tests/test_quiet_span_opportunity_cpu.py -text
+scripts/osf_aal_rank_affinity_holdout.py -text
+scripts/osf_aal_bilateral_profile_alignment.py -text
+tests/test_osf_aal_bilateral_profile_alignment.py -text
+data/empirical/osf_human_aal/bilateral_profile_alignment_protocol.json -text
+data/empirical/osf_human_aal/bilateral_profile_alignment_actual.json -text
