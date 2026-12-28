@@ -1,0 +1,584 @@
+{
+  "audited_main": "ab96882583715d6a64ab287bed8bf6e92ebd5933",
+  "boundary": "Aggregate soma-layer bins only. Unknown-layer coverage is unlocalized. Cross-fold incident vertices may overlap. Neither a layer self-bin nor a layer cycle is a neuronal self-loop or biological recurrence.",
+  "excluded_coverage": [
+    [
+      "old_component_excluded",
+      14,
+      14,
+      15
+    ],
+    [
+      "other_tied_maximum_excluded",
+      14,
+      14,
+      15
+    ],
+    [
+      "cross_fold_excluded",
+      496,
+      503,
+      916
+    ]
+  ],
+  "excluded_coverage_order": [
+    "filter",
+    "directed_pairs",
+    "site_pair_records",
+    "incident_segments"
+  ],
+  "folds": [
+    {
+      "activity_validation": false,
+      "aggregate_layer_bucket_records": 4,
+      "coarse_axis": [
+        "L1",
+        "L2/3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "coarse_directions": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          167,
+          4,
+          4,
+          0
+        ],
+        [
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          18
+        ]
+      ],
+      "coarse_records": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          171,
+          4,
+          5,
+          0
+        ],
+        [
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          23
+        ]
+      ],
+      "coarse_segments": [
+        0,
+        315,
+        78,
+        59,
+        48
+      ],
+      "explicit_source_to_schema_index": [
+        0,
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fine_axis": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "fine_directions": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          85,
+          31,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          11,
+          40,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          18
+        ]
+      ],
+      "fine_records": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          32,
+          2,
+          3,
+          0
+        ],
+        [
+          0,
+          11,
+          42,
+          2,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          5,
+          32,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          18,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          23
+        ]
+      ],
+      "fine_segments": [
+        0,
+        194,
+        121,
+        78,
+        59,
+        48
+      ],
+      "fold": "A",
+      "layer_coverage": [
+        [
+          "both_known",
+          268,
+          278
+        ],
+        [
+          "pre_only_known",
+          3,
+          3
+        ],
+        [
+          "post_only_known",
+          8,
+          8
+        ],
+        [
+          "neither_known",
+          2,
+          2
+        ]
+      ],
+      "missing_probability_weight_delay_and_synapse_count": 11,
+      "model_promotion": false,
+      "not_observed_coarse_bins": 14,
+      "participating_segments": 513,
+      "physiology_readiness": "blocked_missing_physiology_and_population_sizes",
+      "population_sizes_assigned": false,
+      "positive_coarse_bins": 11,
+      "runtime_activated": false,
+      "total_directions": 281,
+      "total_records": 291,
+      "unassigned_layer_segments": 13,
+      "unknown_population_polarity_and_cell_class": 4
+    },
+    {
+      "activity_validation": false,
+      "aggregate_layer_bucket_records": 4,
+      "coarse_axis": [
+        "L1",
+        "L2/3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "coarse_directions": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          163,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "coarse_records": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          164,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "coarse_segments": [
+        0,
+        318,
+        71,
+        62,
+        26
+      ],
+      "explicit_source_to_schema_index": [
+        0,
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fine_axis": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6"
+      ],
+      "fine_directions": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          28,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9,
+          40,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "fine_records": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          86,
+          28,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9,
+          41,
+          10,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          20,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          7,
+          19,
+          5
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          5,
+          6
+        ]
+      ],
+      "fine_segments": [
+        0,
+        190,
+        128,
+        71,
+        62,
+        26
+      ],
+      "fold": "B",
+      "layer_coverage": [
+        [
+          "both_known",
+          256,
+          257
+        ],
+        [
+          "pre_only_known",
+          0,
+          0
+        ],
+        [
+          "post_only_known",
+          2,
+          2
+        ],
+        [
+          "neither_known",
+          4,
+          4
+        ]
+      ],
+      "missing_probability_weight_delay_and_synapse_count": 14,
+      "model_promotion": false,
+      "not_observed_coarse_bins": 11,
+      "participating_segments": 486,
+      "physiology_readiness": "blocked_missing_physiology_and_population_sizes",
+      "population_sizes_assigned": false,
+      "positive_coarse_bins": 14,
+      "runtime_activated": false,
+      "total_directions": 262,
+      "total_records": 263,
+      "unassigned_layer_segments": 9,
+      "unknown_population_polarity_and_cell_class": 4
+    }
+  ],
+  "kind": "h01_laminar_aggregate_evidence_quotient_v1",
+  "qualification": {
+    "absence_in_zero_bins_established": false,
+    "activity_validation": false,
+    "atlas_area_or_coordinate_registration_established": false,
+    "cross_index_confirmation_established_for_these_folds": false,
+    "distance_adjusted_layer_excess_established": false,
+    "independent_specimen_replication": false,
+    "model_promotion": false,
+    "physiological_parameters_assigned": false,
+    "population_sizes_assigned": false,
+    "raw_source_replayed": false,
+    "runtime_activated": false,
+    "source_level_structural_evidence_only": true
+  },
+  "source_pins": [
+    {
+      "git_blob": "5d1dcc13e5a7cf2f7da05485766662bb9503e5d5",
+      "path": "data/empirical/h01/h01_disjoint_soma_layer_summary.json",
+      "sha256": "6591fd38b9816df2612539adb3d366af3d914642be2fa090500c1677e0ec20ae"
+    },
+    {
+      "git_blob": "f4fd486ea1e509370120ce325cd8d0ad24dff75a",
+      "path": "data/empirical/h01/h01_previous_soma_spatial_summary.json",
+      "sha256": "bdaeafa70dec4f911862c78d160c46c71f053d17a873f551787bf8250bbe7d87"
+    },
+    {
+      "git_blob": "502c07919a24d86c6799b5523632764c195daac7",
+      "path": "data/empirical/h01/h01_anatomical_intake_summary.json",
+      "sha256": "5bd04238556917e75854fff8260d0054f976bc0d6e21b6cee9efb58e699459b0"
+    },
+    {
+      "git_blob": "42393748b940546dc21b9c0085007673620d11de",
+      "path": "core/anatomy/biological_circuit.py",
+      "sha256": null
+    },
+    {
+      "git_blob": "74e906f0d1098a0f7ea418cbac6b89dbed8ee7fd",
+      "path": "core/anatomy/biological_circuit_compiler.py",
+      "sha256": null
+    }
+  ],
+  "totals": {
+    "known_layer_directed_pairs": 524,
+    "known_layer_site_pair_records": 535,
+    "unknown_endpoint_layer_directed_pairs": 19,
+    "unknown_endpoint_layer_site_pair_records": 19,
+    "within_fold_directed_pairs": 543,
+    "within_fold_site_pair_records": 554
+  }
+}

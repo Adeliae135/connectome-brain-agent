@@ -1,0 +1,3 @@
+# Preserve H01 evidence adapter's reviewed schema/compiler byte pins.
+biological_circuit.py -text
+biological_circuit_compiler.py -text
