@@ -1,0 +1,223 @@
+{
+  "claims": {
+    "actual_fit": false,
+    "full_resource_feasibility": true,
+    "holdout_response_values_read": 0,
+    "model_promotion": false,
+    "no_source_identity_or_raw": true,
+    "source_or_observed_waveform_values_read": 0,
+    "strict_numerical_qualification": false
+  },
+  "fixture_scope": "same_fixed_artificial_fixture_distinct_time_grids",
+  "new_native_compiled": {
+    "CPU_cap_s": 120,
+    "CPU_s": 19.547542,
+    "RSS_cap_KiB": 131072,
+    "finer_dt_ms": 0.01,
+    "full_stages": 8,
+    "peak_RSS_KiB": 113604,
+    "primary_dt_ms": 0.02,
+    "resource_pass": true,
+    "wall_cap_s": 120,
+    "wall_s": 19.628233862999878
+  },
+  "old_coarse_python": {
+    "CPU_cap_s": 120,
+    "CPU_s": 52.73706,
+    "RSS_cap_KiB": 131072,
+    "finer_dt_ms": 0.02,
+    "full_stages": 8,
+    "peak_RSS_KiB": 76484,
+    "primary_dt_ms": 0.1,
+    "resource_pass": true,
+    "wall_cap_s": 120,
+    "wall_s": 52.858741865999946
+  },
+  "ratios": {
+    "hardware_only_claim": false,
+    "measured_CPU_old_over_new": 2.6978870284560585,
+    "measured_end_to_end_wall_old_over_new": 2.6929953165904092,
+    "same_dt_kernel_speedup_claim": false
+  },
+  "richer_guard": {
+    "count_pass": 8,
+    "event_F1_pass": 2,
+    "event_F1_required": 1.0,
+    "event_match_window_ms": 0.1,
+    "first_abs_range_ms": [
+      0.020000000000436557,
+      0.040000000000873115
+    ],
+    "first_max_ms": 0.1,
+    "first_pass": 8,
+    "mean_per_path_F1": 0.8677083333333333,
+    "new_paired_pass": 2,
+    "new_paired_total": 8,
+    "old_coarse_paired_pass": 0,
+    "old_coarse_paired_total": 8,
+    "path_aggregate_results": [
+      {
+        "conditional_first_abs_ms": 0.030000000002473826,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.75,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 8,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.005194569978140596,
+        "masked_voltage_coverage": 0.9987979473429063,
+        "pass": false,
+        "path_ordinal": 1,
+        "primary_count": 8,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.020000000000436557,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.9,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 10,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.006361560294769735,
+        "masked_voltage_coverage": 0.9985060517007321,
+        "pass": false,
+        "path_ordinal": 2,
+        "primary_count": 10,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.020000000000436557,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.875,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 8,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.007210687339133482,
+        "masked_voltage_coverage": 0.998803081185859,
+        "pass": false,
+        "path_ordinal": 3,
+        "primary_count": 8,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.040000000000873115,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.75,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 8,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.06863364611522565,
+        "masked_voltage_coverage": 0.9986586001770442,
+        "pass": false,
+        "path_ordinal": 4,
+        "primary_count": 8,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.040000000000873115,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.8888888888888888,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 9,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.004479119383517973,
+        "masked_voltage_coverage": 0.9986549331463637,
+        "pass": false,
+        "path_ordinal": 5,
+        "primary_count": 9,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.039999999997235136,
+        "count_pass": true,
+        "event_f1_0_1ms": 0.7777777777777778,
+        "event_pass": false,
+        "failures": [
+          "event_F1"
+        ],
+        "finer_count": 9,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.009339761850021873,
+        "masked_voltage_coverage": 0.9986527329279553,
+        "pass": false,
+        "path_ordinal": 6,
+        "primary_count": 9,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.040000000000873115,
+        "count_pass": true,
+        "event_f1_0_1ms": 1.0,
+        "event_pass": true,
+        "failures": [],
+        "finer_count": 9,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.004546852491865333,
+        "masked_voltage_coverage": 0.9986578667709082,
+        "pass": true,
+        "path_ordinal": 7,
+        "primary_count": 9,
+        "voltage_pass": true
+      },
+      {
+        "conditional_first_abs_ms": 0.039999999997235136,
+        "count_pass": true,
+        "event_f1_0_1ms": 1.0,
+        "event_pass": true,
+        "failures": [],
+        "finer_count": 8,
+        "first_pass": true,
+        "masked_voltage_RMSE_mV": 0.004570830983959284,
+        "masked_voltage_coverage": 0.9988074816226757,
+        "pass": true,
+        "path_ordinal": 8,
+        "primary_count": 8,
+        "voltage_pass": true
+      }
+    ],
+    "voltage_RMSE_limit_mV": 0.5,
+    "voltage_RMSE_range_mV": [
+      0.004479119383517973,
+      0.06863364611522565
+    ],
+    "voltage_pass": 8
+  },
+  "schema": "native_stochastic_synthetic_resource_and_numerical_negative_aggregate_v1",
+  "scope": "synthetic_artificial_input_only_no_actual_fit",
+  "synthetic_selection": {
+    "eligible_candidates": 0,
+    "fixed_workload_pair_is_selected": false,
+    "prior_point_gate_unchanged": true,
+    "synthetic_candidate_selected": false,
+    "waveform_all_draw_voltage_guard": true,
+    "waveform_comp_count": 96
+  },
+  "workload": {
+    "duration_s": 27.27,
+    "finer_steps": 2727000,
+    "folds": 4,
+    "full_forecast_draws": 16,
+    "future_forecast_draws": 32,
+    "grid_candidates": 9,
+    "lanes_per_fold": 52,
+    "native_steps": 1363500,
+    "paired_finer_paths": 8,
+    "positive_noise_draws_per_fold": 8,
+    "waveform_epoch_comparisons": 96,
+    "waveform_paths": 32
+  }
+}
