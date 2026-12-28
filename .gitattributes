@@ -284,3 +284,23 @@ evaluation/native_metal_deferred_4k_qualification.py -text
 tests/test_metal_deferred_4k_qualification_plan.py -text
 evaluation/results/native_cuda_packed_edge_learning_long_t4_qc.json -text
 evaluation/results/native_cuda_packed_edge_learning_long_t4_provenance.json -text
+
+# Preserve exact raw source blobs for compact CPU storage measurement.
+core/_legacy/__init__.py -text
+core/_legacy/event_driven_conductance.py -text
+core/_legacy/event_driven_runtime.py -text
+core/_legacy/neuron_dynamics.py -text
+core/connectivity/__init__.py -text
+core/dynamics/__init__.py -text
+core/dynamics/neuron_dynamics.py -text
+core/execution/__init__.py -text
+core/execution/event_driven_conductance.py -text
+core/execution/event_driven_runtime.py -text
+core/plasticity/__init__.py -text
+core/state/__init__.py -text
+evaluation/__init__.py -text
+evaluation/compact_active_learning_group_plan.py -text
+evaluation/compact_active_learning_group_storage.py -text
+evaluation/compact_graph_guard_plan.py -text
+evaluation/compact_graph_guard_storage.py -text
+evaluation/fused_active_projection_benchmark.py -text
