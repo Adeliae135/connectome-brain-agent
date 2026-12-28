@@ -284,3 +284,12 @@ evaluation/native_metal_deferred_4k_qualification.py -text
 tests/test_metal_deferred_4k_qualification_plan.py -text
 evaluation/results/native_cuda_packed_edge_learning_long_t4_qc.json -text
 evaluation/results/native_cuda_packed_edge_learning_long_t4_provenance.json -text
+core/connectivity/__init__.py -text
+core/dynamics/__init__.py -text
+core/execution/__init__.py -text
+core/plasticity/__init__.py -text
+evaluation/__init__.py -text
+evaluation/learning_dynamics.py -text
+evaluation/native_cuda_scaled_shard.py -text
+evaluation/native_learning_long_chunk_plan.py -text
+evaluation/task_benchmark.py -text
