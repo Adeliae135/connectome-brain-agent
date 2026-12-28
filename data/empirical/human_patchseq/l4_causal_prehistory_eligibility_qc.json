@@ -1,0 +1,145 @@
+{
+  "schema": "human-L4-causal-prehistory-actual-eligibility-abstention-v1",
+  "status": "abstained_incomplete_full_cohort_prehistory",
+  "scope": "same-cell L4 pre-onset TRAIN-only diagnostic; no positive post-onset comparison",
+  "source_count": 1,
+  "source_bytes": 25610671,
+  "source_digest_public": false,
+  "original_private_source_receipt_reverified_before_after": true,
+  "source_pins": {
+    "legacy_additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "legacy_calibrate_passive": "92c35afd6c0e1615ff292fc6d16420a5cdc79872",
+    "hardened_synthetic_estimator_sha256": "6f7017e83742a5da1ba2738a9b2057701ef3ee7d08b07ec2d01d77017f4d8f54"
+  },
+  "private_actual_adapter_sha256": "0ec53783f959a26f8be7d76e63dd59aaec5b57dc550fa0f2b613ef2c3f379cc6",
+  "private_actual_adapter_bytes": 9248,
+  "private_executed_script_sha256": "4a40b2b92ccb58175625ad366812edb700d01f4424d70a5d8efe516c6739ced8",
+  "private_executed_script_bytes": 74206,
+  "reserved_private_fixed_causal_solver_sha256": "53988ffaf067dc37f1099267e3c8643316d94e3b2cd8ef521c7161b821668ac0",
+  "not_executed_on_actual": true,
+  "synthetic_fixed_zero_and_instantaneous_clone_parity": {
+    "synthetic_zero_bitwise": true,
+    "synthetic_instantaneous_bitwise": true,
+    "actual": false
+  },
+  "predeclared": {
+    "native_rate_hz": 50000,
+    "pre_samples_each": 4996,
+    "total_positive_pre_sample_positions": 114908,
+    "windows": 5,
+    "first_four_residual_rmse_tol_pA": 5,
+    "last_abs_residual_tol_pA": 5,
+    "leave_one_spread_tol_pA": 5,
+    "default_active_only": true,
+    "all_training_prehistories_required": true,
+    "own_cpu_cap_seconds": 120,
+    "recorded_array_cap_bytes": 134217728
+  },
+  "actual": {
+    "scope": "actual_L4_train_only_fixed_default_prehistory_eligibility_diagnostic",
+    "source_reverified_before": true,
+    "source_hardened_synthetic_estimator_sha256": "6f7017e83742a5da1ba2738a9b2057701ef3ee7d08b07ec2d01d77017f4d8f54",
+    "plan": {
+      "supra_distinct_levels": 5,
+      "supra_train_levels": 4,
+      "supra_holdout_levels": 1,
+      "counts": {
+        "frozen_negative_train": 4,
+        "excluded_original_holdout_or_out_of_range": 7,
+        "fixed_lower_train_anchor": 15,
+        "supra_train": 8,
+        "supra_holdout": 5
+      },
+      "old_original_counts": {
+        "pairs": 76,
+        "long_square_label": 39,
+        "1s_candidates": 39,
+        "negative": 6,
+        "positive": 33,
+        "negative_train": 4,
+        "negative_holdout": 2,
+        "positive_train": 15,
+        "positive_holdout": 5,
+        "excluded_range_or_zero": 13
+      },
+      "status": "eligible_stimulus_only",
+      "split_sha256": "081ad60c22fda3d2a6d0a118d6e991f0a72a3e44d1634da8c65936e14186c64f"
+    },
+    "original_gate_changed": false,
+    "real_relabel_as_synthetic": false,
+    "high_holdout_read": false,
+    "old_holdout_read": false,
+    "L3_or_noise_read": false,
+    "positive_post_onset_response_read": false,
+    "optimizer_run": false,
+    "provider_manual_qc_confirmed": false,
+    "model_promoted": false,
+    "negative_passive_training": {
+      "planned": 4,
+      "accepted": 4,
+      "rejected": {},
+      "train_rmse_mV": 0.3427051365337847,
+      "prior_frozen_match": true,
+      "optimizer_success": true,
+      "bound_touched": false
+    },
+    "prehistory_eligibility": {
+      "fixed_lower_train_anchor": {
+        "planned": 15,
+        "eligible": 15,
+        "refused": 0,
+        "refusal_reasons": {},
+        "training_window_residual_rmse_pA": {
+          "available": 15,
+          "above_5pA": 0,
+          "median_pA": 0.7653483714561462
+        },
+        "held_last_window_abs_residual_pA": {
+          "available": 15,
+          "above_5pA": 0,
+          "median_pA": 1.2537579662143787
+        },
+        "leave_one_window_w0_spread_pA": {
+          "available": 15,
+          "above_5pA": 0,
+          "median_pA": 0.3523527895036782
+        }
+      },
+      "supra_train": {
+        "planned": 8,
+        "eligible": 5,
+        "refused": 3,
+        "refusal_reasons": {
+          "abstain_prehistory_balance_or_identifiability": 3
+        },
+        "training_window_residual_rmse_pA": {
+          "available": 8,
+          "above_5pA": 0,
+          "median_pA": 0.6960776204660551
+        },
+        "held_last_window_abs_residual_pA": {
+          "available": 8,
+          "above_5pA": 3,
+          "median_pA": 2.1861818473954555
+        },
+        "leave_one_window_w0_spread_pA": {
+          "available": 8,
+          "above_5pA": 0,
+          "median_pA": 0.26986456751713317
+        }
+      }
+    },
+    "prehistory_total": {
+      "planned": 23,
+      "eligible": 20,
+      "refused": 3
+    },
+    "status": "abstained_incomplete_full_cohort_prehistory",
+    "source_reverified_after": true
+  },
+  "comparative_real_replay_performed": false,
+  "high_holdout_untouched": true,
+  "optimizer_performed": false,
+  "no_model_promotion": true,
+  "scientific_conclusion": "Three high TRAIN prehistories fail final held-prewindow consistency; incomplete full-cohort eligibility. No causal-state efficacy comparison or inference of biological adaptation mechanism."
+}

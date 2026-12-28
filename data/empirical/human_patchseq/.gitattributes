@@ -2,3 +2,11 @@
 older_l3_supra_250_500_exploratory_qc.json -text
 supra_joint_training_synthetic_qc.json -text
 l4_supra_joint_training_abstention_qc.json -text
+
+# Causal prehistory history: preserve exact public aggregate and inert v1 source bytes.
+archive/human_causal_prehistory_diagnostic_v1.py.txt -text
+archive/test_human_causal_prehistory_diagnostic_v1.py.txt -text
+causal_prehistory_synthetic_v1_qc.json -text
+causal_prehistory_synthetic_v2_qc.json -text
+l4_causal_prehistory_eligibility_qc.json -text
+l4_prehistory_signed_residual_qc.json -text

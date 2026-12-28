@@ -1,0 +1,61 @@
+{
+  "schema": "human-causal-prehistory-synthetic-v1",
+  "status": "synthetic_exact_recurrence_and_causal_state_tests_pass_no_real_fit",
+  "scope": "synthetic training-only pre-onset estimator; no real source adapter",
+  "source_pins": {
+    "legacy_additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "legacy_calibrate_passive": "92c35afd6c0e1615ff292fc6d16420a5cdc79872"
+  },
+  "predeclared": {
+    "native_ms": 0.02,
+    "pre_samples": 4996,
+    "windows": 5,
+    "intervals_per_window": 999,
+    "window_ms": 19.98,
+    "fit_windows": 4,
+    "held_last_pre_window": 1,
+    "last_preinterval_ms": 0.02,
+    "no_post_onset_samples": true,
+    "holding_tol_pA": 1,
+    "engineering_held_residual_tol_pA": 5,
+    "engineering_leave_one_w0_spread_tol_pA": 5,
+    "min_information_ratio": 0.1,
+    "legacy_initial_median_samples": 250
+  },
+  "test": {
+    "discovered": 7,
+    "passed": 7,
+    "elapsed_seconds": 0.048,
+    "synthetic_only": true
+  },
+  "actual_synthetic_metrics": {
+    "constant": {
+      "expected_w0_pA": 0.4000000000000057,
+      "estimated_w0_pA": 0.400000000000006,
+      "steady_holding_pA": 0.40000000000000546,
+      "closure_abs_pA": 5.556671794920703e-16
+    },
+    "varying": {
+      "expected_w0_pA": 0.5766594523891659,
+      "estimated_w0_pA": 0.5766594523891456,
+      "estimated_start_w_pA": 0.800000000000003,
+      "prior_holding_balance_pA": 0.5415369343960066,
+      "closure_abs_pA": 1.7647989620668154e-14,
+      "leave_one_spread_pA": 1.7763568394002505e-15
+    },
+    "adversarial_last_window": {
+      "status": "abstain_prehistory_balance_or_identifiability",
+      "closure_abs_pA": 22.60413582732196,
+      "w0": null
+    }
+  },
+  "limits": [
+    "Known synthetic analytic fixture current satisfies the specified membrane quadrature by construction; not measured or biological evidence.",
+    "Finite prehistory and noisy real voltage may make adaptation estimate weak/inconsistent; retained engineering abstention, no extra free learned parameter.",
+    "Prior instantaneous holding balance is existing control, not claim of improvement on real L4.",
+    "No actual source reread, no L4 high holdout, no fit/solver/runtime or threshold change, no model promotion."
+  ],
+  "real_data_read": false,
+  "actual_fit": false,
+  "model_promotion": false
+}

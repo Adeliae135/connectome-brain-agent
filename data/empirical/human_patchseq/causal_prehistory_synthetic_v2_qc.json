@@ -1,0 +1,26 @@
+{
+  "schema": "human-causal-prehistory-synthetic-hardening-v2",
+  "status": "synthetic_hardening_pass_no_real_source_in_test",
+  "prior_code_blob": "3bedf4f1428fc2df5dbfab773c7a9ef34de350a4",
+  "prior_test_blob": "b5a946d4cdf5b6b1b33a8df1e265370875aef114",
+  "prior_receipt_blob": "9c2a6243c1e49a6ba17c61426ff2f676b15a1355",
+  "prior_receipt_preserved": true,
+  "change": "require first-four training-window residual RMSE <=5pA as third fixed engineering gate; no other estimator or numerical change",
+  "actual_synthetic_test": {
+    "discovered": 8,
+    "passed": 8,
+    "elapsed_seconds": 0.048,
+    "adversarial_inconsistent_internal_windows": {
+      "status": "abstain_prehistory_balance_or_identifiability",
+      "training_window_residual_rmse_pA": 9.182708705072727,
+      "held_last_window_abs_residual_pA": 0.3032721599001585,
+      "leave_one_window_w0_spread_pA": 0.5163305508538716,
+      "causal_w0_pA": null
+    }
+  },
+  "limits": [
+    "5pA is prospective engineering diagnostic, not biological threshold.",
+    "Internal inconsistent windows can produce acceptable onset leave-one spread and last residual; require all three.",
+    "No actual data read by this packet, no optimizer/model or original gate change."
+  ]
+}
