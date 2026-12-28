@@ -3,3 +3,6 @@ h01_disjoint_soma_layer_summary.json -text
 h01_previous_soma_spatial_summary.json -text
 h01_anatomical_intake_summary.json -text
 h01_laminar_evidence_quotient.json -text
+
+# Preserve exact non-identifying fresh raw-derived label attachment receipt.
+h01_fresh_raw_source_layer_attachment_summary.json -text
