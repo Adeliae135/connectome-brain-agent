@@ -1,0 +1,168 @@
+"""Independent synthetic fixtures only: never access actual Fish1 archive."""
+from collections import Counter
+import json
+from pathlib import Path
+import tempfile
+import time
+import unittest
+
+import numpy as np
+from scripts import fish1_ten_full_query_sensitivity as m
+from scripts import fish1_ten_pair_crosscheck as cross
+from scripts import fish1_static_qc as qc
+
+
+def budget():
+    return m.WorkBudget(time.monotonic())
+
+
+class SourceScopeTests(unittest.TestCase):
+    def test_query_parser_preserves_missing_empty_and_truncated(self):
+        rows=[{"query_neuron":"10","outgoing_synapses":"[20 20]","outgoing_with_soma":"[20]"},
+              {"query_neuron":"20","outgoing_synapses":"","outgoing_with_soma":""},
+              {"query_neuron":"30","outgoing_synapses":"[]","outgoing_with_soma":"[]"},
+              {"query_neuron":"40","outgoing_synapses":"[2 ... 3]","outgoing_with_soma":"[2]"},
+              {"query_neuron":"50","outgoing_synapses":"abc","outgoing_with_soma":"[2]"}]
+        out,eligible,stats=cross.outgoing_pairs(rows)
+        self.assertEqual(eligible,{10,30})
+        self.assertEqual(out,Counter({(10,20):1}))
+        self.assertEqual((stats["missing_rows"],stats["eligible_explicit_empty_soma_rows"],
+                          stats["truncated_rows"],stats["malformed_rows"]),(1,1,1,1))
+        with self.assertRaises(qc.Refusal):
+            cross.outgoing_pairs(rows+[rows[0]])
+
+    def test_boundary_and_internal_categories_conserve(self):
+        out=Counter({(10,20):2,(20,30):1,(30,10):1,(10,40):1,(10,99):3})
+        size=Counter({(10,20):2,(20,30):2,(20,10):1,(10,40):1,(10,99):4,(40,10):5})
+        e=m.derive_evidence(out,size,{10,20,30},{10,20,30,40})
+        self.assertEqual(e.ids,(10,20,30))
+        self.assertEqual(e.strict,((0,1),))
+        self.assertEqual(e.supported,((0,1),(1,2)))
+        s=e.scope;i=s["internal"]
+        self.assertEqual([i[k]["pairs"] for k in (
+            "both_positive_equal","both_positive_unequal","outgoing_only_positive","size_only_positive")],
+            [1,1,1,1])
+        self.assertEqual(i["neither_positive_observed"],5)
+        self.assertEqual(s["outgoing_positive_boundary_to_missing_query"]["pairs"],1)
+        self.assertEqual(s["outgoing_positive_boundary_to_unlisted_query"]["outgoing_entries"],3)
+        self.assertEqual(s["outgoing_positive_boundary"]["size_rows"],5)
+        self.assertTrue(s["unknown_or_unobserved_is_not_anatomical_absence"])
+        self.assertEqual(i["self_pair_observation"]["neither_positive_observed"],3)
+
+    def test_uint64_sort_and_no_float_identity(self):
+        hi=2**64-1
+        a=m.derive_evidence(Counter({(hi,1):1}),Counter({(hi,1):1}),{hi,1},{hi,1})
+        self.assertEqual(a.ids,(1,hi));self.assertEqual(a.strict,((1,0),))
+        with self.assertRaises(m.Refusal):
+            m.derive_evidence(Counter({(2.0,1):1}),Counter(),{1,2},{1,2})
+
+    def test_countmaps_reject_nonpositive_and_outside_query(self):
+        for o in (Counter({(1,2):0}),Counter({(1,2):-1}),Counter({(3,2):1})):
+            with self.assertRaises(m.Refusal):m.derive_evidence(o,Counter(),{1,2},{1,2})
+
+    def test_exact_runtime_and_dependency_metadata_preflight(self):
+        m.require_runtime()
+
+    def test_pin_refusal_without_raw_access(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"protocol.txt";p.write_text("incorrect")
+            with self.assertRaisesRegex(m.Refusal,"protocol_pin"):
+                m.exact_pins(Path(td),p,p)
+
+
+class GraphTests(unittest.TestCase):
+    def test_positive_return_hop_and_multi_hop_convergence(self):
+        e=((0,1),(0,2),(1,3),(2,3),(3,0),(3,4))
+        adj,_,fs,unchanged,_=m.prepare_projectors(5,e)
+        d,h,c,_=m.validated_bfs(adj,0,fs,budget())
+        np.testing.assert_array_equal(d,np.array([3,1,1,2,3]))
+        self.assertEqual(c,1);self.assertEqual(h,4)
+        unchanged()
+        self.assertEqual(m.set_bfs(adj,4).tolist(),[-1]*5)
+
+    def test_no_implicit_self_returns_and_actual_self_edge(self):
+        adj=m.adjacency(3,((0,1),(1,2)))
+        self.assertEqual(m.set_bfs(adj,0).tolist(),[-1,1,2])
+        adj=m.adjacency(3,((0,0),(0,1)))
+        self.assertEqual(m.set_bfs(adj,0).tolist(),[1,1,-1])
+        self.assertEqual(m.set_bfs(adj,1).tolist(),[-1,-1,-1])
+
+    def test_all_seed_transpose_scc_and_controls(self):
+        edges=((0,1),(0,2),(1,3),(2,3),(3,0),(3,4))
+        d,g,p,binding=m.analyze_arm(5,edges,budget())
+        self.assertEqual(g,((0,1,2,3),(4,)))
+        self.assertEqual(p["seeds_checked"],5)
+        self.assertTrue(p["transpose_reference_exact"])
+        self.assertTrue(p["empty_full_disconnected_controls_exact"])
+        self.assertEqual(p["positive_return_vertices"],4)
+        self.assertEqual(p["method_comparisons"],4*p["frontier_expansions"])
+        self.assertIn("positive_distance_matrix_sha256",binding)
+        self.assertEqual(d[0,4],3);self.assertEqual(d[4,0],-1)
+
+    def test_nested_support_new_cycles_and_shorter_paths(self):
+        out=Counter({(10,20):1,(20,30):1,(30,10):1,(10,30):1})
+        size=Counter({(10,20):1,(20,30):1,(30,10):2,(10,30):2})
+        e=m.derive_evidence(out,size,{10,20,30},{10,20,30})
+        p,private=m.analyze_evidence(e,budget())
+        s=p["sensitivity"]
+        self.assertEqual(p["strict"]["positive_return_vertices"],0)
+        self.assertEqual(p["supported"]["positive_return_vertices"],3)
+        self.assertEqual((s["new_positive_reachable_pairs"],s["new_positive_returns"],
+                          s["common_pairs_shorter_positive_hops"]),(6,3,1))
+        self.assertEqual(s["supported_sccs_containing_multiple_strict_sccs"],1)
+        self.assertEqual(s["strict_sccs_participating_in_merges"],3)
+        self.assertEqual(s["new_vertices_in_nontrivial_sccs"],3)
+        self.assertIn("source_binding_sha256",private)
+        self.assertFalse(p["qualification"]["neuronal_dynamics_run"])
+
+    def test_identical_arms_are_informative_no_change(self):
+        c=Counter({(1,2):1,(2,1):1})
+        e=m.derive_evidence(c,c,{1,2},{1,2})
+        p,_=m.analyze_evidence(e,budget())
+        s=p["sensitivity"]
+        self.assertEqual((s["new_positive_reachable_pairs"],s["common_pairs_shorter_positive_hops"],
+                          s["strict_sccs_participating_in_merges"]),(0,0,0))
+
+    def test_empty_and_isolated(self):
+        d,g,p,_=m.analyze_arm(4,(),budget())
+        self.assertTrue((d==-1).all());self.assertEqual(g,((0,),(1,),(2,),(3,)))
+        self.assertEqual(p["frontier_expansions"],4);self.assertEqual(p["outdegree_zero_observed"],4)
+
+    def test_duplicate_unsorted_and_out_of_domain_refused(self):
+        for edges in (((0,1),(0,1)),((1,0),(0,1)),((0,3),)):
+            with self.assertRaises(m.Refusal):m.adjacency(3,edges)
+
+    def test_injected_projector_error_and_mutation_refused(self):
+        adj,mat,fs,unchanged,_=m.prepare_projectors(3,((0,1),))
+        fs["packed"]=lambda a:np.array([2],dtype=np.int64)
+        with self.assertRaisesRegex(m.Refusal,"destination_mismatch"):
+            m.validated_bfs(adj,0,fs,budget())
+        mat.data.flags.writeable=True;mat.data[0]=2
+        with self.assertRaisesRegex(m.Refusal,"projector_mutation"):unchanged()
+
+    def test_nested_distance_refusal(self):
+        a=np.array([[-1,1],[-1,-1]],dtype=np.int16)
+        b=np.array([[-1,2],[-1,-1]],dtype=np.int16)
+        with self.assertRaisesRegex(m.Refusal,"shortest_positive_hop_increased"):
+            m.sensitivity(a,b,((0,),(1,)),((0,),(1,)))
+
+    def test_public_projection_refuses_synthetic_and_private_ids(self):
+        u,v=18000000000000000000,18000000000000000001
+        src=Counter({(u,v):1})
+        e=m.derive_evidence(src,src,{u,v},{u,v})
+        b=budget();pool,private=m.analyze_evidence(e,b)
+        text=json.dumps(pool)
+        self.assertNotIn(str(u),text);self.assertNotIn(str(v),text)
+        self.assertNotIn(private["source_binding_sha256"],text)
+        with self.assertRaisesRegex(m.Refusal,"public_requires_actual"):
+            m.public_result(pool,b)
+
+    def test_budget_caps_fail_closed(self):
+        b=budget();b.expansions=m.MAX_EXPANSIONS
+        with self.assertRaisesRegex(m.Refusal,"transport_cap"):b.wave(4)
+        b=budget();b.controls=2*(m.N+2)*len(m.METHODS)
+        with self.assertRaisesRegex(m.Refusal,"control_cap"):b.control(4)
+
+
+if __name__ == "__main__":
+    unittest.main()
