@@ -1,0 +1,80 @@
+{
+  "files": {
+    "run_once.py": {
+      "bytes": 3008,
+      "git_blob": "754ab928b1f2c7159c0842a893e91b06085999a4",
+      "sha256": "ff818c900e7c2020a3b312125f7f99a4008aa4ada7354cb1b04200ffb87e6b3e"
+    },
+    "staged/docs/SYNTHETIC_BIEXPONENTIAL_CONDUCTANCE_FIXTURE.md": {
+      "bytes": 4061,
+      "git_blob": "771c90a17f26718a14d4c3fba3f44cc22f9e0572",
+      "sha256": "fee3242eeb81cae7e4f79ff12e82f699172a92cc76c6ea131af72375803e9d9e"
+    },
+    "staged/scripts/synthetic_biexponential_conductance_fixture.py": {
+      "bytes": 8788,
+      "git_blob": "022ea7ac048780bb959e6a23a8d372291c1daee8",
+      "sha256": "8566bdcedd4a03365a0c34628439a5a27b3c89940802a943c6faf9454d6d033a"
+    },
+    "staged/tests/test_synthetic_biexponential_conductance_fixture.py": {
+      "bytes": 12256,
+      "git_blob": "16850def61877369d2e011d7923e3b6f90016908",
+      "sha256": "f54c42d2496d7d35b8f4797bdf2ba47b2b0c1f61962034b257b19e3d04a3b62c"
+    }
+  },
+  "launch": "env PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 timeout --signal=KILL 30s taskset -c 0 python run_once.py",
+  "local_dependencies": {
+    "additional_installs": false,
+    "numpy": "2.3.5",
+    "python": "3.12.16"
+  },
+  "resource_caps": {
+    "address_space_bytes": 536870912,
+    "cpu_count": 1,
+    "rss_bytes": 536870912,
+    "wall_s": 30
+  },
+  "reviewed_repository_base": "f91c8a4eac170910229a843efa1412c77fea7379",
+  "scope": "prospective synthetic-only bounded analytic tests; no raw data, fit, live model changes or biological validation",
+  "tests": {
+    "duration_ms": 80,
+    "float32": {
+      "atol": 1e-06,
+      "rtol": 1e-05
+    },
+    "float64": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    },
+    "max_ticks_per_arm": 1601,
+    "methods": 7,
+    "minimum_tau_ratio": 1.01,
+    "taus_ms": [
+      [
+        0.5,
+        4
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        20
+      ]
+    ],
+    "timesteps_ms": [
+      0.2,
+      0.1,
+      0.05
+    ]
+  },
+  "unmodified_baseline_git_blobs": {
+    "core/anatomy/biological_adex_adapter.py": "521c34b835ab8e2c4270c89baa963bd140eae380",
+    "core/anatomy/biological_circuit_compiler.py": "74e906f0d1098a0f7ea418cbac6b89dbed8ee7fd",
+    "core/dynamics/adaptive_dynamics.py": "fc5ca48c763301601bfe5e7469962593b2a97818",
+    "core/dynamics/heterogeneous_adex_circuit.py": "fb3f43d84ffed2abf0539391c293c72ab313eea0",
+    "core/execution/event_driven_conductance.py": "c0fdfdf641c552062060173bfd12af740253e2e7",
+    "docs/AGI_ROADMAP.md": "2ba726c57f39d0952227d389085db6a20f782f43",
+    "requirements.txt": "e305a932ffede4747efc6a586765ef328c6ab24f"
+  }
+}

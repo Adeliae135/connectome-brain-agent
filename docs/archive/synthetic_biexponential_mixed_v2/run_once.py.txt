@@ -1,0 +1,71 @@
+"""Private frozen bounded test runner (no source data or external access)."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import resource
+import sys
+import time
+import unittest
+
+BASE = Path(__file__).resolve().parent
+CAP = 512 * 1024 * 1024
+resource.setrlimit(resource.RLIMIT_AS, (CAP, CAP))
+if len(os.sched_getaffinity(0)) != 1:
+    raise SystemExit("expected exactly one allowed CPU")
+for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    if os.environ.get(var) != "1":
+        raise SystemExit("expected single-thread environment")
+if sys.version_info[:3] != (3, 12, 16):
+    raise SystemExit("unexpected local Python version")
+
+manifest_path = BASE / "freeze_manifest.json"
+manifest_bytes = manifest_path.read_bytes()
+manifest = json.loads(manifest_bytes)
+def check():
+    for path, facts in manifest["files"].items():
+        b = (BASE / path).read_bytes()
+        if len(b) != facts["bytes"] or hashlib.sha256(b).hexdigest() != facts["sha256"]:
+            raise RuntimeError(f"frozen file mismatch: {path}")
+    actual = {str(p.relative_to(BASE)) for p in (BASE / "staged").rglob("*") if p.is_file()}
+    if actual != set(manifest["files"]) - {"run_once.py"}:
+        raise RuntimeError("unexpected staged file")
+check()
+sys.path.insert(0, str(BASE / "staged"))
+started = time.monotonic()
+import numpy as np
+if np.__version__ != "2.3.5":
+    raise SystemExit("unexpected local NumPy version")
+suite = unittest.defaultTestLoader.discover(
+    str(BASE / "staged" / "tests"),
+    pattern="test_synthetic_biexponential_mixed_precision_fixture.py")
+if suite.countTestCases() != 7:
+    raise RuntimeError("unexpected test count")
+result = unittest.TextTestRunner(verbosity=2).run(suite)
+check()
+if manifest_path.read_bytes() != manifest_bytes:
+    raise RuntimeError("frozen manifest changed")
+rss_bytes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+elapsed = time.monotonic() - started
+qualified = (result.wasSuccessful() and result.testsRun == 7 and not result.skipped
+             and not result.expectedFailures and not result.unexpectedSuccesses
+             and rss_bytes <= CAP and elapsed <= 30)
+print(json.dumps({
+    "scope": "synthetic_only_mixed_precision_analytic_unit_tests",
+    "state_dtype": "float64", "output_dtypes": ["float32", "float64"],
+    "true_float32_state_qualified": False,
+    "prior_numerical_abstention_freeze_sha256":
+       "97ef9e21fc8e91964cbbccf3795537a03d4bb450a7dedbf81dde6cbc7ab96f6c",
+    "freeze_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+    "python": sys.version.split()[0], "numpy": np.__version__,
+    "tests_run": result.testsRun, "failures": len(result.failures),
+    "errors": len(result.errors), "skips": len(result.skipped),
+    "expected_failures": len(result.expectedFailures),
+    "unexpected_successes": len(result.unexpectedSuccesses),
+    "max_rss_bytes": rss_bytes, "elapsed_s": elapsed,
+    "address_space_cap_bytes": CAP, "cpu_affinity_count": 1,
+    "freeze_unchanged": True, "qualified_synthetic": qualified,
+    "live_runtime_dispatch_changed": False, "empirical_fit": False,
+    "raw_data_read": False, "biological_validation": False,
+}, sort_keys=True), flush=True)
+sys.exit(0 if qualified else 1)
