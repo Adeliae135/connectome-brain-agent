@@ -24,9 +24,178 @@ jobs:
       CONNECTOME_NATIVE_TEST_DEVICE: "mps"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install torch==2.16.0 numpy psutil pytest
       - run: python -m pytest -q tests/test_learning_execution.py
       - run: python -m pytest -q tests/test_native_metal_vector_output.py tests/test_native_metal_launch_geometry.py
+      - name: One-shot actual deferred Metal 4K correctness only
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.action == 'opened' &&
+          github.event.pull_request.number == 566 &&
+          github.run_attempt == 1 &&
+          github.repository == 'Adeliae135/connectome-brain-agent' &&
+          github.event.pull_request.base.repo.full_name == github.repository &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.base.ref == 'main' &&
+          github.event.pull_request.head.ref == 'adelie/mps-deferred-4k-hosted-once-20261227'
+        env:
+          REVIEWED_COMMIT: b3ff1b0280f1ab3adb82439946f63f84a8f61f02
+          REVIEWED_TREE: a6fccc3e3862578c9c5f0bcb1732964a44cdae3e
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONNOUSERSITE: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_OS" == macOS && "$RUNNER_ARCH" == ARM64 ]]
+          [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]]
+          [[ "$PYTORCH_ENABLE_MPS_FALLBACK" == 0 && "$PYTORCH_MPS_FAST_MATH" == 0 ]]
+          unset PYTHONPATH PYTHONOPTIMIZE
+          python -I - <<'PY_GRAPH'
+          import os, re, subprocess
+          from pathlib import Path
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          def need(ok, message):
+              if not ok:
+                  raise SystemExit("4K one-shot refused: " + message)
+
+          base, head, merge, tree = (os.environ[k] for k in
+              ("REVIEWED_COMMIT", "PR_HEAD", "GITHUB_SHA", "REVIEWED_TREE"))
+          need(all(re.fullmatch("[0-9a-f]{40}", s) for s in (base, head, merge, tree)), "invalid git ID")
+          need(tuple(os.environ.get(k) for k in ("GITHUB_REPOSITORY", "GITHUB_EVENT_NAME", "GITHUB_RUN_ATTEMPT",
+               "GITHUB_REF", "GITHUB_BASE_REF", "GITHUB_HEAD_REF")) == ("Adeliae135/connectome-brain-agent",
+               "pull_request", "1", "refs/pull/566/merge", "main", "adelie/mps-deferred-4k-hosted-once-20261227"),
+               "wrong case-sensitive event identity")
+          need(os.environ["PR_BASE"] == base and len({base, head, merge}) == 3, "base/head/merge identity")
+          need(git("rev-parse", "HEAD").decode().strip() == merge, "checkout is not event merge")
+          need(git("rev-list", "--parents", "-n1", merge).decode().split() == [merge, base, head],
+               "event merge parents must be exactly the reviewed base and this PR head")
+          need(git("rev-list", "--parents", "-n1", head).decode().split() == [head, base],
+               "only one direct child of reviewed base is allowed")
+          need(git("rev-parse", base+"^{tree}").decode().strip() == tree and
+               git("rev-parse", head+"^{tree}") == git("rev-parse", merge+"^{tree}"), "reviewed git tree")
+          wf = ".github/workflows/native-metal-execution.yml"
+          need(git("rev-parse", base+":"+wf).decode().strip() == "0c28cc154db9969794747e42ed3ceb8d727a47ca"
+               and b"native_metal_deferred_4k_qualification" not in git("show", base+":"+wf), "already attempted or wrong base workflow")
+          need(git("diff", "--no-ext-diff", "--no-renames", "--name-status", "-z", base, head, "--")
+               == b"M\0"+wf.encode()+b"\0", "PR must modify only the existing workflow")
+          need(git("ls-tree", head, "--", wf).startswith(b"100644 blob "), "non-regular workflow")
+          print("4K one-shot event graph verified", base, tree, head, merge)
+          PY_GRAPH
+
+          origin="$(pwd -P)"
+          tmp="$(mktemp -d "${RUNNER_TEMP:?}/deferred4k.XXXXXXXX")"
+          reviewed="$tmp/reviewed"
+          case "$tmp/" in "$origin/"*) echo "External runner temp required" >&2; exit 1 ;; esac
+          git worktree add --detach "$reviewed" "$REVIEWED_COMMIT"
+          trap 'git -C "$origin" worktree remove --force "$reviewed"' EXIT
+          cd "$reviewed"
+          python -I - <<'PY_PINS'
+          import ast, os, pathlib, subprocess
+          from hashlib import sha1
+
+          def need(ok, msg):
+              if not ok:
+                  raise SystemExit("4K source check failed: " + msg)
+
+          def git(*args):
+              return subprocess.check_output(["git", *args]).decode().strip()
+
+          def check_blob(path, expected):
+              p = pathlib.Path(path)
+              need(not p.is_symlink() and p.is_file(), path)
+              data = p.read_bytes()
+              blob = sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              need(blob == expected and git("rev-parse", "HEAD:"+path) == expected, path)
+
+          def pinned_literal(path, variable):
+              tree = ast.parse(pathlib.Path(path).read_text(encoding="utf-8"))
+              values = [ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and
+                        any(isinstance(k, ast.Name) and k.id == variable for k in n.targets)]
+              need(len(values) == 1 and type(values[0]) is dict, variable)
+              return values[0]
+
+          def clean():
+              return not git("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none")
+
+          need(git("rev-parse", "HEAD") == os.environ["REVIEWED_COMMIT"]
+               and git("rev-parse", "HEAD^{tree}") == os.environ["REVIEWED_TREE"] and clean(), "dirty or unreviewed checkout")
+          review = {
+              ".gitattributes": "880c529b902ba309732a10276baa6066d61095a6",
+              "docs/MPS_DEFERRED_EMISSION_4K_QUALIFICATION.md": "375e86c32b0f6dab9e80e995c7243d2c63829037",
+              "evaluation/metal_deferred_4k_qualification_plan.py": "925cc4d017f17fb3968312bc8fe9717a459ec768",
+              "evaluation/native_metal_deferred_4k_qualification.py": "2eb5294d2bef08568112702a42f761aed1e66729",
+              "tests/test_metal_deferred_4k_qualification_plan.py": "8cf44ab761372532a3524dd0437920945693be68",
+          }
+          for path, blob in review.items():
+              check_blob(path, blob)
+          plan = "evaluation/metal_deferred_4k_qualification_plan.py"
+          adapter = "evaluation/metal_deferred_dispatch_adapter.py"
+          base = pinned_literal(plan, "BASE_SOURCE_BLOBS")
+          check_blob(adapter, base[adapter])
+          original = pinned_literal(adapter, "SOURCE_BLOBS")
+          need(all(original[k] == base[k] for k in original.keys() & base.keys()), "overlapping pins disagree")
+          deps = {**original, **base}
+          need(len(deps) == 53 and not (deps.keys() & review.keys()), "expected 53 dependencies plus five review pins")
+          for path, blob in deps.items():
+              check_blob(path, blob)
+          print("4K provenance: 53 dependency blobs + 5 review blobs verified")
+          PY_PINS
+          rc=0
+          python -m evaluation.native_metal_deferred_4k_qualification \
+            --expected-commit "$REVIEWED_COMMIT" --expected-tree "$REVIEWED_TREE" \
+            --output "$tmp/report.json" || rc=$?
+          echo "DEFERRED_4K_RUNNER_EXIT=$rc"
+          python - "$tmp/report.json" "$rc" <<'PY_RECEIPT'
+          import base64, hashlib, json, os, sys
+          from pathlib import Path
+          from evaluation import metal_deferred_4k_qualification_plan as plan
+
+          def need(ok, msg):
+              if not ok:
+                  raise SystemExit("4K evidence refused / no qualification: " + msg)
+
+          path, rc = Path(sys.argv[1]), int(sys.argv[2])
+          need(path.is_file() and not path.is_symlink(), "missing regular JSON report (runner exit %d)" % rc)
+          with path.open("rb") as src:
+              raw = src.read(65537)
+          need(0 < len(raw) <= 65536, "report outside 64 KiB limit")
+          enc = base64.b64encode(raw).decode("ascii")
+          need(len(enc) <= 65536, "encoded report outside 64 KiB limit")
+          report = json.loads(raw)
+          need(type(report) is dict and report.get("schema") == "native_metal_deferred_4k_qualification_v1",
+               "unexpected schema")
+          digest = hashlib.sha256(raw).hexdigest()
+          print(f"DEFERRED_4K_REPORT_BEGIN bytes={len(raw)} sha256={digest} runner_rc={rc}")
+          for start in range(0, len(enc), 800):
+              print(enc[start:start+800])
+          print("DEFERRED_4K_REPORT_END", flush=True)
+          expected = {"commit": os.environ["REVIEWED_COMMIT"], "tree": os.environ["REVIEWED_TREE"]}
+          need(report.get("expected_checkout") == expected, "wrong report source")
+          before, after = report.get("checkout_before"), report.get("checkout_after")
+          need(isinstance(before, dict) and before == after and before.get("status_porcelain") == ""
+               and all(before.get(k) == v for k, v in expected.items()), "missing clean before/after provenance")
+          need(report.get("source_blobs") == plan.SOURCE_BLOBS and len(plan.SOURCE_BLOBS) == 53
+               and report.get("runner_sha256") == hashlib.sha256(Path("evaluation/native_metal_deferred_4k_qualification.py").read_bytes()).hexdigest()
+               and report.get("plan_sha256") == hashlib.sha256(Path(plan.__file__).read_bytes()).hexdigest(), "runtime source hashes")
+          need(report.get("performance_measured") is False and report.get("qualified_65k") is False
+               and report.get("default_promoted") is False, "scope flags")
+          if rc == 0:
+              need(plan.validate_complete(report) is True, "incomplete actual 4K gate")
+              print("Actual 4K correctness gate only; no timing, 65K qualification or default promotion.")
+          elif rc == 2:
+              need(report.get("status") == "blocked_memory", "unexpected return code 2")
+              print("Original memory gate refused: NOT qualified. No retry or cap change.")
+          else:
+              print("Runner failed: NOT qualified.")
+          sys.exit(rc)
+          PY_RECEIPT
