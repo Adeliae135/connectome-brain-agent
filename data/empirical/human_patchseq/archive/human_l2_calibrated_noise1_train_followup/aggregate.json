@@ -1,0 +1,130 @@
+{
+  "claims": {
+    "TRAIN_only_exploratory": true,
+    "biological_qualification": false,
+    "default_changed": false,
+    "hard_event_qualification": false,
+    "heldout_validation_completed": false,
+    "independent_source_exclusion_complete": false,
+    "live_runtime_changed": false,
+    "model_promotion": false,
+    "native_qualification": false,
+    "original_strict_repeat_gate_relaxed": false,
+    "population_generalization": false,
+    "primary_qualification": false,
+    "production_candidate_selected": false
+  },
+  "ordinal_results": [
+    {
+      "censored_first_event_MAE_ms": {
+        "baseline": 100.0,
+        "censor_cap_ms": 100,
+        "selected": 55.1875
+      },
+      "comparison_baseline": "fixed_default",
+      "comparison_target": "diagnostic_selected",
+      "conditional_first_event_MAE_ms": {
+        "baseline": null,
+        "observed_event_containing_epochs": 8,
+        "selected": 93.8575,
+        "selected_event_containing_epochs": 8,
+        "undefined_baseline_reason": "no observed firing epoch predicted"
+      },
+      "count_MAE": {
+        "baseline": 15.0,
+        "selected": 1.5
+      },
+      "count_gain_vs_calibrated_baseline_reported": true,
+      "firing_only_F1": {
+        "baseline": 0.0,
+        "selected": 0.219557
+      },
+      "missed_firing_epochs": {
+        "baseline": 8,
+        "selected": 0
+      },
+      "observed_firing_epochs": 8,
+      "ordinal": 1,
+      "prior_fixed_trained_winner_bound_touched": true,
+      "prior_fixed_trained_winner_comparison_reported": false,
+      "selected_joint_gate_passed": false,
+      "strict_passing_epochs": {
+        "baseline": 1,
+        "evaluated": 12,
+        "selected": 0
+      },
+      "voltage_RMSE_mV": {
+        "baseline": 8.541582,
+        "selected": 13.202292
+      }
+    },
+    {
+      "censored_first_event_MAE_ms": {
+        "baseline": 22.8725,
+        "censor_cap_ms": 100,
+        "selected": 31.2225
+      },
+      "comparison_baseline": "previous_fixed_trained_winner",
+      "comparison_target": "calibrated_selected",
+      "conditional_first_event_MAE_ms": {
+        "baseline": 22.8725,
+        "baseline_event_containing_epochs": 8,
+        "observed_event_containing_epochs": 8,
+        "selected": 31.2225,
+        "selected_event_containing_epochs": 8
+      },
+      "count_MAE": {
+        "baseline": 7.166667,
+        "selected": 4.166667
+      },
+      "count_gain_vs_calibrated_baseline_reported": true,
+      "false_firing_epochs": {
+        "baseline": 0,
+        "selected": 0
+      },
+      "firing_only_F1": {
+        "baseline": 0.218379,
+        "selected": 0.356299
+      },
+      "missed_firing_epochs": {
+        "baseline": 0,
+        "selected": 0
+      },
+      "observed_firing_epochs": 8,
+      "ordinal": 2,
+      "selected_joint_gate_passed": false,
+      "strict_passing_epochs": {
+        "baseline": 0,
+        "evaluated": 12,
+        "selected": 4
+      },
+      "voltage_RMSE_mV": {
+        "baseline": 8.069999,
+        "selected": 11.209861
+      }
+    }
+  ],
+  "partition_and_protocol": {
+    "Noise2_response_values_read": 0,
+    "adult_human_L2_cells": 2,
+    "distinct_TRAIN_repeats_across_cells": 8,
+    "each_cell_candidates_evaluated_once": 37,
+    "each_cell_exact_TRAIN_repeats": 4,
+    "independent_fresh_evidence": false,
+    "negative_heldout_response_values_read": 0,
+    "negative_response_values_read_in_active_stage": 0,
+    "previously_exposed_TRAIN_sample_count": 21816000,
+    "repeat_visits": 16,
+    "total_candidates_evaluated_once_per_cell_sum": 74
+  },
+  "passive_reference": "HUMAN_L2_EXPLORATORY_PASSIVE_CALIBRATION.md",
+  "schema": "adult_human_l2_calibrated_noise1_train_diagnostic_v1",
+  "scope": "deidentified aggregate-only exploratory active Noise1 TRAIN follow-up after separate passive calibration; no independent or held-out qualification",
+  "transfer_and_eligibility": {
+    "hard_event_eligible_nonbound_candidates": 0,
+    "total_candidates_evaluated": 74,
+    "transfer_TRAIN_repeats_evaluated": 8,
+    "transfer_TRAIN_repeats_passed": 8,
+    "transfer_pass_is_hard_event_gate_pass": false
+  }
+}

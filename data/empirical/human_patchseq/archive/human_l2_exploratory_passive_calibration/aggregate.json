@@ -1,0 +1,84 @@
+{
+  "claims": {
+    "acceptance_gates_relaxed": false,
+    "active_firing_qualification": false,
+    "active_response_followup_pending": false,
+    "active_response_followup_reported_separately": true,
+    "biological_qualification": false,
+    "candidate_selected": false,
+    "default_changed": false,
+    "full_population_claim": false,
+    "heldout_validation_completed": false,
+    "live_runtime_changed": false,
+    "model_promotion": false,
+    "original_strict_repeat_gate_passed": false,
+    "parameter_identifiability_established": false
+  },
+  "ordinal_results": [
+    {
+      "TRAIN_only_LOLO": {
+        "evaluable": true,
+        "evaluated": 3,
+        "passed": 3,
+        "status": "TRAIN_only_pass"
+      },
+      "fitted_passive_level_balanced_RMSE_mV": 1.154043,
+      "initial_default_passive_level_balanced_RMSE_mV": 7.734945,
+      "negative_heldout_sweeps_locked": 1,
+      "negative_heldout_sweeps_read": 0,
+      "negative_train_sweeps_QC_evaluated": 3,
+      "negative_train_sweeps_QC_passed": 3,
+      "ordinal": 1,
+      "reported_condition_number": 10.9981
+    },
+    {
+      "TRAIN_only_LOLO": {
+        "TRAIN_levels_remaining_after_leave_out": 1,
+        "evaluable": false,
+        "evaluated": 0,
+        "passed": null,
+        "status": "not_evaluable"
+      },
+      "fitted_passive_level_balanced_RMSE_mV": 0.222461,
+      "initial_default_passive_level_balanced_RMSE_mV": 9.072501,
+      "negative_heldout_sweeps_locked": 1,
+      "negative_heldout_sweeps_read": 0,
+      "negative_train_sweeps_QC_evaluated": 2,
+      "negative_train_sweeps_QC_passed": 2,
+      "ordinal": 2,
+      "reported_condition_number": 38.96247
+    }
+  ],
+  "partition": {
+    "adult_human_L2_cells": 2,
+    "heldout_response_QC_evaluated": false,
+    "heldout_response_values_read": 0,
+    "negative_heldout_sweeps_locked": 2,
+    "negative_heldout_sweeps_read": 0,
+    "negative_train_sweeps_qc_evaluated": 5,
+    "negative_train_sweeps_qc_passed": 5,
+    "negative_train_value_count": 2005000,
+    "noise_response_values_read": 0
+  },
+  "schema": "adult_human_l2_exploratory_passive_train_summary_v1",
+  "scope": "deidentified aggregate-only exploratory passive TRAIN calibration; separate calibrated Noise1 TRAIN follow-up now reported",
+  "source_contract": {
+    "embedded_conversion_reapplied": false,
+    "generic_NWB_unit_or_offset_rule_changed": false,
+    "generic_decoder_changed": false,
+    "independent_source_exclusion_complete": false,
+    "legacy_AI_pipeline_version": "1.0",
+    "legacy_NWB_version": "1.0.5",
+    "metadata_and_command_QC": {
+      "passed": 89,
+      "recorded_checks": 89
+    },
+    "numeric_offset_invented": false,
+    "offset_absence_valid_for_legacy_schema": true,
+    "offset_field_present": false,
+    "source_family": "Allen adult human L2",
+    "source_specific_normalization_only": true,
+    "stored_values_already_SI": true,
+    "units": "SI"
+  }
+}
