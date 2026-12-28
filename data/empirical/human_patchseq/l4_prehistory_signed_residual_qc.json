@@ -1,0 +1,303 @@
+{
+  "schema": "human-L4-prehistory-signed-residual-algebra-v1",
+  "status": "TRAIN_pre_onset_decomposition_completed_no_causal_claim",
+  "source_count": 1,
+  "source_bytes": 25610671,
+  "source_digest_public": false,
+  "source_receipt_integrity_verified_before_after": true,
+  "method": {
+    "prior_hardened_estimator_sha256": "6f7017e83742a5da1ba2738a9b2057701ef3ee7d08b07ec2d01d77017f4d8f54",
+    "prior_hardened_estimator_blob": "ee4baa729ad605634289698b4b0fb8914ca0432a",
+    "legacy_additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "legacy_calibrate_passive": "92c35afd6c0e1615ff292fc6d16420a5cdc79872",
+    "private_script_bytes": 59920,
+    "private_script_sha256": "07ccd2accaa3b56c4b1fd3787ad4d9a12ce62afb0f557c731b92deea5f8ec91c"
+  },
+  "prospective": {
+    "same_source_lock_passive_default": true,
+    "approved_120s_cpu": true,
+    "pre_samples": 4996,
+    "windows": 5,
+    "all23_training_only": true,
+    "require_reproduce_20_of_23": true,
+    "raw_signed_balance_identity_tol_pA": 1e-8,
+    "min_aggregate_n": 3,
+    "descriptive_rank_only": true,
+    "no_post_onset": true
+  },
+  "actual": {
+    "scope": "L4_actual_TRAIN_pre_onset_algebraic_residual_diagnostic_only",
+    "source_reverified_before": true,
+    "lock_sha256": "081ad60c22fda3d2a6d0a118d6e991f0a72a3e44d1634da8c65936e14186c64f",
+    "source_hardened_estimator_sha256": "6f7017e83742a5da1ba2738a9b2057701ef3ee7d08b07ec2d01d77017f4d8f54",
+    "provider_manual_qc_confirmed": false,
+    "threshold_changed": false,
+    "optimizer_run": false,
+    "positive_post_onset_response_read": false,
+    "high_holdout_read": false,
+    "old_holdout_read": false,
+    "L3_or_noise_read": false,
+    "model_promoted": false,
+    "negative_training": {
+      "accepted": 4,
+      "rejected": {},
+      "prior_frozen_passive_match": true,
+      "train_rmse_mV": 0.3427051365337847
+    },
+    "status": "algebraic_decomposition_completed_training_only",
+    "eligibility_reproduced": true,
+    "total": 23,
+    "eligible": 20,
+    "refused": {
+      "abstain_prehistory_balance_or_identifiability": 3
+    },
+    "max_identity_error_pA": 3.9968028886505635e-15,
+    "groups": {
+      "lower_train": {
+        "n": 15,
+        "eligible": 15,
+        "first4_residual_rmse_median_pA": 0.7653483714561462,
+        "last_abs_residual_median_pA": 1.2537579662143787,
+        "leave_one_spread_median_pA": 0.3523527895036782,
+        "mean_signed_first4_residual_pA": 0.0958681694302296,
+        "mean_signed_last_residual_pA": 1.289667742404953,
+        "mean_signed_last_minus_first4_residual_pA": 1.1937995729747233,
+        "mean_signed_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 2.0349981644164425,
+          "exponential_integral": 0.00016396556706967187,
+          "negative_capacitive_delta": -0.006095519130357211,
+          "negative_driven_adaptation": 0.08687172334861439,
+          "negative_inferred_initial_state": -2.0200701647715396
+        },
+        "mean_signed_last_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 2.2212890326502346,
+          "exponential_integral": 0.00016298008511478988,
+          "negative_capacitive_delta": 0.09753218148530547,
+          "negative_driven_adaptation": 0.1664913034636076,
+          "negative_inferred_initial_state": -1.1958077552793092
+        },
+        "additive_mean_last_minus_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.1862908682337923,
+          "exponential_integral": -9.85481954881989e-7,
+          "negative_capacitive_delta": 0.10362770061566268,
+          "negative_driven_adaptation": 0.07961958011499319,
+          "negative_inferred_initial_state": 0.8242624094922301
+        },
+        "median_absolute_component_changes_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.2980637641140917,
+          "exponential_integral": 0.0000018038571761273966,
+          "negative_capacitive_delta": 0.2133334810635269,
+          "negative_driven_adaptation": 0.11263999467073696,
+          "negative_inferred_initial_state": 0.8261795838055968
+        },
+        "stability_medians": {
+          "holding_max_abs_dev_pA": 0,
+          "holding_rms_dev_pA": 0,
+          "last_minus_first4_current_mean_pA": 0,
+          "voltage_median_half_signed_drift_mV": -0.031247735023498535,
+          "last_window_endpoint_delta_mV": -0.031247735023498535,
+          "native_median_abs_delta_v_mV": 0.031247735023498535,
+          "last_minus_first_window_mean_v_mV": -0.02249981462955475
+        }
+      },
+      "high_train": {
+        "n": 8,
+        "eligible": 5,
+        "first4_residual_rmse_median_pA": 0.6960776204660551,
+        "last_abs_residual_median_pA": 2.1861818473954555,
+        "leave_one_spread_median_pA": 0.26986456751713317,
+        "mean_signed_first4_residual_pA": 0.29593629149481554,
+        "mean_signed_last_residual_pA": 3.8179080145037183,
+        "mean_signed_last_minus_first4_residual_pA": 3.5219717230089027,
+        "mean_signed_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 5.628429532770314,
+          "exponential_integral": 0.00014914614407700994,
+          "negative_capacitive_delta": 0.01904880004795926,
+          "negative_driven_adaptation": 0.23913467827989696,
+          "negative_inferred_initial_state": -5.5908258657474335
+        },
+        "mean_signed_last_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 6.342636731655857,
+          "exponential_integral": 0.0001451484802141484,
+          "negative_capacitive_delta": 0.3200147543437534,
+          "negative_driven_adaptation": 0.464676089838338,
+          "negative_inferred_initial_state": -3.309564709814445
+        },
+        "additive_mean_last_minus_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.7142071988855437,
+          "exponential_integral": -0.0000039976638628615615,
+          "negative_capacitive_delta": 0.30096595429579415,
+          "negative_driven_adaptation": 0.2255414115584411,
+          "negative_inferred_initial_state": 2.281261155932988
+        },
+        "median_absolute_component_changes_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.6099912495654438,
+          "exponential_integral": 0.0000030242459178240582,
+          "negative_capacitive_delta": 0.3047808007673481,
+          "negative_driven_adaptation": 0.10992551606937137,
+          "negative_inferred_initial_state": 1.4189209416582176
+        },
+        "stability_medians": {
+          "holding_max_abs_dev_pA": 0,
+          "holding_rms_dev_pA": 0,
+          "last_minus_first4_current_mean_pA": 0,
+          "voltage_median_half_signed_drift_mV": -0.015623867511749268,
+          "last_window_endpoint_delta_mV": -0.07812678813934326,
+          "native_median_abs_delta_v_mV": 0.031247735023498535,
+          "last_minus_first_window_mean_v_mV": -0.061297107487916946
+        }
+      },
+      "high_eligible": {
+        "n": 5,
+        "eligible": 5,
+        "first4_residual_rmse_median_pA": 0.5776235885737199,
+        "last_abs_residual_median_pA": 1.0591123806667417,
+        "leave_one_spread_median_pA": 0.2554635812218695,
+        "mean_signed_first4_residual_pA": -0.008073089633633679,
+        "mean_signed_last_residual_pA": 1.3649133458131097,
+        "mean_signed_last_minus_first4_residual_pA": 1.3729864354467434,
+        "mean_signed_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.09823100247571741,
+          "exponential_integral": 0.00017522187035820712,
+          "negative_capacitive_delta": 0.01828655739107162,
+          "negative_driven_adaptation": 0.0036231207832232272,
+          "negative_inferred_initial_state": -0.12838899215400418
+        },
+        "mean_signed_last_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 1.008071502400942,
+          "exponential_integral": 0.0001696868452440775,
+          "negative_capacitive_delta": 0.41449723856408527,
+          "negative_driven_adaptation": 0.018176512000746194,
+          "negative_inferred_initial_state": -0.07600159399790751
+        },
+        "additive_mean_last_minus_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.9098404999252244,
+          "exponential_integral": -0.0000055350251141296145,
+          "negative_capacitive_delta": 0.3962106811730136,
+          "negative_driven_adaptation": 0.01455339121752297,
+          "negative_inferred_initial_state": 0.05238739815609668
+        },
+        "median_absolute_component_changes_pA": {
+          "current_integral": 0,
+          "leak_integral": 1.1340820633232769,
+          "exponential_integral": 0.00000732818752140408,
+          "negative_capacitive_delta": 0.4571566684025591,
+          "negative_driven_adaptation": 0.06014538054943477,
+          "negative_inferred_initial_state": 0.677323855933776
+        },
+        "stability_medians": {
+          "holding_max_abs_dev_pA": 0,
+          "holding_rms_dev_pA": 0,
+          "last_minus_first4_current_mean_pA": 0,
+          "voltage_median_half_signed_drift_mV": -0.031247735023498535,
+          "last_window_endpoint_delta_mV": -0.12499839067459106,
+          "native_median_abs_delta_v_mV": 0.031247735023498535,
+          "last_minus_first_window_mean_v_mV": -0.09368817508220673
+        }
+      },
+      "high_refused": {
+        "n": 3,
+        "eligible": 0,
+        "first4_residual_rmse_median_pA": 3.870037545402403,
+        "last_abs_residual_median_pA": 7.901186585705857,
+        "leave_one_spread_median_pA": 1.8364860049641045,
+        "mean_signed_first4_residual_pA": 0.8026185933755642,
+        "mean_signed_last_residual_pA": 7.906232462321399,
+        "mean_signed_last_minus_first4_residual_pA": 7.103613868945835,
+        "mean_signed_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 14.845427083261308,
+          "exponential_integral": 0.00010568660027501465,
+          "negative_capacitive_delta": 0.020319204476105305,
+          "negative_driven_adaptation": 0.6316539407743532,
+          "negative_inferred_initial_state": -14.69488732173648
+        },
+        "mean_signed_last_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 15.233578780414051,
+          "exponential_integral": 0.00010425120516426652,
+          "negative_capacitive_delta": 0.1625439473098671,
+          "negative_driven_adaptation": 1.2088420529009911,
+          "negative_inferred_initial_state": -8.698836569508675
+        },
+        "additive_mean_last_minus_first4_components_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.3881516971527426,
+          "exponential_integral": -0.00000143539511074814,
+          "negative_capacitive_delta": 0.1422247428337618,
+          "negative_driven_adaptation": 0.5771881121266379,
+          "negative_inferred_initial_state": 5.996050752227806
+        },
+        "median_absolute_component_changes_pA": {
+          "current_integral": 0,
+          "leak_integral": 0.4446368748895253,
+          "exponential_integral": 0.0000016265274028898755,
+          "negative_capacitive_delta": 0.12190069410816878,
+          "negative_driven_adaptation": 0.571434572809736,
+          "negative_inferred_initial_state": 5.776714260449399
+        },
+        "stability_medians": {
+          "holding_max_abs_dev_pA": 0,
+          "holding_rms_dev_pA": 0,
+          "last_minus_first4_current_mean_pA": 0,
+          "voltage_median_half_signed_drift_mV": 0,
+          "last_window_endpoint_delta_mV": -0.031247735023498535,
+          "native_median_abs_delta_v_mV": 0.031247735023498535,
+          "last_minus_first_window_mean_v_mV": -0.005156330764293671
+        }
+      }
+    },
+    "high_train_descriptive_rank_associations": {
+      "holding_max_abs_dev_pA": {
+        "n": 8,
+        "spearman_rho": null
+      },
+      "holding_rms_dev_pA": {
+        "n": 8,
+        "spearman_rho": null
+      },
+      "last_minus_first4_current_mean_pA": {
+        "n": 8,
+        "spearman_rho": null
+      },
+      "voltage_median_half_signed_drift_mV": {
+        "n": 8,
+        "spearman_rho": 0.3459163477751806
+      },
+      "last_window_endpoint_delta_mV": {
+        "n": 8,
+        "spearman_rho": -0.6467181814331598
+      },
+      "native_median_abs_delta_v_mV": {
+        "n": 8,
+        "spearman_rho": null
+      },
+      "last_minus_first_window_mean_v_mV": {
+        "n": 8,
+        "spearman_rho": -0.5952380952380953
+      }
+    },
+    "no_causal_inference": true,
+    "source_reverified_after": true
+  },
+  "limits": [
+    "Signed additive contributions are algebraic terms from fixed ODE/estimator, not identified biological causes.",
+    "High refused group n=3, all associations across n=8 descriptive, terms mathematically related to residual, no p-values or population inference.",
+    "Median absolute changes not additive; signed means additive.",
+    "Current stability metrics constant across high group; no inference from undefined rank values.",
+    "No real positive post-onset response read, no high or old holdout, no optimizer or model/threshold change."
+  ],
+  "model_promotion": false,
+  "biological_validation": false
+}
