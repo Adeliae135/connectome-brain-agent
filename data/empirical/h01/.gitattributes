@@ -1,0 +1,5 @@
+# Preserve the exact published aggregates and derived H01 quotient receipt.
+h01_disjoint_soma_layer_summary.json -text
+h01_previous_soma_spatial_summary.json -text
+h01_anatomical_intake_summary.json -text
+h01_laminar_evidence_quotient.json -text
