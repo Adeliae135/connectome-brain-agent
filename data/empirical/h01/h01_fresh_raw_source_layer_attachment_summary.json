@@ -1,0 +1,99 @@
+{
+  "kind": "h01_fresh_raw_source_layer_attachment_public_aggregate_v1",
+  "status": "fresh_raw_only_source_layer_attachment_complete",
+  "source_candidate_scope": "new raw-derived frozen 15-segment candidate; not historical identity confirmation",
+  "historical_identity_reconciled": false,
+  "relationship_cache_replayed": false,
+  "fold_assignment": "not_applicable",
+  "reused_disjoint_layer_aggregate": false,
+  "source_soma_sha256": "cc38c8670bbeb3d61f58af44a529392111a59196ca0b9e0f74849b0afe1ffaff",
+  "source_soma_generation": "1634603773378964",
+  "identity_passes": 2,
+  "soma_rows": 49379,
+  "equal_unique_representatives": 45079,
+  "selected_segments": 15,
+  "identity_status_counts": {
+    "verified_same_row": 15,
+    "missing_both": 0,
+    "missing_strict": 0,
+    "missing_manual": 0,
+    "ambiguous_both": 0,
+    "ambiguous_strict": 0,
+    "ambiguous_manual": 0,
+    "discordant_unique_rows": 0,
+    "morphology_not_named": 0
+  },
+  "identity_diagnostics": {
+    "strict_missing": 0,
+    "manual_missing": 0,
+    "strict_ambiguous": 0,
+    "manual_ambiguous": 0
+  },
+  "two_independent_passes_agree": true,
+  "all_selected_unique_same_row_named": true,
+  "frozen_directed_segment_pairs": 14,
+  "frozen_site_pair_records": 14,
+  "source_layer_fields_decoded": 15,
+  "unselected_layer_values_read": false,
+  "source_coordinates_interpreted": false,
+  "raw_avro_scan_performed": false,
+  "area_or_atlas_registration_assigned": false,
+  "polarity_assigned": false,
+  "weight_delay_or_probability_assigned": false,
+  "synapse_class_assigned": false,
+  "physiological_validation": false,
+  "runtime_activated": false,
+  "model_promoted": false,
+  "source_soma_layer_counts": {
+    "L1": 0,
+    "L2": 12,
+    "L3": 3,
+    "L4": 0,
+    "L5": 0,
+    "L6": 0,
+    "unknown": 0
+  },
+  "unknown_layer_reason_counts": {
+    "missing_or_empty": 0,
+    "unsupported_source_label": 0
+  },
+  "endpoint_layer_coverage": {
+    "both_known": {
+      "directed_segment_pairs": 14,
+      "site_pair_records": 14
+    },
+    "pre_only_known": {
+      "directed_segment_pairs": 0,
+      "site_pair_records": 0
+    },
+    "post_only_known": {
+      "directed_segment_pairs": 0,
+      "site_pair_records": 0
+    },
+    "neither_known": {
+      "directed_segment_pairs": 0,
+      "site_pair_records": 0
+    }
+  },
+  "frozen_candidate_bytes_unchanged": true,
+  "affinity_CPU_count": 1,
+  "peak_RSS_bytes": 89759744,
+  "wall_seconds": 1.611,
+  "source_soma_bytes": 6258384,
+  "source_soma_release": "20210601/c3",
+  "source_soma_url": "https://storage.googleapis.com/h01-release/data/20210601/c3/tables/somas.csv?generation=1634603773378964",
+  "source_attribution": {
+    "provider": "H01 release, Google Research and Lichtman Laboratory, Harvard University",
+    "source_page": "https://h01-release.storage.googleapis.com/data.html",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "frozen_pair_multiplicity_unchanged": true,
+  "individual_segment_or_slot_attributes_exported": false,
+  "prior_fold_membership_established": false,
+  "synthetic_gate_tests": {
+    "discovered": 6,
+    "passed": 6
+  },
+  "actual_layer_diagnostic_only": true
+}
