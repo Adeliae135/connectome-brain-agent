@@ -1,0 +1,359 @@
+name: Compact Guard Scratch CPU Screen
+
+# Separate manual-only route. The historical #225 workflow/profile remains
+# immutable; this workflow does not call it, trigger from PR/push or add
+# any default runtime selection.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "One reviewed small compact-guard scratch CPU screen"
+        required: true
+        type: choice
+        default: "compact_cpu_guard_scratch_screen"
+        options:
+          - "compact_cpu_guard_scratch_screen"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compact-guard-scratch-cpu-screen
+  cancel-in-progress: false
+
+jobs:
+  compact-guard-scratch-screen:
+    # Explicit public repository fields are required; missing or internal
+    # visibility must not be treated as public by loose equality.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.profile == 'compact_cpu_guard_scratch_screen' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.repository.visibility == 'public' &&
+      github.repository == 'Adeliae135/connectome-brain-agent' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the reviewed scratch measurement source
+        uses: actions/checkout@v4
+        with:
+          ref: 732ddff3d9739aaaa582eba84fa7473d333e8894
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify explicit public dispatch and all exact source pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REPOSITORY" = Adeliae135/connectome-brain-agent
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_WORKFLOW_REF" = Adeliae135/connectome-brain-agent/.github/workflows/compact-guard-scratch-cpu-screen.yml@refs/heads/main
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(git rev-parse HEAD)" = 732ddff3d9739aaaa582eba84fa7473d333e8894
+          test "$(git rev-parse 'HEAD^{tree}')" = f71c149122e145315a2d8b72e787faf4557a8944
+          sha256sum --check --strict <<'SUMS'
+          0d12769a0b192453e3f323130b2ff6eb75e7b246b390309baac48d511177bee3  evaluation/compact_graph_guard_scratch_measurement.py
+          9492470ff00283950c04a20584652486482d6f7d01a5fab5b52ddc81385c1709  evaluation/compact_graph_guard_scratch_measurement_plan.py
+          049062d20eb751c027ed0cdc61b69815cf67442790456049f097527ae45f92c3  evaluation/compact_graph_guard_scratch_measurement_receipt.py
+          6a31e42c4b22588b2c4f0fad3887ef0ed21d5fe4196a0fc570873046b042ffc4  evaluation/compact_cpu_storage_measurement_plan.py
+          31adb925def78578ac829525e7c3073126296326ac4f442d29dc14466b798a1a  evaluation/compact_graph_guard_plan.py
+          SUMS
+          python3 - <<'PY'
+          import ast
+          import hashlib
+          import json
+          import math
+          import os
+          from pathlib import Path, PurePosixPath
+          import re
+
+          REPO = "Adeliae135/connectome-brain-agent"
+          PROFILE = "compact_cpu_guard_scratch_screen"
+          MAX_EVENT = 1024*1024
+          MAX_SOURCE = 2*1024*1024
+
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+
+          def strict_pairs(values):
+              d = {}
+              for key, value in values:
+                  require(key not in d, "duplicate event JSON key")
+                  d[key] = value
+              return d
+
+          def reject_constant(_):
+              raise ValueError("invalid event JSON constant")
+
+          def finite_float(raw):
+              value=float(raw)
+              require(math.isfinite(value),"nonfinite event JSON number")
+              return value
+
+          def validate_event(raw):
+              require(type(raw) is bytes and 0<len(raw)<=MAX_EVENT, "event payload bound")
+              event = json.loads(raw.decode("utf-8"), object_pairs_hook=strict_pairs,
+                                 parse_constant=reject_constant,parse_float=finite_float)
+              require(type(event) is dict, "invalid event JSON")
+              repo, inputs = event.get("repository"), event.get("inputs")
+              require(type(repo) is dict and repo.get("private") is False
+                      and type(repo.get("visibility")) is str and repo["visibility"]=="public"
+                      and type(repo.get("full_name")) is str and repo["full_name"]==REPO,
+                      "event is not explicitly the public repository")
+              require(type(inputs) is dict and set(inputs)=={"profile"}
+                      and type(inputs["profile"]) is str and inputs["profile"]==PROFILE,
+                      "event is not explicitly requesting the one reviewed profile")
+
+          def validate_pins(root):
+              root=Path(root).resolve()
+              pinned_plan=root/"evaluation/compact_graph_guard_scratch_measurement_plan.py"
+              declarations=[node.value for node in ast.parse(pinned_plan.read_bytes()).body
+                            if isinstance(node,ast.Assign)
+                            and any(isinstance(t,ast.Name) and t.id=="SOURCE_BLOBS" for t in node.targets)]
+              require(len(declarations)==1,"source pin declaration differs")
+              pins=ast.literal_eval(declarations[0])
+              require(type(pins) is dict and len(pins)==55,"source pin count differs")
+              for path,expected in pins.items():
+                  require(type(path) is str and re.fullmatch(r"(?:core|evaluation)/[A-Za-z0-9_./-]+\.py",path)
+                          and not PurePosixPath(path).is_absolute() and ".." not in PurePosixPath(path).parts
+                          and type(expected) is str and re.fullmatch(r"[0-9a-f]{40}",expected),
+                          "source pin path or hash differs")
+                  local=root/path
+                  require(not local.is_symlink() and local.is_file()
+                          and local.resolve().is_relative_to(root),"unexpected source file")
+                  with local.open("rb") as handle:
+                      raw=handle.read(MAX_SOURCE+1)
+                  require(len(raw)<=MAX_SOURCE,"source pin file exceeds bound")
+                  got=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
+                  require(got==expected,"source pin mismatch")
+              return len(pins)
+
+          if __name__=="__main__":
+              try:
+                  with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as handle:
+                      validate_event(handle.read(MAX_EVENT+1))
+                  count=validate_pins(Path.cwd())
+              except (OSError,ValueError,KeyError,TypeError,UnicodeError,SyntaxError,
+                      RecursionError,OverflowError):
+                  raise SystemExit("Unverified public manual profile or exact source; refuse screen")
+              print("Verified public manual profile and exact source pins",count)
+          PY
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the reviewed standard CPU-only dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy==2.6.0 --index-url https://pypi.org/simple
+          python -m pip install --disable-pip-version-check --no-cache-dir torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Verify the CPU-only wheel and runtime
+        run: |
+          python - <<'PY'
+          import importlib.metadata, platform, sys, torch
+          if (sys.version_info[:2]!=(3,12) or platform.system()!="Linux"
+              or platform.machine()!="x86_64" or str(torch.__version__)!="2.16.0+cpu"
+              or importlib.metadata.version("torch")!="2.16.0+cpu"
+              or importlib.metadata.version("numpy")!="2.6.0"
+              or torch.version.cuda is not None or getattr(torch.version,"hip",None) is not None):
+              raise SystemExit("unexpected reviewed CPU-only runtime")
+          print("Verified Linux CPU-only Torch 2.16.0 and NumPy 2.6.0")
+          PY
+
+      - name: One fixed bounded small scratch screen with exact raw receipt
+        shell: bash
+        env:
+          PYTHONPATH: .
+          PYTHONOPTIMIZE: "0"
+          PYTHONNOUSERSITE: "1"
+        run: |
+          set -euo pipefail
+          # Exact new screen only: 128/1024 neurons, 1376 outer steps,
+          # four rows and 24 retained pairs. The runner enforces one
+          # intraop thread and the 180s internal cap. No GPU, retry,
+          # upload or historical #225 run. Process TERM/KILL cap 240s.
+          directory="$(mktemp -d "$RUNNER_TEMP/compact-guard-scratch-screen.XXXXXXXX")"
+          set +e
+          (
+            ulimit -f 1024 || exit 125
+            timeout --signal=TERM --kill-after=5s 235s python -m evaluation.compact_graph_guard_scratch_measurement \
+              --profile screen --output "$directory/screen.json"
+          ) >"$directory/stdout.txt" 2>"$directory/stderr.txt"
+          status=$?
+          set -e
+          python -I -B - "$directory" "$status" <<'PY'
+          import base64
+          import gzip
+          import hashlib
+          import importlib.metadata
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import sys
+
+          PREFIX = "ADELIE_COMPACT_GUARD_SCRATCH_SCREEN"
+          CHECKOUT = "732ddff3d9739aaaa582eba84fa7473d333e8894"
+          TREE = "f71c149122e145315a2d8b72e787faf4557a8944"
+          REPO = "Adeliae135/connectome-brain-agent"
+          WORKFLOW_REF = REPO+"/.github/workflows/compact-guard-scratch-cpu-screen.yml@refs/heads/main"
+          MAX_RAW = 256*1024
+          MAX_ENCODED = 64*1024
+          MAX_LOG = 1024*1024
+          CHUNK_CHARS = 512
+          EXPECTED_HASHES = {
+              "compact_graph_guard_scratch_measurement.py":
+                  "0d12769a0b192453e3f323130b2ff6eb75e7b246b390309baac48d511177bee3",
+              "compact_graph_guard_scratch_measurement_plan.py":
+                  "9492470ff00283950c04a20584652486482d6f7d01a5fab5b52ddc81385c1709",
+              "compact_graph_guard_scratch_measurement_receipt.py":
+                  "049062d20eb751c027ed0cdc61b69815cf67442790456049f097527ae45f92c3",
+          }
+          PURE_HASHES = {
+              "compact_cpu_storage_measurement_plan.py":
+                  "6a31e42c4b22588b2c4f0fad3887ef0ed21d5fe4196a0fc570873046b042ffc4",
+              "compact_graph_guard_plan.py":
+                  "31adb925def78578ac829525e7c3073126296326ac4f442d29dc14466b798a1a",
+              "compact_graph_guard_scratch_measurement_plan.py":
+                  EXPECTED_HASHES["compact_graph_guard_scratch_measurement_plan.py"],
+              "compact_graph_guard_scratch_measurement_receipt.py":
+                  EXPECTED_HASHES["compact_graph_guard_scratch_measurement_receipt.py"],
+          }
+          VALIDATOR_CODE = "import json\nfrom pathlib import Path\nimport resource\nimport sys\n\nresource.setrlimit(resource.RLIMIT_FSIZE,(65536,65536))\nroot=Path.cwd().resolve()\nsys.path.insert(0,str(root))\n\ndef require(ok):\n    if not ok:\n        raise ValueError(\"invalid isolated validator evidence\")\n\ndef no_engine():\n    return not any(k==\"torch\" or k.startswith(\"torch.\") or k==\"core\" or k.startswith(\"core.\")\n                   for k in sys.modules)\n\nrequire(no_engine())\nfrom evaluation.compact_graph_guard_scratch_measurement_receipt import validate_receipt\nmodules=(\n    \"evaluation.compact_cpu_storage_measurement_plan\",\n    \"evaluation.compact_graph_guard_plan\",\n    \"evaluation.compact_graph_guard_scratch_measurement_plan\",\n    \"evaluation.compact_graph_guard_scratch_measurement_receipt\",\n)\nfor name in modules:\n    source=root/Path(*name.split(\".\")).with_suffix(\".py\")\n    require(Path(sys.modules[name].__file__).resolve()==source.resolve())\nrequire(no_engine())\nexpected=json.loads(sys.argv[1])\nraw=sys.stdin.buffer.read(256*1024+1)\nresult=validate_receipt(raw,\"screen\",expected)\n# Independently assert the one predeclared screen denominator.\nrequire(result[\"configuration\"][\"all_simulated_outer_steps\"]==1376\n        and len(result[\"rows\"])==4\n        and [(x[\"neurons\"],x[\"edges\"],x[\"stimulus_profile\"]) for x in result[\"rows\"]]\n            ==[(128,2048,\"stress\"),(128,2048,\"sparse\"),\n               (1024,16384,\"stress\"),(1024,16384,\"sparse\")]\n        and sum(len(x[\"measured_pair_order\"]) for x in result[\"rows\"])==24\n        and sum(len(x[\"timing\"][arm][\"samples_ns\"])\n                for x in result[\"rows\"] for arm in (\"baseline\",\"candidate\"))==48)\nrequire(no_engine())\nprint(\"VALIDATED_SCRATCH_SCREEN_V1\",flush=True)\n"
+
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+
+          def sha(raw):
+              return hashlib.sha256(raw).hexdigest()
+
+          def load_bounded(path, maximum):
+              path=Path(path)
+              info=path.lstat()
+              require(stat.S_ISREG(info.st_mode) and info.st_size<=maximum,"bounded regular file required")
+              with path.open("rb") as f:
+                  raw=f.read(maximum+1)
+              require(len(raw)<=maximum and len(raw)==info.st_size,"bounded file changed")
+              return raw
+
+          def announce(label,*fields):
+              print(PREFIX+"_"+label,*fields,flush=True)
+
+          def verified_run_metadata(env, python_version, torch_dist, numpy_dist):
+              require(env.get("GITHUB_EVENT_NAME")=="workflow_dispatch"
+                      and env.get("GITHUB_REF")=="refs/heads/main"
+                      and env.get("GITHUB_REPOSITORY")==REPO
+                      and env.get("GITHUB_RUN_ATTEMPT")=="1"
+                      and env.get("GITHUB_WORKFLOW_REF")==WORKFLOW_REF
+                      and env.get("RUNNER_OS")=="Linux" and env.get("RUNNER_ARCH")=="X64",
+                      "unexpected workflow metadata")
+              workflow_sha, run_id=env.get("GITHUB_SHA"),env.get("GITHUB_RUN_ID")
+              require(type(workflow_sha) is str and re.fullmatch(r"[0-9a-f]{40}",workflow_sha)
+                      and type(run_id) is str and re.fullmatch(r"[1-9][0-9]{0,29}",run_id),
+                      "unexpected run identity")
+              require(type(python_version) is str and re.fullmatch(r"3\.12\.[0-9]+",python_version)
+                      and type(torch_dist) is str and torch_dist=="2.16.0+cpu"
+                      and type(numpy_dist) is str and numpy_dist=="2.6.0",
+                      "reviewed runtime distribution differs")
+              return {"workflow_sha":workflow_sha,"workflow_ref":env["GITHUB_WORKFLOW_REF"],
+                      "run_id":run_id,"run_attempt":"1","checkout_sha":CHECKOUT,"checkout_tree":TREE,
+                      "python":python_version,"torch_distribution":torch_dist,
+                      "numpy_distribution":numpy_dist}
+
+          def validate_pure(raw,directory,repo_root):
+              require(type(raw) is bytes and 0<len(raw)<=MAX_RAW,"receipt byte cap")
+              repo_root=Path(repo_root).resolve()
+              for name,expected in EXPECTED_HASHES.items():
+                  require(sha(load_bounded(repo_root/"evaluation"/name,2*1024*1024))==expected,
+                          "measurement source differs")
+              pure=Path(directory)/"pure-validator"
+              package=pure/"evaluation"
+              package.mkdir(parents=True,exist_ok=False)
+              for name,expected in PURE_HASHES.items():
+                  source=load_bounded(repo_root/"evaluation"/name,2*1024*1024)
+                  require(sha(source)==expected,"pure dependency source differs")
+                  with (package/name).open("xb") as handle:
+                      handle.write(source)
+              # Deliberately no evaluation/__init__.py; repository package init can
+              # load Torch. A separate isolated stdlib validator receives only the
+              # already bounded receipt bytes, never a dispatch-selected path.
+              with (Path(directory)/"validator.stdout").open("xb") as out, \
+                   (Path(directory)/"validator.stderr").open("xb") as err:
+                  child=subprocess.run([sys.executable,"-I","-B","-c",VALIDATOR_CODE,
+                                        json.dumps(EXPECTED_HASHES,sort_keys=True)],
+                                        cwd=pure,input=raw,stdout=out,stderr=err,timeout=30,check=False)
+              require(child.returncode==0
+                      and load_bounded(Path(directory)/"validator.stdout",4096)==b"VALIDATED_SCRATCH_SCREEN_V1\n"
+                      and load_bounded(Path(directory)/"validator.stderr",4096)==b"",
+                      "isolated typed receipt validation failed")
+
+          def receipt_encoding(raw):
+              require(type(raw) is bytes and 0<len(raw)<=MAX_RAW,"receipt byte cap")
+              compressed=gzip.compress(raw,mtime=0)
+              encoded=base64.b64encode(compressed).decode("ascii")
+              require(0<len(encoded)<=MAX_ENCODED,"encoded receipt cap")
+              chunks=[encoded[i:i+CHUNK_CHARS] for i in range(0,len(encoded),CHUNK_CHARS)]
+              require(0<len(chunks)<=MAX_ENCODED//CHUNK_CHARS
+                      and all(0<len(c)<=CHUNK_CHARS for c in chunks),"receipt chunk cap")
+              return compressed,chunks
+
+          def failure_class(stderr):
+              # No raw stderr, arbitrary messages, paths or argument text emitted.
+              kinds=r"(AssertionError|ValueError|RuntimeError|TimeoutError|ImportError|ModuleNotFoundError|MemoryError)"
+              for line in reversed(stderr.decode("utf-8",errors="replace").splitlines()):
+                  match=re.fullmatch(kinds+r": .{1,160}",line)
+                  if match:
+                      return match.group(1)
+              return None
+
+          def emit(directory,status):
+              require(type(status) is int and 0<=status<=255,"invalid child exit status")
+              directory=Path(directory).resolve()
+              run=verified_run_metadata(os.environ,sys.version.split()[0],
+                                        importlib.metadata.version("torch"),importlib.metadata.version("numpy"))
+              announce("RUN",json.dumps(run,sort_keys=True,separators=(",",":")))
+              announce("EXIT",status)
+              out=load_bounded(directory/"stdout.txt",MAX_LOG)
+              err=load_bounded(directory/"stderr.txt",MAX_LOG)
+              announce("STDOUT_BYTES_SHA256",len(out),sha(out))
+              announce("STDERR_BYTES_SHA256",len(err),sha(err))
+              if status!=0:
+                  kind=failure_class(err)
+                  if kind is not None:
+                      announce("FAILURE_CLASS",kind)
+                  reason=("blocked_deadline" if status==124 else
+                          "blocked_sigkill_or_deadline" if status==137 else "blocked_child_exit")
+                  announce("DONE",reason)
+                  return 1
+              require(out==b"completed screen 4 scratch matched rows\n","successful child stdout differs")
+              raw=load_bounded(directory/"screen.json",MAX_RAW)
+              validate_pure(raw,directory,Path.cwd())
+              compressed,chunks=receipt_encoding(raw)
+              # Emit no raw receipt until every typed/hash/byte-bound check passes.
+              announce("RAW_BYTES_SHA256",len(raw),sha(raw))
+              announce("GZIP_BYTES_SHA256",len(compressed),sha(compressed))
+              announce("RECEIPT_CHUNKS",len(chunks))
+              for i,chunk in enumerate(chunks):
+                  print(f"{PREFIX}_RECEIPT_GZB64_{i:04d}:{chunk}",flush=True)
+              announce("DONE","completed_small_scratch_screen")
+              return 0
+
+          if __name__=="__main__":
+              try:
+                  raise SystemExit(emit(Path(sys.argv[1]),int(sys.argv[2])))
+              except (OSError,ValueError,KeyError,TypeError,UnicodeError,IndexError,AttributeError,
+                      RecursionError,OverflowError,ImportError,RuntimeError,MemoryError,subprocess.SubprocessError):
+                  announce("DONE","invalid_or_oversized_receipt")
+                  raise SystemExit(1)
+          PY
