@@ -1,0 +1,195 @@
+{
+  "claims": {
+    "actual_fit": false,
+    "biological_validation": false,
+    "default_changed": false,
+    "gate_relaxation": false,
+    "holdout_response_values_read": 0,
+    "live_runtime_changed": false,
+    "model_promotion": false,
+    "prior_status5_branch_observed": false,
+    "resource_probe_included": false,
+    "source_values_read": 0
+  },
+  "historical_provenance": {
+    "exact_archived_files": {
+      "exact_rational_time.h.txt": {
+        "bytes": 8054,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "e75a3abf426a770c34d564304c4639ff5903557d81ad36b7642c6995372c0d11"
+      },
+      "rational_contact_prospective_protocol.md": {
+        "bytes": 14129,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "26a4049a57f1ed21ee0daf408f4b89741ae34388d86fc5d1f866647d18454ffe"
+      },
+      "rational_native_stream.c.txt": {
+        "bytes": 23239,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "c8b19a4a3de62383d6a53130a2422dcc5f37fe22427c484ff52872bf3b1cdba3"
+      },
+      "rational_scalar_reference.py.txt": {
+        "bytes": 7456,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "e6d99f6b4d047be6705ddf7a613dbc4d3cee549aebca13ea8203494b150bb0dd"
+      },
+      "rational_tiny_result.json": {
+        "bytes": 499,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "3d2e8482db6cd43292c24f1abc9ccde0554a19e366f5cd2660a8a94f553c99a5"
+      },
+      "rational_tiny_started.json": {
+        "bytes": 175,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "7b9532e455771d530ff1cfee2fc1f540de35265bf01abea169278b3fa3e4ba80"
+      },
+      "rational_tiny_test_output.txt": {
+        "bytes": 3297,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "2c021930bb9bd854a24953f430d07b54de95fae3ad571e1fd0be0de0eb10731b"
+      },
+      "rational_tiny_tests.py.txt": {
+        "bytes": 21098,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "2f7c85df5addda9be44af97fc6ebace2ec2267e459d52856f279f9424aa25c74"
+      },
+      "rational_tiny_watchdog_receipt.json": {
+        "bytes": 466,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "615e6c467e458ebae0b60997f8865b792b53a949892e94e08e2ab36eb12a5356"
+      },
+      "relative_dyadic.h.txt": {
+        "bytes": 7713,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "00349b3b29cd207557d883cee6dbc9122b4bc95079372cbfe5cebf677fcc6387"
+      }
+    },
+    "frozen_safe_basename_code_sha256": {
+      "README_RATIONAL_TINY_PREFREEZE.md": "3c0172f24b3abb302a62cf0b6b1f472c9444470b5a95c0792be4c5c0268d3126",
+      "exact_rational_time.h": "e75a3abf426a770c34d564304c4639ff5903557d81ad36b7642c6995372c0d11",
+      "librational_native_stream.so": "12f02d9913eff817b50291e8e46b9aae3980253e25736c813c4f0cf677bc7ba4",
+      "rational_native_stream.c": "c8b19a4a3de62383d6a53130a2422dcc5f37fe22427c484ff52872bf3b1cdba3",
+      "rational_scalar_reference.py": "e6d99f6b4d047be6705ddf7a613dbc4d3cee549aebca13ea8203494b150bb0dd",
+      "rational_streamed_synthetic.py": "89963b1093abd207618f0ad7721373e5013e8b1f11bc4f4cda85d55c3c37d28d",
+      "rational_tiny_preflight_runner.py": "3ac7f63c47f8598f8c52b6db25953e34fffefd82aae49c6644ca0d132f30894d",
+      "relative_dyadic.h": "00349b3b29cd207557d883cee6dbc9122b4bc95079372cbfe5cebf677fcc6387",
+      "test_rational_streamed_synthetic.py": "2f7c85df5addda9be44af97fc6ebace2ec2267e459d52856f279f9424aa25c74"
+    },
+    "immutable_kernel_code_sha256": {
+      "exact_rational_time.h": "e75a3abf426a770c34d564304c4639ff5903557d81ad36b7642c6995372c0d11",
+      "librational_native_stream.so": "12f02d9913eff817b50291e8e46b9aae3980253e25736c813c4f0cf677bc7ba4",
+      "rational_native_stream.c": "c8b19a4a3de62383d6a53130a2422dcc5f37fe22427c484ff52872bf3b1cdba3",
+      "relative_dyadic.h": "00349b3b29cd207557d883cee6dbc9122b4bc95079372cbfe5cebf677fcc6387"
+    },
+    "omitted_artifacts_policy": "private path-bearing wrapper and freeze manifests, operational prefreeze notes, runner and compiled binary; no raw or identifying data; all archived candidate source is inert text",
+    "prefreeze_protocol_sha256": "3c0172f24b3abb302a62cf0b6b1f472c9444470b5a95c0792be4c5c0268d3126",
+    "proposal_freeze_sha256": "f18f7d68670db132642aa8bb2f55c33729d26b76ad0742e96c4e01dfc10bacbe",
+    "tiny_freeze_sha256": "6572a4d7366182cdbba09b1f6894af3702b74fc28c04ec63dac58817c53bdd0c"
+  },
+  "method_contract": {
+    "finer_dt_ms": 0.005,
+    "full_guard_test_method_is_only_tiny_logic_check": true,
+    "max_events_per_base_interval": 4,
+    "max_segments": 8,
+    "primary_dt_ms": 0.01,
+    "rational_numerical_time_not_exact_SDE_or_physical_contact": true
+  },
+  "prior_abstentions": {
+    "prior_absolute_tiny": {
+      "failure_status": 2,
+      "passed": 4,
+      "qualification": false,
+      "tests_defined": 10
+    },
+    "prior_finer_full_numerical_guard": {
+      "paired_pass": 5,
+      "paired_total": 8,
+      "qualification": false
+    },
+    "prior_relative_tiny": {
+      "failure_branch_observed": false,
+      "failure_status": 5,
+      "passed": 5,
+      "qualification": false,
+      "tests_defined": 13
+    },
+    "prior_report": "EVENT_LOCALIZED_NATIVE_SYNTHETIC_ABSTENTIONS.md",
+    "prior_results_unchanged": true
+  },
+  "resources": {
+    "CPU_cap_s": 120,
+    "CPU_s": 2.246919,
+    "RSS_cap_KiB": 131072,
+    "full_resource_feasibility": false,
+    "one_CPU_thread": true,
+    "throughput_measured": false,
+    "tiny_attempt_caps_passed": true,
+    "wall_cap_s": 120,
+    "watchdog_peak_RSS_KiB": 37016,
+    "watchdog_reason": null,
+    "watchdog_wall_s": 2.2929132689998823,
+    "worker_peak_RSS_KiB": 36948,
+    "worker_wall_s": 2.165859081000008
+  },
+  "schema": "rational_contact_time_synthetic_tiny_qualification_v1",
+  "scope": "artificial-only rational contact-time tiny test qualification",
+  "synthetic_contact_toy": {
+    "accepted_segments": 4,
+    "contact_event_ticks": [
+      2000000,
+      6000000,
+      10000000
+    ],
+    "contact_events": 3,
+    "evidence_kind": "assertions in frozen tiny test source passed; no separately logged trajectory",
+    "fourth_positive_remainder_consumed": true,
+    "positive_rational_remainder_ms": {
+      "denominator": 14411518807585587200,
+      "numerator": 3
+    },
+    "predeclared_primary_h_ms": 0.01,
+    "prior_status5_branch_proven": false,
+    "test_method": "test_06_relative_drift_precontact_and_reset_constant_toy",
+    "third_contact_exactly_interior": true,
+    "third_event_rounds_to_base_right_endpoint_tick": true,
+    "witness_test_method": "test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick"
+  },
+  "tiny": {
+    "defined": 17,
+    "errors": 0,
+    "executed": 17,
+    "failed": 0,
+    "full_numerical_guard_executed": false,
+    "full_numerical_qualification": false,
+    "full_stress_started": false,
+    "no_fallback_or_rerun": true,
+    "not_executed": 0,
+    "one_attempt_consumed": true,
+    "outcome": "TINY_PASS_SYNTHETIC_ONLY",
+    "passed": 17,
+    "passed_test_methods": [
+      "test_00a_rational_ratio_boundary_rounding_subnormal_overflow",
+      "test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick",
+      "test_00c_rational_bounded_odd_factors_subulp_and_segment_cap",
+      "test_00d_rational_bounded_independent_fraction_ratio_oracle",
+      "test_01_exact_dyadic_rounding_sign_subnormal_overflow",
+      "test_02_exact_dyadic_bounded_random_fractions",
+      "test_03_witness_negative_margin_no_fake_hit",
+      "test_04_subulp_elapsed_progress_tick_and_near_cut_analytic",
+      "test_05_exact_earliest_root_decimal_and_ambiguity",
+      "test_06_relative_drift_precontact_and_reset_constant_toy",
+      "test_07_event_timestamp_and_segment_caps",
+      "test_08_sigma_zero_relative_analytic_subthreshold_not_old_euler",
+      "test_09_exact_prior_rng_pair_axis_and_version",
+      "test_10_new_relative_scalar_compiled_continuous_state_ticks",
+      "test_11_integer_match_delayed_mask_caps",
+      "test_12_whole_pair_waveform_stream_parity",
+      "test_13_unchanged_strict_gates_and_all_eight"
+    ],
+    "skipped": 0,
+    "tiny_qualification": true,
+    "tiny_resource_stress_started": false,
+    "unittest_elapsed_s": 1.919,
+    "watchdog_exit_code": 0
+  }
+}

@@ -1,0 +1,177 @@
+/* Bounded exact rational remaining time. Experimental synthetic-only.
+ * R=N/(odd D * 2^E); at most eight accepted segments. Canonical binary64
+ * exponents [-1074,1023], odd factors <=53 bits. Shortened ell*u adds <=53
+ * denominator bits and power E<=3171; full R*(1-u) adds <=1074 to E.
+ * Conservative E<=11763,D bits<=425,N bits<=12188 for R<=h<1. Stage
+ * K1*R+M and exact time/rounding intermediates stay within fixed 32768 bits,
+ * with every shift/product/carry and signed exponent checked. No allocation
+ * growth, no epsilon or nextafter. Odd denominators need not be gcd reduced.
+ */
+#ifndef EXACT_RATIONAL_TIME_H
+#define EXACT_RATIONAL_TIME_H
+#include "relative_dyadic.h"
+#define R_LIMBS 512
+#define R_BITS (64*R_LIMBS)
+#define R_EXP_MAX 32768
+#define R_FAIL 13
+typedef struct {int n;uint64_t a[R_LIMBS];} RB;
+typedef struct {RB n,d;int e,sign;} Rat;
+static inline void rb_trim(RB *a){while(a->n>0&&!a->a[a->n-1])a->n--;}
+static inline void rb_set(RB *a,uint64_t v){a->n=v?1:0;if(v)a->a[0]=v;}
+static inline void rb_copy(RB *a,const RB *b){a->n=b->n;memcpy(a->a,b->a,(size_t)b->n*sizeof(uint64_t));}
+static inline int rb_bits(const RB *a){return a->n?64*(a->n-1)+dy_bits64(a->a[a->n-1]):0;}
+static inline int rb_cmp(const RB *a,const RB *b){
+    if(a->n!=b->n)return a->n>b->n?1:-1;
+    for(int j=a->n-1;j>=0;j--)if(a->a[j]!=b->a[j])return a->a[j]>b->a[j]?1:-1;
+    return 0;
+}
+static inline int rb_shl(const RB *a,int sh,RB *o){
+    if(sh<0||sh>R_BITS)return R_FAIL;
+    if(!a->n){o->n=0;return 0;}
+    if(rb_bits(a)>R_BITS-sh)return R_FAIL;
+    int word=sh/64,b=sh%64,n=a->n+word+(b?1:0);if(n>R_LIMBS)n=R_LIMBS;
+    memset(o->a,0,(size_t)n*sizeof(uint64_t));o->n=n;
+    for(int j=0;j<a->n;j++){
+        int i=j+word;if(i>=n)return R_FAIL;
+        o->a[i]|=a->a[j]<<b;
+        if(b&&a->a[j]>>(64-b)){if(i+1>=n)return R_FAIL;o->a[i+1]|=a->a[j]>>(64-b);}
+    }
+    rb_trim(o);return 0;
+}
+static inline int rb_add(const RB *a,const RB *b,RB *o){
+    int n=a->n>b->n?a->n:b->n;U128 carry=0;
+    for(int i=0;i<n;i++){
+        U128 t=carry+(i<a->n?a->a[i]:0);t+=(i<b->n?b->a[i]:0);
+        o->a[i]=(uint64_t)t;carry=t>>64;
+    }
+    if(carry){if(n>=R_LIMBS)return R_FAIL;o->a[n++]=(uint64_t)carry;}
+    o->n=n;rb_trim(o);return 0;
+}
+static inline int rb_sub(const RB *a,const RB *b,RB *o){
+    if(rb_cmp(a,b)<0)return R_FAIL;
+    uint64_t borrow=0;
+    for(int i=0;i<a->n;i++){
+        uint64_t x=i<b->n?b->a[i]:0,y=x+borrow;
+        uint64_t c=y<x;o->a[i]=a->a[i]-y;borrow=c||(a->a[i]<y);
+    }
+    if(borrow)return R_FAIL;
+    o->n=a->n;rb_trim(o);return 0;
+}
+static inline int rb_mul(const RB *a,const RB *b,RB *o){
+    if(!a->n||!b->n){o->n=0;return 0;}
+    if(a->n+b->n>R_LIMBS)return R_FAIL;
+    int n=a->n+b->n;memset(o->a,0,(size_t)n*sizeof(uint64_t));o->n=n;
+    for(int i=0;i<a->n;i++){
+        U128 carry=0;
+        for(int j=0;j<b->n;j++){
+            U128 v=(U128)a->a[i]*b->a[j]+o->a[i+j]+carry;
+            o->a[i+j]=(uint64_t)v;carry=v>>64;
+        }
+        o->a[i+b->n]=(uint64_t)carry;
+    }
+    rb_trim(o);return 0;
+}
+static inline void rat_zero(Rat *r){r->sign=0;r->e=0;rb_set(&r->n,0);rb_set(&r->d,1);}
+static inline void rat_copy(Rat *r,const Rat *a){r->sign=a->sign;r->e=a->e;rb_copy(&r->n,&a->n);rb_copy(&r->d,&a->d);}
+static inline int rat_from_double(double x,Rat *r){
+    uint64_t m;int e,sign;if(dy_double(x,&m,&e,&sign))return R_FAIL;
+    if(!m){rat_zero(r);return 0;}
+    int tz=__builtin_ctzll(m);m>>=tz;e+=tz;
+    r->sign=sign;r->e=-e;rb_set(&r->n,m);rb_set(&r->d,1);return 0;
+}
+static inline int rat_ratio(double a,double b,Rat *r){
+    Rat x,y;int rc=rat_from_double(a,&x);if(rc)return rc;rc=rat_from_double(b,&y);if(rc||!y.sign)return R_FAIL;
+    if(!x.sign){rat_zero(r);return 0;}
+    r->sign=x.sign*y.sign;r->e=x.e-y.e;
+    if(r->e>R_EXP_MAX||r->e< -R_EXP_MAX)return R_FAIL;
+    rb_copy(&r->n,&x.n);rb_copy(&r->d,&y.n);return 0;
+}
+static inline int rat_mul(const Rat *a,const Rat *b,Rat *o){
+    if(!a->sign||!b->sign){rat_zero(o);return 0;}
+    int e=a->e+b->e;if(e>R_EXP_MAX||e< -R_EXP_MAX)return R_FAIL;
+    if(rb_mul(&a->n,&b->n,&o->n)||rb_mul(&a->d,&b->d,&o->d))return R_FAIL;
+    o->e=e;o->sign=a->sign*b->sign;return 0;
+}
+static inline int rat_mul_double(const Rat *a,double x,Rat *o){
+    Rat b;if(rat_from_double(x,&b))return R_FAIL;return rat_mul(a,&b,o);
+}
+static inline int rat_add(const Rat *a,const Rat *b,Rat *o){
+    if(!a->sign){rat_copy(o,b);return 0;}
+    if(!b->sign){rat_copy(o,a);return 0;}
+    int e=a->e>b->e?a->e:b->e;RB x,y,u,v;
+    if(rb_mul(&a->n,&b->d,&x)||rb_mul(&b->n,&a->d,&y)||rb_shl(&x,e-a->e,&u)||rb_shl(&y,e-b->e,&v))return R_FAIL;
+    if(a->sign==b->sign){if(rb_add(&u,&v,&o->n))return R_FAIL;o->sign=a->sign;}
+    else{
+        int c=rb_cmp(&u,&v);if(!c){rat_zero(o);return 0;}
+        if(rb_sub(c>0?&u:&v,c>0?&v:&u,&o->n))return R_FAIL;
+        o->sign=c>0?a->sign:b->sign;
+    }
+    if(rb_mul(&a->d,&b->d,&o->d))return R_FAIL;
+    o->e=e;return 0;
+}
+static inline int rat_sub(const Rat *a,const Rat *b,Rat *o){Rat n;rat_copy(&n,b);n.sign=-n.sign;return rat_add(a,&n,o);}
+static inline int rat_add_double(const Rat *a,double x,Rat *o){Rat b;if(rat_from_double(x,&b))return R_FAIL;return rat_add(a,&b,o);}
+static inline int rat_cmp(const Rat *a,const Rat *b,int *sign){
+    if(a->sign!=b->sign){*sign=(a->sign>b->sign)-(a->sign<b->sign);return 0;}
+    if(!a->sign){*sign=0;return 0;}
+    int e=a->e>b->e?a->e:b->e;RB x,y,u,v;
+    if(rb_mul(&a->n,&b->d,&x)||rb_mul(&b->n,&a->d,&y)||rb_shl(&x,e-a->e,&u)||rb_shl(&y,e-b->e,&v))return R_FAIL;
+    *sign=rb_cmp(&u,&v)*a->sign;return 0;
+}
+/* Floor-log2 of positive magnitude: exact integer cross-comparison. */
+static inline int rat_floor_exp(const Rat *r,int *out){
+    if(!r->sign||!r->n.n||!r->d.n)return R_FAIL;
+    int diff=rb_bits(&r->n)-rb_bits(&r->d);RB sh;int cmp;
+    if(diff>=0){if(rb_shl(&r->d,diff,&sh))return R_FAIL;cmp=rb_cmp(&r->n,&sh);}
+    else{if(rb_shl(&r->n,-diff,&sh))return R_FAIL;cmp=rb_cmp(&sh,&r->d);}
+    *out=diff-r->e-(cmp<0);return 0;
+}
+/* Exact quotient with <=64 bits. Round with denominator-remainder comparison,
+ * so no overflow from doubling remainder. */
+static inline int rb_div_round(const RB *a,const RB *b,uint64_t *out){
+    if(!b->n)return R_FAIL;
+    RB rem,tmp,next,other;rb_copy(&rem,a);
+    int shift=rb_bits(a)-rb_bits(b);if(shift>64)return R_FAIL;
+    uint64_t q=0;
+    for(int j=shift;j>=0;j--){
+        if(rb_shl(b,j,&tmp))return R_FAIL;
+        if(rb_cmp(&rem,&tmp)>=0){
+            if(j>=64)return R_FAIL;
+            if(rb_sub(&rem,&tmp,&next))return R_FAIL;
+            rb_copy(&rem,&next);q|=UINT64_C(1)<<j;
+        }
+    }
+    if(rb_cmp(&rem,b)>=0)return R_FAIL;
+    if(rb_sub(b,&rem,&other))return R_FAIL;
+    int c=rb_cmp(&rem,&other);if(c>0||(c==0&&(q&1))){if(q==UINT64_MAX)return R_FAIL;q++;}
+    *out=q;return 0;
+}
+static inline int rat_quotient_round(const Rat *r,int target,uint64_t *out){
+    if(!r->sign){*out=0;return 0;}
+    int shift=-r->e-target;RB a,b;
+    if(shift>=0){if(rb_shl(&r->n,shift,&a))return R_FAIL;rb_copy(&b,&r->d);}
+    else{rb_copy(&a,&r->n);if(rb_shl(&r->d,-shift,&b))return R_FAIL;}
+    return rb_div_round(&a,&b,out);
+}
+static inline int rat_rn_double(const Rat *r,double *out){
+    if(!r->sign){*out=0.;return 0;}
+    int E;if(rat_floor_exp(r,&E)||E>1023)return R_FAIL;
+    uint64_t q;
+    if(E < -1075)q=0; /* exactly below half min-subnormal */
+    else if(rat_quotient_round(r,E>=-1022?E-52:-1074,&q))return R_FAIL;
+    return dy_encode_double(r->sign,E,q,out)?R_FAIL:0;
+}
+static inline int rat_rn_integer(const Rat *r,int64_t *out){
+    if(r->sign<0)return R_FAIL;
+    if(!r->sign){*out=0;return 0;}
+    uint64_t q;if(rat_quotient_round(r,0,&q)||q>(uint64_t)INT64_MAX)return R_FAIL;
+    *out=(int64_t)q;return 0;
+}
+/* Conservative bounds specific to capped remaining time R. */
+static inline int rat_time_bound(const Rat *r,int used){
+    if(used<0||used>8||r->sign<0)return R_FAIL;
+    if(!r->sign)return 0;
+    if(r->e<0||r->e>11763||rb_bits(&r->d)>425||rb_bits(&r->n)>12188||!(r->d.a[0]&1))return R_FAIL;
+    return 0;
+}
+#endif
