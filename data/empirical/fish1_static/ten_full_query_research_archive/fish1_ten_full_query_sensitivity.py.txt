@@ -1,0 +1,613 @@
+"""Opt-in Fish1 TEN full-query source-evidence sensitivity; unsigned transport only.
+
+No provider request, physiology estimators, source code execution, or default
+change. Actual invocation requires the exact owner-private original archive
+and explicit output destinations; public result contains aggregates only.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from dataclasses import dataclass
+import hashlib
+import importlib.metadata
+import io
+import json
+import os
+from pathlib import Path
+import platform
+import resource
+import signal
+import sys
+import tempfile
+import time
+import zipfile
+
+import numpy as np
+import scipy
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
+
+from scripts import fish1_static_qc as qc
+from scripts import fish1_ten_pair_crosscheck as cross
+from scripts import fish1_ten_recurrent_reference as recurrent
+from scripts import fish1_hmi_packed_frontier as packed
+from data.microconnectome import h01_sparse_transport as active_csr
+from data.microconnectome import h01_hybrid_transport as hybrid
+
+BASE = "5de22d2fa547f7898b873ffdf4aa18a71f349587"
+PROTOCOL_SHA256 = "8f6f1b7454087c1feac88491dcf6c5f384deddaf12d2935a11a9391e9c3db955"
+PINS = {
+    "scripts/fish1_static_qc.py": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68",
+    "scripts/fish1_ten_pair_crosscheck.py": "3722f5598fccb44ab68d318c073f97f30a5fe412",
+    "scripts/fish1_ten_recurrent_reference.py": "c0f50c5594972684e5eb1b41969710393ffc0fe0",
+    "scripts/fish1_hmi_packed_frontier.py": "5150ede06b5c9dcc851f8e7e9d8b4a6b2935ed25",
+    "scripts/fish1_hmi_output_topology.py": "d1ccba0a1d57538b15f29878e492d0a705b39a0b",
+    "data/microconnectome/h01_sparse_transport.py": "2e4565c34ba33fa0b28d8193402b7eb6b04746dc",
+    "data/microconnectome/h01_hybrid_transport.py": "de8005147410604870a106f00d726ab649ef42d6",
+    "data/microconnectome/h01_unsigned_proof.py": "a3717f90ad22f2b95611f7d6bdbe42cdc8d84056",
+    "data/microconnectome/__init__.py": "04c659fcd9e92437eb14e5f50dbc28fec8f2a32e",
+    "data/microconnectome/pipeline.py": "bd88db1e8e452aa57956449db60cadb74c41a331",
+    "data/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+}
+PRIOR_REL = "data/empirical/fish1_static/ten_pair_crosscheck_actual.json"
+PRIOR_BLOB = "40d68256df21dcb337cb0edfd584d3008261474f"
+PRIOR_SHA256 = "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d"
+N = 720
+MAX_EDGES = 1448
+MAX_EXPANSIONS = 2 * N * N
+MAX_METHOD_CHECKS = 4 * MAX_EXPANSIONS
+MAX_WALL_SECONDS = 180
+MAX_RSS_BYTES = 1 << 30
+MAX_AS_BYTES = 2 << 30
+THREAD_ENV = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+METHODS = ("active_csr", "hybrid", "packed", "dense_bool")
+PYTHON_BINARY_SHA256 = "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796"
+DEPENDENCY_METADATA_PINS = {
+    "numpy": {"WHEEL":"ac90a994678616346852fc495a154e351832198199a0e921c9e8f4b372b28e82",
+              "RECORD":"42a8f08458d3fc698cc77a18680862f9c040843101e17486263a43e9a27619a5",
+              "METADATA":"6002f29765e5bc1a3be4a1b92ed56b64968a0fecba73e7f81cd536d0c40f4fa3"},
+    "scipy": {"WHEEL":"ac90a994678616346852fc495a154e351832198199a0e921c9e8f4b372b28e82",
+              "RECORD":"d98e3cc57253f7f8c6ca4f5b775a4747815edc9b1bcd5295c9dacc3c8d49c7b0",
+              "METADATA":"6a5fbbbd6ccb4bedd34782730dd78cb840429a82e2f69e55390af1b51bf7999b"},
+}
+
+class Refusal(ValueError):
+    """Finite set of controlled rejection reasons, no source identities."""
+
+
+def require(ok, message):
+    if not ok:
+        raise Refusal(message)
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\x00" + data).hexdigest()
+
+
+def exact_pins(base, protocol, prior):
+    require(sha(protocol.read_bytes()) == PROTOCOL_SHA256, "protocol_pin")
+    for path, pin in PINS.items():
+        require(git_blob((base / path).read_bytes()) == pin, "helper_pin")
+    b = prior.read_bytes()
+    require(len(b) == 5148 and sha(b) == PRIOR_SHA256 and git_blob(b) == PRIOR_BLOB, "prior_pin")
+    return b
+
+
+def runtime_versions():
+    return {"python": platform.python_version(), "os": platform.system(),
+            "arch": platform.machine(), "numpy": np.__version__, "scipy": scipy.__version__}
+
+
+def require_runtime():
+    require(runtime_versions() == {"python": "3.12.16", "os": "Linux", "arch": "x86_64",
+                                   "numpy": "2.3.5", "scipy": "1.17.0"}, "runtime_pin")
+    require(all(os.environ.get(k) == "1" for k in THREAD_ENV), "single_thread_environment")
+    require(sha(Path(sys.executable).resolve().read_bytes())==PYTHON_BINARY_SHA256,"python_binary_pin")
+    for name,pins in DEPENDENCY_METADATA_PINS.items():
+        dist=importlib.metadata.distribution(name)
+        for metadata_name,digest in pins.items():
+            value=dist.read_text(metadata_name)
+            require(isinstance(value,str) and sha(value.encode("utf-8"))==digest,"dependency_metadata_pin")
+
+
+@dataclass
+class WorkBudget:
+    start: float
+    expansions: int = 0
+    comparisons: int = 0
+    controls: int = 0
+
+    def check(self):
+        require(time.monotonic()-self.start <= MAX_WALL_SECONDS, "wall_cap")
+        require(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024 <= MAX_RSS_BYTES, "rss_cap")
+
+    def wave(self, compared):
+        require(type(compared) is int and compared == len(METHODS), "method_extent")
+        self.expansions += 1
+        self.comparisons += compared
+        require(self.expansions <= MAX_EXPANSIONS and self.comparisons <= MAX_METHOD_CHECKS,
+                "transport_cap")
+        self.check()
+
+    def control(self, compared):
+        require(compared == len(METHODS), "control_method_extent")
+        self.controls += compared
+        # two arms, per arm empty/full plus all 720 isolated seeds
+        require(self.controls <= 2*(N+2)*len(METHODS), "control_cap")
+        self.check()
+
+    def receipt(self):
+        self.check()
+        return {"expansions": self.expansions, "method_comparisons": self.comparisons,
+                "control_comparisons": self.controls,
+                "wall_seconds": time.monotonic()-self.start,
+                "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024,
+                "wall_cap_seconds": MAX_WALL_SECONDS, "rss_cap_bytes": MAX_RSS_BYTES,
+                "as_cap_bytes": MAX_AS_BYTES}
+
+
+@dataclass(frozen=True)
+class Evidence:
+    ids: tuple[int, ...]
+    strict: tuple[tuple[int,int], ...]
+    supported: tuple[tuple[int,int], ...]
+    scope: dict
+    private_source_binding: str
+
+
+def verify_countmap(m):
+    require(isinstance(m, Counter), "countmap_type")
+    require(all(type(k) is tuple and len(k)==2 and
+                all(type(x) is int and 0<x<2**64 for x in k) and
+                type(v) is int and v>0 for k,v in m.items()), "countmap_identity")
+
+
+def derive_evidence(out, sizes, eligible, query_ids):
+    """Source observations only. O and Z never summed or substituted."""
+    verify_countmap(out); verify_countmap(sizes)
+    require(isinstance(eligible,set) and isinstance(query_ids,set) and eligible <= query_ids,
+            "query_domain")
+    require(all(type(v) is int and 0<v<2**64 for v in query_ids) and
+            1 <= len(eligible) <= N, "eligible_extent")
+    require(all(i in eligible for i,_ in out), "outgoing_source_scope")
+    ids = tuple(sorted(eligible))
+    slot = {v:i for i,v in enumerate(ids)}
+    oi = {p for p in out if p[0] in eligible and p[1] in eligible}
+    zi = {p for p in sizes if p[0] in eligible and p[1] in eligible}
+    both = oi & zi
+    equal = {p for p in both if out[p] == sizes[p]}
+    unequal = both-equal
+    more_z = {p for p in unequal if sizes[p]>out[p]}
+    more_o = unequal-more_z
+    require(equal|unequal==both and not equal&unequal and more_z|more_o==unequal and not more_z&more_o,
+            "evidence_partition")
+    strict_ref = recurrent.strict_pairs(out, eligible, sizes)
+    require(set(strict_ref)==equal and all(strict_ref[p]==out[p] for p in equal), "strict_reference")
+    missing = query_ids-eligible
+    boundary = set(out)-oi
+    require(all(i in eligible and j not in eligible for i,j in boundary), "boundary_domain")
+    boundary_missing = {p for p in boundary if p[1] in missing}
+    boundary_unlisted = boundary-boundary_missing
+    require(all(j not in query_ids for _,j in boundary_unlisted), "boundary_partition")
+
+    def tally(keys):
+        return {"pairs":len(keys),"outgoing_entries":sum(out.get(p,0) for p in keys),
+                "size_rows":sum(sizes.get(p,0) for p in keys)}
+
+    internal = {"both_positive_equal":tally(equal),
+                "both_positive_unequal":tally(unequal),
+                "both_positive_size_larger":tally(more_z),
+                "both_positive_outgoing_larger":tally(more_o),
+                "outgoing_only_positive":tally(oi-zi),
+                "size_only_positive":tally(zi-oi)}
+    internal["neither_positive_observed"] = len(ids)**2-len(oi|zi)
+    require(sum(internal[k]["pairs"] for k in ("both_positive_equal","both_positive_unequal",
+            "outgoing_only_positive","size_only_positive")) + internal["neither_positive_observed"]
+            == len(ids)**2, "internal_pair_partition")
+    internal["self_pair_observation"] = {"ordered_pairs":len(ids),
+        "both_positive":sum(i==j for i,j in both),
+        "outgoing_only_positive":sum(i==j for i,j in oi-zi),
+        "size_only_positive":sum(i==j for i,j in zi-oi),
+        "neither_positive_observed":len(ids)-sum(i==j for i,j in oi|zi)}
+    require(sum(internal["self_pair_observation"][k] for k in (
+        "both_positive","outgoing_only_positive","size_only_positive","neither_positive_observed"))
+        ==len(ids), "self_partition")
+    scope = {
+        "vertices":len(ids), "query_rows":len(query_ids), "missing_or_ineligible_queries":len(missing),
+        "ordered_internal_pairs":len(ids)**2, "ordered_internal_nonself_pairs":len(ids)*(len(ids)-1),
+        "internal":internal,
+        "support_both_positive":tally(both), "strict_both_equal":tally(equal),
+        "lacks_both_positive_support":len(ids)**2-len(both),
+        "outgoing_positive_total":tally(set(out)),
+        "outgoing_positive_internal":tally(oi),
+        "outgoing_positive_boundary":tally(boundary),
+        "outgoing_positive_boundary_to_missing_query":tally(boundary_missing),
+        "outgoing_positive_boundary_to_unlisted_query":tally(boundary_unlisted),
+        "outgoing_positive_boundary_both_supported":tally(boundary & sizes.keys()),
+        "outgoing_positive_boundary_lacks_size_support":tally(boundary - sizes.keys()),
+        "size_only_rows_do_not_enter_graph":True,
+        "unknown_or_unobserved_is_not_anatomical_absence":True}
+    for key in ("pairs","outgoing_entries","size_rows"):
+        require(scope["outgoing_positive_total"][key] ==
+                scope["outgoing_positive_internal"][key]+scope["outgoing_positive_boundary"][key],
+                "boundary_total")
+        require(scope["outgoing_positive_boundary"][key] ==
+                scope["outgoing_positive_boundary_to_missing_query"][key]+
+                scope["outgoing_positive_boundary_to_unlisted_query"][key], "boundary_split")
+        require(scope["outgoing_positive_boundary"][key] ==
+                scope["outgoing_positive_boundary_both_supported"][key]+
+                scope["outgoing_positive_boundary_lacks_size_support"][key], "boundary_support_split")
+    a=tuple(sorted((slot[i],slot[j]) for i,j in equal))
+    b=tuple(sorted((slot[i],slot[j]) for i,j in both))
+    require(len(a)==len(equal) and len(b)==len(both) and set(a)<=set(b), "anonymous_pair_scope")
+    # Private receipt binds exact source IDs and source counts without emitting them.
+    binding=sha(canonical({"ids":[str(v) for v in ids],
+        "internal_outgoing":[[str(i),str(j),out[i,j]] for i,j in sorted(oi)],
+        "internal_size":[[str(i),str(j),sizes[i,j]] for i,j in sorted(zi)],
+        "boundary_outgoing":[[str(i),str(j),out[i,j],sizes.get((i,j),0)] for i,j in sorted(boundary)]}))
+    return Evidence(ids,a,b,scope,binding)
+
+
+def verify_actual_scope(e):
+    s=e.scope; internal=s["internal"]
+    require(s["vertices"]==720 and s["query_rows"]==809 and s["missing_or_ineligible_queries"]==89,
+            "actual_query_pin")
+    require(s["outgoing_positive_total"]["pairs"]==12169 and
+            s["outgoing_positive_total"]["outgoing_entries"]==17720 and
+            s["outgoing_positive_total"]["size_rows"]==17904, "actual_outgoing_pin")
+    require(len(e.strict)==1411 and len(e.supported)==1448 and len(set(e.supported)-set(e.strict))==37 and
+            s["strict_both_equal"]["outgoing_entries"]==2101 and
+            internal["both_positive_size_larger"]["pairs"]==37 and
+            internal["both_positive_outgoing_larger"]["pairs"]==0 and
+            internal["outgoing_only_positive"]["pairs"]==0 and
+            s["outgoing_positive_boundary"]["pairs"]==10721 and
+            s["outgoing_positive_boundary_lacks_size_support"]["pairs"]==0, "actual_evidence_pin")
+    require(s["ordered_internal_pairs"]==518400 and s["ordered_internal_nonself_pairs"]==517680 and
+            s["lacks_both_positive_support"]==516952 and
+            internal["self_pair_observation"]=={"ordered_pairs":720,"both_positive":0,
+            "outgoing_only_positive":0,"size_only_positive":0,"neither_positive_observed":720},
+            "actual_denominator_pin")
+
+
+def source_evidence(archive, prior_bytes, budget):
+    # The source is never opened during synthetic tests. This is actual-only admission.
+    budget.check()
+    replay=json.dumps(cross.run(archive),indent=2,sort_keys=True,allow_nan=False).encode()+b"\n"
+    require(replay==prior_bytes,"exact_prior_replay")
+    budget.check()
+    raw=qc.read_pinned(archive,"TEN")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        names=qc.safe_zip(z)
+        o=qc.resolve_member(names,cross.OUT)
+        s=qc.resolve_member(names,cross.SIZE)
+        outrows=list(qc.csv_rows(z,o,("query_neuron","outgoing_synapses","outgoing_with_soma")))
+        require(len(outrows)==809,"query_row_extent")
+        query_ids={qc.exact_id(row["query_neuron"]) for row in outrows}
+        require(len(query_ids)==len(outrows),"unique_query_ids")
+        out, eligible, oc=cross.outgoing_pairs(outrows)
+        del outrows
+        sizes, sc=cross.size_pairs(qc.csv_rows(z,s,("pre_neuron_id","post_id","bbx","bby","bbz")))
+    require(oc["missing_rows"]==89 and oc["eligible_rows"]==720 and
+            oc["eligible_explicit_empty_soma_rows"]==0 and not any(oc[k] for k in (
+            "invalid_query_rows","truncated_rows","malformed_rows","non_subset_rows")),
+            "actual_query_qc_pin")
+    require(sc["rows"]==83426 and sc["valid_rows"]==83323 and sc["excluded_rows"]==103 and
+            sc["invalid_post_rows"]==103 and sc["invalid_pre_rows"]==0 and sc["invalid_dimension_rows"]==0,
+            "actual_size_qc_pin")
+    result=derive_evidence(out,sizes,eligible,query_ids)
+    verify_actual_scope(result); budget.check()
+    return result
+
+
+def adjacency(n, edges):
+    require(type(n) is int and 1<=n<=N and len(edges)<=MAX_EDGES, "graph_extent")
+    require(tuple(sorted(set(edges)))==edges, "edge_canonical_order")
+    adj=[set() for _ in range(n)]
+    for i,j in edges:
+        require(type(i) is int and type(j) is int and 0<=i<n and 0<=j<n, "edge_bounds")
+        adj[i].add(j)
+    return tuple(adj)
+
+
+def prepare_projectors(n, edges):
+    a=adjacency(n,edges)
+    row=np.asarray([i for i,j in edges],dtype=np.int64)
+    col=np.asarray([j for i,j in edges],dtype=np.int64)
+    matrix=csr_matrix((np.ones(len(edges),dtype=np.int64),(row,col)),shape=(n,n),dtype=np.int64)
+    active_csr.validate_csr(matrix)
+    require(matrix.nnz==len(edges) and all(set(matrix.indices[matrix.indptr[i]:matrix.indptr[i+1]])==a[i]
+            for i in range(n)), "csr_support")
+    dense=np.zeros((n,n),dtype=bool)
+    for i,j in edges:dense[i,j]=True
+    dense.flags.writeable=False
+    hp=hybrid.prepare(matrix); pp=packed.prepare(matrix)
+    for ary in (matrix.data,matrix.indptr,matrix.indices):ary.flags.writeable=False
+    before=(packed.matrix_digest(matrix),packed.matrix_digest(hp.matrix),packed.plan_digest(pp),
+            sha(dense.tobytes()),sha(hp.pre_index.tobytes()),sha(hp.all_destinations.tobytes()))
+    functions={
+        "active_csr":lambda x:active_csr.sparse_transport(matrix,x),
+        "hybrid":lambda x:hybrid.project(hp,x),
+        "packed":lambda x:packed.project(pp,x),
+        "dense_bool":lambda x:packed.dense_bool_project(dense,x)}
+    def unchanged():
+        after=(packed.matrix_digest(matrix),packed.matrix_digest(hp.matrix),packed.plan_digest(pp),
+               sha(dense.tobytes()),sha(hp.pre_index.tobytes()),sha(hp.all_destinations.tobytes()))
+        require(before==after,"projector_mutation")
+    return a,matrix,functions,unchanged,before
+
+
+def set_bfs(adj, seed, budget=None):
+    """Independent positive-length set BFS; initial seed is NOT a return."""
+    n=len(adj); visited={seed}; frontier={seed}; dist=np.full(n,-1,dtype=np.int16); hop=0
+    while frontier:
+        hop+=1
+        require(hop<=n,"reference_hop_bound")
+        destinations=set().union(*(adj[i] for i in frontier))
+        if seed in destinations and dist[seed]<0:dist[seed]=hop
+        new=destinations-visited
+        for j in new:dist[j]=hop
+        visited.update(new); frontier=new
+        if budget:budget.check()
+    return dist
+
+
+def validated_bfs(adj, seed, functions, budget):
+    """Reference set frontier, four independently maintained array frontier states."""
+    n=len(adj)
+    require(tuple(functions)==METHODS,"method_keys")
+    ref_front={seed}; ref_seen={seed}; dist=np.full(n,-1,dtype=np.int16)
+    fs={k:np.array([seed],dtype=np.int64) for k in METHODS}
+    vs={k:np.zeros(n,dtype=bool) for k in METHODS}
+    ds={k:np.full(n,-1,dtype=np.int16) for k in METHODS}
+    for v in vs.values():v[seed]=True
+    hop=0; convergence=0; empty_dest=0
+    while ref_front:
+        hop+=1
+        require(hop<=n,"transport_hop_bound")
+        expect_front=np.array(sorted(ref_front),dtype=np.int64)
+        direct=set().union(*(adj[i] for i in ref_front))
+        want=np.array(sorted(direct),dtype=np.int64)
+        convergence+=sum(len(adj[i]) for i in ref_front)>len(direct)
+        empty_dest+=not direct
+        if seed in direct and dist[seed]<0:dist[seed]=hop
+        ref_next=direct-ref_seen
+        for j in ref_next:dist[j]=hop
+        ref_seen.update(ref_next)
+        for k,f in functions.items():
+            a=fs[k]
+            require(np.array_equal(a,expect_front),"frontier_mismatch")
+            got=f(a)
+            require(isinstance(got,np.ndarray) and got.dtype==np.int64 and
+                    np.array_equal(got,want),"destination_mismatch")
+            if ds[k][seed]<0 and np.any(got==seed):ds[k][seed]=hop
+            unseen=got[~vs[k][got]]
+            ds[k][unseen]=hop
+            vs[k][unseen]=True
+            fs[k]=unseen
+            require(np.array_equal(unseen,np.asarray(sorted(ref_next),dtype=np.int64)) and
+                    np.array_equal(ds[k],dist),"distance_or_next_frontier_mismatch")
+        ref_front=ref_next
+        budget.wave(len(METHODS))
+    require(all(not len(a) for a in fs.values()),"incomplete_frontier")
+    require(np.array_equal(dist,set_bfs(adj,seed,budget)),"independent_bfs_mismatch")
+    return dist,hop,convergence,empty_dest
+
+
+def components_from_positive(dist):
+    n=dist.shape[0]
+    require(dist.shape==(n,n),"distance_shape")
+    positive=dist>0
+    assigned=set(); groups=[]
+    for i in range(n):
+        if i in assigned:continue
+        group=set(np.flatnonzero(positive[i]&positive[:,i]).tolist())|{i}
+        require(not group&assigned,"mutual_reachability_overlap")
+        assigned|=group; groups.append(tuple(sorted(group)))
+    require(assigned==set(range(n)),"mutual_reachability_domain")
+    return tuple(sorted(groups))
+
+
+def verified_components(n, edges, matrix, dist):
+    legacy=recurrent.components(range(n),edges)
+    _,labels=connected_components(matrix,directed=True,connection="strong")
+    scipy_groups=tuple(sorted(tuple(np.flatnonzero(labels==k).tolist()) for k in np.unique(labels)))
+    mutual=components_from_positive(dist)
+    require(legacy==scipy_groups==mutual,"scc_reference_mismatch")
+    cycle={v for g in mutual if len(g)>1 for v in g}|{i for i,j in edges if i==j}
+    require(cycle==set(np.flatnonzero(np.diag(dist)>0).tolist()),"positive_return_cycle_mismatch")
+    return mutual
+
+
+def check_controls(n, edges, functions, budget):
+    adj=adjacency(n,edges)
+    tests=((np.empty(0,dtype=np.int64),np.empty(0,dtype=np.int64)),
+           (np.arange(n,dtype=np.int64),np.asarray(sorted(set().union(*adj)),dtype=np.int64)))
+    for a,want in tests:
+        for f in functions.values():
+            require(np.array_equal(f(a),want),"empty_or_full_control")
+        budget.control(len(METHODS))
+    empty,_,ef,unchanged,_=prepare_projectors(n,())
+    for i in range(n):
+        a=np.asarray([i],dtype=np.int64)
+        require(not empty[i] and all(not len(f(a)) for f in ef.values()),"disconnected_control")
+        budget.control(len(METHODS))
+    unchanged()
+
+
+def summarize(n, edges, dist, groups, waves, convergence, empty_dest):
+    positive=dist>0; npout=int(positive.sum()); returns=int(np.trace(positive))
+    h=Counter(map(int,dist[positive]))
+    hist=Counter(map(len,groups))
+    p=set(edges)
+    require(sum(h.values())==npout and sum(k*v for k,v in hist.items())==n,"pooled_accounting")
+    return {"vertices":n,"directed_pairs":len(edges),
+        "self_edges":sum(i==j for i,j in edges),
+        "reciprocal_directed_nonself_edges":sum(i!=j and (j,i) in p for i,j in edges),
+        "strong_components":len(groups),"scc_size_histogram":{str(k):v for k,v in sorted(hist.items())},
+        "nontrivial_sccs":sum(len(g)>1 for g in groups),"max_scc":max(map(len,groups)),
+        "positive_return_vertices":returns,
+        "positive_reachable_ordered_pairs":npout,"positive_reachable_nonself_pairs":npout-returns,
+        "no_observed_positive_path_ordered_pairs":n*n-npout,
+        "no_observed_positive_path_nonself_pairs":n*(n-1)-(npout-returns),
+        "positive_hop_histogram":{str(k):v for k,v in sorted(h.items())},
+        "max_positive_shortest_hops":max(h,default=0),"seeds_checked":n,
+        "frontier_expansions":waves,"method_comparisons":waves*len(METHODS),
+        "frontiers_with_convergent_pair_visits":convergence,
+        "frontiers_with_empty_destination":empty_dest,"outdegree_zero_observed":n-len({i for i,j in p}),
+        "method_mismatches":0,"transpose_reference_exact":True,"scc_reference_exact":True,
+        "empty_full_disconnected_controls_exact":True}
+
+
+def analyze_arm(n, edges, budget):
+    adj,matrix,functions,unchanged,bind=prepare_projectors(n,edges)
+    distances=np.full((n,n),-1,dtype=np.int16)
+    waves=convergence=empty_dest=0
+    for seed in range(n):
+        d,h,c,e=validated_bfs(adj,seed,functions,budget)
+        distances[seed]=d; waves+=h; convergence+=c; empty_dest+=e
+    reverse=adjacency(n,tuple(sorted((j,i) for i,j in edges)))
+    trans=np.stack([set_bfs(reverse,i,budget) for i in range(n)])
+    require(np.array_equal(distances.T,trans),"transpose_positive_hop_mismatch")
+    groups=verified_components(n,edges,matrix,distances)
+    check_controls(n,edges,functions,budget)
+    unchanged()
+    return distances, groups, summarize(n,edges,distances,groups,waves,convergence,empty_dest), {
+        "immutable_transport_bindings":bind,
+        "positive_distance_matrix_sha256":sha(np.asarray(distances,dtype="<i2").tobytes())}
+
+
+def sensitivity(a,b,groups_a,groups_b):
+    require(a.shape==b.shape and a.shape[0]==a.shape[1],"sensitivity_extent")
+    pa=a>0; pb=b>0
+    require(not np.any(pa&~pb),"supported_reachability_not_nested")
+    require(not np.any(b[pa]>a[pa]),"shortest_positive_hop_increased")
+    new=pb&~pa
+    nr=int(np.trace(new)); both=int(pa.sum()); shorter=int(np.count_nonzero(b[pa]<a[pa]))
+    owner={i:k for k,g in enumerate(groups_b) for i in g}
+    cn=Counter()
+    for g in groups_a:
+        owners={owner[i] for i in g}
+        require(len(owners)==1,"strict_scc_split")
+        cn[next(iter(owners))]+=1
+    groups_merged=sum(k>1 for k in cn.values())
+    merged_strict=sum(k for k in cn.values() if k>1)
+    return {"new_positive_reachable_pairs":int(new.sum()),
+        "new_positive_reachable_nonself_pairs":int(new.sum())-nr,"new_positive_returns":nr,
+        "common_reachable_positive_pairs":both,"common_pairs_shorter_positive_hops":shorter,
+        "common_pairs_equal_positive_hops":both-shorter,"common_pairs_longer_positive_hops":0,
+        "supported_sccs_containing_multiple_strict_sccs":groups_merged,
+        "strict_sccs_participating_in_merges":merged_strict,
+        "new_vertices_in_nontrivial_sccs":len({i for g in groups_b if len(g)>1 for i in g}
+           -{i for g in groups_a if len(g)>1 for i in g}),
+        "max_scc_size_change":max(map(len,groups_b))-max(map(len,groups_a)),
+        "strict_sccs_not_split":True,"strict_positive_paths_nested":True}
+
+
+def analyze_evidence(e,budget,actual=False):
+    if actual:verify_actual_scope(e)
+    n=len(e.ids)
+    require(set(e.strict)<=set(e.supported),"evidence_graph_nesting")
+    a,ga,sa,ap=analyze_arm(n,e.strict,budget)
+    b,gb,sb,bp=analyze_arm(n,e.supported,budget)
+    if actual:
+        require(sa["strong_components"]==628 and
+            sa["scc_size_histogram"]=={"1":624,"2":3,"90":1},"prior_strict_scc_pin")
+    pooled={"kind":"fish1_ten_full_query_structural_sensitivity_v1",
+        "scope":e.scope,"strict":sa,"supported":sb,
+        "sensitivity":sensitivity(a,b,ga,gb),
+        "qualification":{"source_view_same_archive":True,"independent_numerical_checks":True,
+            "independent_biological_confirmation":False,"complete_anatomical_graph":False,
+            "physiological_sign_weight_delay_qualified":False,"neuronal_dynamics_run":False,
+            "unknown_pairs_imputed":False,"runtime_default_changed":False,"model_promotion":False,
+            "functional_integration_ready":False,"speed_claim":False,
+            "units":"abstract positive hop length on observed binary directed support",
+            "actual_source_executed":actual}}
+    require(pooled["strict"]["frontier_expansions"]+pooled["supported"]["frontier_expansions"]==budget.expansions,
+            "wave_accounting")
+    require(pooled["strict"]["method_comparisons"]+pooled["supported"]["method_comparisons"]==budget.comparisons,
+            "method_accounting")
+    return pooled,{"source_binding_sha256":e.private_source_binding,"strict":ap,"supported":bp}
+
+
+def public_result(pooled, budget):
+    # Explicit result projection. Private source/plan bindings never passed to this function.
+    require(set(pooled)=={"kind","scope","strict","supported","sensitivity","qualification"},"public_schema")
+    b={"status":"actual_structural_transport_completed",
+       "base_commit":BASE,"protocol_sha256":PROTOCOL_SHA256,
+       "source_archive":qc.PINS["TEN"],"prior_report_sha256":PRIOR_SHA256,
+       "source_policy":qc.POLICY,"source":qc.SOURCE,"paper":qc.PAPER,
+       "runtime":runtime_versions(),"dependency_metadata_pins":DEPENDENCY_METADATA_PINS,
+       "python_binary_sha256":PYTHON_BINARY_SHA256,
+       "resource_receipt":budget.receipt(),**pooled}
+    require(pooled["qualification"]["actual_source_executed"],"public_requires_actual")
+    return b
+
+
+def dump_new(path,obj):
+    data=json.dumps(obj,indent=2,sort_keys=True,allow_nan=False).encode()+b"\n"
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".ten-receipt-", delete=False) as f:
+            tmp=Path(f.name);f.write(data);f.flush();os.fsync(f.fileno())
+        os.link(tmp,path)  # atomic publication of a new local receipt, never overwrite
+    finally:
+        if tmp is not None:tmp.unlink(missing_ok=True)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--ten",type=Path,required=True);p.add_argument("--protocol",type=Path,required=True)
+    p.add_argument("--prior",type=Path,required=True);p.add_argument("--private-output",type=Path,required=True)
+    p.add_argument("--public-output",type=Path,required=True)
+    p.add_argument("--failure-output",type=Path,required=True)
+    a=p.parse_args()
+    paths=(a.private_output,a.public_output,a.failure_output)
+    require(len({p.resolve() for p in paths})==3 and not any(p.exists() for p in paths),"new_distinct_outputs")
+    budget=WorkBudget(time.monotonic())
+    def timed_out(*_):raise Refusal("wall_cap")
+    stage="initial"
+    try:
+        require_runtime()
+        oldsoft,oldhard=resource.getrlimit(resource.RLIMIT_AS)
+        hard=MAX_AS_BYTES if oldhard==resource.RLIM_INFINITY else min(oldhard,MAX_AS_BYTES)
+        soft=hard if oldsoft==resource.RLIM_INFINITY else min(oldsoft,hard)
+        resource.setrlimit(resource.RLIMIT_AS,(soft,hard))
+        signal.signal(signal.SIGALRM,timed_out);signal.setitimer(signal.ITIMER_REAL,MAX_WALL_SECONDS)
+        stage="source_pins"
+        prior=exact_pins(Path(__file__).resolve().parents[1],a.protocol,a.prior)
+        stage="source_admission"
+        e=source_evidence(a.ten,prior,budget)
+        stage="structural_transport"
+        pooled,bindings=analyze_evidence(e,budget,actual=True)
+        stage="output"
+        public=public_result(pooled,budget)
+        dump_new(a.private_output,{"kind":"owner_private_binding_receipt","public_result":public,
+            "bindings":bindings})
+        dump_new(a.public_output,public)
+        return 0
+    except Exception as exc:
+        # Raw parser errors can carry identifiers. Freeze only a controlled stage/type;
+        # no raw exception text is ever printed or exported.
+        signal.setitimer(signal.ITIMER_REAL,0)
+        reason=str(exc) if isinstance(exc,Refusal) else type(exc).__name__
+        dump_new(a.failure_output,{"status":"abstained","stage":stage,"reason":reason,
+            "expansions":budget.expansions,"comparisons":budget.comparisons,
+            "elapsed_seconds":time.monotonic()-budget.start,
+            "peak_rss_bytes":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024,
+            "public_qualification":False})
+        return 2
+    finally:
+        signal.setitimer(signal.ITIMER_REAL,0)
+
+
+if __name__=="__main__":
+    sys.exit(main())

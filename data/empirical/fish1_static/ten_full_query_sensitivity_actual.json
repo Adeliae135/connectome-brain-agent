@@ -1,0 +1,272 @@
+{
+  "base_commit": "5de22d2fa547f7898b873ffdf4aa18a71f349587",
+  "dependency_metadata_pins": {
+    "numpy": {
+      "METADATA": "6002f29765e5bc1a3be4a1b92ed56b64968a0fecba73e7f81cd536d0c40f4fa3",
+      "RECORD": "42a8f08458d3fc698cc77a18680862f9c040843101e17486263a43e9a27619a5",
+      "WHEEL": "ac90a994678616346852fc495a154e351832198199a0e921c9e8f4b372b28e82"
+    },
+    "scipy": {
+      "METADATA": "6a5fbbbd6ccb4bedd34782730dd78cb840429a82e2f69e55390af1b51bf7999b",
+      "RECORD": "d98e3cc57253f7f8c6ca4f5b775a4747815edc9b1bcd5295c9dacc3c8d49c7b0",
+      "WHEEL": "ac90a994678616346852fc495a154e351832198199a0e921c9e8f4b372b28e82"
+    }
+  },
+  "kind": "fish1_ten_full_query_structural_sensitivity_v1",
+  "paper": "https://doi.org/10.1101/2025.06.10.658982",
+  "prior_report_sha256": "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d",
+  "protocol_sha256": "8f6f1b7454087c1feac88491dcf6c5f384deddaf12d2935a11a9391e9c3db955",
+  "python_binary_sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796",
+  "qualification": {
+    "actual_source_executed": true,
+    "complete_anatomical_graph": false,
+    "functional_integration_ready": false,
+    "independent_biological_confirmation": false,
+    "independent_numerical_checks": true,
+    "model_promotion": false,
+    "neuronal_dynamics_run": false,
+    "physiological_sign_weight_delay_qualified": false,
+    "runtime_default_changed": false,
+    "source_view_same_archive": true,
+    "speed_claim": false,
+    "units": "abstract positive hop length on observed binary directed support",
+    "unknown_pairs_imputed": false
+  },
+  "resource_receipt": {
+    "as_cap_bytes": 2147483648,
+    "control_comparisons": 5776,
+    "expansions": 7685,
+    "method_comparisons": 30740,
+    "peak_rss_bytes": 79736832,
+    "rss_cap_bytes": 1073741824,
+    "wall_cap_seconds": 180,
+    "wall_seconds": 3.24181364100059
+  },
+  "runtime": {
+    "arch": "x86_64",
+    "numpy": "2.3.5",
+    "os": "Linux",
+    "python": "3.12.16",
+    "scipy": "1.17.0"
+  },
+  "scope": {
+    "internal": {
+      "both_positive_equal": {
+        "outgoing_entries": 2101,
+        "pairs": 1411,
+        "size_rows": 2101
+      },
+      "both_positive_outgoing_larger": {
+        "outgoing_entries": 0,
+        "pairs": 0,
+        "size_rows": 0
+      },
+      "both_positive_size_larger": {
+        "outgoing_entries": 69,
+        "pairs": 37,
+        "size_rows": 123
+      },
+      "both_positive_unequal": {
+        "outgoing_entries": 69,
+        "pairs": 37,
+        "size_rows": 123
+      },
+      "neither_positive_observed": 516254,
+      "outgoing_only_positive": {
+        "outgoing_entries": 0,
+        "pairs": 0,
+        "size_rows": 0
+      },
+      "self_pair_observation": {
+        "both_positive": 0,
+        "neither_positive_observed": 720,
+        "ordered_pairs": 720,
+        "outgoing_only_positive": 0,
+        "size_only_positive": 0
+      },
+      "size_only_positive": {
+        "outgoing_entries": 0,
+        "pairs": 698,
+        "size_rows": 909
+      }
+    },
+    "lacks_both_positive_support": 516952,
+    "missing_or_ineligible_queries": 89,
+    "ordered_internal_nonself_pairs": 517680,
+    "ordered_internal_pairs": 518400,
+    "outgoing_positive_boundary": {
+      "outgoing_entries": 15550,
+      "pairs": 10721,
+      "size_rows": 15680
+    },
+    "outgoing_positive_boundary_both_supported": {
+      "outgoing_entries": 15550,
+      "pairs": 10721,
+      "size_rows": 15680
+    },
+    "outgoing_positive_boundary_lacks_size_support": {
+      "outgoing_entries": 0,
+      "pairs": 0,
+      "size_rows": 0
+    },
+    "outgoing_positive_boundary_to_missing_query": {
+      "outgoing_entries": 309,
+      "pairs": 189,
+      "size_rows": 315
+    },
+    "outgoing_positive_boundary_to_unlisted_query": {
+      "outgoing_entries": 15241,
+      "pairs": 10532,
+      "size_rows": 15365
+    },
+    "outgoing_positive_internal": {
+      "outgoing_entries": 2170,
+      "pairs": 1448,
+      "size_rows": 2224
+    },
+    "outgoing_positive_total": {
+      "outgoing_entries": 17720,
+      "pairs": 12169,
+      "size_rows": 17904
+    },
+    "query_rows": 809,
+    "size_only_rows_do_not_enter_graph": true,
+    "strict_both_equal": {
+      "outgoing_entries": 2101,
+      "pairs": 1411,
+      "size_rows": 2101
+    },
+    "support_both_positive": {
+      "outgoing_entries": 2170,
+      "pairs": 1448,
+      "size_rows": 2224
+    },
+    "unknown_or_unobserved_is_not_anatomical_absence": true,
+    "vertices": 720
+  },
+  "sensitivity": {
+    "common_pairs_equal_positive_hops": 41862,
+    "common_pairs_longer_positive_hops": 0,
+    "common_pairs_shorter_positive_hops": 2602,
+    "common_reachable_positive_pairs": 44464,
+    "max_scc_size_change": 5,
+    "new_positive_reachable_nonself_pairs": 4149,
+    "new_positive_reachable_pairs": 4159,
+    "new_positive_returns": 10,
+    "new_vertices_in_nontrivial_sccs": 10,
+    "strict_positive_paths_nested": true,
+    "strict_sccs_not_split": true,
+    "strict_sccs_participating_in_merges": 12,
+    "supported_sccs_containing_multiple_strict_sccs": 2
+  },
+  "source": "https://fish1-release.storage.googleapis.com/paper.html",
+  "source_archive": {
+    "generation": "1777086199106112",
+    "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+    "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92",
+    "size": 3487626
+  },
+  "source_policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+  "status": "actual_structural_transport_completed",
+  "strict": {
+    "directed_pairs": 1411,
+    "empty_full_disconnected_controls_exact": true,
+    "frontier_expansions": 3804,
+    "frontiers_with_convergent_pair_visits": 1604,
+    "frontiers_with_empty_destination": 673,
+    "max_positive_shortest_hops": 18,
+    "max_scc": 90,
+    "method_comparisons": 15216,
+    "method_mismatches": 0,
+    "no_observed_positive_path_nonself_pairs": 473312,
+    "no_observed_positive_path_ordered_pairs": 473936,
+    "nontrivial_sccs": 4,
+    "outdegree_zero_observed": 346,
+    "positive_hop_histogram": {
+      "1": 1411,
+      "10": 1514,
+      "11": 857,
+      "12": 466,
+      "13": 260,
+      "14": 122,
+      "15": 46,
+      "16": 14,
+      "17": 5,
+      "18": 1,
+      "2": 3437,
+      "3": 5572,
+      "4": 6552,
+      "5": 6632,
+      "6": 5995,
+      "7": 5256,
+      "8": 3754,
+      "9": 2570
+    },
+    "positive_reachable_nonself_pairs": 44368,
+    "positive_reachable_ordered_pairs": 44464,
+    "positive_return_vertices": 96,
+    "reciprocal_directed_nonself_edges": 24,
+    "scc_reference_exact": true,
+    "scc_size_histogram": {
+      "1": 624,
+      "2": 3,
+      "90": 1
+    },
+    "seeds_checked": 720,
+    "self_edges": 0,
+    "strong_components": 628,
+    "transpose_reference_exact": true,
+    "vertices": 720
+  },
+  "supported": {
+    "directed_pairs": 1448,
+    "empty_full_disconnected_controls_exact": true,
+    "frontier_expansions": 3881,
+    "frontiers_with_convergent_pair_visits": 1756,
+    "frontiers_with_empty_destination": 664,
+    "max_positive_shortest_hops": 18,
+    "max_scc": 95,
+    "method_comparisons": 15524,
+    "method_mismatches": 0,
+    "no_observed_positive_path_nonself_pairs": 469163,
+    "no_observed_positive_path_ordered_pairs": 469777,
+    "nontrivial_sccs": 4,
+    "outdegree_zero_observed": 340,
+    "positive_hop_histogram": {
+      "1": 1448,
+      "10": 1772,
+      "11": 1072,
+      "12": 615,
+      "13": 356,
+      "14": 161,
+      "15": 76,
+      "16": 25,
+      "17": 14,
+      "18": 1,
+      "2": 3615,
+      "3": 6002,
+      "4": 7120,
+      "5": 7032,
+      "6": 6440,
+      "7": 5810,
+      "8": 4241,
+      "9": 2823
+    },
+    "positive_reachable_nonself_pairs": 48517,
+    "positive_reachable_ordered_pairs": 48623,
+    "positive_return_vertices": 106,
+    "reciprocal_directed_nonself_edges": 24,
+    "scc_reference_exact": true,
+    "scc_size_histogram": {
+      "1": 614,
+      "2": 2,
+      "7": 1,
+      "95": 1
+    },
+    "seeds_checked": 720,
+    "self_edges": 0,
+    "strong_components": 618,
+    "transpose_reference_exact": true,
+    "vertices": 720
+  }
+}
