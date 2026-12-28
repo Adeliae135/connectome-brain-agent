@@ -1,0 +1,73 @@
+{
+  "capture": {
+    "artifact_uploaded_by_screen": false,
+    "base64": {
+      "characters": 9544,
+      "chunks": 19,
+      "sha256": "74a7d2243daf0e185d94d740dbe6162c9813e82a77c9cd3f0e5b493ad4b4e91e"
+    },
+    "done": "completed_small_scratch_screen",
+    "exit": 0,
+    "gzip": {
+      "bytes": 7157,
+      "sha256": "383d300c0faaa60d7be918a2390416312eeb365d749d5afa3b501604f0affe73"
+    },
+    "marker_excerpt": {
+      "bytes": 12517,
+      "sha256": "cadc066ac25050985da90eb44c4062bb40f103971b21c9ba0615e784a450f9e0"
+    },
+    "numpy_distribution": "2.6.0",
+    "raw": {
+      "bytes": 45078,
+      "sha256": "75aa62c799d33239925ff2c9ecbc24452d98f3af6068cee1410685b8f60fe23a"
+    },
+    "raw_transport_verified": true,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 40,
+      "sha256": "2dc8bb5046b1b8d3b3074103e518f6d27bf41a6e0eda667329b9e22e788f8aa2"
+    },
+    "typed_receipt_validated_in_pure_namespace": true
+  },
+  "checkout": {
+    "commit": "732ddff3d9739aaaa582eba84fa7473d333e8894",
+    "measurement_source_sha256": {
+      "compact_graph_guard_scratch_measurement.py": "0d12769a0b192453e3f323130b2ff6eb75e7b246b390309baac48d511177bee3",
+      "compact_graph_guard_scratch_measurement_plan.py": "9492470ff00283950c04a20584652486482d6f7d01a5fab5b52ddc81385c1709",
+      "compact_graph_guard_scratch_measurement_receipt.py": "049062d20eb751c027ed0cdc61b69815cf67442790456049f097527ae45f92c3"
+    },
+    "source_base_commit": "1c67e182d15a371e0573d0d7ec51956d20c50f7a",
+    "source_base_tree": "d0128a796e17fe79acaca7b211fca89db5ae7d38",
+    "source_pin_map_canonical_sha256": "4e5f77790b989d3f7ad004be6905eeda230c6f35fe38bb00dd2b40127609be26",
+    "tree": "f71c149122e145315a2d8b72e787faf4557a8944"
+  },
+  "kind": "compact_graph_guard_scratch_screen_52404625866_public_provenance_v1",
+  "limitations": [
+    "Derived public provenance from exact archived receipt markers and GitHub run/jobs metadata; not a provider-signed attestation.",
+    "Only the exact synthetic raw JSON is published with this derived provenance; marker excerpt and gzip remain separately preserved, not a full public log.",
+    "Source-level requests and modeled two-chunk counts, not measured allocator calls, physical memory traffic, RSS or preparation peak.",
+    "Small CPU screen of one opt-in same-mode comparison; no clear whole-continuation speed gain, default promotion, additive, large-scale, GPU or biological claim.",
+    "No new benchmark, package installation or remote execution occurred in archive preparation."
+  ],
+  "workflow": {
+    "commit": "e22a9d06b9d80010049047f67fd1d785618d4570",
+    "completed_job_count": 1,
+    "conclusion": "success",
+    "event": "workflow_dispatch",
+    "id": 472212336,
+    "path": ".github/workflows/compact-guard-scratch-cpu-screen.yml",
+    "profile": "compact_cpu_guard_scratch_screen",
+    "receipt_done_marker_utc": "2026-12-28T23:03:54.5769599Z",
+    "ref": "refs/heads/main",
+    "run_attempt": 1,
+    "run_id": 52404625866,
+    "run_number": 1,
+    "runner_label_from_workflow": "ubuntu-latest",
+    "source_git_blob": "5303e029185c51a13cac64a99bb575de9d7d0ca8",
+    "successful_job": "compact-guard-scratch-screen",
+    "successful_job_id": 162101415828
+  }
+}
