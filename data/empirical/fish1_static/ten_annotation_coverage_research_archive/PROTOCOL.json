@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "status": "prospectively_frozen_before_any_annotation_numeric_source_read",
+  "freeze_utc": "2026-12-28T18:46:30Z",
+  "base_commit": "725dfa2fdefd958b51e2630dfdbe554e96524eff",
+  "objective": "Determine same-release exact source-declared group annotation coverage for already supported positive directed observations, not anatomy or functional validation.",
+  "owner_gate": "Root independent review required before one capped actual local run. No actual result yet.",
+  "source": {
+    "paper": "https://doi.org/10.1101/2025.06.10.658982",
+    "release": "https://fish1-release.storage.googleapis.com/paper.html",
+    "policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+    "species": "larval zebrafish",
+    "archive": {
+      "generation": "1777086199106112",
+      "size": 3487626,
+      "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+      "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92"
+    },
+    "selected_member_pins": {
+      "TEN_analysis/README.txt": {
+        "size": 522,
+        "sha256": "f3a33500569aed5bdf8236ca291eb2750b4c81ef3cb5808f904c8197576c5043"
+      },
+      "TEN_analysis/TENanalysisScript_colab.ipynb": {
+        "size": 53561,
+        "sha256": "1a3dfae41ea0344e16aabf9b4df4966405a47d3f5a17dfaa4f1605d8ee3351dd"
+      },
+      "TEN_analysis/outgoing_synapses.csv": {
+        "size": 742386,
+        "sha256": "d3df6c35140a12252d8f3e3a5caa10c00c1bf9e19daeb99e1d8bd4ff7ccd123b"
+      },
+      "TEN_analysis/synapse_sizes.csv": {
+        "size": 2711012,
+        "sha256": "1ecb28d33addf70d0949802dc5de86f6c4d47e6adcf605c1a0f6da76bb141c72"
+      },
+      "TEN_analysis/TEN_cats.csv": {
+        "size": 1505,
+        "central_directory_crc32": "3b003afa"
+      },
+      "TEN_analysis/DMVIDs.csv": {
+        "size": 5339,
+        "central_directory_crc32": "8094faa3"
+      },
+      "TEN_analysis/DMV_InputsIDs.csv": {
+        "size": 1606,
+        "central_directory_crc32": "7e118e49"
+      }
+    },
+    "annotation_member_sha_status": "Not separately decoded or hashed before freeze. Whole immutable archive SHA binds all member bytes; actual run will verify length/CRC and record selected member SHA. No incoming or mapping member decoding.",
+    "author_doc_anchors": [
+      "Static notebook zero-based cell 4 lines 2-13 defines outgoing query_neuron as pre_cell and outgoing_with_soma as post_partners; lines 18-34 maps first four TEN_cats columns to source category ordinals 1-4.",
+      "Cell 5 lines 1,10-16 uses these exact numeric IDs in TENIDs/TEN_cat_map to filter presynaptic IDs. Do not copy its coercion and last-wins behavior.",
+      "Cell 11 lines 4-23 loads DMVIDs.csv and DMV_InputsIDs.csv in combined ID groups; lines 32-35 maps query to pre and outgoing_with_soma to post. Cell 12 lines 20-22,47-61 treats source block to DMV columns.",
+      "Derived TypeIV_outs, volume threshold, raw block lengths, lowres/hires mapping and incoming orientation are excluded. Notebook was only inspected as inert source text, not executed or output-read."
+    ]
+  },
+  "prior": {
+    "static_qc": {
+      "git_blob": "ff87dd8a75ee0f41ade746c8d396b50fcabfb633",
+      "size": 4777,
+      "sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b"
+    },
+    "crosscheck": {
+      "git_blob": "40d68256df21dcb337cb0edfd584d3008261474f",
+      "size": 5148,
+      "sha256": "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d"
+    },
+    "expected_public_denominators": {
+      "TEN_category_rows": 44,
+      "DMV_rows": 455,
+      "DMV_unique": 393,
+      "DMV_duplicate_excess": 62,
+      "DMV_input_rows": 134,
+      "DMV_input_unique": 134,
+      "all_size_positive_pairs": 69029,
+      "all_size_rows": 83323,
+      "all_outgoing_positive_pairs": 12169,
+      "all_outgoing_entries": 17720,
+      "matched_positive_pairs": 12169,
+      "matched_size_rows": 17904
+    },
+    "prior_check": "Exact old report pin and every outgoing/size/scope count including exclusions must replay. Annotation membership does not add/drop biological edges."
+  },
+  "groups": [
+    "TEN_column_1",
+    "TEN_column_2",
+    "TEN_column_3",
+    "TEN_column_4",
+    "DMVIDs_file",
+    "DMV_InputsIDs_file"
+  ],
+  "exact_rules": [
+    "Category positions 1-4 only according to author; require unique nonempty header and 4-128 columns, exact row width. Further columns ignored, never interpreted. Headerless DMV lists physical lines. Valid source token ASCII canonical nonzero decimal uint64, no trim/leading zeros/float/exponential/rounding. Blank empty slot is missing, other malformed invalid, preserve counts; prior headerless inventory must reconcile exactly. No unknown-to-zero or category imputation.",
+    "Per-group valid occurrences -> unique (ID,group) assignments -> distinct exact listed IDs. Valid occurrences = unique listed IDs + cross-group extra assignments + within-group duplicate excess. Every source slot = missing + invalid + valid. Independent positional csv.reader/regex and name-based DictReader/manual uint64 accumulation.",
+    "Six ordered groups bits 0..5. Every ID is assigned exact bitwise OR membership (0 means no exact listed assignment, unknown rather than anatomy); no exclusive category coercion. All 64 masks internally form disjoint universe partition, including unassigned O/Z endpoints and listed IDs unobserved in graph. Independent reference mask memberships and 64-way counts agree.",
+    "Historical #548 Counter parser and independent static raw CSV/decimal/list/dict parser must match exact O/Z multiplicity pair dictionaries and eligible outgoing set. Complete subset-consistent outgoing rows only. Size valid dimensions and endpoints only; no new edges. Preserve whole original O, Z and both-positive separate pair/row masses; all exact 64x64 directed membership cells computed privately and independently reconciled. Unmatched is unobserved, not absent. No analysis of incoming data.",
+    "Only potential public breakdown is broad four disjoint exact-listed/not-listed source/target statuses within matched-positive O/Z, no group mask cells/row/column marginals. If any cell (including empty) has fewer than 20 distinct sources or targets with matched evidence, withhold all four cells; no residual/complement release. Expose broad quality and previously public positive totals. No raw IDs, edges, coordinate, private topology or derived identity hash. No biological classification, sign/weight, independent replication, or model promotion."
+  ],
+  "resources": {
+    "raw_archive_max_bytes": 3487626,
+    "group_row_cap": 10000,
+    "graph_row_cap": 100000,
+    "positive_pair_union_cap": 100000,
+    "wall_seconds": 60,
+    "address_space_MiB": 512,
+    "run_count": 1,
+    "network": false,
+    "output": "sanitized aggregate only; generic refusal prevents input token exposure"
+  },
+  "software": [
+    {
+      "path": "scripts/fish1_static_qc.py",
+      "sha256": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421",
+      "git_blob": "ff36f144397c5ea3ae4878fd1d4b25e945af3a68"
+    },
+    {
+      "path": "scripts/fish1_ten_pair_crosscheck.py",
+      "sha256": "6d1a4bf3fd64526301647744e69c4072ec54c6c6ebcbb8d414b0ec39f4fa5405",
+      "git_blob": "3722f5598fccb44ab68d318c073f97f30a5fe412"
+    },
+    {
+      "path": "scripts/fish1_ten_annotation_coverage.py",
+      "size": 21167,
+      "sha256": "ccd0be4f38874634ac08e1b432eebee1f17c950bb26620ef4c11aee44af45e56",
+      "git_blob": "86e046177392d37544b0a5dbc9d89a1395fb461c"
+    },
+    {
+      "path": "tests/test_fish1_ten_annotation_coverage.py",
+      "size": 10328,
+      "sha256": "4acf55a64a78a8b5f682d81f697aecd75e32555555aaace852408cb089fabf72",
+      "git_blob": "f005280dd904fa0e21e3897827066fecbdc002d0"
+    }
+  ],
+  "fabricated_test_result": {
+    "python": "3.12.16",
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "real_source_accessed": false
+  },
+  "actual_result": null
+}

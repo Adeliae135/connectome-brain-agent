@@ -1,0 +1,485 @@
+"""Frozen Fish1 TEN source-declared annotation coverage; offline audit only.
+
+No incoming member decoding, agglomeration mapping, inferred joins, physiology,
+archived source execution, network, or raw identity/edge export.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from collections import Counter
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import re
+import zipfile
+
+if __package__ in (None, ""):
+    import fish1_static_qc as qc
+    import fish1_ten_pair_crosscheck as cross
+else:
+    from . import fish1_static_qc as qc
+    from . import fish1_ten_pair_crosscheck as cross
+
+BASE_COMMIT = "725dfa2fdefd958b51e2630dfdbe554e96524eff"
+QC_SHA = "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+CROSS_SHA = "6d1a4bf3fd64526301647744e69c4072ec54c6c6ebcbb8d414b0ec39f4fa5405"
+PRIOR_SHA = "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d"
+PRIOR_LEN = 5148
+PRIOR_QC_SHA = "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b"
+PRIOR_QC_LEN = 4777
+ARCHIVE = {"generation": "1777086199106112", "size": 3487626,
+           "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+           "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92"}
+P = "TEN_analysis/"
+CATS, DMV, INPUT = (P + x for x in ("TEN_cats.csv", "DMVIDs.csv", "DMV_InputsIDs.csv"))
+OUT, SIZE = P + "outgoing_synapses.csv", P + "synapse_sizes.csv"
+# Unknown annotation member SHA is bound by the exact whole-archive SHA;
+# exact central-directory size+CRC pins below were read without payload decoding.
+MEMBERS = {
+    P + "README.txt": (522, "f3a33500569aed5bdf8236ca291eb2750b4c81ef3cb5808f904c8197576c5043", None),
+    P + "TENanalysisScript_colab.ipynb": (53561, "1a3dfae41ea0344e16aabf9b4df4966405a47d3f5a17dfaa4f1605d8ee3351dd", None),
+    OUT: (742386, "d3df6c35140a12252d8f3e3a5caa10c00c1bf9e19daeb99e1d8bd4ff7ccd123b", None),
+    SIZE: (2711012, "1ecb28d33addf70d0949802dc5de86f6c4d47e6adcf605c1a0f6da76bb141c72", None),
+    CATS: (1505, None, 0x3b003afa),
+    DMV: (5339, None, 0x8094faa3),
+    INPUT: (1606, None, 0x7e118e49),
+}
+GROUPS = ("TEN_column_1", "TEN_column_2", "TEN_column_3", "TEN_column_4",
+          "DMVIDs_file", "DMV_InputsIDs_file")
+FIELDS = ("outgoing_positive_pairs", "outgoing_entries", "size_positive_pairs",
+          "size_rows", "matched_positive_pairs", "matched_outgoing_entries",
+          "matched_size_rows")
+COVERAGE = ("neither_endpoint_exactly_listed", "source_only_exactly_listed",
+            "target_only_exactly_listed", "both_endpoints_exactly_listed")
+MAX_GROUP_ROWS = 10_000
+MAX_GRAPH_ROWS = 100_000
+MAX_UNION_PAIRS = 100_000
+K = 20
+MAX_UINT64 = 2 ** 64 - 1
+CANON = re.compile(r"[1-9][0-9]{0,19}", re.ASCII)
+
+
+def require(condition, reason):
+    if not condition:
+        raise qc.Refusal(reason)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def bound_members(raw):
+    result = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        infos = zf.infolist()
+        require(len(infos) <= qc.MAX_ENTRIES, "directory cap")
+        for name, (size, digest, crc) in MEMBERS.items():
+            candidates = [i for i in infos if i.filename == name]
+            require(len(candidates) == 1, "missing or duplicate exact required member")
+            info = candidates[0]
+            require(info.orig_filename == name and not info.is_dir()
+                    and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    and not (info.flag_bits & 0x41) and info.file_size == size
+                    and (crc is None or info.CRC == crc), "member metadata pin mismatch")
+            with zf.open(info) as f:
+                value = f.read(size + 1)
+            require(len(value) == size and (digest is None or sha(value) == digest),
+                    "member bytes pin mismatch")
+            result[name] = value
+    return result
+
+
+def decode(data):
+    return data.decode("utf-8-sig", errors="strict")
+
+
+def primary_id(token):
+    if not CANON.fullmatch(token):
+        return None
+    result = int(token)
+    return result if result <= MAX_UINT64 else None
+
+
+def independent_id(token, canonical=True):
+    # No regex, float or shared ID parser. Historical O/Z IDs allow leading zero
+    # strings; annotations do not. Same valid nonzero uint64 domain.
+    if not 1 <= len(token) <= 20 or (canonical and token[0] == "0"):
+        return None
+    result = 0
+    for ch in token:
+        d = ord(ch) - 48
+        if not 0 <= d <= 9:
+            return None
+        result = 10 * result + d
+    return result if 0 < result <= MAX_UINT64 else None
+
+
+def category_header(header):
+    require(header is not None and 4 <= len(header) <= 128
+            and all(header) and len(set(header)) == len(header), "invalid category header")
+    return tuple(header[:4])
+
+
+def group_slots_primary(cats, dmv, inputs):
+    """Primary positional CSV grammar; missing blanks distinct from invalid."""
+    slots = [[] for _ in GROUPS]
+    reader = csv.reader(io.StringIO(decode(cats), newline=""), strict=True)
+    header = next(reader, None)
+    category_header(header)
+    rows = 0
+    for row in reader:
+        if not row:  # same physical blank-row convention as DictReader
+            continue
+        rows += 1
+        require(rows <= MAX_GROUP_ROWS and len(row) == len(header), "category row width/cap")
+        for col in range(4):
+            slots[col].append(row[col])
+    for idx, data in ((4, dmv), (5, inputs)):
+        for n, line in enumerate(io.StringIO(decode(data), newline=""), 1):
+            value = line.removesuffix("\n").removesuffix("\r")
+            require(n <= MAX_GROUP_ROWS and len(value) <= 1024, "headerless group cap")
+            slots[idx].append(value)
+    return slots, rows, len(header)
+
+
+def group_reference(cats, dmv, inputs):
+    """Independent name-based CSV parser and decimal accumulation."""
+    reader = csv.DictReader(io.StringIO(decode(cats), newline=""), strict=True)
+    selected = category_header(reader.fieldnames)
+    freq = [{} for _ in GROUPS]
+    missing = [0] * 6
+    invalid = [0] * 6
+    counts = [0] * 6
+
+    def add(i, value):
+        counts[i] += 1
+        if value == "":
+            missing[i] += 1
+            return
+        ident = independent_id(value)
+        if ident is None:
+            invalid[i] += 1
+            return
+        freq[i][ident] = freq[i].get(ident, 0) + 1
+
+    rows = 0
+    for row in reader:
+        rows += 1
+        require(rows <= MAX_GROUP_ROWS and None not in row
+                and all(v is not None for v in row.values()), "category row width/cap")
+        for i, name in enumerate(selected):
+            add(i, row[name])
+    for i, data in ((4, dmv), (5, inputs)):
+        # Explicit physical line endings, no trim of identity token.
+        lines = decode(data).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        if lines[-1] == "":
+            lines.pop()
+        for n, value in enumerate(lines, 1):
+            require(n <= MAX_GROUP_ROWS and len(value) <= 1024, "headerless group cap")
+            add(i, value)
+    return freq, counts, missing, invalid, rows, len(reader.fieldnames)
+
+
+def groups(cats, dmv, inputs):
+    slots, rows, ncols = group_slots_primary(cats, dmv, inputs)
+    freq = []
+    counts, missing, invalid = [], [], []
+    for values in slots:
+        count, miss, bad = len(values), 0, 0
+        counter = Counter()
+        for token in values:
+            if token == "":
+                miss += 1
+                continue
+            ident = primary_id(token)
+            if ident is None:
+                bad += 1
+            else:
+                counter[ident] += 1
+        require(sum(counter.values()) + miss + bad == count, "group slot conservation")
+        freq.append(counter)
+        counts.append(count)
+        missing.append(miss)
+        invalid.append(bad)
+    rf, rc, rm, ri, rr, rn = group_reference(cats, dmv, inputs)
+    require(freq == rf and (counts, missing, invalid, rows, ncols) == (rc, rm, ri, rr, rn),
+            "independent annotation parser mismatch")
+    masks = {}
+    for g, values in enumerate(freq):
+        for ident in values:
+            masks[ident] = masks.get(ident, 0) | (1 << g)
+    universe = set().union(*(set(x) for x in rf))
+    refmask = {ident: sum(1 << g for g in range(6) if ident in rf[g]) for ident in universe}
+    require(masks == refmask and all(1 <= m <= 63 for m in masks.values()), "mask parity")
+    valid = sum(sum(c.values()) for c in freq)
+    assignments = sum(len(c) for c in freq)
+    dup = valid - assignments
+    overlap = assignments - len(masks)
+    require(sum(counts) == sum(missing) + sum(invalid) + valid
+            and assignments == sum(m.bit_count() for m in masks.values())
+            and valid == len(masks) + overlap + dup, "annotation conservation")
+    public = {"category_rows": rows, "category_columns": ncols,
+              "documented_category_columns_used": 4,
+              "group_slots": sum(counts), "missing_slots": sum(missing),
+              "invalid_slots": sum(invalid), "valid_occurrences": valid,
+              "distinct_id_group_assignments": assignments,
+              "within_group_duplicate_excess_occurrences": dup,
+              "distinct_exactly_listed_ids": len(masks),
+              "cross_group_extra_assignments": overlap,
+              "ids_with_multiple_declared_groups": sum(m.bit_count() > 1 for m in masks.values()),
+              "membership_status": "partial_exact_assignments_only" if any(invalid) else "exact_parseable_entries_only"}
+    return masks, refmask, freq, counts, missing, invalid, public
+
+
+def ref_rows(data, required):
+    reader = csv.reader(io.StringIO(decode(data), newline=""), strict=True)
+    header = next(reader, None)
+    require(header is not None and len(header) == len(set(header))
+            and set(required) <= set(header), "reference graph header")
+    positions = [header.index(key) for key in required]
+    count = 0
+    for row in reader:
+        if not row:
+            continue
+        count += 1
+        require(count <= MAX_GRAPH_ROWS and len(row) == len(header), "reference graph row")
+        yield tuple(row[i] for i in positions)
+
+
+def ref_seq(value):
+    if len(value.encode("utf-8")) > qc.MAX_LIST_BYTES:
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    if value.startswith("[") or value.endswith("]"):
+        if not value.startswith("[") or not value.endswith("]"):
+            return None
+        value = value[1:-1]
+    if any(ch not in "0123456789 \t\n\r" for ch in value):
+        return None
+    tokens = value.split()
+    if len(tokens) > qc.MAX_LIST_ITEMS:
+        return None
+    result = [independent_id(t, canonical=False) for t in tokens]
+    return None if None in result else result
+
+
+def ref_outgoing(data):
+    pairs, eligible, seen = {}, set(), set()
+    mass = 0
+    for q, syn, soma in ref_rows(data, ("query_neuron", "outgoing_synapses", "outgoing_with_soma")):
+        q = independent_id(q, canonical=False)
+        if q is None:
+            continue
+        require(q not in seen, "reference duplicate outgoing query")
+        seen.add(q)
+        a, b = ref_seq(syn), ref_seq(soma)
+        if a is None or b is None:
+            continue
+        mass += len(a) + len(b)
+        require(mass <= cross.MAX_TOTAL_LIST_ENTRIES, "reference list-entry cap")
+        remaining = {}
+        for ident in a:
+            remaining[ident] = remaining.get(ident, 0) + 1
+        for ident in b:
+            remaining[ident] = remaining.get(ident, 0) - 1
+        if min(remaining.values(), default=0) < 0:
+            continue
+        eligible.add(q)
+        for p in b:
+            pair = (q, p)
+            pairs[pair] = pairs.get(pair, 0) + 1
+    return pairs, eligible
+
+
+def ref_size(data):
+    pairs = {}
+    for i, j, x, y, z in ref_rows(data, ("pre_neuron_id", "post_id", "bbx", "bby", "bbz")):
+        i, j = independent_id(i, canonical=False), independent_id(j, canonical=False)
+        if i is None or j is None:
+            continue
+        try:
+            dims = [float(n) for n in (x, y, z)]
+        except (ValueError, OverflowError):
+            continue
+        if not all(math.isfinite(n) and n >= 0 for n in dims):
+            continue
+        p = i, j
+        pairs[p] = pairs.get(p, 0) + 1
+    return pairs
+
+
+def graph_values(a, b):
+    return (int(a > 0), a, int(b > 0), b, int(a > 0 and b > 0),
+            a if b else 0, b if a else 0)
+
+
+def add_tuple(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+ZERO = (0,) * len(FIELDS)
+
+
+def mask_audit(out, size, masks, rout, rsize, refmask):
+    # Private in-memory mask cells only. No identity/edge tables returned.
+    require(out == rout and size == rsize and masks == refmask, "independent input mismatch")
+    union = out.keys() | size.keys()
+    require(len(union) <= MAX_UNION_PAIRS, "positive union cap")
+    require(all(type(v) is int and v > 0 for graph in (out, size) for v in graph.values()),
+            "nonpositive graph multiplicity")
+    endpoints = {ident for pair in union for ident in pair}
+    mask_counts = Counter(masks.get(ident, 0) for ident in endpoints | masks.keys())
+    ref_endpoints = {ident for graph in (rout, rsize) for pair in graph for ident in pair}
+    reference_counts = [sum(refmask.get(ident, 0) == m for ident in ref_endpoints | refmask.keys())
+                        for m in range(64)]
+    require(endpoints == ref_endpoints and sum(mask_counts.values()) == len(endpoints | masks.keys())
+            and mask_counts[0] == len(endpoints - masks.keys())
+            and [mask_counts[m] for m in range(64)] == reference_counts
+            and sum(mask_counts[m] for m in range(1, 64)) == len(masks), "unassigned ID conservation")
+    cells = {}
+    for p in union:
+        key = masks.get(p[0], 0), masks.get(p[1], 0)
+        cells[key] = add_tuple(cells.get(key, ZERO), graph_values(out.get(p, 0), size.get(p, 0)))
+    # Independent directional aggregation using separate iterations, not graph_values.
+    check = {}
+    for p, n in rout.items():
+        key = refmask.get(p[0], 0), refmask.get(p[1], 0)
+        v = check.setdefault(key, [0] * len(FIELDS))
+        v[0] += 1
+        v[1] += n
+        if p in rsize:
+            v[4] += 1
+            v[5] += n
+    for p, n in rsize.items():
+        key = refmask.get(p[0], 0), refmask.get(p[1], 0)
+        v = check.setdefault(key, [0] * len(FIELDS))
+        v[2] += 1
+        v[3] += n
+        if p in rout:
+            v[6] += n
+    require(cells == {k: tuple(v) for k, v in check.items()}, "directional mask aggregate mismatch")
+    total = ZERO
+    for v in cells.values():
+        total = add_tuple(total, v)
+    both = out.keys() & size.keys()
+    expected = (len(out), sum(out.values()), len(size), sum(size.values()),
+                len(both), sum(out[p] for p in both), sum(size[p] for p in both))
+    require(total == expected, "positive mask conservation")
+    # Only a non-overlapping broad four-status partition of the matched scope
+    # may be exported, with all-or-none threshold; no group-mask cell or
+    # row/column marginal is exported. Matched scope pre/post supports distinct.
+    parts = [[0, 0, 0] for _ in COVERAGE]
+    source_support, target_support = [set() for _ in COVERAGE], [set() for _ in COVERAGE]
+    for i, j in both:
+        code = int(bool(masks.get(i, 0))) + 2 * int(bool(masks.get(j, 0)))
+        parts[code][0] += 1
+        parts[code][1] += out[i, j]
+        parts[code][2] += size[i, j]
+        source_support[code].add(i)
+        target_support[code].add(j)
+    require(tuple(sum(p[i] for p in parts) for i in range(3)) == total[4:],
+            "matched coverage conservation")
+    # Empty partition cells also preclude release, preventing zero/small
+    # complements from cross-report marginal reasoning.
+    release = all(len(s) >= K and len(t) >= K for s, t in zip(source_support, target_support))
+    coverage = {"status": "released_broad_disjoint_partition" if release else "withheld_entire_partition",
+                "minimum_distinct_sources_and_targets_per_cell": K}
+    if release:
+        coverage["partition"] = {label: {"matched_positive_pairs": p[0],
+            "matched_outgoing_entries": p[1], "matched_size_rows": p[2]}
+            for label, p in zip(COVERAGE, parts)}
+    return dict(zip(FIELDS, total)), coverage
+
+
+def replay_prior(out, eligible, oc, sizes, sc, prior):
+    scope = {p: n for p, n in sizes.items() if p[0] in eligible}
+    targets = {j for _, j in out}
+    narrow = {p: n for p, n in scope.items() if p[1] in targets}
+    expected = {
+        "outgoing": oc, "sizes": sc,
+        "eligible_query_source_scope": cross.compare_positive(out, scope),
+        "eligible_query_and_observed_target_scope": cross.compare_positive(out, narrow),
+        "size_rows_excluded_source_not_eligible": sum(sizes.values()) - sum(scope.values()),
+        "eligible_source_size_rows_excluded_target_not_observed": sum(scope.values()) - sum(narrow.values()),
+    }
+    require(all(prior.get(k) == v for k, v in expected.items()), "prior #548 graph count mismatch")
+
+
+def inventory_matches(freq, counts, miss, bad, quality, prior_qc):
+    ten = prior_qc["TEN"]
+    require(ten["pins"] == ARCHIVE
+            and quality["category_rows"] == ten["TEN_categories"]["rows"], "prior category inventory mismatch")
+    for i, name in ((4,"DMV_ids"),(5,"DMV_input_ids")):
+        expected = {"rows": counts[i], "unique_valid_ids": len(freq[i]),
+                    "duplicate_valid_rows": sum(freq[i].values()) - len(freq[i]),
+                    "invalid_rows": miss[i] + bad[i]}
+        require(expected == ten[name], "prior headerless group inventory mismatch")
+
+
+def receipt(path, size, digest):
+    with path.open("rb") as f:
+        data = f.read(size + 1)
+    require(len(data) == size and sha(data) == digest, "prior receipt pin mismatch")
+    return json.loads(data)
+
+
+def run(ten, prior_path, prior_qc_path):
+    require(sha(Path(qc.__file__).read_bytes()) == QC_SHA
+            and sha(Path(cross.__file__).read_bytes()) == CROSS_SHA, "source helper pin mismatch")
+    require(qc.PINS["TEN"] == ARCHIVE, "archive pin helper mismatch")
+    prior = receipt(prior_path, PRIOR_LEN, PRIOR_SHA)
+    prior_qc = receipt(prior_qc_path, PRIOR_QC_LEN, PRIOR_QC_SHA)
+    raw = qc.read_pinned(ten, "TEN")
+    data = bound_members(raw)
+    masks, rmask, freq, counts, miss, bad, quality = groups(data[CATS], data[DMV], data[INPUT])
+    # Preserve old QC denominators. Strict IDs must agree with earlier DMV
+    # inventory before assigning graph coverage; no repair or lores join.
+    inventory_matches(freq, counts, miss, bad, quality, prior_qc)
+    # Historical primary code is reused on the pinned archive CSV members
+    # only. Independent reference uses already-read exact member bytes.
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        out, eligible, oc = cross.outgoing_pairs(qc.csv_rows(zf, OUT,
+            ("query_neuron", "outgoing_synapses", "outgoing_with_soma")))
+        sizes, sc = cross.size_pairs(qc.csv_rows(zf, SIZE,
+            ("pre_neuron_id", "post_id", "bbx", "bby", "bbz")))
+    replay_prior(out, eligible, oc, sizes, sc, prior)
+    rout, religible = ref_outgoing(data[OUT])
+    rsize = ref_size(data[SIZE])
+    require(eligible == religible, "eligible query identity parity")
+    totals, coverage = mask_audit(out, sizes, masks, rout, rsize, rmask)
+    require(qc.read_pinned(ten, "TEN") == raw, "archive post-run pin mismatch")
+    return {"schema_version": 1, "status": "source_declared_annotation_coverage_completed",
+            "base_commit": BASE_COMMIT, "archive": ARCHIVE,
+            "selected_members": {k: {"size": len(v), "sha256": sha(v)} for k, v in data.items()},
+            "prior_pair_report_sha256": PRIOR_SHA, "prior_static_qc_sha256": PRIOR_QC_SHA,
+            "helper_source_sha256": {"static_qc": QC_SHA, "pair_crosscheck": CROSS_SHA},
+            "source": qc.SOURCE, "policy": qc.POLICY, "paper": qc.PAPER,
+            "group_quality": quality, "positive_observation_totals": totals,
+            "matched_coverage": coverage, "independent_parser_and_mask_parity": True,
+            "functional_integration_ready": False, "model_promotion": False,
+            "scope": "Exact source-declared label memberships only, same archive; unlisted is unknown. No biological cell/region classification, absent edges, signs, efficacy, or independent replication."}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ten", type=Path, required=True)
+    parser.add_argument("--prior-report", type=Path, required=True)
+    parser.add_argument("--prior-qc-report", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        result = run(args.ten, args.prior_report, args.prior_qc_report)
+    except Exception:
+        # Deliberately generic: third-party exceptions could expose raw IDs.
+        print(json.dumps({"status": "refused", "reason": "pinned audit contract not satisfied"}))
+        return 1
+    print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

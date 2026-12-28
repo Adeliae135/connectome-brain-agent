@@ -3,3 +3,7 @@ ten_full_query_sensitivity_actual.json -text
 ten_full_query_research_archive/PROTOCOL.md -text
 ten_full_query_research_archive/fish1_ten_full_query_sensitivity.py.txt -text
 ten_full_query_research_archive/test_fish1_ten_full_query_sensitivity.py.txt -text
+ten_annotation_coverage_actual.json -text
+ten_annotation_coverage_research_archive/PROTOCOL.json -text
+ten_annotation_coverage_research_archive/fish1_ten_annotation_coverage.py.txt -text
+ten_annotation_coverage_research_archive/test_fish1_ten_annotation_coverage.py.txt -text
