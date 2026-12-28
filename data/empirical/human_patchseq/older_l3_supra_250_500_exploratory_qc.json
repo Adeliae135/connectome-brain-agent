@@ -1,0 +1,235 @@
+{
+  "schema": "human-older-L3-supra-250-500-exploratory-v1",
+  "scope": "same-cell separate high-range exploratory; manual provider QC unconfirmed; no population validation",
+  "source_count": 1,
+  "source_bytes": 31079063,
+  "source_integrity_checked_against_prior_private_receipt_before_and_after": true,
+  "source_sha_public": false,
+  "repository_main": "eef49a2eb11fdabca0266f55d222aef3043a6a24",
+  "repository_tree": "556c557c4e94000f1a1e49fa9e6ecbc4d4ddb776",
+  "method_pins": [
+    {
+      "path": "data/empirical/human_patchseq/acquire.py",
+      "sha": "167c6c97378bd80a4a284d81693a7f441ee7d962"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_release.py",
+      "sha": "e1e370ff0f79b18b5ac037e9b5f9d1a8167b68d8"
+    },
+    {
+      "path": "data/empirical/human_patchseq/calibrate_passive.py",
+      "sha": "92c35afd6c0e1615ff292fc6d16420a5cdc79872"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_passive.py",
+      "sha": "65049112c8a96296d9f30c460e8280ae5b946f73"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_active.py",
+      "sha": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962"
+    },
+    {
+      "path": "data/empirical/human_patchseq/l1_raw_calibration.py",
+      "sha": "5e5cb1bfdaff81cbdc6ff02d008d69bf9ebd4f6d"
+    },
+    {
+      "path": "data/empirical/human_patchseq/l1_active_calibration.py",
+      "sha": "0a870d761e540c31f684c1557d4f86260b43c62c"
+    },
+    {
+      "path": "data/empirical/human_patchseq/future_recording_qc.py",
+      "sha": "46f7be38daca86a233b1d7de82b1c48bdbaa406c"
+    }
+  ],
+  "original_range_pA": "0<I<=250 unchanged",
+  "separate_range_pA": "250<I<=500",
+  "scope_predeclared_before_response": true,
+  "stimulus_only_role_lock": true,
+  "whole_current_level_repeats_grouped": true,
+  "minimum_distinct_high_levels": 5,
+  "rank_holdout_rule": "i%3==1 and i<last, sorted exact level keys",
+  "historical_exposure": "old same-cell lower-range outcomes disclosed; no high-range physiological outcome summary in prior pinned QC and no high-range response read by original fitter; this is not donor-independent",
+  "one_original_fit": true,
+  "own_cpu_cap_seconds": 120,
+  "private_replay_script_sha256": "f51fd1dd96d041b8f2350c73cb46a992d636dee9fa7bf49acf5f8723d89a0d97",
+  "private_replay_script_bytes": 117657,
+  "result": {
+    "scope": "older_L3_same_cell_separate_250_exclusive_500_inclusive_exploratory_only",
+    "source_sha256_reverified_before": true,
+    "stimulus_plan": {
+      "supra_distinct_levels": 14,
+      "supra_train_levels": 10,
+      "supra_holdout_levels": 4,
+      "counts": {
+        "frozen_negative_train": 4,
+        "excluded_original_holdout_or_out_of_range": 5,
+        "fixed_lower_train_anchor": 8,
+        "supra_train": 14,
+        "supra_holdout": 15
+      },
+      "old_original_counts": {
+        "pairs": 96,
+        "long_square_label": 46,
+        "1s_candidates": 46,
+        "negative": 5,
+        "positive": 41,
+        "negative_train": 4,
+        "negative_holdout": 1,
+        "positive_train": 8,
+        "positive_holdout": 4,
+        "excluded_range_or_zero": 29
+      },
+      "status": "eligible_stimulus_only",
+      "split_sha256": "017233d1a1b883e362aceff99e82b36564ebbda5e67070ba65674193a77134f9"
+    },
+    "original_gate_changed": false,
+    "original_holdout_read": false,
+    "noise_read": false,
+    "L4_read": false,
+    "new_independent_validation": false,
+    "provider_manual_qc_confirmed": false,
+    "model_promoted": false,
+    "passive_train": {
+      "planned_sweeps": 4,
+      "accepted": 4,
+      "rejected": {},
+      "frozen_training_only": true,
+      "old_holdout_read": false,
+      "optimizer_success": true,
+      "bound_touched": false,
+      "train_rmse_mV": 0.4720108576799813,
+      "prior_training_result_matches": true
+    },
+    "training": {
+      "fixed_lower": {
+        "planned": 8,
+        "accepted": 8,
+        "rejected": {},
+        "groups": 8,
+        "missing_groups": 0,
+        "spiking": 0
+      },
+      "supra": {
+        "planned": 14,
+        "accepted": 14,
+        "rejected": {},
+        "groups": 10,
+        "missing_groups": 0,
+        "spiking": 10,
+        "silent": 4
+      },
+      "holdout_read": false,
+      "fixed_seed": 20261223,
+      "global_draws": 256,
+      "refine_draws": 128
+    },
+    "candidate_frozen": {
+      "bound_touched": false,
+      "train_loss": 0.3021978835978836,
+      "default_train_loss": 1.3998523809523808,
+      "fit_seconds": 2.172581447000084,
+      "parameter_vector_digest_recorded_privately": true
+    },
+    "holdout": {
+      "planned_sweeps": 15,
+      "accepted": 15,
+      "rejected": {},
+      "groups": 4,
+      "missing_groups": 0,
+      "observed_spiking": 14,
+      "observed_silent": 1
+    },
+    "heldout_aggregate": {
+      "fitted": {
+        "mean_count_error": 0.5,
+        "mean_event_f1": 0.25,
+        "mean_subthreshold_rmse_mV": 5.8039965459964655,
+        "actual_count": 22,
+        "predicted_count": 22,
+        "matched_5ms": 0,
+        "missed": 22,
+        "false_positive": 22,
+        "micro_f1_5ms": 0,
+        "first_error_conditional_both_fired_mean_ms": 21.04444444444444,
+        "both_fired_sweeps": 9,
+        "spiking_observed_sweeps": 14,
+        "silent_observed_sweeps": 1,
+        "passed_sweeps": 1,
+        "passed_spiking_sweeps": 0,
+        "coverage_min": 0.9759,
+        "coverage_mean": 0.9882173333333332,
+        "count_checks_passed": 15,
+        "first_latency_checks_passed": 1,
+        "event_checks_passed": 1,
+        "voltage_checks_passed": 6,
+        "coverage_checks_passed": 15,
+        "null_voltage_rmse": 0
+      },
+      "default_adex": {
+        "mean_count_error": 4,
+        "mean_event_f1": 0.33,
+        "mean_subthreshold_rmse_mV": 5.495253456423626,
+        "actual_count": 22,
+        "predicted_count": 80,
+        "matched_5ms": 4,
+        "missed": 18,
+        "false_positive": 76,
+        "micro_f1_5ms": 0.0784313725490196,
+        "first_error_conditional_both_fired_mean_ms": 8.02222222222222,
+        "both_fired_sweeps": 9,
+        "spiking_observed_sweeps": 14,
+        "silent_observed_sweeps": 1,
+        "passed_sweeps": 1,
+        "passed_spiking_sweeps": 0,
+        "coverage_min": 0.92772,
+        "coverage_mean": 0.97304,
+        "count_checks_passed": 6,
+        "first_latency_checks_passed": 6,
+        "event_checks_passed": 1,
+        "voltage_checks_passed": 6,
+        "coverage_checks_passed": 15,
+        "null_voltage_rmse": 0
+      },
+      "frozen_passive_lif": {
+        "mean_count_error": 8,
+        "mean_event_f1": 0.2604166666666667,
+        "mean_subthreshold_rmse_mV": 5.533911539622402,
+        "actual_count": 22,
+        "predicted_count": 132,
+        "matched_5ms": 3,
+        "missed": 19,
+        "false_positive": 129,
+        "micro_f1_5ms": 0.03896103896103896,
+        "first_error_conditional_both_fired_mean_ms": 19.419999999999998,
+        "both_fired_sweeps": 4,
+        "spiking_observed_sweeps": 14,
+        "silent_observed_sweeps": 1,
+        "passed_sweeps": 1,
+        "passed_spiking_sweeps": 0,
+        "coverage_min": 0.85556,
+        "coverage_mean": 0.9590653333333333,
+        "count_checks_passed": 11,
+        "first_latency_checks_passed": 1,
+        "event_checks_passed": 1,
+        "voltage_checks_passed": 10,
+        "coverage_checks_passed": 15,
+        "null_voltage_rmse": 0
+      }
+    },
+    "per_sweep_numeric_checks": false,
+    "gain_vs_both": true,
+    "nonvacuous_spiking_holdout": true,
+    "separate_high_range_engineering_pass": false,
+    "status": "exploratory_separate_high_range_fail",
+    "source_sha256_reverified_after": true
+  },
+  "unchanged_original_validation_gate": true,
+  "independent_human_validation": false,
+  "model_promotion": false,
+  "limitations": [
+    "All current high heldout outcomes now disclosed; never fresh heldout for later model selection.",
+    "Exact aggregate count agreement conceals no matched individual spikes; retain timing, voltage and coverage failures.",
+    "Different current range, same source, unknown provider manual QC; neither original low-range nor population validation.",
+    "No old negative/positive holdout, noise or L4 response read; no raw or source IDs exported."
+  ]
+}

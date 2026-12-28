@@ -1,0 +1,76 @@
+{
+  "schema": "human-supra-joint-training-synthetic-prospective-v1",
+  "status": "L4_stimulus_only_lock_and_synthetic_objective_tests_no_fit",
+  "source_integrity_verified_against_previous_receipt": true,
+  "source_bytes": 25610671,
+  "source_digest_public": false,
+  "prior_provider_manual_qc_unknown": true,
+  "prospective_L4_stimulus_plan": {
+    "supra_distinct_levels": 5,
+    "supra_train_levels": 4,
+    "supra_holdout_levels": 1,
+    "counts": {
+      "frozen_negative_train": 4,
+      "excluded_original_holdout_or_out_of_range": 7,
+      "fixed_lower_train_anchor": 15,
+      "supra_train": 8,
+      "supra_holdout": 5
+    },
+    "old_original_counts": {
+      "pairs": 76,
+      "long_square_label": 39,
+      "1s_candidates": 39,
+      "negative": 6,
+      "positive": 33,
+      "negative_train": 4,
+      "negative_holdout": 2,
+      "positive_train": 15,
+      "positive_holdout": 5,
+      "excluded_range_or_zero": 13
+    },
+    "status": "eligible_stimulus_only",
+    "split_sha256": "081ad60c22fda3d2a6d0a118d6e991f0a72a3e44d1634da8c65936e14186c64f"
+  },
+  "physiological_high_outcomes_read": false,
+  "original_holdouts_read": false,
+  "model_fitted": false,
+  "original_gate_changed": false,
+  "scope_pA": "250<I<=500 independent exploratory",
+  "lower_train_anchors": "all fixed 15 accepted original lower TRAIN sweeps only; verification required",
+  "negative_train": "four original negative TRAIN only",
+  "heldout_limit": "one untouched high current group, five sweeps; no broad across-current or donor validation",
+  "objective": {
+    "terms": [
+      "normalized count",
+      "1-F1_5ms",
+      "min(first_error_ms/10,10) or mismatch10/both silent0",
+      "observed-only subthreshold RMSE/5mV"
+    ],
+    "equal_weights": true,
+    "training_mask": "exact common 0.1ms observed-only spike mask and coverage",
+    "original_validation_union_mask_unchanged": true,
+    "hard_count_presence_coverage_guard": true,
+    "final_all_training_checks_and_10pct_joint_gain_vs_default": true,
+    "original_seed": 20261223,
+    "global": 256,
+    "refine": 128,
+    "own_cpu_cap_seconds": 120
+  },
+  "source_code_pins": {
+    "additional_active": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962",
+    "l1_active_calibration": "0a870d761e540c31f684c1557d4f86260b43c62c"
+  },
+  "synthetic_tests": {
+    "discovered": 7,
+    "passed": 7,
+    "elapsed_seconds": 0.072,
+    "actual_fit": false
+  },
+  "no_model_promotion": true,
+  "limitations": [
+    "L3 high holdout now disclosed never used for tuning or fresh validation.",
+    "L4 high group outcomes remain unopened by this diagnostic.",
+    "Synthetic-only objective code does not qualify or read real data; separate approved adapter required.",
+    "One current-group holdout and same cell, provider QC unknown; no biological validation."
+  ]
+}
