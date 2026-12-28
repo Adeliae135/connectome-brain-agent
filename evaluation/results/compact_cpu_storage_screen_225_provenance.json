@@ -1,0 +1,72 @@
+{
+  "capture": {
+    "artifact_uploaded_by_screen": false,
+    "base64": {
+      "characters": 10152,
+      "chunks": 20,
+      "sha256": "d2ff274b58e947776c05235dec05479cd41245898aac5814f8cba95404f77257"
+    },
+    "done": "completed_small_screen",
+    "exit": 0,
+    "gzip": {
+      "bytes": 7612,
+      "sha256": "8a578c56a003646313925da42e0ca0ec6ed9ee81d378cb589736fd99df444143"
+    },
+    "marker_excerpt": {
+      "bytes": 12833,
+      "sha256": "665a45618fce9cb6132d415ebd4fa2ec768427813057612c14b058a5943dc85a"
+    },
+    "numpy_distribution": "2.6.0",
+    "raw": {
+      "bytes": 48572,
+      "sha256": "f197f6aee53aa4a70191bb1adbaf5944dbf544819463da1a1868a37756616879"
+    },
+    "raw_transport_verified": true,
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 44,
+      "sha256": "bb52d29e87e6d19998aaa864389b8051af85afe6bb928c9b0df48e69a08e1072"
+    }
+  },
+  "checkout": {
+    "commit": "f3be3255ca226292880d81f9d44a09de18045c69",
+    "measurement_source_sha256": {
+      "compact_cpu_storage_measurement.py": "9818494c73e01d8a39cd466472fe522e4f9519c545f921d69f7a41bbfd1c3513",
+      "compact_cpu_storage_measurement_plan.py": "6a31e42c4b22588b2c4f0fad3887ef0ed21d5fe4196a0fc570873046b042ffc4"
+    },
+    "source_base_commit": "2a043b0dfacc6fdaedbf4d11f4bf13fd9993fa38",
+    "source_base_tree": "5275b2bb8c0910653ecee6d274f54fb69ef3a895",
+    "source_pin_map_canonical_sha256": "46599e9568d84bd592f0d88cfac7cf39ce34d4413f7c9278e41dfbec068a6098",
+    "tree": "12b77af7a4290c634683e837492d86cbd81278a3"
+  },
+  "kind": "compact_cpu_storage_screen_225_public_provenance_v1",
+  "limitations": [
+    "Derived public provenance from exact archived receipt markers and GitHub run/jobs metadata; not an original provider-signed attestation.",
+    "Only raw JSON is published; source marker excerpt and compressed bytes remain separately preserved, not a full public log.",
+    "Small CPU screen, independent opt-in baselines, no additive/default/large-scale/whole-memory/biological claim.",
+    "No new benchmark, package installation, remote execution or change occurred in archive preparation."
+  ],
+  "workflow": {
+    "commit": "29b90ff23591d304e9fb92ca3fcfa9619a9fc227",
+    "conclusion": "success",
+    "created_at": "2026-12-28T20:39:32Z",
+    "event": "workflow_dispatch",
+    "id": 460532285,
+    "path": ".github/workflows/repository-module-benchmarks.yml",
+    "profile": "compact_cpu_storage_screen",
+    "ref": "refs/heads/main",
+    "run_attempt": 1,
+    "run_id": 52381068572,
+    "run_number": 225,
+    "run_updated_at": "2026-12-28T20:40:35Z",
+    "runner_label_from_workflow": "ubuntu-latest",
+    "skipped_job": "cpu-benchmark",
+    "skipped_job_id": 162021483694,
+    "source_git_blob": "ac3964ab59fe26482b88ee6789e2c77eac882cfa",
+    "successful_job": "compact-cpu-storage-screen",
+    "successful_job_id": 162021480571
+  }
+}

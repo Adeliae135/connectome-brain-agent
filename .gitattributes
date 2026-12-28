@@ -304,3 +304,7 @@ evaluation/compact_active_learning_group_storage.py -text
 evaluation/compact_graph_guard_plan.py -text
 evaluation/compact_graph_guard_storage.py -text
 evaluation/fused_active_projection_benchmark.py -text
+
+# Preserve the exact actual small CPU screen report and public provenance.
+evaluation/results/compact_cpu_storage_screen_225.json -text
+evaluation/results/compact_cpu_storage_screen_225_provenance.json -text
