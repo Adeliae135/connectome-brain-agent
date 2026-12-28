@@ -29,7 +29,7 @@ def byte_pin(data):
 def json_bytes(row):
     return (json.dumps(row,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
 
-def test_names(transcript):
+def _passed_test_names(transcript):
     return re.findall(r"^(test_\w+) \(test_\w+\.\w+\.\1\) \.\.\. ok$", transcript,re.M)
 
 def nonresource(row):
@@ -76,7 +76,7 @@ class PackedInlineArchiveEvidence(unittest.TestCase):
         self.assertFalse(read_json(TRANSPORT/"aggregate.json")["claims"]["full_resource_feasibility"])
 
     def test_distinct_tiny_passes_one_shot_links_and_contracts(self):
-        old=set(test_names((BASE/"hardware_tiny_worker_stdout.txt").read_text()))
+        old=set(_passed_test_names((BASE/"hardware_tiny_worker_stdout.txt").read_text()))
         self.assertEqual(len(old),32)
         table={"packed":(3.882,4.149514),"inline":(6.737,7.300723)}
         for key,(seconds,cpu) in table.items():
@@ -89,7 +89,7 @@ class PackedInlineArchiveEvidence(unittest.TestCase):
                 result=read_json(path)
                 wd=read_json(ARCHIVE/(prefix+"watchdog_receipt.json"))
                 text=(ARCHIVE/(prefix+"worker_stdout.txt")).read_text()
-                names=test_names(text)
+                names=_passed_test_names(text)
                 self.assertEqual(len(names),len(set(names)))
                 self.assertEqual(len(names),40)
                 self.assertTrue(old<set(names))

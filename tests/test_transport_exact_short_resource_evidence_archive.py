@@ -30,7 +30,7 @@ def record_hash(data):
 def json_bytes(obj):
     return (json.dumps(obj, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
 
-def test_names(transcript):
+def _passed_test_names(transcript):
     return re.findall(r"^(test_\w+) \(test_\w+\.\w+\.\1\) \.\.\. ok$", transcript, re.M)
 
 def nonresource(row):
@@ -83,8 +83,8 @@ class TransportExactArchiveEvidence(unittest.TestCase):
         watchdog = read_json(ARCHIVE / "transport_tiny_watchdog_receipt.json")
         txt = (ARCHIVE / "transport_tiny_worker_stdout.txt").read_text()
         old_txt = (BASE / "hardware_tiny_worker_stdout.txt").read_text()
-        names = test_names(txt)
-        prior = set(test_names(old_txt))
+        names = _passed_test_names(txt)
+        prior = set(_passed_test_names(old_txt))
         self.assertEqual(len(prior), 32)
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(len(names), 40)
