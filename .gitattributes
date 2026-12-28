@@ -311,3 +311,12 @@ evaluation/results/compact_cpu_storage_screen_225_provenance.json -text
 
 # Preserve the exact MICrONS documentary admissibility receipt.
 data/empirical/microns/six_roi_admissibility_receipt.json -text
+
+# Preserve exact raw dependencies for the separate compact-guard scratch measurement.
+evaluation/compact_cpu_storage_measurement.py -text
+evaluation/compact_cpu_storage_measurement_plan.py -text
+evaluation/compact_graph_guard_reused_scratch.py -text
+evaluation/compact_graph_guard_scratch_plan.py -text
+evaluation/compact_graph_guard_scratch_measurement.py -text
+evaluation/compact_graph_guard_scratch_measurement_plan.py -text
+evaluation/compact_graph_guard_scratch_measurement_receipt.py -text
