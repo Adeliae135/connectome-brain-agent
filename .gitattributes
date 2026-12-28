@@ -320,3 +320,7 @@ evaluation/compact_graph_guard_scratch_plan.py -text
 evaluation/compact_graph_guard_scratch_measurement.py -text
 evaluation/compact_graph_guard_scratch_measurement_plan.py -text
 evaluation/compact_graph_guard_scratch_measurement_receipt.py -text
+
+# Preserve the exact actual compact-guard scratch CPU screen and public provenance.
+evaluation/results/compact_graph_guard_scratch_screen_52404625866.json -text
+evaluation/results/compact_graph_guard_scratch_screen_52404625866_provenance.json -text
