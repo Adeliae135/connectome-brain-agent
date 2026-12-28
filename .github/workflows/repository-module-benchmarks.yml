@@ -11,6 +11,14 @@ on:
         options:
           - "false"
           - "true"
+      profile:
+        description: "Explicitly select the independent small CPU storage screen"
+        required: false
+        default: "repository_modules"
+        type: choice
+        options:
+          - "repository_modules"
+          - "compact_cpu_storage_screen"
   pull_request:
     paths:
       - "core/**"
@@ -22,6 +30,7 @@ permissions:
 
 jobs:
   cpu-benchmark:
+    if: github.event_name != 'workflow_dispatch' || inputs.profile != 'compact_cpu_storage_screen'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,3 +62,348 @@ jobs:
           path: artifacts/repository_module_benchmark.json
           if-no-files-found: error
           retention-days: 30
+
+  compact-cpu-storage-screen:
+    # Only an explicit, first-attempt manual screen on public main.
+    # Never schedule this on PR/push, or through the original module job.
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.profile == 'compact_cpu_storage_screen' &&
+      toJSON(github.event.repository.private) == 'false' &&
+      github.event.repository.visibility == 'public' &&
+      github.repository == 'Adeliae135/connectome-brain-agent' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out reviewed measurement source
+        uses: actions/checkout@v4
+        with:
+          ref: f3be3255ca226292880d81f9d44a09de18045c69
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify source and dispatch scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_REPOSITORY" = Adeliae135/connectome-brain-agent
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          # Fail closed on missing/private/internal event fields before dependencies or the screen.
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          def strict_pairs(values):
+              d = {}
+              for key, value in values:
+                  if key in d:
+                      raise ValueError("duplicate event JSON key")
+                  d[key] = value
+              return d
+
+          def reject_constant(_):
+              raise ValueError("invalid event JSON constant")
+
+          try:
+              with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as f:
+                  raw = f.read(1024*1024+1)
+              if len(raw)>1024*1024:
+                  raise ValueError("event payload exceeds bound")
+              event = json.loads(raw.decode("utf-8"), object_pairs_hook=strict_pairs,
+                                 parse_constant=reject_constant)
+              repo = event.get("repository") if type(event) is dict else None
+              inputs = event.get("inputs") if type(event) is dict else None
+              if (type(repo) is not dict or repo.get("private") is not False
+                      or type(repo.get("visibility")) is not str or repo["visibility"]!="public"):
+                  raise ValueError("event is not explicitly public")
+              if (type(inputs) is not dict or type(inputs.get("profile")) is not str
+                      or inputs["profile"]!="compact_cpu_storage_screen"):
+                  raise ValueError("event is not explicitly requesting the exact screen")
+          except (OSError, KeyError, ValueError, TypeError, RecursionError, OverflowError):
+              raise SystemExit("Unverified public repository event or manual profile; refuse screen")
+          print("Public repository event and manual profile eligibility verified")
+          PY
+          test "$(git rev-parse HEAD)" = f3be3255ca226292880d81f9d44a09de18045c69
+          test "$(git rev-parse 'HEAD^{tree}')" = 12b77af7a4290c634683e837492d86cbd81278a3
+          sha256sum --check --strict <<'SUMS'
+          9818494c73e01d8a39cd466472fe522e4f9519c545f921d69f7a41bbfd1c3513  evaluation/compact_cpu_storage_measurement.py
+          6a31e42c4b22588b2c4f0fad3887ef0ed21d5fe4196a0fc570873046b042ffc4  evaluation/compact_cpu_storage_measurement_plan.py
+          SUMS
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install standard CPU benchmark dependencies
+        run: |
+          python -m pip install numpy
+          python -m pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify CPU-only PyTorch
+        run: |
+          python - <<'PY'
+          import sys,torch
+          if sys.version_info[:2]!=(3,12) or str(torch.__version__).split("+")[0]!="2.16.0":
+              raise SystemExit("unexpected pinned CPU environment")
+          if torch.version.cuda is not None or getattr(torch.version,"hip",None) is not None:
+              raise SystemExit("CPU-only PyTorch wheel required")
+          print("Verified CPU wheel",torch.__version__)
+          PY
+
+      - name: One small exact screen with bounded public log receipt
+        shell: bash
+        env:
+          PYTHONPATH: .
+          PYTHONOPTIMIZE: "0"
+        run: |
+          set -euo pipefail
+          # No retry, no GPU, no artifact upload. The old independent CPU screen's
+          # internal 180s limit remains unchanged; the TERM/KILL process cap is 240s.
+          directory="$(mktemp -d "$RUNNER_TEMP/compact-cpu-screen.XXXXXXXX")"
+          set +e
+          (
+            ulimit -f 1024 || exit 125
+            timeout --signal=TERM --kill-after=5s 235s python -m evaluation.compact_cpu_storage_measurement \
+              --profile screen --output "$directory/screen.json"
+          ) >"$directory/stdout.txt" 2>"$directory/stderr.txt"
+          status=$?
+          set -e
+          python - "$directory" "$status" <<'PY'
+          import ast
+          import base64
+          import gzip
+          import hashlib
+          import importlib.metadata
+          import json
+          import math
+          import os
+          from pathlib import Path
+          import re
+          import sys
+          from evaluation.compact_cpu_storage_measurement_plan import (
+              BASE_COMMIT, BASE_TREE, BASELINE, CANDIDATE, COMPARISONS,
+              CHUNK, EDGES_PER_CELL, PREFIX, SEED, STEPS, THREADS, TILE,
+              ordered_pairs, paired_distribution, plan,
+          )
+
+          PREFIX_MARKER = "ADELIE_COMPACT_CPU_SCREEN"
+          MAX_RAW = 256*1024
+          MAX_ENCODED = 64*1024
+          CHUNK_CHARS = 512
+          EXPECTED_RUNNER = "9818494c73e01d8a39cd466472fe522e4f9519c545f921d69f7a41bbfd1c3513"
+          EXPECTED_PLAN = "6a31e42c4b22588b2c4f0fad3887ef0ed21d5fe4196a0fc570873046b042ffc4"
+
+          def require(ok, reason):
+              if not ok:
+                  raise ValueError(reason)
+
+          def load_bounded(path, maximum):
+              with path.open("rb") as f:
+                  raw = f.read(maximum+1)
+              require(len(raw)<=maximum, "bounded file exceeded")
+              return raw
+
+          def sha(raw):
+              return hashlib.sha256(raw).hexdigest()
+
+          def announce(label, *fields):
+              print(PREFIX_MARKER+"_"+label, *fields, flush=True)
+
+          def strict_pairs(pairs):
+              d={}
+              for k,v in pairs:
+                  require(k not in d,"duplicate JSON key")
+                  d[k]=v
+              return d
+
+          def reject_constant(_):
+              raise ValueError("nonfinite JSON constant")
+
+          def finite_float(raw):
+              n=float(raw)
+              require(math.isfinite(n),"nonfinite JSON number")
+              return n
+
+          def digest(value):
+              return type(value) is str and re.fullmatch(r"[0-9a-f]{64}",value) is not None
+
+          def validate(raw):
+              d=json.loads(raw.decode("utf-8"),object_pairs_hook=strict_pairs,
+                           parse_constant=reject_constant,parse_float=finite_float)
+              p=plan("screen")
+              require(d["schema"]=="compact_cpu_storage_measurement_v1"
+                      and d["status"]=="completed" and d["profile"]=="screen"
+                      and d["timing_measurement_claim_allowed"] is True,"not completed exact screen")
+              require(d["source_base_commit"]==BASE_COMMIT and d["source_base_tree"]==BASE_TREE,
+                      "screen base differs")
+              runner=Path("evaluation/compact_cpu_storage_measurement.py").read_bytes()
+              plan_raw=Path("evaluation/compact_cpu_storage_measurement_plan.py").read_bytes()
+              require(sha(runner)==EXPECTED_RUNNER and sha(plan_raw)==EXPECTED_PLAN,"measurement source differs")
+              require(d["measurement_source_sha256"]=={
+                  "compact_cpu_storage_measurement.py":EXPECTED_RUNNER,
+                  "compact_cpu_storage_measurement_plan.py":EXPECTED_PLAN},"measurement source receipt differs")
+              declarations=[n.value for n in ast.parse(runner).body if isinstance(n,ast.Assign)
+                            and any(isinstance(k,ast.Name) and k.id=="SOURCE_BLOBS" for k in n.targets)]
+              require(len(declarations)==1 and len(ast.literal_eval(declarations[0]))==51
+                      and d["existing_source_blob_pins"]==ast.literal_eval(declarations[0]),"source pin map differs")
+              require(d["runtime"]["device"]=="cpu" and d["runtime"]["dtype"]=="float32"
+                      and d["runtime"]["cpu_threads"]==THREADS
+                      and d["runtime"]["torch"].split("+")[0]=="2.16.0"
+                      and d["runtime"]["system"]=="Linux" and d["runtime"]["machine"]=="x86_64"
+                      and d["runtime"]["python"].split(".")[:2]==["3","12"]
+                      and type(d["runtime"]["torch_interop_threads"]) is int
+                      and d["runtime"]["torch_interop_threads"]>0,"CPU runtime differs")
+              require(d["configuration"]=={
+                  "seed":SEED,"prefix_steps":PREFIX,"timed_steps":STEPS,"chunk_steps":CHUNK,
+                  "dt_ms":.2,"substeps":2,"batch":1,"edges_per_neuron":EDGES_PER_CELL,
+                  "sizes":list(p.sizes),"regimes":list(p.regimes),"rule":"competitive",
+                  "warmups_per_arm":p.warmups,"repeats_per_arm":p.repeats,"guard_tile":TILE,
+                  "all_simulated_outer_steps":p.max_simulated_outer_steps,
+                  "internal_deadline_seconds":p.internal_seconds},"screen work differs")
+              rows=d["rows"]
+              expected=[(n,regime,comparison,mode,drop)
+                        for n in p.sizes for regime in p.regimes for comparison,mode,drop in COMPARISONS]
+              require(len(rows)==len(expected)==8,"incomplete screen rows")
+              input_pins={}
+              activity={}
+              for i,(r,(n,regime,comparison,mode,drop)) in enumerate(zip(rows,expected,strict=True)):
+                  e=n*EDGES_PER_CELL
+                  require((r["neurons"],r["edges"],r["stimulus_profile"],r["comparison"],r["own_original_projection_mode"])
+                          ==(n,e,regime,comparison,mode),"row scope differs")
+                  require(r["never_combined"] is True and r["every_stream_full_final_and_start_checkpoint_exact"] is True,
+                          "not independently exact pair")
+                  pins=r["input_and_start_pins"]
+                  require(set(pins)=={"configuration_fingerprint","full_stimulus_sha256","full_reward_sha256",
+                                      "timed_stimulus_sha256","timed_reward_sha256","start_checkpoint_sha256"}
+                          and all(digest(x) for x in pins.values()),"invalid input/start pins")
+                  require(input_pins.setdefault((n,regime),pins)==pins,"different starting inputs within workload")
+                  parity=r["parity"]
+                  for key in ("full_same_mode_trace_and_checkpoint_exact","full_independent_reference_existing_tolerances",
+                              "split_checkpoint_exact","cross_restore_exact","inhibitory_weights_unchanged"):
+                      require(parity[key] is True,"missing exact/reference gate")
+                  require(digest(parity["middle_checkpoint_sha256"]) and digest(parity["final_checkpoint_sha256"])
+                          and parity["spike_comparisons_same_mode"]==STEPS*n
+                          and parity["analog_comparisons_same_mode"]==4*STEPS*n,"checkpoint/trace coverage differs")
+                  a0=parity["measured_activity"]
+                  limits={"emitted_spikes":STEPS*n,"changed_batch_edges_from_start":e,
+                          "nonzero_arrival_trace_final":e,"nonzero_post_trace_final":n,
+                          "nonzero_eligibility_final":e,"reward_nonzero_steps":STEPS}
+                  require(all(type(a0[k]) is int and 0<=a0[k]<=maximum
+                              for k,maximum in limits.items()),"invalid activity counts")
+                  require(type(a0["spike_fraction"]) in (int,float)
+                          and a0["spike_fraction"]==a0["emitted_spikes"]/(STEPS*n)
+                          and type(a0["configured_budget_nS"]) in (int,float)
+                          and math.isfinite(a0["configured_budget_nS"]) and a0["configured_budget_nS"]>0,
+                          "invalid activity fraction or configured budget")
+                  activity[n,regime,comparison]=a0["emitted_spikes"]
+                  if regime=="stress":
+                      require(all(a0[k]>0 for k in ("emitted_spikes","changed_batch_edges_from_start",
+                                  "nonzero_arrival_trace_final","nonzero_post_trace_final",
+                                  "nonzero_eligibility_final")),"stress nonvacuity differs")
+                  storage=r["storage"]
+                  a,b=storage[BASELINE],storage[CANDIDATE]
+                  category="group_projection" if comparison=="active_csr_group_copies" else "graph_guard_and_sign"
+                  cats=("group_projection","global_projection","graph_guard_and_sign","canonical_graph")
+                  require(storage["removed_category"]==category and storage["actual_removed_unique_backing_bytes"]==drop*e
+                          and a["canonical_graph"]==b["canonical_graph"]==21*e and a["graph_guard_and_sign"]==22*e
+                          and all(a[k]-b[k]==(drop*e if k==category else 0) for k in cats)
+                          and all(x["four_category_subtotal"]==sum(x[k] for k in cats) for x in (a,b)),
+                          "retained storage differs")
+                  receipt=storage["candidate_existing_receipt"]
+                  require(receipt["preparation_peak_measured"] is False,"unexpected peak claim")
+                  if category=="group_projection":
+                      require(a["global_projection"]==b["global_projection"]==0,"group/global scope differs")
+                      require(receipt["actual_before_unique_storage_bytes"]==a[category]
+                              and receipt["actual_after_unique_storage_bytes"]==b[category]
+                              and receipt["actual_removed_unique_storage_bytes"]==drop*e
+                              and receipt["allocator_memory_measured"] is False,"group receipt differs")
+                  else:
+                      require(a["group_projection"]==b["group_projection"]==0
+                              and a["global_projection"]==b["global_projection"]==4*(2*e+n+1),
+                              "fused/global scope differs")
+                      require(receipt["actual_old_unique_guard_bytes"]==a[category]
+                              and receipt["actual_new_unique_guard_bytes"]==b[category]
+                              and receipt["actual_removed_unique_guard_bytes"]==drop*e
+                              and receipt["array_allocator_memory_measured"] is False
+                              and receipt["runtime_throughput_measured"] is False,"guard receipt differs")
+                  prep=r["single_preparation_ns_not_distribution"]
+                  require(set(prep)=={BASELINE,CANDIDATE} and all(type(t) is int and t>0 for t in prep.values()),
+                          "invalid preparation duration")
+                  offset=((i//len(COMPARISONS))+(i%len(COMPARISONS)))%2
+                  require(r["preparation_order"]==list(ordered_pairs(2,offset)[0])
+                          and r["warmup_order_discarded"]==[list(x) for x in ordered_pairs(p.warmups,offset)]
+                          and r["measured_pair_order"]==[list(x) for x in ordered_pairs(p.repeats,offset)],"pair schedule differs")
+                  timing=r["timing"]
+                  a_t,b_t=timing[BASELINE]["samples_ns"],timing[CANDIDATE]["samples_ns"]
+                  require(len(a_t)==len(b_t)==p.repeats and timing==paired_distribution(a_t,b_t),"timing distribution differs")
+              require(all(activity[n,"sparse",c]<activity[n,"stress",c] for n in p.sizes for c,_,_ in COMPARISONS),
+                      "actual activity contrast differs")
+              return d
+
+          def emit(directory,status):
+              announce("RUN",json.dumps({
+                  "workflow_sha":os.environ["GITHUB_SHA"],
+                  "workflow_ref":os.environ["GITHUB_REF"],
+                  "run_id":os.environ["GITHUB_RUN_ID"],
+                  "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                  "checkout_sha":"f3be3255ca226292880d81f9d44a09de18045c69",
+                  "checkout_tree":"12b77af7a4290c634683e837492d86cbd81278a3",
+                  "python":sys.version.split()[0],
+                  "torch_distribution":importlib.metadata.version("torch"),
+                  "numpy_distribution":importlib.metadata.version("numpy"),
+              },sort_keys=True,separators=(",",":")))
+              announce("EXIT",status)
+              for name in ("stdout","stderr"):
+                  raw=load_bounded(directory/(name+".txt"),1024*1024)
+                  announce(name.upper()+"_BYTES_SHA256",len(raw),sha(raw))
+              if status!=0:
+                  # Never publish arbitrary process stderr or incomplete JSON. Only
+                  # report an exact reviewed source-error literal if it actually appears.
+                  runner_ast=ast.parse(Path("evaluation/compact_cpu_storage_measurement.py").read_bytes())
+                  approved={n.value for n in ast.walk(runner_ast) if isinstance(n,ast.Constant)
+                            and type(n.value) is str and len(n.value)<=160
+                            and re.fullmatch(r"[A-Za-z0-9 .,_:;!+=()-]+",n.value)}
+                  stderr=load_bounded(directory/"stderr.txt",1024*1024).decode("utf-8",errors="replace")
+                  for line in reversed(stderr.splitlines()):
+                      match=re.fullmatch(r"(AssertionError|ValueError|RuntimeError|TimeoutError|ImportError|ModuleNotFoundError|MemoryError): (.{1,160})",line)
+                      if match:
+                          kind,message=match.groups()
+                          announce("FAILURE_CLASS",kind)
+                          if message in approved or message=="Tensor-likes are not close!":
+                              announce("REVIEWED_FAILURE_LABEL",message)
+                          break
+                  outcome="blocked_deadline" if status==124 else (
+                      "blocked_sigkill_or_deadline" if status==137 else "blocked_child_exit")
+                  announce("DONE",outcome)
+                  return 1
+              require(load_bounded(directory/"stdout.txt",1024)==b"completed screen 8 independent matched rows\n",
+                      "unexpected successful runner stdout")
+              raw=load_bounded(directory/"screen.json",MAX_RAW)
+              require(bool(raw),"empty report")
+              validate(raw)
+              compressed=gzip.compress(raw,mtime=0)
+              encoded=base64.b64encode(compressed).decode("ascii")
+              require(0<len(encoded)<=MAX_ENCODED,"encoded receipt exceeds log budget")
+              announce("RAW_BYTES_SHA256",len(raw),sha(raw))
+              announce("GZIP_BYTES_SHA256",len(compressed),sha(compressed))
+              chunks=[encoded[i:i+CHUNK_CHARS] for i in range(0,len(encoded),CHUNK_CHARS)]
+              announce("RECEIPT_CHUNKS",len(chunks))
+              for i,chunk in enumerate(chunks):
+                  print(f"{PREFIX_MARKER}_RECEIPT_GZB64_{i:04d}:{chunk}",flush=True)
+              announce("DONE","completed_small_screen")
+              return 0
+
+          if __name__=="__main__":
+              try:
+                  raise SystemExit(emit(Path(sys.argv[1]),int(sys.argv[2])))
+              except (OSError,ValueError,KeyError,TypeError,UnicodeError,IndexError,AttributeError,
+                      RecursionError,OverflowError) as exc:
+                  # Stable envelope failures, no partial result accepted.
+                  announce("DONE","invalid_or_oversized_receipt",type(exc).__name__)
+                  raise SystemExit(1)
+          PY
+
