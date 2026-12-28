@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "status": "documentary_admissibility_incomplete",
+  "audited_base_commit": "1c67e182d15a371e0573d0d7ec51956d20c50f7a",
+  "evidence_kind": "public_repository_documentary_audit_only",
+  "source_pins": {
+    "roadmap": {
+      "bytes": 33309,
+      "sha256": "f4f6d921deb6a562c3487e60320c8f473dce8cb75e07fce6e6fe115f46f02c4a",
+      "git_blob": "2ba726c57f39d0952227d389085db6a20f782f43"
+    },
+    "cortical_foundation": {
+      "bytes": 36166,
+      "sha256": "973e36e3caffec1c980c2d9bc6be312150da345dc334700b06bfd5a4a54214e1",
+      "git_blob": "7499d67b19f75125f431bac46de823919a2bc433"
+    },
+    "registry_snapshot": {
+      "bytes": 143916,
+      "sha256": "05089b47954378c7433f1af2e3255a56aaabfaa35d271c881b1e4ff33cd3577c",
+      "git_blob": "f169d4d21ffcb91226ed69e029c64dfb44580361"
+    },
+    "source_overview": {
+      "bytes": 5105,
+      "sha256": "ce5d41af968a2c3691f29adf17a1cc2468457f29eecabc10c7d9a3691f9856f3",
+      "git_blob": "ff29dfb5f3cc22ef15e3d9e84c5bd8321f91d156"
+    },
+    "coregistration_method": {
+      "bytes": 2305,
+      "sha256": "bf7dbd75746669b3753a6fc5993ad0b82a2743c24913b702143b5fd13db33fd5",
+      "git_blob": "e93eeb53db21b11d4df0c4ed3dafe8f68dd8aaf2"
+    },
+    "scanunit_method": {
+      "bytes": 2300,
+      "sha256": "3a2a96ad90f00dbf68343945e813603c9dd4aafd66073e83c02a9b548c4db2a4",
+      "git_blob": "e1699d2f4b65e044fdbd5579a9df1be51f3134a4"
+    },
+    "cross_modal_mapping_method": {
+      "bytes": 1466,
+      "sha256": "232ad9aa1e8be63561704feb69d7d30bae616d86718567ac18827d46cf83bdf5",
+      "git_blob": "5f0165f9be1307eb21c3f760fddd67088c5c3ee3"
+    },
+    "cohort_candidates": {
+      "bytes": 3688,
+      "sha256": "3c39c5047c7fab44e666c5a5300b45e9a14fc11a97e7bad56778988d9cc9c1e5",
+      "git_blob": "8633a397eb3391cd5e6193cce40f70269dd622d1"
+    },
+    "acquisition_initial": {
+      "bytes": 3928,
+      "sha256": "2fccea8130b31a388904802141b9f74ee54459f8430985c8e7b1a46846fd9063",
+      "git_blob": "4fea29aeb195c61e77fd22a99efc3fd579dd802e"
+    },
+    "acquisition_second": {
+      "bytes": 5456,
+      "sha256": "2043dff344add08dc7865b8675305741c56dcc8d55ac22da38bce989a9bea699",
+      "git_blob": "51b63c3f66496d6a1d89bcba7c59ae537323fceb"
+    },
+    "acquisition_third": {
+      "bytes": 4216,
+      "sha256": "3783ed91fe783fb5da6a1b0c297f1d72c5cb6bdc577391fe39ce14a4ddddc13d",
+      "git_blob": "296ce69a1c7b9a44331c6cdc55fe937e651efce9"
+    },
+    "acquisition_batch": {
+      "bytes": 8279,
+      "sha256": "6b9b594405a25a68af83f52be9d498c8345406fa5b21cef27ca93208c752f067",
+      "git_blob": "42cc522d591d12a87683d780be420b729e5f008e"
+    },
+    "six_roi_qc": {
+      "bytes": 8317,
+      "sha256": "2a600fac5e593ae8c97b684649afe6033903e6907165e3f5105c0642a0583627",
+      "git_blob": "701f923d466b0fe2ad3ade8c56284bb9456314c3"
+    }
+  },
+  "provider_context": {
+    "organism": "mouse",
+    "source_modality": "calcium_fluorescence_and_em_coregistration",
+    "dandiset": "000402",
+    "explicitly_documented_release": "0.230307.2132",
+    "documented_coregistration_materialization": 1926,
+    "exact_area_layer_age_not_qualified": true,
+    "provider_documentation_linked_but_not_requeried": true,
+    "original_source_or_terms_reverified": false
+  },
+  "registry_snapshot": {
+    "microns-cortical-mm3": {
+      "integration_status": "metadata_registered",
+      "license_status": "verify_per_release"
+    },
+    "microns-two-photon-dandi-000402": {
+      "integration_status": "metadata_registered",
+      "license_status": "verify_per_release"
+    }
+  },
+  "cohort": {
+    "documented_subject_session_cohorts": 1,
+    "documented_scanunit_rows": 8395,
+    "documented_manual_coregistration_source_rows": 19175,
+    "documented_matched_rows": 1322,
+    "documented_matched_unique_roots": 1322,
+    "documented_selected_field_matched_rows": 566,
+    "documented_candidate_rois": 6,
+    "distinct_documented_candidate_root_strings": 6,
+    "raw_identity_reverified": false,
+    "representative_sample_or_independent_animals_qualified": false
+  },
+  "fluorescence": {
+    "documented_qc_rois": 6,
+    "documented_sample_positions_per_roi": 40000,
+    "documented_sample_positions_total": 240000,
+    "documented_finite_strictly_increasing_trace_axis_rois": 6,
+    "documented_qc_artifact_digest_count": 6,
+    "distinct_documented_qc_artifact_digests": 6,
+    "acquisition_note_digest_agreement_with_qc": {
+      "documented": 5,
+      "missing": 1
+    },
+    "acquisition_note_explicit_dandi_release": {
+      "documented": 4,
+      "missing": 2
+    },
+    "acquisition_note_explicit_dtr_row_and_column": {
+      "documented": 5,
+      "missing": 1
+    },
+    "acquisition_note_explicit_sample_interval": {
+      "documented": 5,
+      "missing": 1
+    },
+    "reported_distinct_dtr_row_count": 5,
+    "reported_dtr_row_and_column_equal_count": 5,
+    "complete_common_immutable_asset_crosswalk_qualified": false,
+    "pairwise_exact_timestamp_alignment": {
+      "unordered_roi_pairs": 15,
+      "qualified_pairs_from_reviewed_documents": 0,
+      "unqualified_pairs": 15
+    },
+    "quantitative_spike_or_coupling_qualified": false
+  },
+  "structural": {
+    "ordered_nonself_cohort_pairs": 30,
+    "directed_pairs_with_qualified_same_materialization_observation_receipt": 0,
+    "directed_pairs_without_qualified_observation_receipt": 30,
+    "positive_observed_edge_count": null,
+    "observed_absent_edge_count": null,
+    "interpretation": "No qualified selected-cohort directional observation receipt in reviewed documents. Unqualified is not absent anatomy."
+  },
+  "qualification": {
+    "document_pin_verification": true,
+    "independent_document_count_reconciliation": true,
+    "independent_biological_identity_confirmation": false,
+    "original_raw_sources_reopened": false,
+    "provider_requests_made": false,
+    "new_acquisition": false,
+    "source_circuit_ready": false,
+    "physiological_parameterization_ready": false,
+    "functional_coupling_ready": false,
+    "model_or_prediction_run": false,
+    "model_promotion": false
+  }
+}
