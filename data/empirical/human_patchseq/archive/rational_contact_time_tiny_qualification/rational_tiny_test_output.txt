@@ -1,0 +1,23 @@
+test_00a_rational_ratio_boundary_rounding_subnormal_overflow (test_rational_streamed_synthetic.RationalTiny.test_00a_rational_ratio_boundary_rounding_subnormal_overflow) ... ok
+test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick (test_rational_streamed_synthetic.RationalTiny.test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick) ... ok
+test_00c_rational_bounded_odd_factors_subulp_and_segment_cap (test_rational_streamed_synthetic.RationalTiny.test_00c_rational_bounded_odd_factors_subulp_and_segment_cap) ... ok
+test_00d_rational_bounded_independent_fraction_ratio_oracle (test_rational_streamed_synthetic.RationalTiny.test_00d_rational_bounded_independent_fraction_ratio_oracle) ... ok
+test_01_exact_dyadic_rounding_sign_subnormal_overflow (test_rational_streamed_synthetic.RationalTiny.test_01_exact_dyadic_rounding_sign_subnormal_overflow) ... ok
+test_02_exact_dyadic_bounded_random_fractions (test_rational_streamed_synthetic.RationalTiny.test_02_exact_dyadic_bounded_random_fractions) ... ok
+test_03_witness_negative_margin_no_fake_hit (test_rational_streamed_synthetic.RationalTiny.test_03_witness_negative_margin_no_fake_hit) ... ok
+test_04_subulp_elapsed_progress_tick_and_near_cut_analytic (test_rational_streamed_synthetic.RationalTiny.test_04_subulp_elapsed_progress_tick_and_near_cut_analytic) ... ok
+test_05_exact_earliest_root_decimal_and_ambiguity (test_rational_streamed_synthetic.RationalTiny.test_05_exact_earliest_root_decimal_and_ambiguity) ... ok
+test_06_relative_drift_precontact_and_reset_constant_toy (test_rational_streamed_synthetic.RationalTiny.test_06_relative_drift_precontact_and_reset_constant_toy) ... ok
+test_07_event_timestamp_and_segment_caps (test_rational_streamed_synthetic.RationalTiny.test_07_event_timestamp_and_segment_caps) ... ok
+test_08_sigma_zero_relative_analytic_subthreshold_not_old_euler (test_rational_streamed_synthetic.RationalTiny.test_08_sigma_zero_relative_analytic_subthreshold_not_old_euler) ... ok
+test_09_exact_prior_rng_pair_axis_and_version (test_rational_streamed_synthetic.RationalTiny.test_09_exact_prior_rng_pair_axis_and_version) ... ok
+test_10_new_relative_scalar_compiled_continuous_state_ticks (test_rational_streamed_synthetic.RationalTiny.test_10_new_relative_scalar_compiled_continuous_state_ticks) ... ok
+test_11_integer_match_delayed_mask_caps (test_rational_streamed_synthetic.RationalTiny.test_11_integer_match_delayed_mask_caps) ... ok
+test_12_whole_pair_waveform_stream_parity (test_rational_streamed_synthetic.RationalTiny.test_12_whole_pair_waveform_stream_parity) ... ok
+test_13_unchanged_strict_gates_and_all_eight (test_rational_streamed_synthetic.RationalTiny.test_13_unchanged_strict_gates_and_all_eight) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.919s
+
+OK
+{"CPU_s": 2.246919, "actual_fit": false, "errors": 0, "executed": 17, "expected_tests": 17, "failed": 0, "full_stress_started": false, "holdout_response_values_read": 0, "no_fallback_or_rerun": true, "not_executed": 0, "outcome": "TINY_PASS_SYNTHETIC_ONLY", "passed": 17, "peak_RSS_KiB": 36948, "scope": "experimental artificial tiny tests only", "skipped": 0, "source_values_read": 0, "tiny_resource_stress_started": false, "worker_wall_s": 2.165859081000008}

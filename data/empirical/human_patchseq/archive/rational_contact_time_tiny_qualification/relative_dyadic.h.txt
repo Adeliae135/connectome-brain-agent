@@ -1,0 +1,178 @@
+/* Fixed dyadic exact-sign/rounding helpers, experimental synthetic-only.
+ * Each finite binary64 has <=53 significand bits, exponent [-1074,971]
+ * before multiplication. Up to 3 factors: e>=-3222, <=159 bits, top<=3071.
+ * Common exponent -3222, limb capacity 8192 bits => highest needed <=6298
+ * even with <=32 summed terms (5 carry bits). Signed pos/neg magnitudes separate.
+ * Tick multiplication by exact 1e9 is at most two binary64 factors.
+ * No dynamic allocation, FMA, arbitrary-size dependency, epsilon or clipping.
+ * Exact 128-bit accumulation used if the aligned significands fit; otherwise
+ * exact fixed-limb fallback. Normal and subnormal RN with ties-to-even.
+ */
+#ifndef RELATIVE_DYADIC_H
+#define RELATIVE_DYADIC_H
+#include <stdint.h>
+#include <string.h>
+#include <limits.h>
+#define DY_LIMBS 128
+#define DY_BASE (-3222)
+#define DY_MAX_TERMS 32
+typedef __uint128_t U128;
+typedef struct {uint64_t limb[3];int sign,e,n;} DyTerm;
+#define DY_FAIL 11
+static inline int dy_double(double x,uint64_t *mant,int *e,int *sign){
+    uint64_t b;memcpy(&b,&x,8);uint64_t f=b&UINT64_C(0xfffffffffffff);unsigned E=(unsigned)((b>>52)&2047U);
+    if(E==2047U)return DY_FAIL;
+    *sign=(b>>63)?-1:1;
+    if(E){*mant=f|UINT64_C(0x10000000000000);*e=(int)E-1023-52;}
+    else{*mant=f;*e=-1074;}
+    return 0;
+}
+static inline int dy_product(DyTerm *t,const double *f,int n){
+    if(n<1||n>3)return DY_FAIL;
+    *t=(DyTerm){{1,0,0},1,0,1};
+    int zero=0;
+    for(int i=0;i<n;i++){
+        uint64_t m;int e,s;if(dy_double(f[i],&m,&e,&s))return DY_FAIL;
+        if(!m){zero=1;continue;}
+        if(zero)continue;
+        t->e+=e;t->sign*=s;
+        U128 carry=0;
+        for(int j=0;j<t->n;j++){
+            U128 z=(U128)t->limb[j]*m+carry;t->limb[j]=(uint64_t)z;carry=z>>64;
+        }
+        if(carry){if(t->n>=3)return DY_FAIL;t->limb[t->n++]=(uint64_t)carry;}
+    }
+    if(zero){*t=(DyTerm){{0,0,0},0,0,0};return 0;}
+    if(t->e<DY_BASE||t->e>2913)return DY_FAIL;
+    return 0;
+}
+static inline int dy1(DyTerm *t,double a){double v[1]={a};return dy_product(t,v,1);}
+static inline int dy2(DyTerm *t,double a,double b){double v[2]={a,b};return dy_product(t,v,2);}
+static inline int dy3(DyTerm *t,double a,double b,double c){double v[3]={a,b,c};return dy_product(t,v,3);}
+static inline int dy_bits64(uint64_t x){return x?64-__builtin_clzll(x):0;}
+static inline int dy_bits128(U128 x){uint64_t h=(uint64_t)(x>>64);return h?64+dy_bits64(h):dy_bits64((uint64_t)x);}
+static inline int dy_small(const DyTerm *t,int n,U128 *mag,int *base,int *sign){
+    *base=0;int any=0;
+    for(int j=0;j<n;j++)if(t[j].sign){if(t[j].n>2)return 0;if(!any||t[j].e<*base)*base=t[j].e;any=1;}
+    U128 p=0,q=0;const U128 max=~(U128)0;
+    for(int j=0;j<n;j++)if(t[j].sign){
+        U128 v=(U128)t[j].limb[0]|((U128)t[j].limb[1]<<64);int sh=t[j].e-*base;
+        if(sh<0||sh>=128||dy_bits128(v)+sh>128)return 0;
+        v<<=sh;
+        U128 *a=t[j].sign>0?&p:&q;
+        if(*a>max-v)return 0;
+        *a+=v;
+    }
+    *sign=(p>q)-(q>p);*mag=p>=q?p-q:q-p;return 1;
+}
+static inline int dy_add_word(uint64_t *a,int i,uint64_t x){
+    while(x){if(i<0||i>=DY_LIMBS)return DY_FAIL;uint64_t old=a[i];a[i]+=x;x=a[i]<old;i++;}return 0;
+}
+static inline int dy_add_term(uint64_t *a,const DyTerm *t){
+    int shift=t->e-DY_BASE;if(shift<0)return DY_FAIL;int ix=shift/64,b=shift%64;
+    for(int j=0;j<t->n;j++){
+        uint64_t x=t->limb[j];
+        if(dy_add_word(a,ix+j,x<<b))return DY_FAIL;
+        if(b&&dy_add_word(a,ix+j+1,x>>(64-b)))return DY_FAIL;
+    }
+    return 0;
+}
+static inline int dy_cmp(const uint64_t *p,const uint64_t *q){
+    for(int i=DY_LIMBS-1;i>=0;i--)if(p[i]!=q[i])return p[i]>q[i]?1:-1;
+    return 0;
+}
+static inline int dy_subtract(uint64_t *out,const uint64_t *a,const uint64_t *b){
+    uint64_t borrow=0;for(int i=0;i<DY_LIMBS;i++){
+        uint64_t x=b[i]+borrow;uint64_t overflow=x<b[i];out[i]=a[i]-x;borrow=overflow||(a[i]<x);
+    }return borrow?DY_FAIL:0;
+}
+static inline int dy_mag_top(const uint64_t *a){
+    for(int i=DY_LIMBS-1;i>=0;i--)if(a[i])return 64*i+dy_bits64(a[i])-1;
+    return -1;
+}
+static inline int dy_get_bit(const uint64_t *a,int i){return i>=0&&i<64*DY_LIMBS?(int)((a[i/64]>>(i%64))&1U):0;}
+static inline int dy_any_lower(const uint64_t *a,int bits){
+    if(bits<=0)return 0;
+    int n=bits/64,r=bits%64;if(n>DY_LIMBS)n=DY_LIMBS;
+    for(int i=0;i<n;i++)if(a[i])return 1;
+    if(r&&n<DY_LIMBS&&(a[n]&((UINT64_C(1)<<r)-1)))return 1;
+    return 0;
+}
+static inline uint64_t dy_extract64(const uint64_t *a,int shift){
+    if(shift<0||shift>=DY_LIMBS*64)return 0;
+    int i=shift/64,b=shift%64;uint64_t x=a[i]>>b;
+    if(b&&i+1<DY_LIMBS)x|=a[i+1]<<(64-b);
+    return x;
+}
+static inline int dy_rshift128(U128 m,int shift,uint64_t *out){
+    U128 q;
+    if(shift<0){int z=-shift;if(z>=128||dy_bits128(m)+z>64)return DY_FAIL;q=m<<z;}
+    else if(shift==0){q=m;}
+    else if(shift>128){q=0;}
+    else if(shift==128){U128 half=(U128)1<<127;q=m>half?1:0;}
+    else{
+        q=m>>shift;U128 rem=m&(((U128)1<<shift)-1),half=(U128)1<<(shift-1);
+        if(rem>half||(rem==half&&(q&1)))q++;
+    }
+    if(q>UINT64_MAX)return DY_FAIL;
+    *out=(uint64_t)q;return 0;
+}
+static inline int dy_rshift_big(const uint64_t *m,int shift,int top,uint64_t *out){
+    if(shift<0)return DY_FAIL;
+    if(top>=shift+64)return DY_FAIL;
+    uint64_t q=dy_extract64(m,shift);
+    if(shift>0&&dy_get_bit(m,shift-1)&&(dy_any_lower(m,shift-1)||(q&1))){
+        if(q==UINT64_MAX)return DY_FAIL;
+        q++;
+    }
+    *out=q;return 0;
+}
+static inline int dy_encode_double(int sign,int E,uint64_t sig,double *out){
+    uint64_t b=sign<0?UINT64_C(0x8000000000000000):0;
+    if(E>=-1022){
+        if(sig==UINT64_C(0x20000000000000)){sig>>=1;E++;}
+        if(E>1023||sig<UINT64_C(0x10000000000000)||sig>=UINT64_C(0x20000000000000))return DY_FAIL;
+        b|=(uint64_t)(E+1023)<<52;b|=sig-UINT64_C(0x10000000000000);
+    }else{
+        if(sig>UINT64_C(0x10000000000000))return DY_FAIL;
+        b|=sig; /* 2^52 is minimum normal; zero preserves rounded sign. */
+    }
+    memcpy(out,&b,8);return 0;
+}
+static inline int dy_round_small(U128 mag,int base,int sign,double *rd,int64_t *ri){
+    if(!sign){if(rd)*rd=0.;if(ri)*ri=0;return 0;}
+    int E=dy_bits128(mag)-1+base;
+    if(rd){
+        if(E>1023)return DY_FAIL;
+        int target=E>=-1022?E-52:-1074;uint64_t q;
+        if(dy_rshift128(mag,target-base,&q))return DY_FAIL;
+        return dy_encode_double(sign,E,q,rd);
+    }
+    if(ri){uint64_t q;if(sign<0||dy_rshift128(mag,-base,&q)||q>(uint64_t)INT64_MAX)return DY_FAIL;*ri=(int64_t)q;}
+    return 0;
+}
+static int dy_big(const DyTerm *terms,int n,int *sign,double *rd,int64_t *ri){
+    uint64_t p[DY_LIMBS]={0},q[DY_LIMBS]={0},mag[DY_LIMBS];
+    for(int i=0;i<n;i++)if(terms[i].sign&&dy_add_term(terms[i].sign>0?p:q,terms+i))return DY_FAIL;
+    *sign=dy_cmp(p,q);
+    if(!*sign){if(rd)*rd=0.;if(ri)*ri=0;return 0;}
+    if(!rd&&!ri)return 0;
+    if(dy_subtract(mag,*sign>0?p:q,*sign>0?q:p))return DY_FAIL;
+    int top=dy_mag_top(mag);if(top<0)return DY_FAIL;
+    int E=top+DY_BASE;
+    if(rd){
+        if(E>1023)return DY_FAIL;
+        int target=E>=-1022?E-52:-1074;uint64_t v;
+        if(dy_rshift_big(mag,target-DY_BASE,top,&v))return DY_FAIL;
+        return dy_encode_double(*sign,E,v,rd);
+    }
+    if(ri){uint64_t v;if(*sign<0||dy_rshift_big(mag,-DY_BASE,top,&v)||v>(uint64_t)INT64_MAX)return DY_FAIL;*ri=(int64_t)v;}
+    return 0;
+}
+static inline int dy_sum(const DyTerm *terms,int n,int *sign,double *rd,int64_t *ri){
+    if(n<1||n>DY_MAX_TERMS||!sign||(rd&&ri))return DY_FAIL;
+    U128 mag;int base;
+    if(dy_small(terms,n,&mag,&base,sign))return dy_round_small(mag,base,*sign,rd,ri);
+    return dy_big(terms,n,sign,rd,ri);
+}
+#endif
