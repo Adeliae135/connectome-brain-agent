@@ -1,0 +1,104 @@
+{
+  "archive": {
+    "generation": "1777086199106112",
+    "md5": "d7a4e02a30f9ea60edb809cc2ed730b6",
+    "sha256": "fa18e512cdf4eaceb195ae0ee4b9812ec0c85b3a0a20969a085ac38b2da4fe92",
+    "size": 3487626
+  },
+  "base_commit": "725dfa2fdefd958b51e2630dfdbe554e96524eff",
+  "functional_integration_ready": false,
+  "group_quality": {
+    "category_columns": 4,
+    "category_rows": 44,
+    "cross_group_extra_assignments": 3,
+    "distinct_exactly_listed_ids": 634,
+    "distinct_id_group_assignments": 637,
+    "documented_category_columns_used": 4,
+    "group_slots": 765,
+    "ids_with_multiple_declared_groups": 3,
+    "invalid_slots": 0,
+    "membership_status": "exact_parseable_entries_only",
+    "missing_slots": 62,
+    "valid_occurrences": 703,
+    "within_group_duplicate_excess_occurrences": 66
+  },
+  "helper_source_sha256": {
+    "pair_crosscheck": "6d1a4bf3fd64526301647744e69c4072ec54c6c6ebcbb8d414b0ec39f4fa5405",
+    "static_qc": "8a3b0c2a1b5ccf99de599424ba61374fd022ce9f16a09869ca22db899f539421"
+  },
+  "independent_parser_and_mask_parity": true,
+  "matched_coverage": {
+    "minimum_distinct_sources_and_targets_per_cell": 20,
+    "partition": {
+      "both_endpoints_exactly_listed": {
+        "matched_outgoing_entries": 1925,
+        "matched_positive_pairs": 1355,
+        "matched_size_rows": 1959
+      },
+      "neither_endpoint_exactly_listed": {
+        "matched_outgoing_entries": 10704,
+        "matched_positive_pairs": 7195,
+        "matched_size_rows": 10801
+      },
+      "source_only_exactly_listed": {
+        "matched_outgoing_entries": 4824,
+        "matched_positive_pairs": 3442,
+        "matched_size_rows": 4874
+      },
+      "target_only_exactly_listed": {
+        "matched_outgoing_entries": 267,
+        "matched_positive_pairs": 177,
+        "matched_size_rows": 270
+      }
+    },
+    "status": "released_broad_disjoint_partition"
+  },
+  "model_promotion": false,
+  "paper": "https://doi.org/10.1101/2025.06.10.658982",
+  "policy": "https://fish1-release.storage.googleapis.com/data_policy.html",
+  "positive_observation_totals": {
+    "matched_outgoing_entries": 17720,
+    "matched_positive_pairs": 12169,
+    "matched_size_rows": 17904,
+    "outgoing_entries": 17720,
+    "outgoing_positive_pairs": 12169,
+    "size_positive_pairs": 69029,
+    "size_rows": 83323
+  },
+  "prior_pair_report_sha256": "166cb0b9705673fc4a9ce993e08cc5cacf51b5c94a67f7f395ea36c61167a72d",
+  "prior_static_qc_sha256": "bf604d139fbbd1f52a735876494eaadad2735fd597a61d459979720c1bfb8b3b",
+  "schema_version": 1,
+  "scope": "Exact source-declared label memberships only, same archive; unlisted is unknown. No biological cell/region classification, absent edges, signs, efficacy, or independent replication.",
+  "selected_members": {
+    "TEN_analysis/DMVIDs.csv": {
+      "sha256": "0352765665ebd3ed9d7b8906548a4ddae93960def7e79cef78d12567f34780eb",
+      "size": 5339
+    },
+    "TEN_analysis/DMV_InputsIDs.csv": {
+      "sha256": "5d206a120b53785f3f07ea15c2747b46fbe59ca63da2709e5f54550e0294729b",
+      "size": 1606
+    },
+    "TEN_analysis/README.txt": {
+      "sha256": "f3a33500569aed5bdf8236ca291eb2750b4c81ef3cb5808f904c8197576c5043",
+      "size": 522
+    },
+    "TEN_analysis/TEN_cats.csv": {
+      "sha256": "bd7c22fd00e0021a56017ac7424ee57f63614dc0cb3476246723fa6d14c40287",
+      "size": 1505
+    },
+    "TEN_analysis/TENanalysisScript_colab.ipynb": {
+      "sha256": "1a3dfae41ea0344e16aabf9b4df4966405a47d3f5a17dfaa4f1605d8ee3351dd",
+      "size": 53561
+    },
+    "TEN_analysis/outgoing_synapses.csv": {
+      "sha256": "d3df6c35140a12252d8f3e3a5caa10c00c1bf9e19daeb99e1d8bd4ff7ccd123b",
+      "size": 742386
+    },
+    "TEN_analysis/synapse_sizes.csv": {
+      "sha256": "1ecb28d33addf70d0949802dc5de86f6c4d47e6adcf605c1a0f6da76bb141c72",
+      "size": 2711012
+    }
+  },
+  "source": "https://fish1-release.storage.googleapis.com/paper.html",
+  "status": "source_declared_annotation_coverage_completed"
+}
