@@ -166,8 +166,6 @@ class CompactGraphGuardScratchCPU(unittest.TestCase):
         # this installed Torch; do not assume named equality support.
         v=torch.arange(E,dtype=torch.int64)
         c=v.to(torch.int32)
-        vn=v.refine_names("edge")
-        cn=c.refine_names("edge")
         seen=[]
         class NumelTrap(torch.Tensor):
             def numel(self):
@@ -187,35 +185,89 @@ class CompactGraphGuardScratchCPU(unittest.TestCase):
         bad_tile=("raise",ValueError,"invalid compact guard tile")
         bad_metadata=("raise",ValueError,candidate.GRAPH_ERROR)
         trap=("raise",RuntimeError,"test subclass numel reached")
-        cases=(
-            ("named-left",vn,c,4096,None,None),
-            ("named-right",v,cn,4096,None,None),
-            ("named-both",vn,cn,4096,None,None),
-            ("named-tile-before-metadata",vn,vn,0,bad_tile,()),
-            ("named-metadata",vn,vn,4096,bad_metadata,()),
-            ("named-shape",v,cn[:-1],4096,bad_metadata,()),
+        def require_fallback(cases):
+            for label,a,b,tile,expected,expected_seen in cases:
+                with self.subTest(case=label):
+                    baseline=observe(_compare_widened,a,b,tile)
+                    if expected is not None:
+                        self.assertEqual(baseline,(expected,expected_seen))
+                    with patch.object(candidate,"_compare_widened",wraps=_compare_widened) as old, \
+                         patch.object(candidate,"_compare_reused_widened",side_effect=AssertionError("scratch not eligible")) as scratch:
+                        actual=observe(candidate._compare_runtime,a,b,tile)
+                        self.assertEqual(old.call_count,1)
+                        self.assertEqual(scratch.call_count,0)
+                    self.assertEqual(actual,baseline)
+                    with patch.object(candidate,"_compare_widened",wraps=_compare_widened) as old:
+                        direct=observe(candidate._compare_reused_widened,a,b,tile)
+                        self.assertEqual(old.call_count,1)
+                    self.assertEqual(direct,baseline)
+
+        # Subclass dispatch/error ordering is mandatory on EVERY build,
+        # including versions that removed named tensors.
+        require_fallback((
             ("subclass-left",vs,c,4096,trap,("numel",)),
             ("subclass-right",v,cs,4096,None,None),
             ("subclass-tile-before-metadata",vs,vs,0,bad_tile,()),
             ("subclass-metadata-before-numel",vs,v,4096,bad_metadata,()),
             ("subclass-right-metadata",v,vs,4096,bad_metadata,()),
             ("subclass-left-invalid-tile",vs,c,0,bad_tile,()),
-        )
-        for label,a,b,tile,expected,expected_seen in cases:
-            with self.subTest(case=label):
-                baseline=observe(_compare_widened,a,b,tile)
-                if expected is not None:
-                    self.assertEqual(baseline,(expected,expected_seen))
-                with patch.object(candidate,"_compare_widened",wraps=_compare_widened) as old, \
-                     patch.object(candidate,"_compare_reused_widened",side_effect=AssertionError("scratch not eligible")) as scratch:
-                    actual=observe(candidate._compare_runtime,a,b,tile)
-                    self.assertEqual(old.call_count,1)
-                    self.assertEqual(scratch.call_count,0)
-                self.assertEqual(actual,baseline)
-                with patch.object(candidate,"_compare_widened",wraps=_compare_widened) as old:
-                    direct=observe(candidate._compare_reused_widened,a,b,tile)
-                    self.assertEqual(old.call_count,1)
-                self.assertEqual(direct,baseline)
+        ))
+        supports_names=(callable(getattr(torch.Tensor,"has_names",None))
+                        and callable(getattr(torch.Tensor,"refine_names",None)))
+        if supports_names:
+            vn=v.refine_names("edge")
+            cn=c.refine_names("edge")
+            self.assertFalse(v.has_names());self.assertTrue(vn.has_names())
+            self.assertTrue(cn.has_names())
+            require_fallback((
+                ("named-left",vn,c,4096,None,None),
+                ("named-right",v,cn,4096,None,None),
+                ("named-both",vn,cn,4096,None,None),
+                ("named-tile-before-metadata",vn,vn,0,bad_tile,()),
+                ("named-metadata",vn,vn,4096,bad_metadata,()),
+                ("named-shape",v,cn[:-1],4096,bad_metadata,()),
+            ))
+        else:
+            # PyTorch 2.13 removed names, not merely one method. Verify
+            # the actual capability-absent contract on the exact reviewed
+            # 2.16.0 builds, never skip the test or accept an unknown build.
+            self.assertIn(str(torch.__version__),("2.16.0","2.16.0+cpu","2.16.0+cu132"))
+            for name in ("has_names","names","refine_names","rename","rename_","align_as","align_to"):
+                with self.subTest(absent_method=name):
+                    self.assertFalse(hasattr(torch.Tensor,name))
+                    self.assertFalse(hasattr(v,name));self.assertFalse(hasattr(c,name))
+            self.assertFalse(hasattr(torch,"align_tensors"))
+            for factory in (torch.empty,torch.zeros,torch.ones):
+                with self.subTest(absent_factory=factory.__name__),self.assertRaises(TypeError):
+                    factory((1,),dtype=torch.int64,device="cpu",names=("edge",))
+            with self.assertRaises(AttributeError):
+                v.refine_names("edge")
+            self.assertTrue(candidate._plain_unnamed_pair(v,c))
+            # This documented nameless build still executes real multi-tile
+            # scratch on an ordinary valid pair, never a vacuous fallback.
+            baseline=observe(_compare_widened,v,c,4096)
+            self.assertEqual(baseline,(("return",True),()))
+            with patch.object(candidate,"_compare_widened",wraps=_compare_widened) as old, \
+                 patch.object(candidate,"_compare_reused_widened",wraps=candidate._compare_reused_widened) as scratch:
+                self.assertEqual(observe(candidate._compare_runtime,v,c,4096),baseline)
+                self.assertEqual(old.call_count,0);self.assertEqual(scratch.call_count,1)
+
+            # Test conservative unknown and partial capability decisions
+            # without fabricating a named tensor on a nameless build.
+            # The tensors and original fallback comparisons here are real.
+            changed=v.clone();changed[-1]+=1<<32
+            ambiguous=(
+                ("unknown-ordinary",v,c,4096,("return",True),()),
+                ("unknown-wrap",changed,c,4096,("return",False),()),
+                ("unknown-tile-before-metadata",v,v,0,bad_tile,()),
+                ("unknown-metadata",v,v,4096,bad_metadata,()),
+            )
+            with patch.object(candidate.torch,"__version__","2.16.0+unreviewed"):
+                self.assertFalse(candidate._plain_unnamed_pair(v,c))
+                require_fallback(ambiguous)
+            with patch.object(candidate.torch,"align_tensors",None,create=True):
+                self.assertFalse(candidate._plain_unnamed_pair(v,c))
+                require_fallback(ambiguous)
 
     def test_actual_large_constructor_original_and_runtime_scratch_released_no_extra_storage(self):
         cfg,_,_=fixture("pair")

@@ -33,6 +33,34 @@ from evaluation.compact_graph_guard_storage import (
 )
 
 
+# PyTorch v2.13 removed the named-tensor prototype, including the actual
+# C++ metadata representation (upstream #173895). The exact v2.16.0
+# official builds observed in the failed CI are separately reviewed.
+# Do not infer absence from a missing has_names method on unknown builds.
+_REVIEWED_NAMELESS_TORCH=("2.16.0","2.16.0+cpu","2.16.0+cu132")
+_NAME_APIS=("has_names","names","refine_names","rename","rename_","align_as","align_to")
+
+
+def _known_removed_name_api(t):
+    return (type(t) is torch.Tensor
+            and str(torch.__version__) in _REVIEWED_NAMELESS_TORCH
+            and all(not hasattr(t,name) for name in _NAME_APIS)
+            and not hasattr(torch,"align_tensors"))
+
+
+def _known_unnamed(t):
+    if type(t) is not torch.Tensor:
+        return False
+    # On a named-capable build, query the actual exact Tensor class
+    # descriptor, not a possibly overridden instance attribute.
+    has_names=getattr(torch.Tensor,"has_names",None)
+    if callable(has_names):
+        return has_names(t) is False
+    # Only reviewed builds with all named APIs absent are known to have
+    # no named metadata. Unknown/partial capabilities delegate original.
+    return _known_removed_name_api(t)
+
+
 def _plain_unnamed_pair(value, compact):
     # Check BOTH exact types before any virtual tensor operation (including
     # numel, names or layout). Dispatchable subclasses must go straight to
@@ -41,9 +69,10 @@ def _plain_unnamed_pair(value, compact):
         return False
     # Named/nested/non-strided tensors stay on the original comparison.
     # Do not silently drop names in the fresh-unnamed destination.
-    return (value.layout==compact.layout==torch.strided
+    return (value.device.type==compact.device.type=="cpu"
+            and value.layout==compact.layout==torch.strided
             and not value.is_nested and not compact.is_nested
-            and not value.has_names() and not compact.has_names())
+            and _known_unnamed(value) and _known_unnamed(compact))
 
 
 def _ordinary_contiguous(t):
