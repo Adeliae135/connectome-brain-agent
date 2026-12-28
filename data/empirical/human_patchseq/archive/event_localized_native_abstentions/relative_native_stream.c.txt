@@ -1,0 +1,324 @@
+/* Experimental threshold-relative synthetic event-state integrator.
+ * No source, fitting, RNG, external actions or default method changes.
+ */
+#include <stdint.h>
+#include <stddef.h>
+#include <math.h>
+#include <float.h>
+#include <fenv.h>
+#include <limits.h>
+#include "relative_dyadic.h"
+#ifdef __FAST_MATH__
+#error fast math forbidden
+#endif
+_Static_assert(sizeof(double)==8&&FLT_RADIX==2&&DBL_MANT_DIG==53&&DBL_MAX_EXP==1024,"binary64 required");
+#define MAX_CHUNK 8190
+#define MAX_LANES 52
+#define MAX_DRAWS 32
+#define MAX_EPOCHS 3
+#define MAX_HITS 4
+#define MAX_SEGMENTS 8
+#define PRIMARY_TICKS INT64_C(10000000)
+#define FINE_TICKS INT64_C(5000000)
+#define MAX_TIME_TICKS INT64_C(27270000000000)
+typedef struct {double c,g,el,vt,de,reset,a,tauw,b,sigma,cut,gd;int kind;} Model;
+typedef struct {double m,w;} Y;
+typedef struct {double h,part[MAX_SEGMENTS];int n;} LocalTime;
+static inline int finite_y(Y y){return isfinite(y.m)&&isfinite(y.w);}
+static inline int sign_one(double x){return (x>0.)-(x<0.);}
+
+/* Public synthetic arithmetic test entrypoint. Factor counts 1..3, no state or model. */
+int relative_exact_sum_products(int n,const double *f,const int32_t *counts,int *sign,double *rounded,int64_t *integer,int mode){
+    if(n<1||n>DY_MAX_TERMS||!f||!counts||!sign||(mode==1&&!rounded)||(mode==2&&!integer)||mode<0||mode>2)return 1;
+    DyTerm t[DY_MAX_TERMS];
+    for(int i=0;i<n;i++)if(dy_product(t+i,f+3*i,counts[i]))return DY_FAIL;
+    return dy_sum(t,n,sign,mode==1?rounded:NULL,mode==2?integer:NULL);
+}
+static inline int sum2(double a,double b,int *sign,double *rd){
+    DyTerm t[2];if(dy1(t,a)||dy1(t+1,b))return DY_FAIL;return dy_sum(t,2,sign,rd,NULL);
+}
+static inline int poly_sum(double A,double B,double D,double u,int *sign,double *rd){
+    DyTerm t[3];if(dy3(t,A,u,u)||dy2(t+1,B,u)||dy1(t+2,D))return DY_FAIL;
+    return dy_sum(t,3,sign,rd,NULL);
+}
+static inline int poly_residual_ok(double A,double B,double D,double u,double tol,int *ok){
+    DyTerm t[4];int sign;
+    if(dy3(t,A,u,u)||dy2(t+1,B,u)||dy1(t+2,D)||dy1(t+3,-tol))return DY_FAIL;
+    int rc=dy_sum(t,4,&sign,NULL,NULL);if(rc)return rc;*ok=sign<=0;return 0;
+}
+static inline int derivative_sign(double A,double B,double u,int *sign){
+    DyTerm t[2];if(dy3(t,2.,A,u)||dy1(t+1,B))return DY_FAIL;return dy_sum(t,2,sign,NULL,NULL);
+}
+static inline int discriminant_sign(double A,double B,double D,int *sign){
+    DyTerm t[2];if(dy2(t,B,B)||dy3(t+1,-4.,A,D))return DY_FAIL;return dy_sum(t,2,sign,NULL,NULL);
+}
+static inline double residual_tol(double A,double B,double D){
+    return fmax(1e-10,32.*DBL_EPSILON*fmax(1.,fmax(fabs(A),fmax(fabs(B),fabs(D)))));
+}
+/* Exact represented polynomial sign; certified upper bound or first monotone bracket.
+ * 0 successful no-hit/hit witness, 4 unresolved root, 11 unsupported exact arithmetic. */
+int relative_dense_contact(double A,double B,double D,double ell,int defining_contact,double *root,int *hit){
+    if(!root||!hit||!isfinite(A)||!isfinite(B)||!isfinite(D)||!isfinite(ell)||D>=0.||ell<=0.||
+       (defining_contact&&B!=-D))return 4;
+    *root=0.;*hit=0;
+    if(defining_contact&&A<0.)return 0;
+    if(defining_contact&&A==0.){*hit=1;*root=1.;return 0;}
+    /* Exact bound D+max(A,0)+max(B,0)<0 certifies absence without root search. */
+    DyTerm upper[3];int us;
+    if(dy1(upper,D)||dy1(upper+1,A>0.?A:0.)||dy1(upper+2,B>0.?B:0.))return DY_FAIL;
+    int rc=dy_sum(upper,3,&us,NULL,NULL);if(rc)return rc;if(us<0)return 0;
+    int s1;rc=poly_sum(A,B,D,1.,&s1,NULL);if(rc)return rc;
+    double hi=1.;
+    if(A<0.){
+        if(B<=0.)return 0;
+        int ds;rc=derivative_sign(A,B,1.,&ds);if(rc)return rc;
+        if(ds<0){
+            int disc;rc=discriminant_sign(A,B,D,&disc);if(rc)return rc;
+            if(disc<0)return 0;
+            const double v=(-.5*B)/A;
+            if(!isfinite(v)||!(v>0.&&v<1.))return 4;
+            int pv,dv;rc=poly_sum(A,B,D,v,&pv,NULL);if(rc)return rc;
+            rc=derivative_sign(A,B,v,&dv);if(rc)return rc;
+            if(disc==0){
+                if(pv==0&&dv==0){*hit=1;*root=v;return 0;}
+                return 4;
+            }
+            if(pv<0)return 4; /* true max positive, no certified representable first bracket */
+            if(pv==0){
+                if(dv>=0){*hit=1;*root=v;return 0;}
+                return 4;
+            }
+            hi=v;
+        }else{
+            if(s1<0)return 0;
+            if(!s1){*hit=1;*root=1.;return 0;}
+        }
+    }else{
+        if(s1<0)return 0;
+        if(!s1){*hit=1;*root=1.;return 0;}
+    }
+    int hs;rc=poly_sum(A,B,D,hi,&hs,NULL);if(rc)return rc;if(hs<=0)return 4;
+    double lo=0.;double tol=residual_tol(A,B,D);
+    for(int j=0;j<=64;j++){
+        /* A merely positive endpoint upper bracket is not an exact endpoint event. */
+        if(hi<1.&&(hi-lo)*ell<=1e-12){
+            int ok;rc=poly_residual_ok(A,B,D,hi,tol,&ok);if(rc)return rc;
+            if(ok){*hit=1;*root=hi;return 0;}
+        }
+        if(j==64)break;
+        const double mid=lo+(hi-lo)*.5;if(!(mid>lo&&mid<hi))break;
+        int ms;rc=poly_sum(A,B,D,mid,&ms,NULL);if(rc)return rc;
+        if(!ms){*hit=1;*root=mid;return 0;}
+        if(ms>0)hi=mid;else lo=mid;
+    }
+    return 4;
+}
+static inline int make_model(const double *p,const double *passive,double sigma,int kind,Model *m){
+    for(int i=0;i<3;i++)if(!isfinite(passive[i]))return 3;
+    for(int i=0;i<6;i++)if(!isfinite(p[i]))return 3;
+    if(passive[0]<=0.||passive[1]<=0.||p[1]<=0.||p[3]<0.||p[4]<=0.||p[5]<0.||
+       !isfinite(sigma)||sigma<0.||(kind!=0&&kind!=1)||(kind==1&&sigma!=0.))return 3;
+    double cut=kind?-50.:-20.,reset=(kind?-65.:p[2])-cut;
+    *m=(Model){passive[0],passive[1],passive[2],p[0],p[1],reset,p[3],p[4],p[5],sigma,cut,passive[1]*p[1],kind};
+    return !isfinite(m->gd)||!isfinite(reset)||reset>=0.?3:0;
+}
+static inline int drift(const Model *m,Y y,double I,double q,Y *k){
+    if(!finite_y(y)||y.m>0.||!isfinite(I)||!isfinite(q))return 2;
+    if(m->kind==2){*k=(Y){m->a+q,m->b};}
+    else if(m->kind==1){
+        if(y.w!=0.||q!=0.)return 2;
+        double L=(m->cut-m->el)+y.m;
+        *k=(Y){(-m->g*L+I)/m->c,0.};
+    }else{
+        double L=(m->cut-m->el)+y.m,arg=((m->cut-m->vt)+y.m)/m->de;
+        if(!isfinite(L)||!isfinite(arg))return 2;
+        if(arg< -50.)arg=-50.;else if(arg>20.)arg=20.;
+        const double e=m->gd*exp(arg);
+        *k=(Y){(-m->g*L+e-y.w+I)/m->c+q,(m->a*L-y.w)/m->tauw};
+    }
+    return finite_y(*k)?0:2;
+}
+int relative_drift_values(const double *p,const double *passive,double sigma,int kind,double M,double w,double I,double q,double *out){
+    if(!p||!passive||!out)return 1;
+    Model m;Y k;int rc=make_model(p,passive,sigma,kind,&m);if(rc)return rc;
+    rc=drift(&m,(Y){M,w},I,q,&k);if(rc)return rc;out[0]=k.m;out[1]=k.w;return 0;
+}
+/* Exact offset + scale*(h - sum positive accepted parts). */
+static inline int remaining_value(const LocalTime *t,double scale,double offset,int *sign,double *rd){
+    DyTerm a[2+MAX_SEGMENTS];int n=0;
+    if(t->n<0||t->n>MAX_SEGMENTS||!isfinite(scale)||!isfinite(offset))return DY_FAIL;
+    if(dy1(a+n++,offset)||dy2(a+n++,scale,t->h))return DY_FAIL;
+    for(int i=0;i<t->n;i++)if(dy2(a+n++,-scale,t->part[i]))return DY_FAIL;
+    return dy_sum(a,n,sign,rd,NULL);
+}
+static inline int elapsed_tick(const LocalTime *t,double tau,int64_t *local){
+    DyTerm a[MAX_SEGMENTS+1];int n=0,sign;
+    if(t->n<0||t->n>MAX_SEGMENTS)return DY_FAIL;
+    for(int i=0;i<t->n;i++)if(dy2(a+n++,1e9,t->part[i]))return DY_FAIL;
+    if(dy2(a+n++,1e9,tau))return DY_FAIL;
+    return dy_sum(a,n,&sign,NULL,local);
+}
+static inline int exact_noise(double q,double h,double noise,double *residual){
+    /* Successful time advances sum exactly to h (endpoint remainder exact).
+       Thus exact sum of products q*tau = q*h, including the exact remaining interval. */
+    DyTerm a[3];int sign;
+    if(dy2(a,q,h)||dy1(a+1,-noise))return DY_FAIL;
+    double rd;int rc=dy_sum(a,2,&sign,&rd,NULL);if(rc)return rc;
+    *residual=fabs(rd);
+    double tol=fmax(1e-12,32.*DBL_EPSILON*fmax(1.,fabs(noise)));
+    if(dy1(a+2,sign<0?tol:-tol))return DY_FAIL;
+    int s;rc=dy_sum(a,3,&s,NULL,NULL);if(rc)return rc;
+    return ((sign<0&&s<0)||(sign>=0&&s>0))?9:0;
+}
+/* Test hook for positive exact accumulated time and rounded event clock. */
+int relative_time_witness(double h,const double *parts,int n,double tau,double *remaining,int64_t *tick,int *cmp){
+    if((h!=.01&&h!=.005)||!parts||!remaining||!tick||!cmp||n<0||n>MAX_SEGMENTS||!isfinite(tau)||tau<=0.)return 1;
+    LocalTime t={.h=h,.n=n};
+    for(int i=0;i<n;i++){if(!isfinite(parts[i])||parts[i]<=0.)return 1;t.part[i]=parts[i];}
+    int sign;int rc=remaining_value(&t,1.,0.,&sign,remaining);if(rc||sign<=0)return rc?rc:5;
+    rc=remaining_value(&t,1.,-tau,cmp,NULL);if(rc)return rc;
+    if(*cmp<0)return 5;
+    return elapsed_tick(&t,tau,tick);
+}
+static inline double voltage(const Model *m,Y y){return m->cut+y.m;}
+static inline int event_step(const Model *m,Y *state,double I,double dB,double h,int64_t base,int64_t stride,
+                             int64_t *last,int64_t events[MAX_HITS],int *nev,int *used_segments,double *noise_residual,
+                             const LocalTime *initial,int used_before){
+    if(!finite_y(*state)||state->m>=0.||!isfinite(I)||!isfinite(dB))return 2;
+    const double noise=m->sigma*dB,q=noise/h;
+    if(!isfinite(noise)||!isfinite(q)||(m->sigma!=0.&&dB!=0.&&noise==0.))return 2;
+    LocalTime t={.h=h,.n=0};if(initial)t=*initial;
+    if(t.h!=h||t.n<0||t.n>MAX_SEGMENTS||used_before<t.n||used_before>MAX_SEGMENTS)return 1;
+    int segments=used_before,hits=0;Y y=*state;
+    while(1){
+        if(segments>=MAX_SEGMENTS)return 7;
+        double rem;int rs,rc=remaining_value(&t,1.,0.,&rs,&rem);
+        if(rc)return rc;
+        if(rs<=0||rem<=0.||!isfinite(rem))return 5;
+        Y k1,k2;rc=drift(m,y,I,q,&k1);if(rc)return rc;
+        int stage_sign;double stage_margin;
+        rc=remaining_value(&t,k1.m,y.m,&stage_sign,&stage_margin);if(rc)return rc;
+        const int contact=k1.m>0.&&stage_sign>=0;
+        if(!contact&&(stage_sign>=0||!(stage_margin<0.)))return 12;
+        const int full_horizon=!contact||stage_sign==0;
+        const double ell=contact?(-y.m/k1.m):rem;
+        if(!isfinite(ell)||ell<=0.)return 5;
+        Y stage={contact?0.:stage_margin,y.w+ell*k1.w};
+        if(!finite_y(stage)||stage.m>0.)return 2;
+        rc=drift(m,stage,I,q,&k2);if(rc)return rc;
+        const double diff=k2.m-k1.m,A=(ell*.5)*diff,D=y.m;
+        if(!isfinite(A)||!isfinite(diff)||(diff!=0.&&A==0.)||D>=0.)return 4;
+        double B;
+        if(contact)B=-D;
+        else{
+            int bs;rc=remaining_value(&t,k1.m,0.,&bs,&B);if(rc)return rc;
+            if(bs!=0&&B==0.)return 12;
+            int stage_represented;rc=sum2(D,B,&stage_represented,NULL);if(rc)return rc;
+            if(stage_represented>=0)return 12; /* do not let rounded B fabricate predictor contact */
+        }
+        int hit=0;double u=0.;
+        rc=relative_dense_contact(A,B,D,ell,contact,&u,&hit);if(rc)return rc;
+        int p1s;double end_margin;
+        if(contact){p1s=sign_one(A);end_margin=A;}else{rc=poly_sum(A,B,D,1.,&p1s,&end_margin);if(rc)return rc;}
+        /* Canonical exact endpoint only if true full remainder and absence, or
+           certified exact boundary root; never turn a merely rounded upper bracket u=1 into a hit. */
+        if(hit&&u==1.&&p1s!=0)return 4;
+        const int endpoint=full_horizon&&(!hit||(u==1.&&p1s==0));
+        const double bu=hit?u:1.,tau=ell*bu;
+        if(!isfinite(tau)||tau<=0.)return 5;
+        if(!endpoint){
+            int check;rc=remaining_value(&t,1.,-tau,&check,NULL);if(rc)return rc;
+            if(check<=0||t.n>=MAX_SEGMENTS)return 5;
+        }
+        const double common=(ell*.5)*bu*bu,wn=y.w+(ell*bu)*k1.w+common*(k2.w-k1.w);
+        if(!isfinite(wn))return 2;
+        if(hit){
+            if(hits>=MAX_HITS)return 6;
+            int64_t local=stride; if(!endpoint){rc=elapsed_tick(&t,tau,&local);if(rc)return rc;}
+            if(local<=0||local>stride||base<0||base>MAX_TIME_TICKS-stride||base+local<=*last)return 8;
+            *last=base+local;events[hits++]=*last;
+            y=(Y){m->reset,m->kind==1?0.:wn+(m->kind==2?m->tauw:m->b)};
+        }else{
+            if(p1s>=0||!isfinite(end_margin)||end_margin>=0.)return 12;
+            y=(Y){end_margin,m->kind==1?0.:wn};
+        }
+        if(!finite_y(y)||y.m>=0.)return 2;
+        segments++;
+        if(endpoint)break;
+        t.part[t.n++]=tau;
+    }
+    int rc=exact_noise(q,h,noise,noise_residual);if(rc)return rc;
+    *state=y;*nev=hits;*used_segments=segments;return 0;
+}
+/* Isolated analytic constant forcing toy, inaccessible via production chunk model ABI. */
+int relative_constant_toy(double M,double w,double reset_m,double fv,double fw,double jump,double dB,double h,
+                         double *out,int64_t *events,int *count,int *segments,double *residual){
+    if(!out||!events||!count||!segments||!residual||fegetround()!=FE_TONEAREST||!isfinite(reset_m)||reset_m>=0.||
+       !isfinite(fv)||!isfinite(fw)||!isfinite(jump)||(h!=.01&&h!=.005))return 1;
+    Model m={0};m.kind=2;m.reset=reset_m;m.a=fv;m.b=fw;m.tauw=jump;m.sigma=1.;
+    Y y={M,w};int64_t last=-1;int rc=event_step(&m,&y,0.,dB,h,0,h==.01?PRIMARY_TICKS:FINE_TICKS,&last,events,count,segments,residual,NULL,0);
+    if(!rc){out[0]=y.m;out[1]=y.w;}return rc;
+}
+/* Artificial near-cut witness only: initial elapsed parts supplied, no actual data.
+ * Production ABI always starts each base interval at exactly zero local time. */
+int relative_lif_witness(const double *p,const double *passive,double M,double I,double h,const double *parts,int n,int used,
+                         double *out,int64_t *events,int *count,int *segments,double *residual){
+    if(!p||!passive||!parts||!out||!events||!count||!segments||!residual||n<0||n>MAX_SEGMENTS||used<n||used>MAX_SEGMENTS||(h!=.01&&h!=.005))return 1;
+    Model m;int rc=make_model(p,passive,0.,1,&m);if(rc)return rc;
+    LocalTime t={.h=h,.n=n};for(int j=0;j<n;j++){if(!isfinite(parts[j])||parts[j]<=0.)return 1;t.part[j]=parts[j];}
+    Y y={M,0.};int64_t last=-1;rc=event_step(&m,&y,I,0.,h,0,h==.01?PRIMARY_TICKS:FINE_TICKS,&last,events,count,segments,residual,&t,used);
+    if(!rc){out[0]=y.m;out[1]=y.w;}return rc;
+}
+/* Versioned relative-state ABI: M raw state; absolute trace is output only.
+ * Atomic commit of all lanes at successful chunk, no partial state reuse. */
+int relative_native_chunk(int n,int k,int ndraw,int nepoch,int64_t prior_steps,double dt,
+    const double *curr,const double *brownian,const double *param,const double *sigma,
+    const int32_t *draw,const uint8_t *lif,const double *passive,double *M,double *W,
+    const int64_t *lo,const int64_t *hi,int64_t *counts,int64_t *first,int64_t *last,
+    int trace_lane,double *trace_abs,double *trace_M,double *trace_W,int64_t *trace_events,int trace_cap,int *trace_count,
+    double *max_noise_residual,int *max_segments,int *max_hits){
+    if(n<1||n>MAX_CHUNK||k<1||k>MAX_LANES||ndraw<1||ndraw>MAX_DRAWS||nepoch<1||nepoch>MAX_EPOCHS||
+       prior_steps<0||(dt!=.01&&dt!=.005)||fegetround()!=FE_TONEAREST||!curr||!brownian||!param||!sigma||!draw||
+       !lif||!passive||!M||!W||!lo||!hi||!counts||!first||!last||!trace_count||!max_noise_residual||!max_segments||
+       !max_hits||trace_lane< -1||trace_lane>=k||(trace_lane>=0&&(!trace_abs||!trace_M||!trace_W||!trace_events||trace_cap<n*MAX_HITS)))return 1;
+    const int64_t stride=dt==.01?PRIMARY_TICKS:FINE_TICKS;
+    if(prior_steps>MAX_TIME_TICKS/stride-n)return 8;
+    for(int e=0;e<nepoch;e++)if(lo[e]<0||hi[e]<=lo[e]||hi[e]>MAX_TIME_TICKS+2*PRIMARY_TICKS||(e>0&&hi[e-1]>lo[e]))return 1;
+    Model models[MAX_LANES];Y state[MAX_LANES];int64_t rlast[MAX_LANES],rcount[MAX_LANES*MAX_EPOCHS],rfirst[MAX_LANES*MAX_EPOCHS];
+    for(int j=0;j<k;j++){
+        if(draw[j]<0||draw[j]>=ndraw||lif[j]>1)return 1;
+        int rc=make_model(param+6*j,passive,sigma[j],lif[j],models+j);if(rc)return rc;
+        state[j]=(Y){M[j],W[j]};rlast[j]=last[j];
+        if(!finite_y(state[j])||state[j].m>=0.||(lif[j]&&W[j]!=0.))return 2;
+        if(last[j]< -1||last[j]>prior_steps*stride)return 8;
+    }
+    for(int j=0;j<k*nepoch;j++){
+        if(counts[j]<0||first[j]< -1||(counts[j]==0)!=(first[j]==-1)||(counts[j]>0&&(first[j]<lo[j/k]||first[j]>=hi[j/k])))return 1;
+        rcount[j]=counts[j];rfirst[j]=first[j];
+    }
+    int outn=0,sm=0,hm=0;double nr=0.;
+    for(int i=0;i<n;i++){
+        const int64_t base=(prior_steps+(int64_t)i)*stride;
+        for(int j=0;j<k;j++){
+            int64_t events[MAX_HITS];int evn=0,sn=0;double res=0.;
+            const double db=brownian[(size_t)i*(size_t)ndraw+(size_t)draw[j]];
+            int rc=event_step(models+j,state+j,curr[i],db,dt,base,stride,rlast+j,events,&evn,&sn,&res,NULL,0);if(rc)return rc;
+            if(sn>sm)sm=sn;
+            if(evn>hm)hm=evn;
+            if(res>nr)nr=res;
+            for(int t=0;t<evn;t++){
+                const int64_t e=events[t];
+                for(int z=0;z<nepoch;z++)if(e>=lo[z]&&e<hi[z]){
+                    const size_t ix=(size_t)z*(size_t)k+(size_t)j;
+                    if(rcount[ix]==INT64_MAX)return 10;
+                    rcount[ix]++;if(rfirst[ix]<0)rfirst[ix]=e;break;
+                }
+                if(j==trace_lane){if(outn>=trace_cap)return 10;trace_events[outn++]=e;}
+            }
+            if(j==trace_lane){trace_abs[i]=voltage(models+j,state[j]);trace_M[i]=state[j].m;trace_W[i]=state[j].w;}
+        }
+    }
+    for(int j=0;j<k;j++){M[j]=state[j].m;W[j]=state[j].w;last[j]=rlast[j];}
+    for(int j=0;j<k*nepoch;j++){counts[j]=rcount[j];first[j]=rfirst[j];}
+    *trace_count=outn;*max_noise_residual=nr;*max_segments=sm;*max_hits=hm;return 0;
+}

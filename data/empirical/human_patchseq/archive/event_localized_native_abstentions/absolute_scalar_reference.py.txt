@@ -1,0 +1,95 @@
+"""Independent scalar synthetic reference; no native calls, no data access."""
+import math
+import decimal
+import numpy as np
+TICK_SCALE=10**9
+EPS=2.220446049250313e-16
+def require(ok,msg):
+    if not ok:raise ValueError(msg)
+def finite(*x):return all(math.isfinite(y) for y in x)
+def scalar_drift(v,w,I,q,p,passive,lif):
+    cm,gl,el=map(float,passive);vt,delta,reset,a,tw,jump=map(float,p)
+    cut=-50. if lif else -20.
+    require(finite(v,w,I,q) and v<=cut,'invalid prehit stage')
+    if lif:
+        require(w==q==0.,'invalid passive state')
+        return (-gl*(v-el)+I)/cm,0.
+    z=(v-vt)/delta;require(math.isfinite(z),'exp input')
+    t=gl*delta*math.exp(max(-50.,min(20.,z)))
+    return (-gl*(v-el)+t-w+I)/cm+q,(a*(v-el)-w)/tw
+def root_ref(A,B,D,h):
+    """Independent scalar polynomial search; supports interior maxima and exact tangency."""
+    require(finite(A,B,D,h) and D<0. and h>0.,'root input')
+    def P(u):return (A*u+B)*u+D
+    residual=max(1e-10,32*EPS*max(1.,abs(A),abs(B),abs(D)))
+    # Separate closed-form linear contact first, otherwise locate earliest monotone sign bracket.
+    if A==0. and B>0.:
+        u=(-D)/B
+        if finite(u) and 0.<u<=1. and 0.<=P(u)<=residual:return u
+    limits=[0.,1.]
+    if A:
+        c=-(B*.5)/A;require(finite(c),'nonfinite stationary point')
+        if 0.<c<1.:limits.insert(1,c)
+    for x0,x1 in zip(limits[:-1],limits[1:]):
+        y1=P(x1);require(finite(y1),'poly nonfinite')
+        if y1<0.:continue
+        if y1==0.:return x1
+        a,b=x0,x1
+        require(P(a)<0.,'first bracket must start below')
+        for j in range(65):
+            if (b-a)*h<=1e-12 and 0.<=P(b)<=residual:return b
+            if j==64:break
+            midpoint=a+(b-a)/2.
+            if not a<midpoint<b:break
+            vv=P(midpoint);require(finite(vv),'root nonfinite')
+            if vv<0:a=midpoint
+            else:b=midpoint
+        raise ValueError('unresolved root')
+    return None
+def decimal_exact_first(A,B,D):
+    """Independent analytic roots for artificial polynomial toys, exact Decimal input."""
+    with decimal.localcontext() as ctx:
+        ctx.prec=70;x,y,z=(decimal.Decimal(str(i)) for i in (A,B,D));zero=decimal.Decimal(0);one=decimal.Decimal(1)
+        if x==zero:
+            r=[-z/y] if y!=zero else []
+        else:
+            disc=y*y-4*x*z;r=[] if disc<zero else [(-y-disc.sqrt())/(2*x),(-y+disc.sqrt())/(2*x)]
+        roots=[v for v in r if zero<v<=one]
+        return min(roots) if roots else None
+def reference(current,increments,passive,p,sigma,v0,dt,lif=False,w0=0.):
+    """Tiny whole-trajectory reference only; independently computes continuous event times."""
+    require(dt in (.01,.005) and len(current)==len(increments),'shape')
+    V,W=float(v0),float(w0);th=-50. if lif else -20.;reset=-65. if lif else float(p[2]);jump=0. if lif else float(p[5])
+    stride=int(round(dt*TICK_SCALE));events=[];volts=[V];adapt=[W];max_noise=0.;maxseg=0;maxhit=0
+    for step,(I,db) in enumerate(zip(current,increments)):
+        I=float(I);db=float(db);noise=sigma*db;q=noise/dt;at=0.;integral=0.;ns=0;nh=0
+        require(finite(I,db,noise,q,V,W) and V<th,'invalid scalar state')
+        while at<dt:
+            require(ns<8,'segment limit')
+            rem=dt-at
+            k1v,k1w=scalar_drift(V,W,I,q,p,passive,lif)
+            end=rem;contact=False
+            if k1v>0:
+                t=(th-V)/k1v;require(finite(t) and t>0.,'forward time')
+                if t<=rem:end=t;contact=True
+            require(end>0. and at+end>at,'progress')
+            Ev=th if contact else V+end*k1v;Ew=W+end*k1w
+            k2v,k2w=scalar_drift(Ev,Ew,I,q,p,passive,lif)
+            A=.5*end*(k2v-k1v);B=end*k1v;D=V-th
+            hit=root_ref(A,B,D,end);u=1. if hit is None else hit
+            tau=end*u;endpoint=(end==rem) and (hit is None or u==1.)
+            next_at=dt if endpoint else at+tau
+            require(finite(tau,next_at) and at<next_at<=dt and (endpoint or next_at<dt),'no progress')
+            wd=W+(end*u)*k1w+(.5*end*u*u)*(k2w-k1w)
+            if hit is None:
+                V=V+(end*u)*k1v+(.5*end*u*u)*(k2v-k1v);W=0. if lif else wd
+            else:
+                require(nh<4,'event limit');local_tick=stride if endpoint else round(next_at*TICK_SCALE)
+                tick=step*stride+local_tick
+                require(0<local_tick<=stride and (not events or tick>events[-1]),'event timestamp')
+                events.append(tick);nh+=1;V=reset;W=0. if lif else wd+jump
+            require(finite(V,W) and V<th,'unreset state')
+            integral+=q*tau;at=next_at;ns+=1
+        err=abs(integral-noise);require(err<=max(1e-12,32*EPS*max(1.,abs(noise))),'noise integral')
+        max_noise=max(max_noise,err);maxseg=max(maxseg,ns);maxhit=max(maxhit,nh);volts.append(V);adapt.append(W)
+    return np.asarray(volts),np.asarray(adapt),np.asarray(events,dtype=np.int64),{'max_noise_residual':max_noise,'max_segments':maxseg,'max_hits':maxhit}

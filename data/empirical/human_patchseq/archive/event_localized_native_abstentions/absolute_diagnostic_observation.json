@@ -1,0 +1,131 @@
+{
+  "CPU_s": 0.264468,
+  "actual_fit": false,
+  "correction_applied": false,
+  "diagnostic": {
+    "lane": 3,
+    "overflow": 0,
+    "segment": 2,
+    "step": 400,
+    "tag": "no_hit_endpoint_nonfinite_or_at_above_cut",
+    "values_hex": [
+      [
+        "V",
+        "-0x1.900000000009bp+5"
+      ],
+      [
+        "W",
+        "0x0p+0"
+      ],
+      [
+        "I",
+        "0x1.5ep+9"
+      ],
+      [
+        "q",
+        "0x0p+0"
+      ],
+      [
+        "cut",
+        "-0x1.9p+5"
+      ],
+      [
+        "kind",
+        "0x1p+0"
+      ],
+      [
+        "dB",
+        "0x1.b586875be7a8p-4"
+      ],
+      [
+        "h",
+        "0x1.47ae147ae147bp-7"
+      ],
+      [
+        "elapsed",
+        "0x1.f000a0154b3efp-8"
+      ],
+      [
+        "remaining",
+        "0x1.3eb711c0eea0ep-9"
+      ],
+      [
+        "ell",
+        "0x1.19627627626fap-42"
+      ],
+      [
+        "stageV",
+        "-0x1.9p+5"
+      ],
+      [
+        "stageW",
+        "0x0p+0"
+      ],
+      [
+        "k1V",
+        "0x1.1a08ad8f2fc12p+2"
+      ],
+      [
+        "k1W",
+        "0x0p+0"
+      ],
+      [
+        "k2V",
+        "0x1.1a08ad8f2fba9p+2"
+      ],
+      [
+        "k2W",
+        "0x0p+0"
+      ],
+      [
+        "A",
+        "-0x1.cda589d89d7f2p-87"
+      ],
+      [
+        "B",
+        "0x1.36p-40"
+      ],
+      [
+        "D",
+        "-0x1.36p-40"
+      ],
+      [
+        "P1",
+        "-0x1.dp-87"
+      ],
+      [
+        "hit",
+        "0x0p+0"
+      ],
+      [
+        "u",
+        "0x0p+0"
+      ],
+      [
+        "vn",
+        "-0x1.9p+5"
+      ],
+      [
+        "wn",
+        "0x0p+0"
+      ],
+      [
+        "common",
+        "0x1.19627627626fap-43"
+      ]
+    ]
+  },
+  "dump_status": 0,
+  "failure_status": 2,
+  "full_stress_started": false,
+  "full_suite_executed": false,
+  "holdout_response_values_read": 0,
+  "message": "event-localized C nonqualification status 2",
+  "one_attempt_consumed": true,
+  "outcome": "STATUS2_BRANCH_REPRODUCED_OBSERVATION_ONLY",
+  "peak_RSS_KiB": 31268,
+  "scope": "one copied artificial test; observation only",
+  "source_values_read": 0,
+  "test_method": "test_independent_scalar_compiled_continuous_state_event_ticks",
+  "worker_wall_s": 0.20457296499989752
+}

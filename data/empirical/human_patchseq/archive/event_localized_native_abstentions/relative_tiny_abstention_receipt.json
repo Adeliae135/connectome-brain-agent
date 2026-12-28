@@ -1,0 +1,20 @@
+{
+  "CPU_s": 0.25282299999999996,
+  "actual_fit": false,
+  "errors": 1,
+  "executed": 6,
+  "expected_tests": 13,
+  "failed": 0,
+  "full_stress_started": false,
+  "holdout_response_values_read": 0,
+  "no_fallback_or_rerun": true,
+  "not_executed": 7,
+  "outcome": "TINY_ABSTAIN_FAIL_FAST",
+  "passed": 5,
+  "peak_RSS_KiB": 33236,
+  "scope": "experimental artificial tiny tests only",
+  "skipped": 0,
+  "source_values_read": 0,
+  "tiny_resource_stress_started": false,
+  "worker_wall_s": 0.21071875600000567
+}

@@ -1,0 +1,158 @@
+"""Predeclared analytic, scalar and integer-stream tests: synthetic only."""
+import math,unittest,numpy as np
+import event_streamed_synthetic as s
+import event_scalar_reference as ref
+PASSIVE=(118.,10.,-68.)
+def whole_match(p,q,tol):
+    i=j=m=0
+    while i<len(p) and j<len(q):
+        if abs(int(p[i])-int(q[j]))<=tol:m+=1;i+=1;j+=1
+        elif p[i]<q[j]:i+=1
+        else:j+=1
+    return {'count_p':len(p),'count_q':len(q),'matched':m,'first_p_tick':int(p[0]) if len(p) else None,
+            'first_q_tick':int(q[0]) if len(q) else None,'F1':2*m/(len(p)+len(q)) if len(p)+len(q) else 1.}
+def whole_mask(t,p,q,pe,qe,rad=s.MASK_RADIUS):
+    keep=np.ones(len(t),dtype=bool)
+    for e in np.r_[pe,qe]:keep&=np.abs(t-e)>rad
+    n=int(keep.sum());return {'total':len(t),'valid':n,'coverage':n/len(t) if len(t) else 0.,
+        'RMSE_mV':float(np.sqrt(np.mean((p[keep]-q[keep])**2))) if n else None}
+def assert_metrics(test,a,b):
+    test.assertEqual(set(a),set(b))
+    for k in a:
+        if k in {'RMSE_mV','masked_voltage_RMSE_mV'} and a[k] is not None and b[k] is not None:test.assertAlmostEqual(a[k],b[k],places=10,msg=k)
+        else:test.assertEqual(a[k],b[k],k)
+class EventTiny(unittest.TestCase):
+    def test_unchanged_drift_and_prehit_boundary(self):
+        for p in s.BACKGROUNDS:
+            for v in [-90.,-68.,-52.,-30.,-20.]:
+                for q in [-.1,0.,.1]:
+                    expected=ref.scalar_drift(v,1.,120.,q,p,PASSIVE,False)
+                    np.testing.assert_array_equal(s.drift_values(p,PASSIVE,.5,False,v,1.,120.,q),expected)
+        with self.assertRaises(s.CStatus) as e:s.drift_values(s.BACKGROUNDS[0],PASSIVE,.5,False,-19.999,0.,0.,0.)
+        self.assertEqual(e.exception.code,2)
+        np.testing.assert_array_equal(s.drift_values(s.BACKGROUNDS[0],PASSIVE,0.,True,-50.,0.,30.,0.),
+                                      ref.scalar_drift(-50.,0.,30.,0.,s.BACKGROUNDS[0],PASSIVE,True))
+    def test_earliest_dense_analytic_decimal_roots(self):
+        cases=[(-4.,4.,-.75),(-1.,1.,-.25),(1.,1.,-.75),(0.,1.,-1.),
+               (0.,-1.,-.1),(-1.,0.,-.25),(1e-8,1e8,-1.),(-1.,2.,-1.)]
+        for h in [.01,.005]:
+            for A,B,D in cases:
+                with self.subTest(h=h,A=A,B=B,D=D):
+                    truth=ref.decimal_exact_first(A,B,D);u=s.root_witness(A,B,D,h);py=ref.root_ref(A,B,D,h)
+                    if truth is None:self.assertIsNone(u);self.assertIsNone(py);continue
+                    self.assertIsNotNone(u);self.assertIsNotNone(py)
+                    self.assertLessEqual(abs(u-float(truth))*h,1e-12)
+                    self.assertLessEqual(abs(py-float(truth))*h,1e-12)
+                    self.assertLessEqual(abs((A*u+B)*u+D),max(1e-10,32*ref.EPS*max(1.,abs(A),abs(B),abs(D))))
+        for values in [(math.nan,1.,-1.,.01),(1.,1.,0.,.01),(1.,1.,-1.,0.)]:
+            with self.assertRaises(s.CStatus) as e:s.root_witness(*values)
+            self.assertEqual(e.exception.code,4)
+    def test_constant_noise_analytic_interior_reset_remainder_and_endpoint(self):
+        # q=250 mV/ms. Initial hit at 0.002 ms, second at 0.006 ms, third at exact 0.010 ms.
+        state,e,n,res=s.constant_toy(-.5,.2,0.,-1.,0.,2.,.3,2.5,.01)
+        np.testing.assert_array_equal(e,[2_000_000,6_000_000,10_000_000])
+        np.testing.assert_allclose(state,[-1.,1.12],rtol=0,atol=1e-12)
+        self.assertEqual(n,3);self.assertLessEqual(res,1e-12)
+        # One hit with nonempty remainder: tau=.002ms and 0.003ms left at same forcing.
+        state,e,n,res=s.constant_toy(-.5,.2,0.,-1.,0.,2.,.3,1.25,.005)
+        np.testing.assert_array_equal(e,[2_000_000])
+        np.testing.assert_allclose(state,[-.25,.51],rtol=0,atol=1e-12)
+        self.assertEqual(n,2);self.assertLessEqual(res,1e-12)
+        state,e,n,res=s.constant_toy(-2.,.2,0.,-1.,0.,2.,.3,0.,.005)
+        np.testing.assert_allclose(state,[-2.,.21],rtol=0,atol=1e-12);self.assertEqual(len(e),0)
+    def test_event_limit_timestamp_nonprogress_and_segment_cap_abstention(self):
+        with self.assertRaises(s.CStatus) as e:s.constant_toy(-.5,0.,0.,-1.,0.,0.,0.,10.,.01)
+        self.assertEqual(e.exception.code,6)
+        # Positive crossing time rounds to invalid base-start timestamp; reject instead of duplicate.
+        with self.assertRaises(s.CStatus) as e:s.constant_toy(-1e-12,0.,0.,-1.,0.,0.,0.,1.,.01)
+        self.assertEqual(e.exception.code,8)
+        # LIF equilibrium exactly at threshold: repeated shortened no-root Euler trials exceed eight segments.
+        q=s.NativeState((1.,1000.,-65.),-65.,[(0,0.,-1,True)],((0,1),),.01,1)
+        with self.assertRaises(s.CStatus) as e:q.update([15000.],[[0.]],0)
+        self.assertEqual(e.exception.code,7)
+        self.assertEqual(q.steps,0);self.assertEqual(q.V[0],-65.);self.assertFalse(q.valid)
+        with self.assertRaises(ValueError):q.update([0.],[[0.]])
+    def test_sigma_zero_analytic_subthreshold_heun_not_old_euler(self):
+        p=s.BACKGROUNDS[0];I=40.;v0=-68.;Veq=PASSIVE[2]+I/PASSIVE[1]
+        for dt in [.01,.005]:
+            n=int(round(2./dt));x=np.full(n,I);inc=np.zeros((n,1))
+            a=s.NativeState(PASSIVE,v0,[(0,0.,-1,True)],((0,101),),dt,1);_,t,e=a.update(x,inc,0)
+            analytic=Veq+(v0-Veq)*math.exp(-PASSIVE[1]*2./PASSIVE[0])
+            self.assertLessEqual(abs(t[-1]-analytic),1e-6);self.assertEqual(len(e),0)
+            r,w,ev,diag=ref.reference(x,inc[:,0],PASSIVE,p,0.,v0,dt,True)
+            np.testing.assert_allclose(t,r[1:],rtol=0,atol=1e-10);self.assertEqual(a.W[0],0.)
+            old,_,_,_=s.previous.scalar_reference(x,inc[:,0],PASSIVE,p,0.,v0,dt,True)
+            self.assertNotEqual(t[-1],old[-1]);self.assertLess(abs(t[-1]-analytic),abs(old[-1]-analytic))
+    def test_exact_previous_fine_rng_pair_and_original_axis(self):
+        seeds=s.seeds('fold',2)[:2];old=np.concatenate(list(s.previous.fine_increments(37,seeds,20)))
+        x=np.concatenate(list(s.fine_increments(37,seeds,20)));np.testing.assert_array_equal(x,old)
+        for i,seed in enumerate(seeds):np.testing.assert_array_equal(x[:,i],np.random.Generator(np.random.PCG64(seed)).standard_normal(148)*math.sqrt(.005))
+        np.testing.assert_array_equal(s.pair_sum(x),x[::2]+x[1::2])
+        self.assertEqual(s.PRIMARY_TICKS*2,s.FINE_TICKS*4);self.assertEqual(s.PRIMARY_TICKS*2,s.ORIGINAL_TICKS)
+        self.assertEqual(s.MAX_TIME_TICKS,1363500*s.ORIGINAL_TICKS);self.assertEqual(len(s.model_lanes(8)),52)
+    def test_independent_scalar_compiled_continuous_state_event_ticks(self):
+        raw=np.r_[np.zeros(25),np.full(500,700.),np.zeros(25)]
+        fine=np.concatenate(list(s.fine_increments(len(raw),(123,124),60)))
+        lanes=[(0,0.,-1,False),(1,.25,0,False),(2,.5,1,False),(0,0.,-1,True)]
+        for dt,m,inc in [(.01,2,s.pair_sum(fine)),(.005,4,fine)]:
+            x=np.repeat(raw,m);ep=((0,200),(200,400),(400,551))
+            for lane,(b,sig,d,lif) in enumerate(lanes):
+                r,w,ev,diag=ref.reference(x,inc[:,max(0,d)],PASSIVE,s.BACKGROUNDS[b],sig,-68.,dt,lif)
+                a=s.NativeState(PASSIVE,-68.,lanes,ep,dt,2);tr=[-68.];events=[]
+                for k in range(0,len(x),31):
+                    _,t,q=a.update(x[k:k+31],inc[k:k+31],lane);tr.extend(t);events.extend(q)
+                np.testing.assert_allclose(tr,r,rtol=0,atol=1e-10)
+                np.testing.assert_array_equal(events,ev);self.assertAlmostEqual(a.W[lane],w[-1],places=10)
+                self.assertLessEqual(a.max_noise_residual,1e-12);self.assertLessEqual(a.max_segments,8)
+                for j,(lo,hi) in enumerate(ep):
+                    z=ev[(ev>=lo*s.ORIGINAL_TICKS)&(ev<hi*s.ORIGINAL_TICKS)]
+                    self.assertEqual(a.counts[j,lane],len(z));self.assertEqual(a.first[j,lane],int(z[0]) if len(z) else -1)
+    def test_integer_tick_boundaries_match_and_delayed_mask(self):
+        a=s.EventQueueMatcher(s.NUMERICAL_EVENT_WINDOW);a.push([1],[],1)
+        a.push([],[],s.NUMERICAL_EVENT_WINDOW);self.assertEqual(len(a.p),1)
+        a.push([],[1+s.NUMERICAL_EVENT_WINDOW],1+s.NUMERICAL_EVENT_WINDOW);self.assertEqual(a.finish()['matched'],1)
+        b=s.EventQueueMatcher(s.NUMERICAL_EVENT_WINDOW);b.push([1],[],1)
+        b.push([],[],1+s.NUMERICAL_EVENT_WINDOW);b.push([],[2+s.NUMERICAL_EVENT_WINDOW],2+s.NUMERICAL_EVENT_WINDOW)
+        self.assertEqual(b.finish()['matched'],0)
+        for edge in [s.MASK_RADIUS,s.MASK_RADIUS+1]:
+            m=s.DelayedMaskSSE();m.push([0],[1.],[0.],[],[],0)
+            m.push([],[],[],[],[],s.MASK_RADIUS-1);self.assertEqual(m.keep,0)
+            m.push([],[],[],[edge],[],edge)
+            self.assertEqual(m.finish()['valid'],int(edge>s.MASK_RADIUS))
+        q=s.EventQueueMatcher(1)
+        with self.assertRaises(ValueError):q.push(np.arange(s.MAX_STREAM_EVENTS+1,dtype=np.int64),[],s.MAX_STREAM_EVENTS)
+        m=s.DelayedMaskSSE()
+        with self.assertRaises(ValueError):m.push(np.arange(s.MAX_SAMPLES+1),np.zeros(s.MAX_SAMPLES+1),np.zeros(s.MAX_SAMPLES+1),[],[],s.MAX_SAMPLES)
+    def test_whole_pair_and_waveform_stream_parity(self):
+        raw=np.r_[np.zeros(200),np.full(400,685.),np.zeros(200)]
+        seed=345;sig=.5;ep=((100,350),(430,650),(730,800));obs=np.full(len(raw),-66.)+.25*np.sin(np.arange(len(raw))*.05)
+        oe=np.array([99,100,200,349,350,425,431,600,721,798,800],dtype=np.int64)*s.ORIGINAL_TICKS
+        fine=np.concatenate(list(s.fine_increments(len(raw),(seed,),400)))[:,0]
+        p,_,pe,_=ref.reference(np.repeat(raw,2),s.pair_sum(fine[:,None])[:,0],PASSIVE,s.BACKGROUNDS[1],sig,-68.,.01)
+        f,_,fe,_=ref.reference(np.repeat(raw,4),fine,PASSIVE,s.BACKGROUNDS[1],sig,-68.,.005)
+        ticks=np.arange(len(p),dtype=np.int64)*s.PRIMARY_TICKS
+        expected=s.guard_result(whole_match(pe,fe,s.NUMERICAL_EVENT_WINDOW),whole_mask(ticks,p,f[::2],pe,fe))
+        for chunk in [4,400,8188]:
+            got=s.coupled_pair(raw,PASSIVE,-68.,1,sig,seed,chunk);assert_metrics(self,got,expected)
+        expected=[]
+        for lo,hi in ep:
+            t=np.arange(lo,hi,dtype=np.int64)*s.ORIGINAL_TICKS
+            left,right=lo*s.ORIGINAL_TICKS,hi*s.ORIGINAL_TICKS
+            mb=whole_match(pe[(pe>=left)&(pe<right)],oe[(oe>=left)&(oe<right)],s.WAVEFORM_EVENT_WINDOW)
+            v=whole_mask(t,p[lo*2:hi*2:2],obs[lo:hi],pe,oe);expected.append(s.waveform_metric(mb,v))
+        out=s.selected_waveform_stream(raw,obs,oe,PASSIVE,-68.,1,sig,seed,ep,400)
+        for g,w in zip(out,expected):assert_metrics(self,g,w)
+        altered=s.selected_waveform_stream(raw,obs+5,np.array([],dtype=np.int64),PASSIVE,-68.,1,sig,seed,ep,400)
+        self.assertEqual([z['pred_count'] for z in out],[z['pred_count'] for z in altered])
+    def test_unchanged_strict_gates_and_all_eight(self):
+        m={'count_p':2,'count_q':2,'matched':2,'first_p_tick':1,'first_q_tick':1+s.NUMERICAL_EVENT_WINDOW,'F1':1.}
+        v={'total':10,'valid':5,'coverage':.5,'RMSE_mV':.5}
+        a=s.guard_result(m,v);self.assertTrue(a['pass'])
+        bad=s.guard_result(dict(m,first_q_tick=2+s.NUMERICAL_EVENT_WINDOW),v)
+        self.assertEqual(bad['failures'],['first_event']);self.assertFalse(s.all_eight_guards([a]*7+[bad])['all_pass'])
+        self.assertTrue(s.all_eight_guards([a]*8)['all_pass'])
+        self.assertEqual(s.guard_result(dict(m,F1=.5),v)['failures'],['event_F1'])
+        self.assertEqual(s.guard_result(m,dict(v,RMSE_mV=.50000001))['failures'],['voltage'])
+        point=s.waveform_metric(dict(m,first_q_tick=1+10_000_000_000),dict(v,RMSE_mV=5.));self.assertTrue(point['original_point_gate'])
+        self.assertFalse(s.waveform_metric(dict(m,first_q_tick=2+10_000_000_000),dict(v,RMSE_mV=5.))['original_point_gate'])
+if __name__=='__main__':unittest.main(verbosity=2,failfast=True)

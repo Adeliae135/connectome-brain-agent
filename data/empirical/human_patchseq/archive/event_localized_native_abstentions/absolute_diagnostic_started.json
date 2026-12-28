@@ -1,0 +1,5 @@
+{
+  "freeze_sha256": "f4c9e02385ce90aeb185b1c825ca7baf8cae89af027032d65b1c8308edc83f26",
+  "one_attempt_only": true,
+  "scope": "copied failing synthetic test only; no correction"
+}
