@@ -1,0 +1,5 @@
+{
+  "freeze_sha256": "ffa2d9ca80f6f034247efb204cc02e028b10d3ee3dbd994e411b26250447176d",
+  "one_attempt_only": true,
+  "scope": "fixed artificial short resource probe only"
+}
