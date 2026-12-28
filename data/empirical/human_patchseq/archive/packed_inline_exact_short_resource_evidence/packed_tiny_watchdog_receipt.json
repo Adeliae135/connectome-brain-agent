@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "freeze_sha256": "9a8f7efcb3ffd720afb013eace8a3bf1fed49d7e28994f19a1bf1729ce6e6cde",
+  "one_attempt_consumed": true,
+  "result_exists": true,
+  "result_sha256": "394e48d1c0f19f0ad46c0a1f1a6c32bd5e4ae01568bf67371db60bf342e7624d",
+  "scope": "new experimental artificial tiny suite only, no actual fit/resource/full stress",
+  "tiny_pass": true,
+  "wall_seconds": 4.201675893999891,
+  "watchdog_peak_RSS_KiB": 38708,
+  "watchdog_reason": null
+}

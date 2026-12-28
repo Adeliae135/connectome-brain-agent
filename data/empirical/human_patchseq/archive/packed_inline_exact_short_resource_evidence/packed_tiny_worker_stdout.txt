@@ -1,0 +1,46 @@
+test_000_strict_floating_mode_and_restore (test_packed_exact_synthetic.CertifiedTiny.test_000_strict_floating_mode_and_restore) ... ok
+test_000a_hardware_cpu_os_and_floating_guards (test_packed_exact_synthetic.CertifiedTiny.test_000a_hardware_cpu_os_and_floating_guards) ... ok
+test_000b_hardware_fma_flags_bits_and_fraction (test_packed_exact_synthetic.CertifiedTiny.test_000b_hardware_fma_flags_bits_and_fraction) ... ok
+test_000c_bounded_twosum_domain_and_old_proof_parity (test_packed_exact_synthetic.CertifiedTiny.test_000c_bounded_twosum_domain_and_old_proof_parity) ... ok
+test_000d_cached_coefficients_same_drift_bits_and_errors (test_packed_exact_synthetic.CertifiedTiny.test_000d_cached_coefficients_same_drift_bits_and_errors) ... ok
+test_000e_group_bit_keys_and_noise_exact_terms (test_packed_exact_synthetic.CertifiedTiny.test_000e_group_bit_keys_and_noise_exact_terms) ... ok
+test_000f_three_modes_grouped_and_unique_state_bit_parity (test_packed_exact_synthetic.CertifiedTiny.test_000f_three_modes_grouped_and_unique_state_bit_parity) ... ok
+test_000g_late_lane_failure_atomic_three_modes (test_packed_exact_synthetic.CertifiedTiny.test_000g_late_lane_failure_atomic_three_modes) ... ok
+test_000h_nearcut_and_exact_fallback_status_parity (test_packed_exact_synthetic.CertifiedTiny.test_000h_nearcut_and_exact_fallback_status_parity) ... ok
+test_000i_packed_stage_explicit_fma_flags_bits_and_fraction (test_packed_exact_synthetic.CertifiedTiny.test_000i_packed_stage_explicit_fma_flags_bits_and_fraction) ... ok
+test_000j_packed_endpoint_exact_domain_and_lanes (test_packed_exact_synthetic.CertifiedTiny.test_000j_packed_endpoint_exact_domain_and_lanes) ... ok
+test_000k_packed_scalar_exp_drift_operation_order_bits (test_packed_exact_synthetic.CertifiedTiny.test_000k_packed_scalar_exp_drift_operation_order_bits) ... ok
+test_000l_packed_shared_cache_transaction_three_comparators_full_bits (test_packed_exact_synthetic.CertifiedTiny.test_000l_packed_shared_cache_transaction_three_comparators_full_bits) ... ok
+test_000m_packed_52_lane_quiet_and_mixed_tail_roles (test_packed_exact_synthetic.CertifiedTiny.test_000m_packed_52_lane_quiet_and_mixed_tail_roles) ... ok
+test_000n_packed_first_error_atomic_late_invalid_cache (test_packed_exact_synthetic.CertifiedTiny.test_000n_packed_first_error_atomic_late_invalid_cache) ... ok
+test_000o_packed_rejected_nearcut_first_status_no_speculative_commit (test_packed_exact_synthetic.CertifiedTiny.test_000o_packed_rejected_nearcut_first_status_no_speculative_commit) ... ok
+test_000p_packed_signed_zero_subnormal_and_same_cache_bits (test_packed_exact_synthetic.CertifiedTiny.test_000p_packed_signed_zero_subnormal_and_same_cache_bits) ... ok
+test_001_exact_fma_stage_sign_and_bits (test_packed_exact_synthetic.CertifiedTiny.test_001_exact_fma_stage_sign_and_bits) ... ok
+test_002_exact_upper_certificate_and_tangent_fallback (test_packed_exact_synthetic.CertifiedTiny.test_002_exact_upper_certificate_and_tangent_fallback) ... ok
+test_003_endpoint_twosum_or_exact_fallback (test_packed_exact_synthetic.CertifiedTiny.test_003_endpoint_twosum_or_exact_fallback) ... ok
+test_004_noise_exact_fma_strict_certificate (test_packed_exact_synthetic.CertifiedTiny.test_004_noise_exact_fma_strict_certificate) ... ok
+test_005_auto_exact_bitwise_differential_with_real_fallback (test_packed_exact_synthetic.CertifiedTiny.test_005_auto_exact_bitwise_differential_with_real_fallback) ... ok
+test_006_uncertain_path_error_and_atomicity_matches_forced_exact (test_packed_exact_synthetic.CertifiedTiny.test_006_uncertain_path_error_and_atomicity_matches_forced_exact) ... ok
+test_00a_rational_ratio_boundary_rounding_subnormal_overflow (test_packed_exact_synthetic.CertifiedTiny.test_00a_rational_ratio_boundary_rounding_subnormal_overflow) ... ok
+test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick (test_packed_exact_synthetic.CertifiedTiny.test_00b_rational_contact_sequence_positive_remainder_at_endpoint_tick) ... ok
+test_00c_rational_bounded_odd_factors_subulp_and_segment_cap (test_packed_exact_synthetic.CertifiedTiny.test_00c_rational_bounded_odd_factors_subulp_and_segment_cap) ... ok
+test_00d_rational_bounded_independent_fraction_ratio_oracle (test_packed_exact_synthetic.CertifiedTiny.test_00d_rational_bounded_independent_fraction_ratio_oracle) ... ok
+test_01_exact_dyadic_rounding_sign_subnormal_overflow (test_packed_exact_synthetic.CertifiedTiny.test_01_exact_dyadic_rounding_sign_subnormal_overflow) ... ok
+test_02_exact_dyadic_bounded_random_fractions (test_packed_exact_synthetic.CertifiedTiny.test_02_exact_dyadic_bounded_random_fractions) ... ok
+test_03_witness_negative_margin_no_fake_hit (test_packed_exact_synthetic.CertifiedTiny.test_03_witness_negative_margin_no_fake_hit) ... ok
+test_04_subulp_elapsed_progress_tick_and_near_cut_analytic (test_packed_exact_synthetic.CertifiedTiny.test_04_subulp_elapsed_progress_tick_and_near_cut_analytic) ... ok
+test_05_exact_earliest_root_decimal_and_ambiguity (test_packed_exact_synthetic.CertifiedTiny.test_05_exact_earliest_root_decimal_and_ambiguity) ... ok
+test_06_relative_drift_precontact_and_reset_constant_toy (test_packed_exact_synthetic.CertifiedTiny.test_06_relative_drift_precontact_and_reset_constant_toy) ... ok
+test_07_event_timestamp_and_segment_caps (test_packed_exact_synthetic.CertifiedTiny.test_07_event_timestamp_and_segment_caps) ... ok
+test_08_sigma_zero_relative_analytic_subthreshold_not_old_euler (test_packed_exact_synthetic.CertifiedTiny.test_08_sigma_zero_relative_analytic_subthreshold_not_old_euler) ... ok
+test_09_exact_prior_rng_pair_axis_and_version (test_packed_exact_synthetic.CertifiedTiny.test_09_exact_prior_rng_pair_axis_and_version) ... ok
+test_10_new_relative_scalar_compiled_continuous_state_ticks (test_packed_exact_synthetic.CertifiedTiny.test_10_new_relative_scalar_compiled_continuous_state_ticks) ... ok
+test_11_integer_match_delayed_mask_caps (test_packed_exact_synthetic.CertifiedTiny.test_11_integer_match_delayed_mask_caps) ... ok
+test_12_whole_pair_waveform_stream_parity (test_packed_exact_synthetic.CertifiedTiny.test_12_whole_pair_waveform_stream_parity) ... ok
+test_13_unchanged_strict_gates_and_all_eight (test_packed_exact_synthetic.CertifiedTiny.test_13_unchanged_strict_gates_and_all_eight) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 3.882s
+
+OK
+{"CPU_s": 4.149514, "actual_fit": false, "errors": 0, "executed": 40, "expected_tests": 40, "failed": 0, "full_stress_started": false, "holdout_response_values_read": 0, "no_fallback_or_rerun": true, "not_executed": 0, "outcome": "TINY_PASS_SYNTHETIC_ONLY", "passed": 40, "peak_RSS_KiB": 38592, "scope": "experimental artificial tiny tests only", "skipped": 0, "source_values_read": 0, "tiny_resource_stress_started": false, "worker_wall_s": 4.10439461399983}

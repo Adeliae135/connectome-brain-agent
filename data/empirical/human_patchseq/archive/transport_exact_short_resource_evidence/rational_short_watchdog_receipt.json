@@ -1,0 +1,18 @@
+{
+  "admit_to_separate_full_review": false,
+  "complete_bounded_resource_probe": true,
+  "completed_phases": 40,
+  "estimate_exists": true,
+  "estimate_sha256": "f09e356fee6b92836e185f576c2d9683c95937691499598a470448a1eda5e75b",
+  "exit_code": 0,
+  "freeze_sha256": "3147e555313a16ee318b297ae3ea46c593d78fa913b15e1dfcf4be93043c6563",
+  "full_stress_authorized": false,
+  "one_attempt_consumed": true,
+  "resource_estimate_error": null,
+  "result_exists": true,
+  "result_sha256": "78ef5a8ff0005047a445cc21741746ae1ee325aa97529a280dd57580cc0bab92",
+  "scope": "artificial resource planning only, no fit/full execution",
+  "wall_seconds": 10.076187772999901,
+  "watchdog_peak_RSS_KiB": 58112,
+  "watchdog_reason": null
+}
