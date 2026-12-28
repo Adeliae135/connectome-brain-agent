@@ -1,0 +1,140 @@
+"""Independent artificial tiny reference using Python exact Fraction and Decimal.
+No native calls, no source readers or model fitting.
+"""
+from fractions import Fraction
+from decimal import Decimal,localcontext
+import math
+import numpy as np
+
+EPS=2.220446049250313e-16
+SCALE=10**9
+def require(ok,why):
+    if not ok:raise ValueError(why)
+def F(x):return Fraction.from_float(float(x))
+def finite(*x):return all(math.isfinite(v) for v in x)
+def exact_product_sum(terms):
+    total=Fraction(0)
+    for term in terms:
+        product=Fraction(1)
+        for x in term:product*=F(x)
+        total+=product
+    return total
+def rn(x):
+    out=float(x);require(math.isfinite(out),'RN overflow');return out
+def analytic_decimal_lif_contact(m,cm,g,el,T,I):
+    """Positive analytic near-threshold LIF time; Decimal from exact input bits."""
+    with localcontext() as ctx:
+        ctx.prec=110
+        M,C,G,E,cut,current=(Decimal.from_float(float(x)) for x in (m,cm,g,el,T,I))
+        lam=G/C;a0=(current-G*(cut-E))/C
+        require(M<0 and a0>0,'analytic first-contact fixture')
+        return (Decimal(1)-lam*M/a0).ln()/lam
+def root_reference(A,B,D,ell,contact=False):
+    require(finite(A,B,D,ell) and D<0. and ell>0. and (not contact or B==-D),'root inputs')
+    a,b,d=F(A),F(B),F(D)
+    def p(u):u=F(u);return a*u*u+b*u+d
+    def derivative(u):return 2*a*F(u)+b
+    if contact and A<0.:return None
+    if contact and A==0.:return 1.
+    # Independent rational classification of admissible earliest root.
+    if a>=0:
+        if p(1.)<0:return None
+        if p(1.)==0:return 1.
+        lo,hi=0.,1.
+    elif b<=0:return None
+    else:
+        v=-b/(2*a)
+        if v>=1:
+            if p(1.)<0:return None
+            if p(1.)==0:return 1.
+            lo,hi=0.,1.
+        else:
+            disc=b*b-4*a*d
+            if disc<0:return None
+            x=rn(v);require(0.<x<1.,'vertex unrepresentable')
+            y=p(x)
+            if disc==0:
+                require(y==0 and derivative(x)==0,'tangent unrepresentable')
+                return x
+            if y==0:
+                require(derivative(x)>=0,'cannot use later root');return x
+            require(y>0,'positive vertex not certified');lo,hi=0.,x
+    tol=F(max(1e-10,32*EPS*max(1.,abs(A),abs(B),abs(D))))
+    for j in range(65):
+        if hi<1 and (hi-lo)*ell<=1e-12 and 0<=p(hi)<=tol:return hi
+        if j==64:break
+        mid=lo+(hi-lo)*.5
+        if not lo<mid<hi:break
+        y=p(mid)
+        if y==0:return mid
+        if y<0:lo=mid
+        else:hi=mid
+    raise ValueError('unresolved earliest contact')
+def decimal_analytic_root(A,B,D):
+    with localcontext() as ctx:
+        ctx.prec=110
+        a,b,d=(Decimal.from_float(float(x)) for x in (A,B,D))
+        if a==0:roots=[-d/b] if b!=0 else []
+        else:
+            disc=b*b-4*a*d
+            roots=[] if disc<0 else [(-b-disc.sqrt())/(2*a),(-b+disc.sqrt())/(2*a)]
+        roots=[v for v in roots if Decimal(0)<v<=Decimal(1)]
+        return min(roots) if roots else None
+def scalar_drift(M,w,I,q,p,passive,lif):
+    cm,g,el=map(float,passive);vt,de,reset,a,tauw,jump=map(float,p);T=-50. if lif else -20.
+    require(finite(M,w,I,q) and M<=0.,'relative prehit')
+    L=(T-el)+M
+    if lif:
+        require(w==q==0.,'LIF state');return (-g*L+I)/cm,0.
+    x=((T-vt)+M)/de
+    require(finite(L,x),'drift finite')
+    e=g*de*math.exp(max(-50.,min(20.,x)))
+    return (-g*L+e-w+I)/cm+q,(a*L-w)/tauw
+def advance(M,W,I,db,passive,p,sigma,h,lif=False,parts=(),used=0,base=0,last=-1):
+    """Independent exact rational local-time and margin reference for one fixed artificial interval."""
+    H=F(h);past=list(map(F,parts));cut=-50. if lif else -20.
+    reset=(-65. if lif else float(p[2]))-cut;jump=0. if lif else float(p[5])
+    noise=sigma*float(db);q=noise/h;I=float(I);M=float(M);W=float(W);events=[];segments=used
+    require(finite(M,W,I,db,noise,q) and M<0. and len(past)<=used<=8 and all(x>0 for x in past),'entry')
+    while True:
+        require(segments<8,'segment limit')
+        R=H-sum(past);require(R>0.,'positive remainder');k1m,k1w=scalar_drift(M,W,I,q,p,passive,lif)
+        staged=F(M)+F(k1m)*R
+        contact=k1m>0. and staged>=0
+        full=(not contact) or staged==0
+        ell=rn(-F(M)/F(k1m)) if contact else rn(R);require(ell>0.,'rounded horizon')
+        stage_m=0. if contact else rn(staged)
+        require((contact or staged<0 and stage_m<0.) and stage_m<=0.,'stage margin')
+        stage_w=W+ell*k1w;k2m,k2w=scalar_drift(stage_m,stage_w,I,q,p,passive,lif)
+        diff=k2m-k1m;A=(ell*.5)*diff;D=M;require(finite(A,diff) and (diff==0. or A!=0.),'coefficient underflow')
+        B=-D if contact else rn(F(k1m)*R)
+        if not contact:require(F(D)+F(B)<0 and (k1m==0. or B!=0.),'represented predictor contact')
+        u=root_reference(A,B,D,ell,contact);hit=u is not None;p1=F(A) if contact else F(A)+F(B)+F(D)
+        require(not(hit and u==1. and p1!=0),'ambiguous endpoint root')
+        endpoint=full and (not hit or u==1. and p1==0)
+        b= u if hit else 1.;tau=ell*b;require(finite(tau) and tau>0.,'positive duration')
+        require(endpoint or F(tau)<R,'interior progress')
+        common=(ell*.5)*b*b;wn=W+(ell*b)*k1w+common*(k2w-k1w)
+        if hit:
+            require(len(events)<4,'event cap')
+            local=round(H*SCALE) if endpoint else round((sum(past)+F(tau))*SCALE)
+            tk=base+local;require(0<local<=round(H*SCALE) and tk>last,'integer event order')
+            last=tk;events.append(tk);M=reset;W=0. if lif else wn+jump
+        else:
+            require(p1<0,'certified no-hit sign');M=rn(p1);W=0. if lif else wn;require(M<0.,'relative underflow')
+        require(finite(M,W) and M<0.,'new state');segments+=1
+        if endpoint:break
+        past.append(F(tau))
+    exact_noise=F(q)*H-F(noise)
+    require(abs(exact_noise)<=F(max(1e-12,32*EPS*max(1.,abs(noise)))),'noise')
+    return M,W,events,segments,abs(rn(exact_noise))
+def reference(current,inc,passive,p,sigma,v0,dt,lif=False,w0=0.):
+    require(dt in (.01,.005) and len(current)==len(inc),'scope')
+    cut=-50. if lif else -20.;M=float(v0)-cut;W=float(w0)
+    margin=[M];volts=[cut+M];adapt=[W];events=[];maxseg=0;maxhits=0;maxnr=0.
+    stride=round(F(dt)*SCALE)
+    for k,(I,db) in enumerate(zip(current,inc)):
+        M,W,ev,sn,nr=advance(M,W,I,db,passive,p,sigma,dt,lif,base=k*stride,last=events[-1] if events else -1)
+        events.extend(ev);margin.append(M);volts.append(cut+M);adapt.append(W)
+        maxseg=max(maxseg,sn);maxhits=max(maxhits,len(ev));maxnr=max(maxnr,nr)
+    return np.asarray(volts),np.asarray(margin),np.asarray(adapt),np.asarray(events,dtype=np.int64),{'max_segments':maxseg,'max_hits':maxhits,'max_noise_residual':maxnr}

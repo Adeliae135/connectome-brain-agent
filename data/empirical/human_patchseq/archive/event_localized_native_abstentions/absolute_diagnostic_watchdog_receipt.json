@@ -1,0 +1,13 @@
+{
+  "bounded_completed_diagnostic": true,
+  "exit_code": 0,
+  "freeze_sha256": "f4c9e02385ce90aeb185b1c825ca7baf8cae89af027032d65b1c8308edc83f26",
+  "one_attempt_consumed": true,
+  "outcome": "STATUS2_BRANCH_REPRODUCED_OBSERVATION_ONLY",
+  "result_exists": true,
+  "result_sha256": "ae04afc964222b6c0954dfc08b81875d8da114c28a572a33713ea2e0ff24ea0e",
+  "scope": "private synthetic diagnostic only, not a fit or qualification",
+  "wall_seconds": 0.2916699320001044,
+  "watchdog_peak_RSS_KiB": 31396,
+  "watchdog_reason": null
+}

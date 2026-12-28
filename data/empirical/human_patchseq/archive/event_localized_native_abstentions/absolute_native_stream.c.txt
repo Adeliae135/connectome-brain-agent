@@ -1,0 +1,238 @@
+/* Experimental event-localized Heun synthetic-only kernel. No source access or RNG. */
+#include <stdint.h>
+#include <stddef.h>
+#include <math.h>
+#include <float.h>
+#include <fenv.h>
+#include <limits.h>
+#ifdef __FAST_MATH__
+#error "fast math forbidden"
+#endif
+_Static_assert(sizeof(double)==8 && FLT_RADIX==2 && DBL_MANT_DIG==53 && DBL_MAX_EXP==1024,"requires binary64");
+#define MAX_CHUNK 8190
+#define MAX_LANES 52
+#define MAX_DRAWS 32
+#define MAX_EPOCHS 3
+#define MAX_HITS 4
+#define MAX_SEGMENTS 8
+#define TICKS_PER_MS INT64_C(1000000000)
+#define PRIMARY_TICKS INT64_C(10000000)
+#define FINE_TICKS INT64_C(5000000)
+#define MAX_TIME_TICKS INT64_C(27270000000000)
+/* Status 0 success; 1 malformed; 2 nonfinite/prehit; 3 parameter;
+ * 4 root residual; 5 invalid progress; 6 event limit; 7 segment limit;
+ * 8 timestamp; 9 noise accounting; 10 output/counter limit. */
+typedef struct {double c,g,el,vt,de,reset,a,tauw,b,sigma,cut,gd; int kind;} Model;
+typedef struct {double v,w;} Y;
+static inline int finite_y(Y y){return isfinite(y.v)&&isfinite(y.w);}
+static inline double poly(double A,double B,double D,double u){return (A*u+B)*u+D;}
+static inline double residual_tol(double A,double B,double D){
+    return fmax(1e-10,32.*DBL_EPSILON*fmax(1.,fmax(fabs(A),fmax(fabs(B),fabs(D)))));
+}
+/* Root witness returned separately for analytic/tangent/boundary tests.
+ * 0 means success (hit flag distinguishes absence); 4 invalid/unresolved root. */
+int dense_first_contact(double A,double B,double D,double ell,double *root,int *hit){
+    if(!root||!hit||!isfinite(A)||!isfinite(B)||!isfinite(D)||!isfinite(ell)||D>=0.||ell<=0.)return 4;
+    *hit=0;*root=0.;
+    const double tol=residual_tol(A,B,D);
+    if(A==0.){
+        if(B<=0.)return 0;
+        const double r=-D/B;
+        if(isfinite(r)&&r>0.&&r<=1.){
+            const double val=poly(A,B,D,r);
+            if(isfinite(val)&&val>=0.&&val<=tol){*hit=1;*root=r;return 0;}
+        }
+    }
+    double end[2];int n=0;
+    if(A!=0.){
+        const double critical=(-.5*B)/A;
+        if(!isfinite(critical))return 4;
+        if(critical>0. && critical<1.)end[n++]=critical;
+    }
+    end[n++]=1.;
+    double lo=0.;
+    for(int j=0;j<n;j++){
+        const double hi0=end[j],qh0=poly(A,B,D,hi0);
+        if(!isfinite(qh0))return 4;
+        if(qh0<0.){lo=hi0;continue;}
+        if(qh0==0.){*hit=1;*root=hi0;return 0;}
+        double hi=hi0,qh=qh0;
+        for(int k=0;k<=64;k++){
+            if((hi-lo)*ell<=1e-12 && qh<=tol && qh>=0. && hi>0. && hi<=1.){
+                *hit=1;*root=hi;return 0;
+            }
+            if(k==64)break;
+            const double mid=lo+(hi-lo)*.5;
+            if(!(mid>lo&&mid<hi))break;
+            const double qm=poly(A,B,D,mid);
+            if(!isfinite(qm))return 4;
+            if(qm>=0.){hi=mid;qh=qm;}else lo=mid;
+        }
+        return 4;
+    }
+    return 0;
+}
+static inline int make_model(const double *p,const double *passive,double sigma,int kind,Model *m){
+    for(int i=0;i<3;i++)if(!isfinite(passive[i]))return 3;
+    for(int i=0;i<6;i++)if(!isfinite(p[i]))return 3;
+    if(passive[0]<=0.||passive[1]<=0.||p[1]<=0.||p[3]<0.||p[4]<=0.||p[5]<0.||
+       !isfinite(sigma)||sigma<0.||(kind!=0&&kind!=1)||(kind==1&&sigma!=0.))return 3;
+    *m=(Model){passive[0],passive[1],passive[2],p[0],p[1],kind?-65.:p[2],p[3],p[4],p[5],sigma,kind?-50.:-20.,passive[1]*p[1],kind};
+    return !isfinite(m->gd)||m->reset>=m->cut?3:0;
+}
+static inline int drift(const Model *m,Y y,double I,double q,Y *k){
+    if(!finite_y(y)||y.v>m->cut||!isfinite(I)||!isfinite(q))return 2;
+    if(m->kind==2){ /* Isolated analytic constant-drift toy, inaccessible to production chunk ABI. */
+        *k=(Y){m->a+q,m->b};
+    }else if(m->kind==1){
+        if(y.w!=0.||q!=0.)return 2;
+        *k=(Y){(-m->g*(y.v-m->el)+I)/m->c,0.};
+    }else{
+        double arg=(y.v-m->vt)/m->de;
+        if(!isfinite(arg))return 2;
+        if(arg< -50.)arg=-50.;else if(arg>20.)arg=20.;
+        const double e=m->gd*exp(arg);
+        *k=(Y){(-m->g*(y.v-m->el)+e-y.w+I)/m->c+q,
+               (m->a*(y.v-m->el)-y.w)/m->tauw};
+    }
+    return finite_y(*k)?0:2;
+}
+int prehit_drift_values(const double *p,const double *passive,double sigma,int kind,
+                       double v,double w,double I,double q,double *out){
+    Model m;Y k;if(!p||!passive||!out)return 1;
+    int rc=make_model(p,passive,sigma,kind,&m);if(rc)return rc;
+    rc=drift(&m,(Y){v,w},I,q,&k);if(rc)return rc;
+    out[0]=k.v;out[1]=k.w;return 0;
+}
+static inline int event_tick(int64_t base,int64_t stride,double elapsed,int at_end,int64_t last,int64_t *tick){
+    double t=at_end?(double)stride:nearbyint(elapsed*(double)TICKS_PER_MS);
+    if(!isfinite(t)||t<=0.||t>(double)stride||base<0||base>MAX_TIME_TICKS-stride)return 8;
+    *tick=base+(int64_t)t;
+    return *tick>last?0:8;
+}
+/* No state committed on failure at chunk level. Within a successful base step,
+ * every accepted segment advances through the same q, and reset occurs at first contact. */
+static inline int event_step(const Model *m,Y *state,double I,double dB,double h,int64_t base,
+                             int64_t stride,int64_t *last,int64_t events[MAX_HITS],int *nev,
+                             int *used_segments,double *noise_residual){
+    if(!finite_y(*state)||state->v>=m->cut||!isfinite(I)||!isfinite(dB))return 2;
+    const double noise=m->sigma*dB,q=noise/h;
+    if(!isfinite(noise)||!isfinite(q))return 2;
+    Y y=*state;double elapsed=0.,integral=0.;int hits=0,segments=0;
+    while(elapsed<h){
+        if(segments>=MAX_SEGMENTS)return 7;
+        const double remaining=h-elapsed;
+        if(!(remaining>0.)||!isfinite(remaining))return 5;
+        Y k1,k2;int rc=drift(m,y,I,q,&k1);if(rc)return rc;
+        double ell=remaining;int euler_contact=0;
+        if(k1.v>0.){
+            const double t=(m->cut-y.v)/k1.v;
+            if(!isfinite(t)||t<=0.)return 5;
+            if(t<=remaining){ell=t;euler_contact=1;}
+        }
+        if(!(ell>0.)||!isfinite(ell)||elapsed+ell<=elapsed)return 5;
+        Y stage={euler_contact?m->cut:y.v+ell*k1.v,y.w+ell*k1.w};
+        if(!finite_y(stage)||stage.v>m->cut)return 2;
+        rc=drift(m,stage,I,q,&k2);if(rc)return rc;
+        const double A=(ell*.5)*(k2.v-k1.v),B=ell*k1.v,D=y.v-m->cut;
+        if(!isfinite(A)||!isfinite(B)||!isfinite(D)||D>=0.)return 4;
+        int hit=0;double u=0.;
+        /* Cheap safe-negative fast branch: monotone endpoint/critical checks are all
+           inside dense_first_contact; it handles linear and interior roots too. */
+        rc=dense_first_contact(A,B,D,ell,&u,&hit);if(rc)return rc;
+        const double tau=hit?ell*u:ell;
+        const int at_end=(ell==remaining)&&(!hit||u==1.);
+        const double next_elapsed=at_end?h:elapsed+tau;
+        if(!(tau>0.)||!isfinite(tau)||next_elapsed<=elapsed||next_elapsed>h||
+           (!at_end&&next_elapsed==h))return 5;
+        const double bu=hit?u:1.;
+        const double common=(ell*.5)*bu*bu;
+        const double wn=y.w+(ell*bu)*k1.w+common*(k2.w-k1.w);
+        if(!isfinite(wn))return 2;
+        if(hit){
+            if(hits>=MAX_HITS)return 6;
+            int64_t tick;rc=event_tick(base,stride,next_elapsed,at_end,*last,&tick);if(rc)return rc;
+            *last=tick;events[hits++]=tick;
+            y=(Y){m->reset,m->kind==1?0.:wn+(m->kind==2?m->tauw:m->b)};
+        }else{
+            const double vn=y.v+(ell*bu)*k1.v+common*(k2.v-k1.v);
+            if(!isfinite(vn)||vn>=m->cut)return 2;
+            y=(Y){vn,m->kind==1?0.:wn};
+        }
+        if(!finite_y(y)||y.v>=m->cut)return 2;
+        integral+=q*tau;
+        if(!isfinite(integral))return 9;
+        elapsed=next_elapsed;
+        segments++;
+    }
+    const double resid=fabs(integral-noise);
+    if(!isfinite(resid)||resid>fmax(1e-12,32.*DBL_EPSILON*fmax(1.,fabs(noise))))return 9;
+    *state=y;*nev=hits;*used_segments=segments;*noise_residual=resid;return 0;
+}
+/* Isolated constant-drift artificial test: q=dB/h with sigma=1, separate w drift and jump. */
+int event_constant_toy(double v,double w,double cut,double reset,double fv,double fw,double jump,
+                       double dB,double h,double *out,int64_t *events,int *count,int *segments,double *residual){
+    if(!out||!events||!count||!segments||!residual||fegetround()!=FE_TONEAREST||
+       !isfinite(cut)||!isfinite(reset)||reset>=cut||!isfinite(fv)||!isfinite(fw)||!isfinite(jump)||
+       (h!=.01&&h!=.005))return 1;
+    Model m={0};m.kind=2;m.cut=cut;m.reset=reset;m.a=fv;m.b=fw;m.tauw=jump;m.sigma=1.;
+    Y y={v,w};int64_t last=-1;int rc=event_step(&m,&y,0.,dB,h,0,h==.01?PRIMARY_TICKS:FINE_TICKS,&last,events,count,segments,residual);
+    if(!rc){out[0]=y.v;out[1]=y.w;}return rc;
+}
+/* Complete caller state copied locally for atomic success. Counts/first/last event ticks
+ * and V,w commit only after all lanes finish the chunk. Trace output is scratch. */
+int event_native_chunk(int n,int k,int ndraw,int nepoch,int64_t prior_steps,double dt,
+    const double *curr,const double *brownian,const double *param,const double *sigma,
+    const int32_t *draw,const uint8_t *lif,const double *passive,double *V,double *W,
+    const int64_t *lo,const int64_t *hi,int64_t *counts,int64_t *first,int64_t *last,
+    int trace_lane,double *trace_post,int64_t *trace_events,int trace_cap,int *trace_count,
+    double *max_noise_residual,int *max_segments,int *max_hits){
+    if(n<1||n>MAX_CHUNK||k<1||k>MAX_LANES||ndraw<1||ndraw>MAX_DRAWS||nepoch<1||nepoch>MAX_EPOCHS||
+       prior_steps<0||(dt!=.01&&dt!=.005)||fegetround()!=FE_TONEAREST||!curr||!brownian||!param||
+       !sigma||!draw||!lif||!passive||!V||!W||!lo||!hi||!counts||!first||!last||!trace_count||
+       !max_noise_residual||!max_segments||!max_hits||trace_lane< -1||trace_lane>=k||
+       (trace_lane>=0&&(!trace_post||!trace_events||trace_cap<n*MAX_HITS)))return 1;
+    const int64_t stride=dt==.01?PRIMARY_TICKS:FINE_TICKS;
+    if(prior_steps>MAX_TIME_TICKS/stride-n)return 8;
+    for(int e=0;e<nepoch;e++)if(lo[e]<0||hi[e]<=lo[e]||hi[e]>MAX_TIME_TICKS+2*PRIMARY_TICKS||
+                                 (e>0&&hi[e-1]>lo[e]))return 1;
+    Model m[MAX_LANES];Y state[MAX_LANES];int64_t rlast[MAX_LANES],rcount[MAX_LANES*MAX_EPOCHS],rfirst[MAX_LANES*MAX_EPOCHS];
+    for(int j=0;j<k;j++){
+        if(draw[j]<0||draw[j]>=ndraw||lif[j]>1)return 1;
+        int rc=make_model(param+6*j,passive,sigma[j],lif[j],m+j);if(rc)return rc;
+        state[j]=(Y){V[j],W[j]};rlast[j]=last[j];
+        if(!finite_y(state[j])||state[j].v>=m[j].cut||(lif[j]&&W[j]!=0.))return 2;
+        if(last[j]< -1||last[j]>prior_steps*stride)return 8;
+    }
+    for(int j=0;j<k*nepoch;j++){
+        if(counts[j]<0||first[j]< -1||(counts[j]==0)!=(first[j]==-1)||
+           (counts[j]>0&&(first[j]<lo[j/k]||first[j]>=hi[j/k])))return 1;
+        rcount[j]=counts[j];rfirst[j]=first[j];
+    }
+    int outn=0,sm=0,hm=0;double nr=0.;
+    for(int i=0;i<n;i++){
+        const int64_t base=(prior_steps+(int64_t)i)*stride;
+        for(int j=0;j<k;j++){
+            int64_t events[MAX_HITS];int evn=0,sn=0;double res=0.;
+            const double db=brownian[(size_t)i*(size_t)ndraw+(size_t)draw[j]];
+            int rc=event_step(m+j,state+j,curr[i],db,dt,base,stride,rlast+j,events,&evn,&sn,&res);
+            if(rc)return rc;
+            if(sn>sm)sm=sn;
+            if(evn>hm)hm=evn;
+            if(res>nr)nr=res;
+            for(int t=0;t<evn;t++){
+                const int64_t e=events[t];
+                for(int z=0;z<nepoch;z++)if(e>=lo[z]&&e<hi[z]){
+                    const size_t ix=(size_t)z*(size_t)k+(size_t)j;
+                    if(rcount[ix]==INT64_MAX)return 10;
+                    rcount[ix]++;if(rfirst[ix]<0)rfirst[ix]=e;break;
+                }
+                if(j==trace_lane){if(outn>=trace_cap)return 10;trace_events[outn++]=e;}
+            }
+            if(j==trace_lane)trace_post[i]=state[j].v;
+        }
+    }
+    for(int j=0;j<k;j++){V[j]=state[j].v;W[j]=state[j].w;last[j]=rlast[j];}
+    for(int j=0;j<k*nepoch;j++){counts[j]=rcount[j];first[j]=rfirst[j];}
+    *trace_count=outn;*max_noise_residual=nr;*max_segments=sm;*max_hits=hm;return 0;
+}

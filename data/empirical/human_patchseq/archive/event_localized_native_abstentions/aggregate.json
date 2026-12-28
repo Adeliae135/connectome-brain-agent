@@ -1,0 +1,230 @@
+{
+  "absolute_diagnostic": {
+    "CPU_cap_s": 120,
+    "CPU_s": 0.264468,
+    "RSS_cap_KiB": 131072,
+    "attempts": 1,
+    "base_step": 400,
+    "bounded_completed_diagnostic": true,
+    "correction_applied": false,
+    "dump_status": 0,
+    "endpoint_polynomial_negative": true,
+    "failure_status": 2,
+    "full_stress_started": false,
+    "full_suite_executed": false,
+    "hit": false,
+    "instrumented_copy_not_original_branch_proof": true,
+    "numerical_qualification": false,
+    "outcome": "STATUS2_BRANCH_REPRODUCED_OBSERVATION_ONLY",
+    "overflow": 0,
+    "reconstructed_voltage_equals_cut": true,
+    "segment": 2,
+    "stage_equals_cut": true,
+    "synthetic_lane_zero_based": 3,
+    "tag": "no_hit_endpoint_nonfinite_or_at_above_cut",
+    "wall_cap_s": 120,
+    "watchdog_exit_code": 0,
+    "watchdog_exit_zero_means_observation_only": true,
+    "watchdog_peak_RSS_KiB": 31396,
+    "watchdog_wall_s": 0.2916699320001044,
+    "worker_peak_RSS_KiB": 31268,
+    "worker_wall_s": 0.20457296499989752
+  },
+  "absolute_tiny": {
+    "error_test": "test_independent_scalar_compiled_continuous_state_event_ticks",
+    "failed_or_error": 1,
+    "failure_status": 2,
+    "full_stress_started": false,
+    "not_executed": 5,
+    "observed_exit_code": 1,
+    "passed": 4,
+    "rerun": false,
+    "resource_stress_started": false,
+    "tests_defined": 10,
+    "tests_executed": 5,
+    "unittest_elapsed_s": 0.058
+  },
+  "claims": {
+    "actual_fit": false,
+    "biological_validation": false,
+    "full_numerical_guard_executed_for_either": false,
+    "full_resource_feasibility_for_either": false,
+    "holdout_response_values_read": 0,
+    "live_runtime_changed": false,
+    "model_promotion": false,
+    "source_values_read": 0,
+    "strict_numerical_qualification_for_either": false,
+    "threshold_relaxation": false
+  },
+  "historical_provenance": {
+    "absolute_observation_code_sha256": {
+      "diagnostic_only_runner.py": "7cf7b02f1aa46018cd2b6a8bf6d5a4ffd174a7dfe9509afa1333e13f494af5a3",
+      "event_native_stream.c": "5b113785a23a34a82afa95e4e1c7f6fcdb65f95795c9c4780c770c25d2c45f2e",
+      "event_scalar_reference.py": "e27c6cdb4d9cbb740f67b7159237dc979c64fcdc659a3f028dae0428de3c4a72",
+      "event_streamed_synthetic.py": "335a81d392be0ce317446b1131790ead603a09d8b2c17514928146149e5fb345",
+      "libevent_native_stream.so": "638791820cef4b0663784757101cf526a94792c898b8bfcdddd399df5ec4de2c",
+      "test_event_streamed_synthetic.py": "e132e3ea0c4194428b5053940fdf3034aa96396a23320cb7ec42f172800f3dc3"
+    },
+    "absolute_observation_freeze_sha256": "f4c9e02385ce90aeb185b1c825ca7baf8cae89af027032d65b1c8308edc83f26",
+    "absolute_original_code_sha256": {
+      "event_native_stream.c": "ecb0a4716816eac564778fe3c6fa9dbba51b57a8f6e195100b147dec5804deed",
+      "event_scalar_reference.py": "e27c6cdb4d9cbb740f67b7159237dc979c64fcdc659a3f028dae0428de3c4a72",
+      "event_streamed_synthetic.py": "335a81d392be0ce317446b1131790ead603a09d8b2c17514928146149e5fb345",
+      "libevent_native_stream.so": "9bc6b229370115bf9ccbf99bde42dd88b631a4bbbc69447e4f0c284e3f0f4ca7",
+      "test_event_streamed_synthetic.py": "e132e3ea0c4194428b5053940fdf3034aa96396a23320cb7ec42f172800f3dc3"
+    },
+    "exact_archived_files": {
+      "absolute_diagnostic_observation.diff.txt": {
+        "bytes": 10613,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "c525f371f7cd28687aeadc7273267ba1aa084f8ab88b7923354ff0a33f9307b9"
+      },
+      "absolute_diagnostic_observation.json": {
+        "bytes": 2220,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "ae04afc964222b6c0954dfc08b81875d8da114c28a572a33713ea2e0ff24ea0e"
+      },
+      "absolute_diagnostic_prospective_protocol.md": {
+        "bytes": 4494,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "efc98618183a789e35919f9176021046d8a35b392695d2980b9f16bee45b6928"
+      },
+      "absolute_diagnostic_started.json": {
+        "bytes": 182,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "b517ce66c58b40ff63fcfd76fe536a7dc9b0cd391140186a0fed7e8466ed6c29"
+      },
+      "absolute_diagnostic_watchdog_receipt.json": {
+        "bytes": 526,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "28cd4cf4fc3deabf338c276c17b70aa48228c99a303bc09011b483fa7d32fff4"
+      },
+      "absolute_native_stream.c.txt": {
+        "bytes": 12075,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "ecb0a4716816eac564778fe3c6fa9dbba51b57a8f6e195100b147dec5804deed"
+      },
+      "absolute_prospective_protocol.md": {
+        "bytes": 19795,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "8584404b9f3a206737aebb4736fae7ff11b3eb77fe15e7dc6d490dff08c8c957"
+      },
+      "absolute_scalar_reference.py.txt": {
+        "bytes": 4940,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "e27c6cdb4d9cbb740f67b7159237dc979c64fcdc659a3f028dae0428de3c4a72"
+      },
+      "absolute_tiny_abstention_receipt.json": {
+        "bytes": 1995,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "5c1e0104601f9cbdcefa742b7ee977b86c4638e34cbf4c24eead6379e182a277"
+      },
+      "absolute_tiny_tests.py.txt": {
+        "bytes": 11677,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "e132e3ea0c4194428b5053940fdf3034aa96396a23320cb7ec42f172800f3dc3"
+      },
+      "relative_dyadic.h.txt": {
+        "bytes": 7713,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "00349b3b29cd207557d883cee6dbc9122b4bc95079372cbfe5cebf677fcc6387"
+      },
+      "relative_native_stream.c.txt": {
+        "bytes": 17739,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "e9caa8006fcac45ee48e6511850217ca90922058a3a22ed0da2cfdd23046ae46"
+      },
+      "relative_prospective_prefreeze.md": {
+        "bytes": 4746,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "72f173a58340f52749aa9868f5eb9c4e3ab56a21de60ca6fbb3c8cc40ca571f3"
+      },
+      "relative_scalar_reference.py.txt": {
+        "bytes": 6698,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "a1f0b01557a0fcddc3735def0947468b99c128de9527bb81fab6f9da736d8999"
+      },
+      "relative_tiny_abstention_receipt.json": {
+        "bytes": 508,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "0c2db984044d3ec6c9e677a85e3ee49f420f31f0184c40fa45e32b033a6c0efa"
+      },
+      "relative_tiny_started.json": {
+        "bytes": 175,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "db9cd64f5b52ad902c765fa0fd0544dc7d249957e846644ac34e7cc2b5ca2611"
+      },
+      "relative_tiny_tests.py.txt": {
+        "bytes": 16560,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "93dca3f31ccd9ee1fd1d445ca456e04c3d74b4a65ea512a70f30a5fc9ddf4615"
+      },
+      "relative_tiny_watchdog_receipt.json": {
+        "bytes": 467,
+        "kind": "exact historical artificial-only bytes",
+        "sha256": "5a6605ad0d8367a4691ea1294d02b036dd98426cad1bd27378fdbe5da09c5a1c"
+      }
+    },
+    "omitted_artifacts_policy": "workspace-path-bearing wrappers, freeze manifests and tracebacks, compiled binaries, private backups; no raw data or identifying records",
+    "relative_failure_status_from_private_transcript": true,
+    "relative_frozen_code_sha256": {
+      "README_RELATIVE_TINY_PREFREEZE.md": "72f173a58340f52749aa9868f5eb9c4e3ab56a21de60ca6fbb3c8cc40ca571f3",
+      "librelative_native_stream.so": "575f131f4c025a7908d74d941f877dfc4138a2c2ffba7cf080a7dd194f70f6d3",
+      "relative_dyadic.h": "00349b3b29cd207557d883cee6dbc9122b4bc95079372cbfe5cebf677fcc6387",
+      "relative_native_stream.c": "e9caa8006fcac45ee48e6511850217ca90922058a3a22ed0da2cfdd23046ae46",
+      "relative_scalar_reference.py": "a1f0b01557a0fcddc3735def0947468b99c128de9527bb81fab6f9da736d8999",
+      "relative_streamed_synthetic.py": "6866b259984e379f11bd6b0315aeacc99b40e1fdf4b192c328d1ec2607812af4",
+      "relative_tiny_preflight_runner.py": "a584e88ec76583b42e630dfac5d3a2eff97a8ba48fe5b9b3edcbf24542d5a8b2",
+      "test_relative_streamed_synthetic.py": "93dca3f31ccd9ee1fd1d445ca456e04c3d74b4a65ea512a70f30a5fc9ddf4615"
+    },
+    "relative_private_observed_transcript_sha256": "7fb25c0291cc0fb4cf0c7859868bdea1ed7db73e9f7e3c5562bb16c8b6a86898",
+    "relative_tiny_freeze_sha256": "a60986ae73cdb8b56fce0996f148c43befb6f3281ed0dc6cb11cbf7f32850f91"
+  },
+  "prior_finer_guard": {
+    "paired_pass": 5,
+    "paired_total": 8,
+    "reference_receipt": "finer_streamed_stochastic_synthetic_numerics_qc.json",
+    "strict_qualification": false
+  },
+  "schema": "event_localized_native_synthetic_abstentions_v1",
+  "scope": "artificial-only numerical implementation failures and one separate observation",
+  "static_hypothesis": {
+    "diagnostic_status5_run": false,
+    "ideal_contact_times_ms": [
+      0.002,
+      0.006,
+      0.01
+    ],
+    "predicted_events_are_not_observations": true,
+    "rational_boundary_hypothesis_only": true,
+    "status5_cause_assigned": false
+  },
+  "threshold_relative_tiny": {
+    "CPU_cap_s": 120,
+    "CPU_s": 0.25282299999999996,
+    "RSS_cap_KiB": 131072,
+    "error_test": "test_06_relative_drift_precontact_and_reset_constant_toy",
+    "errors": 1,
+    "failed": 0,
+    "failure_status": 5,
+    "full_stress_started": false,
+    "no_fallback_or_rerun": true,
+    "not_executed": 7,
+    "numerical_qualification": false,
+    "outcome": "TINY_ABSTAIN_FAIL_FAST",
+    "passed": 5,
+    "skipped": 0,
+    "status5_branch_observed": false,
+    "tests_defined": 13,
+    "tests_executed": 6,
+    "tiny_resource_stress_started": false,
+    "unittest_elapsed_s": 0.053,
+    "wall_cap_s": 120,
+    "watchdog_exit_code": 1,
+    "watchdog_peak_RSS_KiB": 33348,
+    "watchdog_reason": null,
+    "watchdog_wall_s": 0.2861568650000663,
+    "worker_peak_RSS_KiB": 33236,
+    "worker_wall_s": 0.21071875600000567
+  }
+}

@@ -1,0 +1,168 @@
+--- frozen-original/event_native_stream.c
++++ instrumented-diagnostic/event_native_stream.c
+@@ -5,6 +5,8 @@
+ #include <float.h>
+ #include <fenv.h>
+ #include <limits.h>
++#include <stdio.h>
++#include <stdarg.h>
+ #ifdef __FAST_MATH__
+ #error "fast math forbidden"
+ #endif
+@@ -24,6 +26,60 @@
+  * 8 timestamp; 9 noise accounting; 10 output/counter limit. */
+ typedef struct {double c,g,el,vt,de,reset,a,tauw,b,sigma,cut,gd; int kind;} Model;
+ typedef struct {double v,w;} Y;
++
++/* Diagnostic observation ONLY. All writes occur on a failed status-2 branch,
++ * or explicit diagnostic-reset/dump calls outside the simulation. No success-path
++ * model arithmetic, parameters, predicate, caps, RNG or output is modified. */
++#define DIAG_VALUES 64
++typedef struct {
++    const char *tag; const char *key[DIAG_VALUES]; double value[DIAG_VALUES];
++    int n,overflow,segment,lane; int64_t step;
++} DiagnosticRecord;
++static DiagnosticRecord dr;
++void diagnostic_reset(void){dr=(DiagnosticRecord){0};dr.lane=-1;dr.segment=-1;dr.step=-1;}
++static void diagnostic_begin(const char *tag){diagnostic_reset();dr.tag=tag;}
++static void diagnostic_value(const char *name,double value){
++    if(dr.n>=DIAG_VALUES){dr.overflow=1;return;}
++    dr.key[dr.n]=name;dr.value[dr.n]=value;dr.n++;
++}
++static void diagnostic_state(const Model *m,Y y,double I,double q){
++    diagnostic_value("V",y.v);diagnostic_value("W",y.w);
++    diagnostic_value("I",I);diagnostic_value("q",q);diagnostic_value("cut",m->cut);
++    diagnostic_value("kind",(double)m->kind);
++}
++static void diagnostic_step_state(const Model *m,Y y,double I,double dB,double h,double q,
++                                  double elapsed,int segments){
++    diagnostic_state(m,y,I,q);dr.segment=segments;
++    diagnostic_value("dB",dB);diagnostic_value("h",h);diagnostic_value("elapsed",elapsed);
++}
++static void diagnostic_trial(Y stage,Y k1,Y k2,double remaining,double ell,double A,double B,double D,int hit,double u){
++    diagnostic_value("remaining",remaining);diagnostic_value("ell",ell);
++    diagnostic_value("stageV",stage.v);diagnostic_value("stageW",stage.w);
++    diagnostic_value("k1V",k1.v);diagnostic_value("k1W",k1.w);
++    diagnostic_value("k2V",k2.v);diagnostic_value("k2W",k2.w);
++    diagnostic_value("A",A);diagnostic_value("B",B);diagnostic_value("D",D);
++    diagnostic_value("P1",(A+B)+D);
++    diagnostic_value("hit",(double)hit);diagnostic_value("u",u);
++}
++static void diagnostic_location(int64_t step,int lane){dr.step=step;dr.lane=lane;}
++static int diagnostic_append(char *buf,size_t cap,size_t *used,const char *fmt,...){
++    if(*used>=cap)return 1;
++    va_list ap;va_start(ap,fmt);int n=vsnprintf(buf+*used,cap-*used,fmt,ap);va_end(ap);
++    if(n<0||(size_t)n>=cap-*used)return 1;
++    *used+=(size_t)n;return 0;
++}
++/* Bounded JSON with IEEE hex strings; inf/nan also represented as strings.
++ * Constant tag/keys only. A diagnostic overflow is a separate failure, never
++ * influences solver acceptance. */
++int diagnostic_dump(char *buf,size_t cap){
++    if(!buf||cap<128||cap>16384)return 1;
++    size_t used=0;
++    if(diagnostic_append(buf,cap,&used,"{\"tag\":\"%s\",\"step\":%lld,\"lane\":%d,\"segment\":%d,\"overflow\":%d,\"values_hex\":[",
++            dr.tag?dr.tag:"none",(long long)dr.step,dr.lane,dr.segment,dr.overflow))return 1;
++    for(int i=0;i<dr.n;i++)if(diagnostic_append(buf,cap,&used,"%s[\"%s\",\"%a\"]",i?",":"",dr.key[i],dr.value[i]))return 1;
++    return diagnostic_append(buf,cap,&used,"]}");
++}
++
+ static inline int finite_y(Y y){return isfinite(y.v)&&isfinite(y.w);}
+ static inline double poly(double A,double B,double D,double u){return (A*u+B)*u+D;}
+ static inline double residual_tol(double A,double B,double D){
+@@ -81,21 +137,21 @@
+     return !isfinite(m->gd)||m->reset>=m->cut?3:0;
+ }
+ static inline int drift(const Model *m,Y y,double I,double q,Y *k){
+-    if(!finite_y(y)||y.v>m->cut||!isfinite(I)||!isfinite(q))return 2;
++    if(!finite_y(y)||y.v>m->cut||!isfinite(I)||!isfinite(q)){diagnostic_begin("drift_input_or_above_cut");diagnostic_state(m,y,I,q);return 2;}
+     if(m->kind==2){ /* Isolated analytic constant-drift toy, inaccessible to production chunk ABI. */
+         *k=(Y){m->a+q,m->b};
+     }else if(m->kind==1){
+-        if(y.w!=0.||q!=0.)return 2;
++        if(y.w!=0.||q!=0.){diagnostic_begin("lif_nonzero_w_or_q");diagnostic_state(m,y,I,q);return 2;}
+         *k=(Y){(-m->g*(y.v-m->el)+I)/m->c,0.};
+     }else{
+         double arg=(y.v-m->vt)/m->de;
+-        if(!isfinite(arg))return 2;
++        if(!isfinite(arg)){diagnostic_begin("nonfinite_exponent_argument");diagnostic_state(m,y,I,q);diagnostic_value("arg",arg);return 2;}
+         if(arg< -50.)arg=-50.;else if(arg>20.)arg=20.;
+         const double e=m->gd*exp(arg);
+         *k=(Y){(-m->g*(y.v-m->el)+e-y.w+I)/m->c+q,
+                (m->a*(y.v-m->el)-y.w)/m->tauw};
+     }
+-    return finite_y(*k)?0:2;
++    if(!finite_y(*k)){diagnostic_begin("nonfinite_drift");diagnostic_state(m,y,I,q);diagnostic_value("kV",k->v);diagnostic_value("kW",k->w);return 2;}return 0;
+ }
+ int prehit_drift_values(const double *p,const double *passive,double sigma,int kind,
+                        double v,double w,double I,double q,double *out){
+@@ -115,15 +171,15 @@
+ static inline int event_step(const Model *m,Y *state,double I,double dB,double h,int64_t base,
+                              int64_t stride,int64_t *last,int64_t events[MAX_HITS],int *nev,
+                              int *used_segments,double *noise_residual){
+-    if(!finite_y(*state)||state->v>=m->cut||!isfinite(I)||!isfinite(dB))return 2;
++    if(!finite_y(*state)||state->v>=m->cut||!isfinite(I)||!isfinite(dB)){diagnostic_begin("base_state_or_input_invalid");diagnostic_step_state(m,*state,I,dB,h,NAN,0.,0);return 2;}
+     const double noise=m->sigma*dB,q=noise/h;
+-    if(!isfinite(noise)||!isfinite(q))return 2;
++    if(!isfinite(noise)||!isfinite(q)){diagnostic_begin("base_noise_invalid");diagnostic_step_state(m,*state,I,dB,h,q,0.,0);diagnostic_value("noise",noise);return 2;}
+     Y y=*state;double elapsed=0.,integral=0.;int hits=0,segments=0;
+     while(elapsed<h){
+         if(segments>=MAX_SEGMENTS)return 7;
+         const double remaining=h-elapsed;
+         if(!(remaining>0.)||!isfinite(remaining))return 5;
+-        Y k1,k2;int rc=drift(m,y,I,q,&k1);if(rc)return rc;
++        Y k1,k2;int rc=drift(m,y,I,q,&k1);if(rc){if(rc==2){dr.segment=segments;diagnostic_value("dB",dB);diagnostic_value("h",h);diagnostic_value("elapsed",elapsed);diagnostic_value("remaining",remaining);diagnostic_value("drift_stage",1.);}return rc;}
+         double ell=remaining;int euler_contact=0;
+         if(k1.v>0.){
+             const double t=(m->cut-y.v)/k1.v;
+@@ -132,8 +188,8 @@
+         }
+         if(!(ell>0.)||!isfinite(ell)||elapsed+ell<=elapsed)return 5;
+         Y stage={euler_contact?m->cut:y.v+ell*k1.v,y.w+ell*k1.w};
+-        if(!finite_y(stage)||stage.v>m->cut)return 2;
+-        rc=drift(m,stage,I,q,&k2);if(rc)return rc;
++        if(!finite_y(stage)||stage.v>m->cut){diagnostic_begin("euler_stage_nonfinite_or_above_cut");diagnostic_step_state(m,y,I,dB,h,q,elapsed,segments);diagnostic_value("remaining",remaining);diagnostic_value("ell",ell);diagnostic_value("euler_contact",(double)euler_contact);diagnostic_value("stageV",stage.v);diagnostic_value("stageW",stage.w);diagnostic_value("k1V",k1.v);diagnostic_value("k1W",k1.w);return 2;}
++        rc=drift(m,stage,I,q,&k2);if(rc){if(rc==2){dr.segment=segments;diagnostic_value("dB",dB);diagnostic_value("h",h);diagnostic_value("elapsed",elapsed);diagnostic_value("remaining",remaining);diagnostic_value("ell",ell);diagnostic_value("baseV",y.v);diagnostic_value("baseW",y.w);diagnostic_value("k1V",k1.v);diagnostic_value("k1W",k1.w);diagnostic_value("drift_stage",2.);}return rc;}
+         const double A=(ell*.5)*(k2.v-k1.v),B=ell*k1.v,D=y.v-m->cut;
+         if(!isfinite(A)||!isfinite(B)||!isfinite(D)||D>=0.)return 4;
+         int hit=0;double u=0.;
+@@ -148,7 +204,7 @@
+         const double bu=hit?u:1.;
+         const double common=(ell*.5)*bu*bu;
+         const double wn=y.w+(ell*bu)*k1.w+common*(k2.w-k1.w);
+-        if(!isfinite(wn))return 2;
++        if(!isfinite(wn)){diagnostic_begin("dense_adaptation_nonfinite");diagnostic_step_state(m,y,I,dB,h,q,elapsed,segments);diagnostic_trial(stage,k1,k2,remaining,ell,A,B,D,hit,u);diagnostic_value("wn",wn);return 2;}
+         if(hit){
+             if(hits>=MAX_HITS)return 6;
+             int64_t tick;rc=event_tick(base,stride,next_elapsed,at_end,*last,&tick);if(rc)return rc;
+@@ -156,10 +212,10 @@
+             y=(Y){m->reset,m->kind==1?0.:wn+(m->kind==2?m->tauw:m->b)};
+         }else{
+             const double vn=y.v+(ell*bu)*k1.v+common*(k2.v-k1.v);
+-            if(!isfinite(vn)||vn>=m->cut)return 2;
++            if(!isfinite(vn)||vn>=m->cut){diagnostic_begin("no_hit_endpoint_nonfinite_or_at_above_cut");diagnostic_step_state(m,y,I,dB,h,q,elapsed,segments);diagnostic_trial(stage,k1,k2,remaining,ell,A,B,D,hit,u);diagnostic_value("vn",vn);diagnostic_value("wn",wn);diagnostic_value("common",common);return 2;}
+             y=(Y){vn,m->kind==1?0.:wn};
+         }
+-        if(!finite_y(y)||y.v>=m->cut)return 2;
++        if(!finite_y(y)||y.v>=m->cut){diagnostic_begin("post_accepted_state_nonfinite_or_at_above_cut");diagnostic_step_state(m,y,I,dB,h,q,elapsed,segments);diagnostic_trial(stage,k1,k2,remaining,ell,A,B,D,hit,u);diagnostic_value("wn",wn);return 2;}
+         integral+=q*tau;
+         if(!isfinite(integral))return 9;
+         elapsed=next_elapsed;
+@@ -201,7 +257,7 @@
+         if(draw[j]<0||draw[j]>=ndraw||lif[j]>1)return 1;
+         int rc=make_model(param+6*j,passive,sigma[j],lif[j],m+j);if(rc)return rc;
+         state[j]=(Y){V[j],W[j]};rlast[j]=last[j];
+-        if(!finite_y(state[j])||state[j].v>=m[j].cut||(lif[j]&&W[j]!=0.))return 2;
++        if(!finite_y(state[j])||state[j].v>=m[j].cut||(lif[j]&&W[j]!=0.)){diagnostic_begin("chunk_initial_state_invalid");diagnostic_state(m+j,state[j],NAN,NAN);diagnostic_location(prior_steps,j);return 2;}
+         if(last[j]< -1||last[j]>prior_steps*stride)return 8;
+     }
+     for(int j=0;j<k*nepoch;j++){
+@@ -216,7 +272,7 @@
+             int64_t events[MAX_HITS];int evn=0,sn=0;double res=0.;
+             const double db=brownian[(size_t)i*(size_t)ndraw+(size_t)draw[j]];
+             int rc=event_step(m+j,state+j,curr[i],db,dt,base,stride,rlast+j,events,&evn,&sn,&res);
+-            if(rc)return rc;
++            if(rc){if(rc==2)diagnostic_location(prior_steps+(int64_t)i,j);return rc;}
+             if(sn>sm)sm=sn;
+             if(evn>hm)hm=evn;
+             if(res>nr)nr=res;
