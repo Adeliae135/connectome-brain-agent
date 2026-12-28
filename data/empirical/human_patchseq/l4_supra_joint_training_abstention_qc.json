@@ -1,0 +1,212 @@
+{
+  "schema": "human-L4-supra-joint-training-actual-abstention-v1",
+  "status": "no_eligible_coarse_training_candidate_no_holdout",
+  "same_cell_exploratory": true,
+  "source_count": 1,
+  "source_bytes": 25610671,
+  "source_digest_public": false,
+  "source_receipt_and_integrity_verified_before_after": true,
+  "repository_main": "eef49a2eb11fdabca0266f55d222aef3043a6a24",
+  "repository_tree": "556c557c4e94000f1a1e49fa9e6ecbc4d4ddb776",
+  "method_pins": [
+    {
+      "path": "data/empirical/human_patchseq/acquire.py",
+      "sha": "167c6c97378bd80a4a284d81693a7f441ee7d962"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_release.py",
+      "sha": "e1e370ff0f79b18b5ac037e9b5f9d1a8167b68d8"
+    },
+    {
+      "path": "data/empirical/human_patchseq/calibrate_passive.py",
+      "sha": "92c35afd6c0e1615ff292fc6d16420a5cdc79872"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_passive.py",
+      "sha": "65049112c8a96296d9f30c460e8280ae5b946f73"
+    },
+    {
+      "path": "data/empirical/human_patchseq/additional_active.py",
+      "sha": "bb6b15afc97e8516ae1d06f8b1acd501cce7a962"
+    },
+    {
+      "path": "data/empirical/human_patchseq/l1_raw_calibration.py",
+      "sha": "5e5cb1bfdaff81cbdc6ff02d008d69bf9ebd4f6d"
+    },
+    {
+      "path": "data/empirical/human_patchseq/l1_active_calibration.py",
+      "sha": "0a870d761e540c31f684c1557d4f86260b43c62c"
+    },
+    {
+      "path": "data/empirical/human_patchseq/future_recording_qc.py",
+      "sha": "46f7be38daca86a233b1d7de82b1c48bdbaa406c"
+    }
+  ],
+  "approved_synthetic_score_blob": "ed7271902c6e3d54f434cbc75fb9ee051af9a66c",
+  "private_actual_adapter_sha256": "f1c056d06e30c7ecb55e61471248fb9f7a9f481110b56ac45e46786ee63b626c",
+  "private_adapter_bytes": 8251,
+  "private_executed_script_sha256": "bcf396a39bbd31b2b9e714ebb55f6b88a8eaad7b6a35a9a4a8d26c5f0282d204",
+  "private_script_bytes": 62039,
+  "predeclared": {
+    "scope": "250<I<=500pA separate, original <=250 unchanged",
+    "fixed_train_groups": 14,
+    "fixed_lower_train_sweeps": 15,
+    "high_train_sweeps": 8,
+    "high_holdout_sweeps": 5,
+    "seed": 20261223,
+    "global_draws": 256,
+    "conditional_refine_draws": 128,
+    "batch": 8,
+    "wall_cap_seconds": 120,
+    "recorded_array_cap_bytes": 134217728,
+    "coarse_guard_requires_nonbound_count_presence_coverage": true,
+    "final_guard_requires_all_joint_train_checks_and_10pct_gain": true,
+    "observed_only_training_mask": true,
+    "original_validation_union_mask_unchanged": true,
+    "real_origin_explicit": true
+  },
+  "actual": {
+    "scope": "actual_L4_separate_joint_training_only_exploratory",
+    "source_reverified_before": true,
+    "plan": {
+      "supra_distinct_levels": 5,
+      "supra_train_levels": 4,
+      "supra_holdout_levels": 1,
+      "counts": {
+        "frozen_negative_train": 4,
+        "excluded_original_holdout_or_out_of_range": 7,
+        "fixed_lower_train_anchor": 15,
+        "supra_train": 8,
+        "supra_holdout": 5
+      },
+      "old_original_counts": {
+        "pairs": 76,
+        "long_square_label": 39,
+        "1s_candidates": 39,
+        "negative": 6,
+        "positive": 33,
+        "negative_train": 4,
+        "negative_holdout": 2,
+        "positive_train": 15,
+        "positive_holdout": 5,
+        "excluded_range_or_zero": 13
+      },
+      "status": "eligible_stimulus_only",
+      "split_sha256": "081ad60c22fda3d2a6d0a118d6e991f0a72a3e44d1634da8c65936e14186c64f"
+    },
+    "approved_synthetic_score_logic_sha256": "a026b3c6e877290aedfc423b63c0afcc4a6f1da51172f52330264f1a235c11e3",
+    "real_source_relabeled_synthetic": false,
+    "same_cell_only": true,
+    "original_validation_gate_changed": false,
+    "original_holdouts_read": false,
+    "noise_or_L3_read": false,
+    "provider_manual_qc_confirmed": false,
+    "model_promoted": false,
+    "independent_validation": false,
+    "passive_train": {
+      "planned": 4,
+      "accepted": 4,
+      "rejected": {},
+      "frozen_training_only": true,
+      "optimizer_success": true,
+      "bound_touched": false,
+      "prior_training_result_matches": true,
+      "train_rmse_mV": 0.3427051365337847
+    },
+    "training": {
+      "lower": {
+        "planned": 15,
+        "accepted": 15,
+        "rejected": {},
+        "groups": 10,
+        "missing_groups": 0,
+        "spiking": 6,
+        "silent": 9
+      },
+      "supra": {
+        "planned": 8,
+        "accepted": 8,
+        "rejected": {},
+        "groups": 4,
+        "missing_groups": 0,
+        "spiking": 8,
+        "silent": 0
+      },
+      "holdout_read": false,
+      "actual_train_origin": "actual_local_verified_L4"
+    },
+    "global_bank": {
+      "candidate_count": 257,
+      "finite_objective_count": 257,
+      "nonbound_count": 257,
+      "count_presence_coverage_guard_nonbound_count": 0,
+      "all_joint_training_checks_nonbound_count": 0,
+      "all_checks_and_gain_count": 0,
+      "best_unconstrained": {
+        "metrics": {
+          "group_balanced_objective": 1.473507619474826,
+          "count_presence_coverage_guard": false,
+          "all_joint_training_checks": false,
+          "training_high_spiking": 8,
+          "training_spiking": 14,
+          "training_silent": 9,
+          "training_only": true,
+          "original_validation_pass": false,
+          "naive_count_total_actual": 53,
+          "naive_count_total_predicted": 47,
+          "per_sweep_count_pass": 19,
+          "per_sweep_presence_pass": 22,
+          "per_sweep_first_pass": 21,
+          "per_sweep_event_pass": 10,
+          "per_sweep_voltage_pass": 21,
+          "per_sweep_coverage_pass": 23,
+          "level_balanced_f1": 0.7024325674325675,
+          "level_balanced_training_voltage_rmse_mV": 1.8478914107274425
+        },
+        "nonbound": true
+      },
+      "best_count_guarded": null
+    },
+    "default_train": {
+      "group_balanced_objective": 4.2186651359277265,
+      "count_presence_coverage_guard": false,
+      "all_joint_training_checks": false,
+      "training_high_spiking": 8,
+      "training_spiking": 14,
+      "training_silent": 9,
+      "training_only": true,
+      "original_validation_pass": false,
+      "naive_count_total_actual": 53,
+      "naive_count_total_predicted": 1,
+      "per_sweep_count_pass": 10,
+      "per_sweep_presence_pass": 10,
+      "per_sweep_first_pass": 9,
+      "per_sweep_event_pass": 9,
+      "per_sweep_voltage_pass": 23,
+      "per_sweep_coverage_pass": 23,
+      "level_balanced_f1": 0.630952380952381,
+      "level_balanced_training_voltage_rmse_mV": 0.8318971082100614
+    },
+    "execution": {
+      "global_draws": 256,
+      "refine_draws_planned": 128,
+      "batch": 8,
+      "elapsed_seconds": 12.858780376000027,
+      "peak_recorded_array_bytes": 16571040
+    },
+    "status": "abstained_no_count_presence_coverage_guarded_coarse",
+    "source_reverified_after": true,
+    "elapsed_seconds": 14.164988193,
+    "high_holdout_read": false
+  },
+  "refinement_performed": false,
+  "high_holdout_opened": false,
+  "no_retune": true,
+  "no_model_promotion": true,
+  "limitations": [
+    "No eligible coarse candidate among finite bounded bank is not proof model class cannot fit.",
+    "Best unconstrained metrics are training only and do not qualify a candidate.",
+    "L4 high holdout remains unopened; original low holdouts and L3/noise untouched.",
+    "Same-cell, provider manual QC unconfirmed, no independent biological population claim."
+  ]
+}

@@ -1,0 +1,4 @@
+# Keep only these historical aggregate receipts byte-stable on all checkouts.
+older_l3_supra_250_500_exploratory_qc.json -text
+supra_joint_training_synthetic_qc.json -text
+l4_supra_joint_training_abstention_qc.json -text
