@@ -1,0 +1,183 @@
+{
+  "kind": "native_cuda_packed_edge_learning_long_v1",
+  "status": "complete",
+  "condition": {
+    "neurons": 65536,
+    "edges": 1048576,
+    "steps": 1024,
+    "chunk": 512,
+    "reference_tile": 64,
+    "learning": "competitive",
+    "dtype": "float32",
+    "allow_131k": false
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-28T14:18:27.807535+00:00",
+    "python": "3.13.18",
+    "pytorch": "2.14.1+cu130",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "logical_cpu_count": 2,
+    "torch_num_threads": 1,
+    "device": "cuda:0",
+    "device_type": "cuda",
+    "cuda_available": true,
+    "mps_available": false,
+    "github_sha": null,
+    "github_run_id": null,
+    "cuda_device_name": "Tesla T4"
+  },
+  "source_blobs": {
+    "native_cuda_learning_chunk.py": "230c1a831b5d4b47cf229a6de1998c5031e1eba5",
+    "native_cuda_dynamic_projection.py": "df753f9e6bfd3d5e6603d36e1eea8bcd553c1bb0",
+    "native_incoming_circuit.py": "fe49bb4cab64e69d5923f1805d45e8f528f743fd",
+    "../core/execution/prepared_heterogeneous_circuit.py": "8445756e0846bda7d20be29759bc52af1ca4f2ed",
+    "native_cuda_packed_edge_layout.py": "4eb1af7c8ebff00db844ce39315d7496554dafdc",
+    "native_cuda_packed_edge.py": "50915121c2a6f84d1c8b9fddb2bd1f4da32dd215",
+    "native_cuda_packed_edge_learning_builder.py": "69224c79afd3cda9d3006e27b796b6d7228e6a65",
+    "native_cuda_packed_edge_learning_circuit.py": "89cf5945a167bcb897aeb216fc6abf344eee6d6a",
+    "native_cuda_budget_long_benchmark.py": "29e2d81ec827c01a2f20efaf929c83bed31afaa0",
+    "native_cuda_budget_long_plan.py": "7d4758793108f40f1a9bb249226fd6bc7ce4301a"
+  },
+  "profile_requested": false,
+  "deadline_seconds": 900,
+  "limitations": "One synthetic full-learning condition. Packed local update metadata width; not measured memory traffic or total state reduction. No identity stacking, no automatic promotion.",
+  "preflight": {
+    "original_plan": {
+      "native_state_elements": 3473408,
+      "native_state_limit": 10000000,
+      "state_allowed": true,
+      "host_estimate_bytes": 3892314112,
+      "device_estimate_bytes": 3556769792
+    },
+    "additional_reserve": {
+      "second_layout": 268435456,
+      "second_native_trace": 570425344,
+      "reference_tile": 71303168,
+      "strict_headroom": 1073741824
+    },
+    "host_available_bytes": 11478818816,
+    "cuda_free_bytes": 15420162048,
+    "cuda_total_bytes": 15637086208,
+    "host_required_bytes": 5876219904,
+    "cuda_required_bytes": 5540675584,
+    "allowed": true
+  },
+  "encoding_admission": {
+    "additional_host_bytes": 268435456,
+    "additional_cuda_bytes": 268435456,
+    "allowed": true
+  },
+  "native_modules": {
+    "base": "connectome_native_cuda_learning_chunk_v1_active",
+    "packed_edge": "connectome_native_cuda_learning_chunk_v1_active_packed_edge_metadata"
+  },
+  "logical_update_metadata_width": {
+    "baseline_bytes_per_edge": 25,
+    "candidate_bytes_per_edge": 8,
+    "logical_byte_width_difference_over_horizon": 18253611008,
+    "persistent_extra_bytes": 0
+  },
+  "threshold": {
+    "base": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    },
+    "packed_edge": {
+      "spikes": 29126,
+      "spike_mismatches": 0,
+      "max_abs_voltage_error": 0.0,
+      "checkpoint": "passed"
+    }
+  },
+  "validation": {
+    "compared_spike_positions": 67108864,
+    "compared_analog_positions": 268435456,
+    "native_chunks": 2,
+    "reference_tiles": 16,
+    "native_signed_outputs_and_checkpoint": "passed",
+    "base_restore": "passed",
+    "independent_reference": "passed",
+    "candidate_reference_via_exact_native": "passed",
+    "spike_mismatches": 0,
+    "spikes": 7471104,
+    "changed_batch_edges": 839325,
+    "checkpoint_tensor_bytes": 16252928,
+    "max_abs_trace_errors": {
+      "voltage_mV": 2.288818359375e-05,
+      "adaptation_pA": 0.0001220703125,
+      "excitatory_current_pA": 0.00054931640625,
+      "inhibitory_current_pA": 0.00018310546875
+    },
+    "max_native_pair_trace_bytes": 1140850688,
+    "max_native_reference_trace_bytes": 641728512,
+    "packed_edge_restore": "passed"
+  },
+  "samples_seconds": {
+    "base": [
+      0.9692793330000313,
+      0.9900276109999595,
+      0.9949018070000193,
+      1.0140527470000507,
+      1.121940908000056
+    ],
+    "packed_edge": [
+      0.9384087759999602,
+      0.9394692999999279,
+      0.948602031000064,
+      0.949640072999955,
+      1.0972860730000775
+    ]
+  },
+  "sample_orders": [
+    [
+      "base",
+      "packed_edge"
+    ],
+    [
+      "packed_edge",
+      "base"
+    ],
+    [
+      "base",
+      "packed_edge"
+    ],
+    [
+      "packed_edge",
+      "base"
+    ],
+    [
+      "base",
+      "packed_edge"
+    ]
+  ],
+  "native_calls": {
+    "base": {
+      "steps": 5120,
+      "chunks": 10,
+      "last_dispatches": 2112,
+      "host_calls": 1
+    },
+    "packed_edge": {
+      "steps": 5120,
+      "chunks": 10,
+      "last_dispatches": 2112,
+      "host_calls": 1
+    }
+  },
+  "steps_s": {
+    "base": 1029.247301387181,
+    "packed_edge": 1079.4832464362823
+  },
+  "paired_ratios": [
+    1.0328967053480247,
+    1.053815820272185,
+    1.0488084301813518,
+    1.067828512961351,
+    1.0224689218305396
+  ],
+  "screen_qualified": false
+}

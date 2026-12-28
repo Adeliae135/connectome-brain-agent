@@ -282,3 +282,5 @@ tests/test_metal_contiguous_budget.py -text
 evaluation/metal_deferred_4k_qualification_plan.py -text
 evaluation/native_metal_deferred_4k_qualification.py -text
 tests/test_metal_deferred_4k_qualification_plan.py -text
+evaluation/results/native_cuda_packed_edge_learning_long_t4_qc.json -text
+evaluation/results/native_cuda_packed_edge_learning_long_t4_provenance.json -text
