@@ -13,3 +13,4 @@ l4_prehistory_signed_residual_qc.json -text
 
 # Exact aggregate receipt for the negative TRAIN sag/rebound diagnostic.
 l4_negative_train_sag_rebound_qc.json -text
+human_noise_training_negative_aggregate.json -text

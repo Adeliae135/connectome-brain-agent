@@ -1,0 +1,275 @@
+{
+  "actual_training": {
+    "actual_attempt_consumed": true,
+    "epoch_total": 12,
+    "firing_epochs": 6,
+    "holdout_values_read": 0,
+    "native_numerical_guard_executed": false,
+    "noise_training_QC_passes": 4,
+    "observed_spikes": 51,
+    "predicted_holdout_written": false,
+    "silent_epochs": 6,
+    "unique_training_responses": 8
+  },
+  "anonymous_repeat_profiles": [
+    {
+      "observed_spikes_by_epoch": [
+        0,
+        0,
+        9
+      ],
+      "selected_predicted_spikes_by_epoch": [
+        0,
+        0,
+        10
+      ],
+      "selected_strict_epoch_passes": 2
+    },
+    {
+      "observed_spikes_by_epoch": [
+        0,
+        0,
+        10
+      ],
+      "selected_predicted_spikes_by_epoch": [
+        0,
+        0,
+        10
+      ],
+      "selected_strict_epoch_passes": 3
+    },
+    {
+      "observed_spikes_by_epoch": [
+        0,
+        2,
+        13
+      ],
+      "selected_predicted_spikes_by_epoch": [
+        0,
+        0,
+        10
+      ],
+      "selected_strict_epoch_passes": 1
+    },
+    {
+      "observed_spikes_by_epoch": [
+        0,
+        3,
+        14
+      ],
+      "selected_predicted_spikes_by_epoch": [
+        0,
+        0,
+        10
+      ],
+      "selected_strict_epoch_passes": 1
+    }
+  ],
+  "candidate_selection": {
+    "full_strict_waveform_voltage_screened_candidates": 1,
+    "mean_default_training_loss": 2.120311784545025,
+    "mean_selected_training_loss": 0.9207517889856626,
+    "objective_candidates": 37,
+    "objective_pool_all_full_gates_claim": false
+  },
+  "cells": 1,
+  "claims": {
+    "active_model_promoted": false,
+    "biological_validation": false,
+    "distributional_metrics_replace_locked_gate": false,
+    "no_raw_or_source_ids": true,
+    "repeat_variability_proven_biological_noise_floor": false,
+    "strict_square_gate_unchanged": true
+  },
+  "epoch_aggregates": [
+    {
+      "default_predicted_per_repeat": 0,
+      "epoch": 1,
+      "lif_predicted_per_repeat": 0,
+      "observed_counts_sorted": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "selected_count_fail": 0,
+      "selected_event_f1_fail": 0,
+      "selected_false_firing": 0,
+      "selected_firing_misses": 0,
+      "selected_first_fail_firing": 0,
+      "selected_predicted_per_repeat": 0,
+      "selected_strict_pass": 4,
+      "selected_voltage_fail": 0
+    },
+    {
+      "default_predicted_per_repeat": 0,
+      "epoch": 2,
+      "lif_predicted_per_repeat": 6,
+      "observed_counts_sorted": [
+        0,
+        0,
+        2,
+        3
+      ],
+      "selected_count_fail": 1,
+      "selected_event_f1_fail": 2,
+      "selected_false_firing": 0,
+      "selected_firing_misses": 2,
+      "selected_first_fail_firing": 2,
+      "selected_predicted_per_repeat": 0,
+      "selected_strict_pass": 2,
+      "selected_voltage_fail": 0
+    },
+    {
+      "default_predicted_per_repeat": 40,
+      "epoch": 3,
+      "lif_predicted_per_repeat": 143,
+      "observed_counts_sorted": [
+        9,
+        10,
+        13,
+        14
+      ],
+      "selected_count_fail": 2,
+      "selected_event_f1_fail": 3,
+      "selected_false_firing": 0,
+      "selected_firing_misses": 0,
+      "selected_first_fail_firing": 0,
+      "selected_predicted_per_repeat": 10,
+      "selected_strict_pass": 1,
+      "selected_voltage_fail": 0
+    }
+  ],
+  "epochs": 3,
+  "failure_analysis": {
+    "epoch2_firing_repeats": 2,
+    "epoch2_silent_repeats": 2,
+    "epoch3_allowed_integer_count_intervals_sorted_observed": [
+      [
+        7,
+        11
+      ],
+      [
+        8,
+        12
+      ],
+      [
+        11,
+        15
+      ],
+      [
+        12,
+        16
+      ]
+    ],
+    "epoch3_count_intersection_exists": false,
+    "max_epoch2_presence_correct": 2,
+    "max_epoch3_count_pass": 3,
+    "optimistic_total_all_strict_ceiling": 9,
+    "same_command_shared_deterministic_initial_state": true
+  },
+  "model_aggregates": {
+    "default_adex": {
+      "conditional_latency_mae_ms": 4.539999999999054,
+      "conditional_latency_pairs": 4,
+      "count_fail": 5,
+      "count_mae": 9.916666666666666,
+      "event_f1_fail": 6,
+      "false_firing": 0,
+      "firing_only_mean_f1": 0.13427069220420523,
+      "first_fail_firing": 2,
+      "first_within_10ms": 4,
+      "matched_events": 21,
+      "mean_epoch_f1": 0.5671353461021026,
+      "mean_voltage_coverage": 0.9771166666666666,
+      "mean_voltage_rmse_mV": 3.6235319844677503,
+      "micro_f1": 0.1990521327014218,
+      "missed_firing": 2,
+      "observed": 51,
+      "predicted": 160,
+      "strict_pass": 6,
+      "strict_pass_firing": 0,
+      "strict_pass_silent": 6,
+      "voltage_fail": 4
+    },
+    "passive_lif": {
+      "conditional_latency_mae_ms": 33.94999999999951,
+      "conditional_latency_pairs": 6,
+      "count_fail": 8,
+      "count_mae": 45.416666666666664,
+      "event_f1_fail": 8,
+      "false_firing": 2,
+      "firing_only_mean_f1": 0.12099134776413867,
+      "first_fail_firing": 4,
+      "first_within_10ms": 2,
+      "matched_events": 40,
+      "mean_epoch_f1": 0.39382900721540265,
+      "mean_voltage_coverage": 0.9299255555555556,
+      "mean_voltage_rmse_mV": 3.4467171686416163,
+      "micro_f1": 0.12364760432766615,
+      "missed_firing": 0,
+      "observed": 51,
+      "predicted": 596,
+      "strict_pass": 4,
+      "strict_pass_firing": 0,
+      "strict_pass_silent": 4,
+      "voltage_fail": 4
+    },
+    "selected_objective_candidate": {
+      "conditional_latency_mae_ms": 0.9200000000018917,
+      "conditional_latency_pairs": 4,
+      "count_fail": 3,
+      "count_mae": 1.0833333333333333,
+      "event_f1_fail": 5,
+      "false_firing": 0,
+      "firing_only_mean_f1": 0.220836511568777,
+      "first_fail_firing": 2,
+      "first_within_10ms": 4,
+      "matched_events": 14,
+      "mean_epoch_f1": 0.6104182557843885,
+      "mean_voltage_coverage": 0.9906594444444444,
+      "mean_voltage_rmse_mV": 2.4235913125481234,
+      "micro_f1": 0.3076923076923077,
+      "missed_firing": 2,
+      "observed": 51,
+      "predicted": 40,
+      "strict_pass": 7,
+      "strict_pass_firing": 1,
+      "strict_pass_silent": 6,
+      "voltage_fail": 0
+    }
+  },
+  "passive": {
+    "bound_touched": false,
+    "independent_passive_holdout_read": false,
+    "lolo_gain_fraction": [
+      0.5584350552587676,
+      0.8191194552401485,
+      0.8485199352530776,
+      0.882961784108611
+    ],
+    "lolo_rmse_mV": [
+      1.2421210840125572,
+      0.5998612353078716,
+      0.5319001068357836,
+      0.42695360210873234
+    ],
+    "optimizer_all_train_success": true,
+    "train_LOLO_passes": 4,
+    "train_levels": 4
+  },
+  "provider": "Allen Institute Cell Types Database",
+  "repetitions": 4,
+  "resource_limits": {
+    "CPU_cap_s": 120,
+    "CPU_s": 14.463474999999999,
+    "completed_within_budgets": true,
+    "peak_rss_KiB": 122128,
+    "rss_cap_KiB": 131072,
+    "wall_cap_s": 120,
+    "wall_s": 14.578168581
+  },
+  "schema": "allen_human_noise_training_negative_aggregate_v1",
+  "scope": "training_only_one_cell_no_heldout_or_biological_validation",
+  "status": "abstained"
+}
