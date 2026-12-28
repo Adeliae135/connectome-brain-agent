@@ -1,0 +1,248 @@
+{
+  "schema": "human-L4-negative-TRAIN-sag-rebound-diagnostic-v1",
+  "scope": "actual_L4_negative_TRAIN4_sag_rebound_mechanistic_diagnostic_only",
+  "status": "no_predeclared_cross_level_sag_motivation",
+  "previous_evidence": {
+    "persistent_negative_result_blob": "baee11dcb27ae26da9e27efa7b9d413dc993a00a",
+    "allen_repeat_negative_result_blob": "8d5241e0c593ced4ebb958e2866fd54447401231",
+    "dandi_repeat_negative_result_blob": "5a1608c3cd0ae380f9f239648d3e7789fa3122dd"
+  },
+  "private_adapter": {
+    "executed_bytes": 48872,
+    "sha256": "091cfdc8942652dbfe387a6718331ae8b14ab0459a9e52a4357cbcfceef3391b",
+    "code_distributed": false
+  },
+  "protocol": {
+    "planned_negative_TRAIN_groups": 4,
+    "sample_rate_Hz": 50000,
+    "pre_ms": 100,
+    "main_ms": 1000,
+    "recovery_ms": 100,
+    "baseline_sigma_max_mV": 0.5,
+    "baseline_drift_max_mV": 2,
+    "nonedge_adjacent_jump_max_mV": 5,
+    "edge_exclusion_ms": 5,
+    "current_plateau_deviation_max_pA": 1,
+    "early_bins_ms": [
+      [
+        20,
+        40
+      ],
+      [
+        40,
+        60
+      ],
+      [
+        60,
+        80
+      ],
+      [
+        80,
+        100
+      ],
+      [
+        100,
+        120
+      ],
+      [
+        120,
+        140
+      ],
+      [
+        140,
+        160
+      ],
+      [
+        160,
+        180
+      ],
+      [
+        180,
+        200
+      ]
+    ],
+    "late_bin_ms": [
+      800,
+      1000
+    ],
+    "release_bins_ms": [
+      [
+        10,
+        30
+      ],
+      [
+        30,
+        50
+      ],
+      [
+        50,
+        70
+      ],
+      [
+        70,
+        90
+      ]
+    ],
+    "depth_min_mV": 2,
+    "signal_min_mV": 1,
+    "noise_multiplier": 5,
+    "sag_ratio_min": 0.1,
+    "required_sag_group_count": 3,
+    "all_four_QC_required": true,
+    "passive_prediction_same_bins": true,
+    "rebound_corroboration_only": true,
+    "original_gates_changed": false,
+    "active_fit": false,
+    "elapsed_cap_s": 120,
+    "peak_RSS_cap_bytes": 134217728
+  },
+  "actual": {
+    "scope": "actual_L4_negative_TRAIN4_sag_rebound_mechanistic_diagnostic_only",
+    "status": "no_predeclared_cross_level_sag_motivation",
+    "source_verified_before": true,
+    "role_lock_verified": true,
+    "positive_waveform_read": false,
+    "high_holdout_read": false,
+    "old_holdout_read": false,
+    "active_optimizer_run": false,
+    "active_parameter_changed": false,
+    "biological_validation": false,
+    "model_promoted": false,
+    "provider_manual_QC_confirmed": false,
+    "no_ion_channel_causality_claim": true,
+    "original_negative_QC": {
+      "planned": 4,
+      "accepted": 4,
+      "rejected": {}
+    },
+    "passive_recovery": {
+      "method": "identical_previous_negative_TRAIN4_recomputation",
+      "train_rmse_mV": 0.3427051365337847,
+      "prior_match": true,
+      "optimizer_success": true,
+      "bound_touched": false
+    },
+    "new_QC_eligible": 4,
+    "QC_failure_counts": {
+      "baseline_sigma": 0,
+      "baseline_drift": 0,
+      "native_artifact": 0,
+      "flat_current_pre": 0,
+      "flat_current_main": 0,
+      "flat_current_recovery": 0,
+      "original_subthreshold": 0
+    },
+    "valid_depth_count": 3,
+    "sag_criterion_count": 0,
+    "rebound_corroboration_count": 0,
+    "aggregate": {
+      "baseline_robust_sigma_mV": {
+        "available": 4,
+        "median": 0.06949736103415488,
+        "positive_count": 4
+      },
+      "baseline_drift_mV": {
+        "available": 4,
+        "median": 0.06249547004699707,
+        "positive_count": 4
+      },
+      "artifact_max_abs_dv_mV": {
+        "available": 4,
+        "median": 0.2187490463256836,
+        "positive_count": 4
+      },
+      "pre_current_max_deviation_pA": {
+        "available": 4,
+        "median": 0,
+        "positive_count": 0
+      },
+      "main_current_max_deviation_pA": {
+        "available": 4,
+        "median": 0,
+        "positive_count": 0
+      },
+      "recovery_current_max_deviation_pA": {
+        "available": 4,
+        "median": 0,
+        "positive_count": 0
+      },
+      "depth_mV": {
+        "available": 4,
+        "median": 4.0625035762786865,
+        "positive_count": 4
+      },
+      "sag_mV": {
+        "available": 4,
+        "median": 0.31249597668647766,
+        "positive_count": 4
+      },
+      "passive_same_bin_sag_mV": {
+        "available": 4,
+        "median": -0.00035582722772886655,
+        "positive_count": 0
+      },
+      "excess_sag_mV": {
+        "available": 4,
+        "median": 0.312910504890489,
+        "positive_count": 4
+      },
+      "sag_ratio": {
+        "available": 3,
+        "median": 0.06302467132284291,
+        "positive_count": 3
+      },
+      "early_signed_residual_mV": {
+        "available": 4,
+        "median": -0.17853593053568773,
+        "positive_count": 1
+      },
+      "late_signed_residual_mV": {
+        "available": 4,
+        "median": -0.05339983167403517,
+        "positive_count": 2
+      },
+      "rebound_signed_residual_mV": {
+        "available": 4,
+        "median": -0.05773113820359299,
+        "positive_count": 2
+      },
+      "raw_rebound_above_baseline_mV": {
+        "available": 4,
+        "median": 0.2968721091747284,
+        "positive_count": 4
+      },
+      "passive_same_bin_rebound_mV": {
+        "available": 4,
+        "median": 0.15147806856438706,
+        "positive_count": 3
+      },
+      "excess_rebound_mV": {
+        "available": 4,
+        "median": -0.05773113820359299,
+        "positive_count": 2
+      },
+      "passive_full_window_rmse_mV": {
+        "available": 4,
+        "median": 0.3558705200065354,
+        "positive_count": 4
+      },
+      "threshold_mV": {
+        "available": 4,
+        "median": 1,
+        "positive_count": 4
+      }
+    },
+    "stable_same_cell_cross_level_motivation": false,
+    "previous_negative_train_response_windows_read": 4,
+    "source_verified_after": true,
+    "elapsed_seconds": 0.9567998489999923,
+    "peak_RSS_bytes": 105123840
+  },
+  "biological_validation": false,
+  "model_promoted": false,
+  "limits": [
+    "Weak descriptive positive sag does not meet frozen excitation/slow-current motivation threshold.",
+    "No claim of HCN or physiological conductance absence; same-cell single-sweep scope.",
+    "No old/high holdout or positive waveform exposure."
+  ]
+}

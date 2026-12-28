@@ -10,3 +10,6 @@ causal_prehistory_synthetic_v1_qc.json -text
 causal_prehistory_synthetic_v2_qc.json -text
 l4_causal_prehistory_eligibility_qc.json -text
 l4_prehistory_signed_residual_qc.json -text
+
+# Exact aggregate receipt for the negative TRAIN sag/rebound diagnostic.
+l4_negative_train_sag_rebound_qc.json -text
