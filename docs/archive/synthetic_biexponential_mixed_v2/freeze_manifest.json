@@ -1,0 +1,94 @@
+{
+  "files": {
+    "run_once.py": {
+      "bytes": 3265,
+      "git_blob": "37cc315ef96bd96af5020eba2a096054d27e47e8",
+      "sha256": "baeed21e44ec2bbaec0e4ef8b9c035f74beba6be1234cf4a476430fd7c914207"
+    },
+    "staged/docs/SYNTHETIC_BIEXPONENTIAL_MIXED_PRECISION_FIXTURE.md": {
+      "bytes": 5534,
+      "git_blob": "30bf6180ad84820abbf4fafdaaf34acedba700fb",
+      "sha256": "4317ae4df330fd12f403cafc8dd4ba412a65d223876e7411a7cb51e9799f3d54"
+    },
+    "staged/scripts/synthetic_biexponential_mixed_precision_fixture.py": {
+      "bytes": 10455,
+      "git_blob": "f6fc50441e5b73f1f769cedfc7dcaa2103eb05ac",
+      "sha256": "902fdd8d4081e80b3d132fc9bfe999d08827e298395397ea727386e4cb8a8441"
+    },
+    "staged/tests/test_synthetic_biexponential_mixed_precision_fixture.py": {
+      "bytes": 14698,
+      "git_blob": "be5e0204167f205e2ee4bf20dc7c2fb25c59a33f",
+      "sha256": "83674b9186d1e4fd4e8fa60a7a9ed6f8418b64f78d444992605f125d4a55ff50"
+    }
+  },
+  "launch": "env PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 timeout --signal=KILL 30s taskset -c 0 python run_once.py",
+  "local_dependencies": {
+    "additional_installs": false,
+    "numpy": "2.3.5",
+    "python": "3.12.16"
+  },
+  "precision": {
+    "coefficient_dtype": "float64",
+    "current_calculation_dtype": "float64",
+    "output_dtypes": [
+      "float32",
+      "float64"
+    ],
+    "state_dtype": "float64",
+    "true_float32_state": false,
+    "v1_output_envelope_conserved": true
+  },
+  "prior_negative_freeze_sha256": "97ef9e21fc8e91964cbbccf3795537a03d4bb450a7dedbf81dde6cbc7ab96f6c",
+  "prior_negative_private_result_sha256": "14b63b5c063a932d693dcbca697936a0e662d630beb1cceeb27691e12340c918",
+  "prior_negative_public_archive_manifest_sha256": "e33d97aa03c0d89f35f6bfbf94418087e822c76eea9be3185c2798781a4b8969",
+  "resource_caps": {
+    "address_space_bytes": 536870912,
+    "cpu_count": 1,
+    "rss_bytes": 536870912,
+    "wall_s": 30
+  },
+  "reviewed_repository_base": "f91c8a4eac170910229a843efa1412c77fea7379",
+  "scope": "prospective separate mixed-precision synthetic-only bounded analytic tests; float64 state, float32 or float64 output; no raw, fit, biological validation or live changes",
+  "tests": {
+    "duration_ms": 80,
+    "float32": {
+      "atol": 1e-06,
+      "rtol": 1e-05
+    },
+    "float64": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    },
+    "max_ticks_per_arm": 1601,
+    "methods": 7,
+    "minimum_tau_ratio": 1.01,
+    "taus_ms": [
+      [
+        0.5,
+        4
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        20
+      ]
+    ],
+    "timesteps_ms": [
+      0.2,
+      0.1,
+      0.05
+    ]
+  },
+  "unmodified_baseline_git_blobs": {
+    "core/anatomy/biological_adex_adapter.py": "521c34b835ab8e2c4270c89baa963bd140eae380",
+    "core/anatomy/biological_circuit_compiler.py": "74e906f0d1098a0f7ea418cbac6b89dbed8ee7fd",
+    "core/dynamics/adaptive_dynamics.py": "fc5ca48c763301601bfe5e7469962593b2a97818",
+    "core/dynamics/heterogeneous_adex_circuit.py": "fb3f43d84ffed2abf0539391c293c72ab313eea0",
+    "core/execution/event_driven_conductance.py": "c0fdfdf641c552062060173bfd12af740253e2e7",
+    "docs/AGI_ROADMAP.md": "2ba726c57f39d0952227d389085db6a20f782f43",
+    "requirements.txt": "e305a932ffede4747efc6a586765ef328c6ab24f"
+  }
+}

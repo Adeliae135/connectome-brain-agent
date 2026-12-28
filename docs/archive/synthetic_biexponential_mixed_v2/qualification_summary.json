@@ -1,0 +1,46 @@
+{
+  "scope": "synthetic_only_mixed_precision_analytic_unit_tests",
+  "qualification": "mixed_state_numerical_pass",
+  "full_suite_exit_code": 0,
+  "state_dtype": "float64",
+  "coefficient_dtype": "float64",
+  "current_calculation_dtype": "float64",
+  "output_dtypes": ["float32", "float64"],
+  "true_float32_state_qualified": false,
+  "test_methods": {
+    "run": 7,
+    "pass": 7,
+    "fail": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "convolution_arms": {
+    "predeclared": 18,
+    "complete_pass": 18,
+    "abstain": 0,
+    "conductance_allclose_elements_checked": 33636,
+    "current_allclose_elements_checked": 33636
+  },
+  "isolated_impulse_arms": {
+    "predeclared": 18,
+    "complete_pass": 18,
+    "abstain": 0,
+    "first_channel_allclose_elements_checked": 16818,
+    "quiet_channel_exact_elements_checked": 16818,
+    "finite_grid_area_checks": 18
+  },
+  "tolerances": {
+    "float32_output": {"rtol": 1e-05, "atol": 1e-06},
+    "float64_output": {"rtol": 1e-10, "atol": 1e-12}
+  },
+  "prior_v1_qualification": "numerical_abstention",
+  "prior_v1_rerun_performed": false,
+  "tolerances_changed": false,
+  "resource_gate_passed": true,
+  "unittest_elapsed_s": 2.157,
+  "live_runtime_parity_tested": false,
+  "default_changed": false,
+  "raw_data_read": false,
+  "empirical_fit": false,
+  "biological_validation": false
+}

@@ -1,0 +1,4 @@
+run_once.py.txt -text
+freeze_manifest.json -text
+one_shot_machine_receipt.json -text
+qualification_summary.json -text
