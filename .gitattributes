@@ -308,3 +308,6 @@ evaluation/fused_active_projection_benchmark.py -text
 # Preserve the exact actual small CPU screen report and public provenance.
 evaluation/results/compact_cpu_storage_screen_225.json -text
 evaluation/results/compact_cpu_storage_screen_225_provenance.json -text
+
+# Preserve the exact MICrONS documentary admissibility receipt.
+data/empirical/microns/six_roi_admissibility_receipt.json -text
