@@ -1,0 +1,60 @@
+{
+  "admit_to_separate_full_review": false,
+  "conservative_CPU_planning_bound_s": 227.95788667621687,
+  "conservative_wall_planning_bound_s": 231.18357453622218,
+  "failure_reasons": [
+    "wall planning bound exceeds 100s",
+    "CPU planning bound exceeds 100s"
+  ],
+  "fixed_full_native_samples": 1363500,
+  "full_stress_authorized": false,
+  "outside_CPU_s": 0.352400077,
+  "outside_wall_s": 0.4079525750007633,
+  "physical_RSS_KiB_with_reserve": 90920,
+  "ratio_full_over_arm": 332.8857421875,
+  "scaled_stage_CPU_estimate_s": 111.12654326110844,
+  "scaled_stage_wall_estimate_s": 112.68383469311033,
+  "scope": "resource planning estimate only; not upper-bound proof or scientific qualification",
+  "stage_maxima": [
+    {
+      "max_arm_CPU_s": 0.03853156999999996,
+      "max_arm_wall_s": 0.038547405999906914,
+      "stage": "fold_0"
+    },
+    {
+      "max_arm_CPU_s": 0.03244210999999997,
+      "max_arm_wall_s": 0.03276495999989493,
+      "stage": "fold_1"
+    },
+    {
+      "max_arm_CPU_s": 0.03056726799999998,
+      "max_arm_wall_s": 0.031041594999805966,
+      "stage": "fold_2"
+    },
+    {
+      "max_arm_CPU_s": 0.03035117300000012,
+      "max_arm_wall_s": 0.030935195999973075,
+      "stage": "fold_3"
+    },
+    {
+      "max_arm_CPU_s": 0.10441242600000006,
+      "max_arm_wall_s": 0.10732423100012056,
+      "stage": "waveform_32"
+    },
+    {
+      "max_arm_CPU_s": 0.03587928200000001,
+      "max_arm_wall_s": 0.03583140499995352,
+      "stage": "paired_8"
+    },
+    {
+      "max_arm_CPU_s": 0.01657065499999999,
+      "max_arm_wall_s": 0.016865824999968027,
+      "stage": "forecast_16"
+    },
+    {
+      "max_arm_CPU_s": 0.04507340100000001,
+      "max_arm_wall_s": 0.04519542299999557,
+      "stage": "forecast_32"
+    }
+  ]
+}
