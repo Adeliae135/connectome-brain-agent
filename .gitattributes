@@ -353,3 +353,10 @@ tests/test_prepared_owned_delay_cache_plan.py -text
 tests/test_prepared_owned_delay_cache.py -text
 data/empirical/prepared_single_owned_delay_cache_protocol.json -text
 docs/PREPARED_SINGLE_OWNED_DELAY_CACHE.md -text
+
+# Preserve pinned trial-threshold source and synthetic test references.
+data/empirical/human_patchseq/trial_threshold_mixture.py -text
+tests/test_human_trial_threshold_mixture.py -text
+docs/HUMAN_TRIAL_THRESHOLD_MIXTURE_TRAIN_PROTOCOL.md -text
+data/empirical/human_patchseq/additional_active.py -text
+scripts/human_multiprotocol_anchor_diagnostic.py -text
