@@ -324,3 +324,7 @@ evaluation/compact_graph_guard_scratch_measurement_receipt.py -text
 # Preserve the exact actual compact-guard scratch CPU screen and public provenance.
 evaluation/results/compact_graph_guard_scratch_screen_52404625866.json -text
 evaluation/results/compact_graph_guard_scratch_screen_52404625866_provenance.json -text
+
+# Preserve exact raw source dependencies for the separate delay maximum cache measurement.
+evaluation/prepared_delay_max_cache.py -text
+evaluation/prepared_delay_max_cache_plan.py -text
