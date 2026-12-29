@@ -345,3 +345,11 @@ evaluation/prepared_delay_max_cache_chunk_receipt.py -text
 evaluation/results/prepared_delay_max_cache_chunk_2048_20261229.json -text
 evaluation/results/prepared_delay_max_cache_chunk_2048_20261229_supervisor.json -text
 evaluation/results/prepared_delay_max_cache_chunk_2048_20261229_requirements.lock -text
+
+# Preserve exact source and prospective single-owned delay-cache protocol.
+evaluation/prepared_owned_delay_cache_plan.py -text
+evaluation/prepared_owned_delay_cache.py -text
+tests/test_prepared_owned_delay_cache_plan.py -text
+tests/test_prepared_owned_delay_cache.py -text
+data/empirical/prepared_single_owned_delay_cache_protocol.json -text
+docs/PREPARED_SINGLE_OWNED_DELAY_CACHE.md -text

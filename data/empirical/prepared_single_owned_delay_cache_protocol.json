@@ -1,0 +1,154 @@
+{
+  "schema": "single_owned_delay_cache_fresh_only_plan_v1",
+  "status": "prospective_unexecuted",
+  "source_main": "282239e1e8bf2abfe232bead82467dee6f614ac5",
+  "prior_actual": "#604; historical outcome not a new timing baseline",
+  "comparison": {
+    "baseline": "DelayMaxCacheLearningCPU",
+    "candidate": "SingleOwnedDelayCacheLearningCPU",
+    "untimed_prepared_control": "PreparedLearningCircuit",
+    "independent_reference": "simulate_heterogeneous_circuit",
+    "only_construction_site_change": true,
+    "no_default_change": true
+  },
+  "workload": {
+    "N": 2048,
+    "E": 32768,
+    "edges_per_neuron": 16,
+    "prefix_steps": 8,
+    "horizon_steps": 64,
+    "batch": 1,
+    "dt_ms": 0.2,
+    "substeps": 2,
+    "dtype": "float32",
+    "device": "cpu",
+    "mode": "competitive",
+    "projection_mode": "fused_active_csr_i32",
+    "validation_mode": "reference",
+    "dynamics_mode": "eager",
+    "learning_mode": "eager",
+    "skip_zero_reward": true,
+    "recheck_configuration": false,
+    "flat_history": false,
+    "rows": [
+      [
+        "stress",
+        8
+      ],
+      [
+        "sparse",
+        32
+      ],
+      [
+        "stress",
+        32
+      ],
+      [
+        "sparse",
+        8
+      ]
+    ],
+    "reward_indices": [
+      13,
+      21,
+      29,
+      37,
+      45,
+      53,
+      61,
+      69
+    ],
+    "reward_values": [
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1,
+      -1,
+      1
+    ]
+  },
+  "accounting": {
+    "reference_prefix_and_full_per_row": 72,
+    "full_same_mode_three_arms_per_row": 192,
+    "split_cross_two_arms_per_row": 128,
+    "cache_diagnostic_two_arms_per_row": 128,
+    "untimed_total_per_row": 520,
+    "timed_fresh_pairs_per_row": 8,
+    "timed_fresh_two_arms_per_row": 1024,
+    "total_per_row": 1544,
+    "rows": 4,
+    "total_outer_steps": 6176,
+    "same_mode_trace_spike_positions_per_comparison_per_row": 131072,
+    "same_mode_trace_analog_positions_per_comparison_per_row": 524288,
+    "retained_pairs_total": 24,
+    "fresh_constructors_timed_including_warmups": 64
+  },
+  "timing": {
+    "phase": "fresh_only",
+    "warmup_pairs": 2,
+    "retained_pairs": 6,
+    "offset_by_row_parity": true,
+    "order": "AB/BA alternating; discard fixed warmups only",
+    "intervals": [
+      "constructor",
+      "native_restore",
+      "public_stream"
+    ],
+    "direct_total": "t3-t0",
+    "no_warmed_timing": true,
+    "no_independent_phase_median_sum": true,
+    "no_timing_instrumentation": true,
+    "all_endpoint_checks_outside_timing": true
+  },
+  "checks": {
+    "independent_reference_float_rtol": 0.0001,
+    "independent_reference_float_atol": 0.002,
+    "exact_same_mode_bytes": true,
+    "source_and_start_and_end_hashes": true,
+    "common_c8_c32_boundaries": true,
+    "bidirectional_cross_restore_at_logical_step": 40,
+    "original_graph_and_sign_guard": true,
+    "inhibitory_weights_unchanged": true,
+    "positive_learning_nonvacuity": true,
+    "all_original_storage_categories_unchanged": true,
+    "cache_diagnostic_scans_per_chunk_expected": 0,
+    "cache_diagnostic_hits_per_chunk_expected": 6,
+    "constructor_count_source_prediction_only": {
+      "original": [
+        1,
+        3
+      ],
+      "old_cache": [
+        2,
+        4
+      ],
+      "new_cache": [
+        1,
+        3
+      ]
+    },
+    "no_causal_bottleneck_claim": true
+  },
+  "admission": {
+    "source_and_test_review_required": true,
+    "small_actual_cpu_tests_required": true,
+    "python_minor": "3.12",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0",
+    "platform": "Linux x86_64",
+    "intraop_threads": 1,
+    "interop_threads": 4,
+    "available_ram_min_bytes": 4294967296,
+    "disk_free_min_bytes": 1073741824,
+    "sampled_peak_rss_cap_bytes": 2147483648,
+    "internal_wall_seconds": 180,
+    "external_wall_seconds": 240,
+    "receipt_max_bytes": 262144,
+    "free_own_dot_only": true,
+    "one_process_no_gpu": true,
+    "no_reinstall_assumed": true,
+    "no_retry_or_resize_on_failed_gate": true
+  }
+}
