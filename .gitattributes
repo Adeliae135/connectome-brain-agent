@@ -328,3 +328,7 @@ evaluation/results/compact_graph_guard_scratch_screen_52404625866_provenance.jso
 # Preserve exact raw source dependencies for the separate delay maximum cache measurement.
 evaluation/prepared_delay_max_cache.py -text
 evaluation/prepared_delay_max_cache_plan.py -text
+
+# Preserve exact actual delay maximum cache CPU screen and its public provenance.
+evaluation/results/prepared_delay_max_cache_screen_52530800049.json -text
+evaluation/results/prepared_delay_max_cache_screen_52530800049_provenance.json -text
