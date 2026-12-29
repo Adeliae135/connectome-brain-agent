@@ -1,0 +1,10 @@
+{
+  "elapsed_s": 75.3548090700001,
+  "exit_code": 0,
+  "log_bytes": 35,
+  "receipt_bytes": 66288,
+  "receipt_exists": true,
+  "receipt_sha256": "c4e8bd2373a3f4e2e7409d9b30ed446d71f0051dcf5df421e48ed2de1cce46c6",
+  "sampled_peak_rss_bytes": 331685888,
+  "stop_reason": null
+}
