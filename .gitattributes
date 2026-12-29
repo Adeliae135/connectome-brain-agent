@@ -332,3 +332,16 @@ evaluation/prepared_delay_max_cache_plan.py -text
 # Preserve exact actual delay maximum cache CPU screen and its public provenance.
 evaluation/results/prepared_delay_max_cache_screen_52530800049.json -text
 evaluation/results/prepared_delay_max_cache_screen_52530800049_provenance.json -text
+
+# Preserve the exact 2048-neuron chunk and preparation CPU evidence.
+evaluation/learning_dynamics.py -text
+evaluation/task_benchmark.py -text
+evaluation/prepared_delay_max_cache_measurement.py -text
+evaluation/prepared_delay_max_cache_measurement_plan.py -text
+evaluation/prepared_delay_max_cache_measurement_receipt.py -text
+evaluation/prepared_delay_max_cache_chunk_plan.py -text
+evaluation/prepared_delay_max_cache_chunk_measurement.py -text
+evaluation/prepared_delay_max_cache_chunk_receipt.py -text
+evaluation/results/prepared_delay_max_cache_chunk_2048_20261229.json -text
+evaluation/results/prepared_delay_max_cache_chunk_2048_20261229_supervisor.json -text
+evaluation/results/prepared_delay_max_cache_chunk_2048_20261229_requirements.lock -text

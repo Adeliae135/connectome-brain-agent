@@ -1,0 +1,2305 @@
+{
+  "schema": "own_dot_cpu_delay_cache_chunk_prep_2048_v1",
+  "status": "completed",
+  "source_main": "e75df528c0aff4bd3f27536afc09725d1eefae4f",
+  "source_pins": {
+    "core/__init__.py": "53f3da0dbb0a9f04cc98b524bffe509185dda917",
+    "core/_legacy/__init__.py": "8f135acb6a6300987414104e8924a502d2c62814",
+    "core/_legacy/adaptive_dynamics.py": "928352bde523e8f6fc2327cfcc423e76763546f0",
+    "core/_legacy/brain_state.py": "cd0ea154b8d1b777dd41aca8eae3291966ec37a0",
+    "core/_legacy/compiled_dynamics.py": "774eed9b675cbbcfae1340e7fd9af4fa3a21f18d",
+    "core/_legacy/compiled_group_projection.py": "609a501d6297c58c92bce46721d0900875865286",
+    "core/_legacy/compiled_plasticity.py": "c40f633bda0df0280c4ce575d1282ff77a5a163b",
+    "core/_legacy/delayed_pair_stdp.py": "4ef67397dff2d5faf791a16d4dab2f409b8c3d28",
+    "core/_legacy/delayed_three_factor_stdp.py": "adfae430d5df159c7eeaf1bf2ca40d6af9ae2976",
+    "core/_legacy/eligibility_traces.py": "6a687db1f50d78e02961207676db892510f0e917",
+    "core/_legacy/event_driven_conductance.py": "39083c69d1c43fac2da7ffea4b03de06c08fcab0",
+    "core/_legacy/event_driven_runtime.py": "66ea23039ce828317be477a5072314c3b3a34f1f",
+    "core/_legacy/heterogeneous_adex.py": "71fe334b904e7678f63a6080ca8026fb78310630",
+    "core/_legacy/heterogeneous_adex_circuit.py": "3b92c15fabad0d4a3fc01381b03932cc6d8d8ad2",
+    "core/_legacy/heterogeneous_adex_runtime_state.py": "510b953ed0242adbc8e6f0cd160a684f3d475378",
+    "core/_legacy/neuron_dynamics.py": "752e7b01f881c04ed00b516e99e15cddfd7f0de2",
+    "core/_legacy/prepared_heterogeneous_circuit.py": "fd9d11aba94fbc426e7a8bc8baf87106072c8cc3",
+    "core/_legacy/sparse_connectivity.py": "a7870d426d7cbbe99f3db9380be639b92d1fc54e",
+    "core/_legacy/synaptic_plasticity.py": "37a295d126c41af59dee604b85e8b0a0c85340ce",
+    "core/connectivity/__init__.py": "3a268510c1693681a3b52860a164d145247a2651",
+    "core/connectivity/sparse_connectivity.py": "00e0a046ca188e1f0fa1ac3db8c90cb02c7e17b6",
+    "core/dynamics/__init__.py": "8297da51dd6f8746130ca6de017f4f67b759cc3f",
+    "core/dynamics/adaptive_dynamics.py": "fc5ca48c763301601bfe5e7469962593b2a97818",
+    "core/dynamics/heterogeneous_adex.py": "f67ea2967343bb4ed25e7dec27a5fe2e2207b151",
+    "core/dynamics/heterogeneous_adex_circuit.py": "fb3f43d84ffed2abf0539391c293c72ab313eea0",
+    "core/dynamics/heterogeneous_adex_runtime_state.py": "52bd1333c10cc1ef9a26618acc44e408441bcfa6",
+    "core/dynamics/neuron_dynamics.py": "e9ae3a27b5de4c5f57a67decdbb4dacb05ab030b",
+    "core/execution/__init__.py": "6c76687cb0abccfdada099fd921caa1ccd6e152b",
+    "core/execution/compiled_dynamics.py": "d20587a3bb804570c445442f1ad84126957c7e9c",
+    "core/execution/compiled_group_projection.py": "751b0c602da47b8dc79fa6b073f5611f4b889ea0",
+    "core/execution/compiled_plasticity.py": "062a84da928db0c970c1ca035853cfffe3dc1976",
+    "core/execution/event_driven_conductance.py": "c0fdfdf641c552062060173bfd12af740253e2e7",
+    "core/execution/event_driven_runtime.py": "bb8e6b973d7e245d9459fcaae7f8705d25c157a9",
+    "core/execution/prepared_heterogeneous_circuit.py": "8445756e0846bda7d20be29759bc52af1ca4f2ed",
+    "core/plasticity/__init__.py": "e5be4a0bd3ebfa8dd30cb514f94d3e724a262757",
+    "core/plasticity/delayed_pair_stdp.py": "ec5261594801194559354843a10d519c747d7309",
+    "core/plasticity/delayed_three_factor_stdp.py": "563a2f8282c0aa63070a9d4de520f28c3773bc34",
+    "core/plasticity/eligibility_traces.py": "aa45d4da9692426f17f691990c74e4130fa3a62d",
+    "core/plasticity/synaptic_plasticity.py": "5a096c64e84ed4c38090d63c1a5881cdd636843a",
+    "core/state/__init__.py": "611654d7f130c5a3f7c8e987afeded9958fbedf8",
+    "core/state/brain_state.py": "daad017e904e8d639baf3877da8beafcd471f0e2",
+    "evaluation/__init__.py": "0283fa07b604aa69a6325556912cd9c1351a6526",
+    "evaluation/compact_active_learning_group_plan.py": "7826ad37959d09b542abd2ea24d0442514e8b840",
+    "evaluation/compact_active_learning_group_storage.py": "109732214692df2fd969846c2cb6e2a802d17712",
+    "evaluation/compact_graph_guard_plan.py": "801f0beae8b50244bf54fd2d84a2bc8e334d0581",
+    "evaluation/compact_graph_guard_storage.py": "9cec894afecec2a665cebf1c33641a59f448bc61",
+    "evaluation/fused_active_projection_benchmark.py": "94883ddf5702c17d7683a2f129dff5ace3b085ca",
+    "evaluation/heterogeneous_circuit_benchmark.py": "13702ea72861458b448cb37d8a41f476b9314a1e",
+    "evaluation/heterogeneous_learning_benchmark.py": "fc1a4f0192377a49c6b5b6a6ea555e819ad825e1",
+    "evaluation/heterogeneous_learning_scaling.py": "9b91e3439c87873b7d8d6715684f3b5cbb6bfa6c",
+    "evaluation/matched_neural_step_benchmark.py": "0e8b3d70e3d5e2e5975c9df6a861beef5cd65ea5",
+    "evaluation/compact_cpu_storage_measurement.py": "1fa2a840cc8d5ea9aea930e582a481ef89ea0e46",
+    "evaluation/compact_cpu_storage_measurement_plan.py": "1e28dfe515aa0d0938b143e2dd860e4f62eab50d",
+    "evaluation/prepared_delay_max_cache.py": "8d5b8e2b49d9f51e27fcd13be30bcce4585639fb",
+    "evaluation/prepared_delay_max_cache_plan.py": "6592d7e7c55d7aa5f8ade4b70f9cdd02cf4b1a2e",
+    "evaluation/prepared_delay_max_cache_measurement.py": "9ede58231080a13c63afc844c76b1d9ce2088922",
+    "evaluation/prepared_delay_max_cache_measurement_plan.py": "82ce5e51dd14689c50c931e81471f471e885c8d6",
+    "evaluation/prepared_delay_max_cache_measurement_receipt.py": "85b8dcf268da535821cdfc40d8de19d58b8be588",
+    "evaluation/learning_dynamics.py": "973c47cc080af9ecdba48254c414062305d0462c",
+    "evaluation/task_benchmark.py": "b632c49cd2b15d4300268aaa0e1b1eab58ee4249"
+  },
+  "new_hashes": {
+    "prepared_delay_max_cache_chunk_plan.py": "9c685632fed9666a319b8b3b237432891dadda8e6114336bac47ec747d6f649f",
+    "prepared_delay_max_cache_chunk_measurement.py": "b247b5020db2470b31ca35c256bddbae4ad0a44668d07b57929ca4c1834a5da7",
+    "prepared_delay_max_cache_chunk_receipt.py": "b957e1de3b1225ab8bae1d9f961042226dd4940bb48b61ca9c3646608455a0ee"
+  },
+  "environment_lock_sha256": "65bb776dd153179c784f7483867c246ef2cc1c7735ccd2a2bb2e2c158068a14f",
+  "runtime": {
+    "python": "3.12.16",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0",
+    "system": "Linux",
+    "release": "6.18.64",
+    "machine": "x86_64",
+    "processor": "unknown",
+    "cpu_threads": 1,
+    "torch_interop_threads": 4,
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_build": null,
+    "hip_build": null
+  },
+  "configuration": {
+    "neurons": 2048,
+    "edges": 32768,
+    "prefix": 8,
+    "horizon": 64,
+    "warmups": 2,
+    "repeats": 6,
+    "rows": [
+      [
+        "stress",
+        8
+      ],
+      [
+        "sparse",
+        32
+      ],
+      [
+        "stress",
+        32
+      ],
+      [
+        "sparse",
+        8
+      ]
+    ],
+    "total_outer_steps": 10016,
+    "internal_seconds": 180,
+    "outer_seconds": 240,
+    "rss_cap_bytes": 2147483648,
+    "spike_positions": 524288,
+    "analog_positions": 2097152,
+    "fresh_constructors": 64
+  },
+  "elapsed_ns": 73188861668,
+  "peak_rss_bytes": 331685888,
+  "rows": [
+    {
+      "regime": "stress",
+      "chunk": 8,
+      "steps": 2504,
+      "input_pins": {
+        "configuration_fingerprint": "76585a6e229bc0c1ec8c537aa8451e1f1513e4fa9dc2b4cc9c8e125d0ee7e143",
+        "full_stimulus_sha256": "17147fd4ea87ea5adfd06792b793a8d9fc5ed022ab0d86c18db3bd8027bf0848",
+        "full_reward_sha256": "4d096894fb2088a519582eb9240954c3a4bbbe4bb994ad1e5b4ec2655b4f8965",
+        "timed_stimulus_sha256": "5fe72128d5311c05cfb49cc595234189bd59725236f21870d9d84ab16cc34909",
+        "timed_reward_sha256": "b9777890a01d77926219c3f6af07655addcfbd37bfda730c5f5aa38a958a8b26",
+        "start_checkpoint_sha256": "b8fc634aa355438a2392619b34494e380e233d92aa7e114c12c80ac49c534547"
+      },
+      "graph_digest": "aafdf0be17df8ecdc7d797ea0e184140f01e426c869e06e4a4c8551a35b86c30",
+      "storage": {
+        "baseline": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        },
+        "candidate": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        }
+      },
+      "parity": {
+        "full_exact": true,
+        "reference_tolerances": true,
+        "cross_restore": true,
+        "inhibitory_unchanged": true,
+        "every_sample_final_and_start_checkpoint_exact": true,
+        "boundary_hashes": {
+          "16": "77e1ed50d0b9a66150b2f8c51e1fd660207827f1e5ba5eda851b4f97bf8efc7f",
+          "24": "a74768187d363b87617e0e7eab10490af2dfb9b17b442082ecfef16b8f10c9f9",
+          "32": "37011ce17b9eb2a8443ab464896e9d865227d8cd48533715eb0592c10579c58f",
+          "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+          "48": "06ec7496a14d3f5bccd0e63b8340c88a08b7db2411a3868d0988533f6e2e94f2",
+          "56": "2e2258973253420ea86e5c30dd87e280ba3d59d3409de376b0704b984320f1cd",
+          "64": "a368450cbcae9115bbc595b36ac7d412a9a260c2b3e74c14019449e9bebcc84e",
+          "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+        },
+        "activity": {
+          "emitted_spikes": 14336,
+          "changed_edges": 26189,
+          "arrival_nonzero": 32768,
+          "post_nonzero": 2048,
+          "eligibility_nonzero": 26189,
+          "incoming_max": 24,
+          "budget_nS": 6.0,
+          "reward_indices": [
+            13,
+            21,
+            29,
+            37,
+            45,
+            53,
+            61,
+            69
+          ],
+          "reward_values": [
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1
+          ]
+        },
+        "spikes_compared": 131072,
+        "analogs_compared": 524288
+      },
+      "diagnostics": {
+        "baseline": {
+          "scans": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "hits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 1572864,
+          "boundary_hashes": {
+            "16": "77e1ed50d0b9a66150b2f8c51e1fd660207827f1e5ba5eda851b4f97bf8efc7f",
+            "24": "a74768187d363b87617e0e7eab10490af2dfb9b17b442082ecfef16b8f10c9f9",
+            "32": "37011ce17b9eb2a8443ab464896e9d865227d8cd48533715eb0592c10579c58f",
+            "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+            "48": "06ec7496a14d3f5bccd0e63b8340c88a08b7db2411a3868d0988533f6e2e94f2",
+            "56": "2e2258973253420ea86e5c30dd87e280ba3d59d3409de376b0704b984320f1cd",
+            "64": "a368450cbcae9115bbc595b36ac7d412a9a260c2b3e74c14019449e9bebcc84e",
+            "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+          },
+          "graph_unchanged": true
+        },
+        "candidate": {
+          "scans": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 0,
+          "boundary_hashes": {
+            "16": "77e1ed50d0b9a66150b2f8c51e1fd660207827f1e5ba5eda851b4f97bf8efc7f",
+            "24": "a74768187d363b87617e0e7eab10490af2dfb9b17b442082ecfef16b8f10c9f9",
+            "32": "37011ce17b9eb2a8443ab464896e9d865227d8cd48533715eb0592c10579c58f",
+            "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+            "48": "06ec7496a14d3f5bccd0e63b8340c88a08b7db2411a3868d0988533f6e2e94f2",
+            "56": "2e2258973253420ea86e5c30dd87e280ba3d59d3409de376b0704b984320f1cd",
+            "64": "a368450cbcae9115bbc595b36ac7d412a9a260c2b3e74c14019449e9bebcc84e",
+            "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+          },
+          "graph_unchanged": true
+        }
+      },
+      "phase_order": [
+        "warmed",
+        "fresh"
+      ],
+      "timing": {
+        "warmed": {
+          "warmup_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "retained_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "stream_ns": 133645841,
+                "total_ns": 133645841
+              },
+              {
+                "stream_ns": 129413814,
+                "total_ns": 129413814
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 122178584,
+                "total_ns": 122178584
+              },
+              {
+                "stream_ns": 121662255,
+                "total_ns": 121662255
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "stream_ns": 132543918,
+                "total_ns": 132543918
+              },
+              {
+                "stream_ns": 140068845,
+                "total_ns": 140068845
+              },
+              {
+                "stream_ns": 134394922,
+                "total_ns": 134394922
+              },
+              {
+                "stream_ns": 132332769,
+                "total_ns": 132332769
+              },
+              {
+                "stream_ns": 131653184,
+                "total_ns": 131653184
+              },
+              {
+                "stream_ns": 134829519,
+                "total_ns": 134829519
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 124608041,
+                "total_ns": 124608041
+              },
+              {
+                "stream_ns": 119022761,
+                "total_ns": 119022761
+              },
+              {
+                "stream_ns": 120494563,
+                "total_ns": 120494563
+              },
+              {
+                "stream_ns": 126939481,
+                "total_ns": 126939481
+              },
+              {
+                "stream_ns": 123880022,
+                "total_ns": 123880022
+              },
+              {
+                "stream_ns": 122628262,
+                "total_ns": 122628262
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                132543918,
+                140068845,
+                134394922,
+                132332769,
+                131653184,
+                134829519
+              ],
+              "median_ns": 133469420.0,
+              "min_ns": 131653184,
+              "max_ns": 140068845,
+              "median_absolute_deviation_ns": 1248375.0,
+              "median_steps_per_second": 479.51058751884887
+            },
+            "candidate": {
+              "samples_ns": [
+                124608041,
+                119022761,
+                120494563,
+                126939481,
+                123880022,
+                122628262
+              ],
+              "median_ns": 123254142.0,
+              "min_ns": 119022761,
+              "max_ns": 126939481,
+              "median_absolute_deviation_ns": 2056739.0,
+              "median_steps_per_second": 519.2523266276926
+            },
+            "paired_ratios": [
+              1.0636867166541843,
+              1.1768240278008675,
+              1.1153608814698137,
+              1.042487080910627,
+              1.0627475025795523,
+              1.099497919981937
+            ],
+            "paired_median_ratio": 1.0815923183180607,
+            "candidate_wins": 6,
+            "candidate_slower": 0,
+            "ties": 0
+          }
+        },
+        "fresh": {
+          "warmup_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "retained_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "prep_ns": 76381522,
+                "restore_ns": 46421584,
+                "stream_ns": 130704242,
+                "total_ns": 253507348
+              },
+              {
+                "prep_ns": 72093380,
+                "restore_ns": 48005024,
+                "stream_ns": 138886852,
+                "total_ns": 258985256
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 183443851,
+                "restore_ns": 48523918,
+                "stream_ns": 124164461,
+                "total_ns": 356132230
+              },
+              {
+                "prep_ns": 88451179,
+                "restore_ns": 46691492,
+                "stream_ns": 123539458,
+                "total_ns": 258682129
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "prep_ns": 71484772,
+                "restore_ns": 46594375,
+                "stream_ns": 130284709,
+                "total_ns": 248363856
+              },
+              {
+                "prep_ns": 74384689,
+                "restore_ns": 47567594,
+                "stream_ns": 133852042,
+                "total_ns": 255804325
+              },
+              {
+                "prep_ns": 71909914,
+                "restore_ns": 50099085,
+                "stream_ns": 131082873,
+                "total_ns": 253091872
+              },
+              {
+                "prep_ns": 74913497,
+                "restore_ns": 50411997,
+                "stream_ns": 131271781,
+                "total_ns": 256597275
+              },
+              {
+                "prep_ns": 74774580,
+                "restore_ns": 70402822,
+                "stream_ns": 135333565,
+                "total_ns": 280510967
+              },
+              {
+                "prep_ns": 75733969,
+                "restore_ns": 47298048,
+                "stream_ns": 133175948,
+                "total_ns": 256207965
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 85703692,
+                "restore_ns": 46610499,
+                "stream_ns": 121495523,
+                "total_ns": 253809714
+              },
+              {
+                "prep_ns": 87487785,
+                "restore_ns": 49013146,
+                "stream_ns": 119750069,
+                "total_ns": 256251000
+              },
+              {
+                "prep_ns": 86810032,
+                "restore_ns": 46967277,
+                "stream_ns": 123145664,
+                "total_ns": 256922973
+              },
+              {
+                "prep_ns": 87550313,
+                "restore_ns": 49000759,
+                "stream_ns": 124964284,
+                "total_ns": 261515356
+              },
+              {
+                "prep_ns": 93315094,
+                "restore_ns": 47967960,
+                "stream_ns": 124016905,
+                "total_ns": 265299959
+              },
+              {
+                "prep_ns": 89297851,
+                "restore_ns": 48063253,
+                "stream_ns": 122926398,
+                "total_ns": 260287502
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                248363856,
+                255804325,
+                253091872,
+                256597275,
+                280510967,
+                256207965
+              ],
+              "median_ns": 256006145.0,
+              "min_ns": 248363856,
+              "max_ns": 280510967,
+              "median_absolute_deviation_ns": 1752701.5,
+              "median_steps_per_second": 249.99399916748092
+            },
+            "candidate": {
+              "samples_ns": [
+                253809714,
+                256251000,
+                256922973,
+                261515356,
+                265299959,
+                260287502
+              ],
+              "median_ns": 258605237.5,
+              "min_ns": 253809714,
+              "max_ns": 265299959,
+              "median_absolute_deviation_ns": 2632178.0,
+              "median_steps_per_second": 247.48145327103052
+            },
+            "paired_ratios": [
+              0.9785435399056476,
+              0.998256884851181,
+              0.9850885230103577,
+              0.9811939112286775,
+              1.0573351313635144,
+              0.9843268041352212
+            ],
+            "paired_median_ratio": 0.9847076635727894,
+            "candidate_wins": 1,
+            "candidate_slower": 5,
+            "ties": 0
+          }
+        }
+      }
+    },
+    {
+      "regime": "sparse",
+      "chunk": 32,
+      "steps": 2504,
+      "input_pins": {
+        "configuration_fingerprint": "76585a6e229bc0c1ec8c537aa8451e1f1513e4fa9dc2b4cc9c8e125d0ee7e143",
+        "full_stimulus_sha256": "08b814e92dd8e9a75d1f60faa1e8e01ee3eec9c23b3b86bdeb524fc49d25d864",
+        "full_reward_sha256": "4d096894fb2088a519582eb9240954c3a4bbbe4bb994ad1e5b4ec2655b4f8965",
+        "timed_stimulus_sha256": "710901774b4690e56c2b5c2c29d9cbc8a2fc22fdbeb3ed55ce88026604477f0c",
+        "timed_reward_sha256": "b9777890a01d77926219c3f6af07655addcfbd37bfda730c5f5aa38a958a8b26",
+        "start_checkpoint_sha256": "fdb72fb8854a4c0927e5075408837370d1e443ee7a8c7b818ae3aa45dbf4ab99"
+      },
+      "graph_digest": "aafdf0be17df8ecdc7d797ea0e184140f01e426c869e06e4a4c8551a35b86c30",
+      "storage": {
+        "baseline": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        },
+        "candidate": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        }
+      },
+      "parity": {
+        "full_exact": true,
+        "reference_tolerances": true,
+        "cross_restore": true,
+        "inhibitory_unchanged": true,
+        "every_sample_final_and_start_checkpoint_exact": true,
+        "boundary_hashes": {
+          "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+          "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+        },
+        "activity": {
+          "emitted_spikes": 441,
+          "changed_edges": 1469,
+          "arrival_nonzero": 7846,
+          "post_nonzero": 504,
+          "eligibility_nonzero": 1516,
+          "incoming_max": 24,
+          "budget_nS": 6.0,
+          "reward_indices": [
+            13,
+            21,
+            29,
+            37,
+            45,
+            53,
+            61,
+            69
+          ],
+          "reward_values": [
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1
+          ]
+        },
+        "spikes_compared": 131072,
+        "analogs_compared": 524288
+      },
+      "diagnostics": {
+        "baseline": {
+          "scans": [
+            6,
+            6
+          ],
+          "hits": [
+            0,
+            0
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 393216,
+          "boundary_hashes": {
+            "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+            "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+          },
+          "graph_unchanged": true
+        },
+        "candidate": {
+          "scans": [
+            0,
+            0
+          ],
+          "hits": [
+            6,
+            6
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 0,
+          "boundary_hashes": {
+            "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+            "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+          },
+          "graph_unchanged": true
+        }
+      },
+      "phase_order": [
+        "warmed",
+        "fresh"
+      ],
+      "timing": {
+        "warmed": {
+          "warmup_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "retained_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "stream_ns": 93485668,
+                "total_ns": 93485668
+              },
+              {
+                "stream_ns": 95156084,
+                "total_ns": 95156084
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 91184295,
+                "total_ns": 91184295
+              },
+              {
+                "stream_ns": 95249962,
+                "total_ns": 95249962
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "stream_ns": 97813360,
+                "total_ns": 97813360
+              },
+              {
+                "stream_ns": 98372023,
+                "total_ns": 98372023
+              },
+              {
+                "stream_ns": 110589493,
+                "total_ns": 110589493
+              },
+              {
+                "stream_ns": 115781260,
+                "total_ns": 115781260
+              },
+              {
+                "stream_ns": 95284944,
+                "total_ns": 95284944
+              },
+              {
+                "stream_ns": 95167567,
+                "total_ns": 95167567
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 95651558,
+                "total_ns": 95651558
+              },
+              {
+                "stream_ns": 95104797,
+                "total_ns": 95104797
+              },
+              {
+                "stream_ns": 95004411,
+                "total_ns": 95004411
+              },
+              {
+                "stream_ns": 94361556,
+                "total_ns": 94361556
+              },
+              {
+                "stream_ns": 92597938,
+                "total_ns": 92597938
+              },
+              {
+                "stream_ns": 92360501,
+                "total_ns": 92360501
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                97813360,
+                98372023,
+                110589493,
+                115781260,
+                95284944,
+                95167567
+              ],
+              "median_ns": 98092691.5,
+              "min_ns": 95167567,
+              "max_ns": 115781260,
+              "median_absolute_deviation_ns": 2866436.0,
+              "median_steps_per_second": 652.4441222004801
+            },
+            "candidate": {
+              "samples_ns": [
+                95651558,
+                95104797,
+                95004411,
+                94361556,
+                92597938,
+                92360501
+              ],
+              "median_ns": 94682983.5,
+              "min_ns": 92360501,
+              "max_ns": 95651558,
+              "median_absolute_deviation_ns": 695194.0,
+              "median_steps_per_second": 675.9398324198349
+            },
+            "paired_ratios": [
+              1.0226008028013511,
+              1.0343539558787975,
+              1.1640458778277147,
+              1.2269960872624863,
+              1.0290179895798544,
+              1.0303924942979683
+            ],
+            "paired_median_ratio": 1.0323732250883828,
+            "candidate_wins": 6,
+            "candidate_slower": 0,
+            "ties": 0
+          }
+        },
+        "fresh": {
+          "warmup_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "retained_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "prep_ns": 164925533,
+                "restore_ns": 47810852,
+                "stream_ns": 99444311,
+                "total_ns": 312180696
+              },
+              {
+                "prep_ns": 76365989,
+                "restore_ns": 49585721,
+                "stream_ns": 100339943,
+                "total_ns": 226291653
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 88358942,
+                "restore_ns": 47062040,
+                "stream_ns": 93006295,
+                "total_ns": 228427277
+              },
+              {
+                "prep_ns": 89313862,
+                "restore_ns": 48292919,
+                "stream_ns": 93667844,
+                "total_ns": 231274625
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "prep_ns": 75831153,
+                "restore_ns": 48401182,
+                "stream_ns": 97734551,
+                "total_ns": 221966886
+              },
+              {
+                "prep_ns": 74511921,
+                "restore_ns": 48433321,
+                "stream_ns": 95877789,
+                "total_ns": 218823031
+              },
+              {
+                "prep_ns": 76081640,
+                "restore_ns": 49605890,
+                "stream_ns": 108534352,
+                "total_ns": 234221882
+              },
+              {
+                "prep_ns": 77941077,
+                "restore_ns": 51838960,
+                "stream_ns": 96810758,
+                "total_ns": 226590795
+              },
+              {
+                "prep_ns": 74828950,
+                "restore_ns": 48762577,
+                "stream_ns": 97623344,
+                "total_ns": 221214871
+              },
+              {
+                "prep_ns": 74863723,
+                "restore_ns": 50539379,
+                "stream_ns": 99077398,
+                "total_ns": 224480500
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 89361033,
+                "restore_ns": 48293179,
+                "stream_ns": 93482584,
+                "total_ns": 231136796
+              },
+              {
+                "prep_ns": 86146021,
+                "restore_ns": 47492210,
+                "stream_ns": 93701014,
+                "total_ns": 227339245
+              },
+              {
+                "prep_ns": 94921105,
+                "restore_ns": 52733832,
+                "stream_ns": 100754990,
+                "total_ns": 248409927
+              },
+              {
+                "prep_ns": 93266547,
+                "restore_ns": 53314869,
+                "stream_ns": 95276471,
+                "total_ns": 241857887
+              },
+              {
+                "prep_ns": 90205327,
+                "restore_ns": 48919825,
+                "stream_ns": 95741053,
+                "total_ns": 234866205
+              },
+              {
+                "prep_ns": 92447702,
+                "restore_ns": 48590097,
+                "stream_ns": 93919233,
+                "total_ns": 234957032
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                221966886,
+                218823031,
+                234221882,
+                226590795,
+                221214871,
+                224480500
+              ],
+              "median_ns": 223223693.0,
+              "min_ns": 218823031,
+              "max_ns": 234221882,
+              "median_absolute_deviation_ns": 2687962.0,
+              "median_steps_per_second": 286.7079167980614
+            },
+            "candidate": {
+              "samples_ns": [
+                231136796,
+                227339245,
+                248409927,
+                241857887,
+                234866205,
+                234957032
+              ],
+              "median_ns": 234911618.5,
+              "min_ns": 227339245,
+              "max_ns": 248409927,
+              "median_absolute_deviation_ns": 5360545.5,
+              "median_steps_per_second": 272.4428889837988
+            },
+            "paired_ratios": [
+              0.9603269139371474,
+              0.9625396222284455,
+              0.9428845490542735,
+              0.936875773664557,
+              0.9418761247494079,
+              0.9554108599737504
+            ],
+            "paired_median_ratio": 0.949147704514012,
+            "candidate_wins": 0,
+            "candidate_slower": 6,
+            "ties": 0
+          }
+        }
+      }
+    },
+    {
+      "regime": "stress",
+      "chunk": 32,
+      "steps": 2504,
+      "input_pins": {
+        "configuration_fingerprint": "76585a6e229bc0c1ec8c537aa8451e1f1513e4fa9dc2b4cc9c8e125d0ee7e143",
+        "full_stimulus_sha256": "17147fd4ea87ea5adfd06792b793a8d9fc5ed022ab0d86c18db3bd8027bf0848",
+        "full_reward_sha256": "4d096894fb2088a519582eb9240954c3a4bbbe4bb994ad1e5b4ec2655b4f8965",
+        "timed_stimulus_sha256": "5fe72128d5311c05cfb49cc595234189bd59725236f21870d9d84ab16cc34909",
+        "timed_reward_sha256": "b9777890a01d77926219c3f6af07655addcfbd37bfda730c5f5aa38a958a8b26",
+        "start_checkpoint_sha256": "b8fc634aa355438a2392619b34494e380e233d92aa7e114c12c80ac49c534547"
+      },
+      "graph_digest": "aafdf0be17df8ecdc7d797ea0e184140f01e426c869e06e4a4c8551a35b86c30",
+      "storage": {
+        "baseline": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        },
+        "candidate": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        }
+      },
+      "parity": {
+        "full_exact": true,
+        "reference_tolerances": true,
+        "cross_restore": true,
+        "inhibitory_unchanged": true,
+        "every_sample_final_and_start_checkpoint_exact": true,
+        "boundary_hashes": {
+          "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+          "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+        },
+        "activity": {
+          "emitted_spikes": 14336,
+          "changed_edges": 26189,
+          "arrival_nonzero": 32768,
+          "post_nonzero": 2048,
+          "eligibility_nonzero": 26189,
+          "incoming_max": 24,
+          "budget_nS": 6.0,
+          "reward_indices": [
+            13,
+            21,
+            29,
+            37,
+            45,
+            53,
+            61,
+            69
+          ],
+          "reward_values": [
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1
+          ]
+        },
+        "spikes_compared": 131072,
+        "analogs_compared": 524288
+      },
+      "diagnostics": {
+        "baseline": {
+          "scans": [
+            6,
+            6
+          ],
+          "hits": [
+            0,
+            0
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 393216,
+          "boundary_hashes": {
+            "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+            "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+          },
+          "graph_unchanged": true
+        },
+        "candidate": {
+          "scans": [
+            0,
+            0
+          ],
+          "hits": [
+            6,
+            6
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 0,
+          "boundary_hashes": {
+            "40": "93f8108aa96e822f7464246c83f89ede8c8e753b324ccd07b6fbe03433eca1bd",
+            "72": "900a3046a94ec4c5172117d6775374dc8b7374c47b3658acc83931fd500ec04c"
+          },
+          "graph_unchanged": true
+        }
+      },
+      "phase_order": [
+        "fresh",
+        "warmed"
+      ],
+      "timing": {
+        "fresh": {
+          "warmup_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "retained_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "prep_ns": 73190727,
+                "restore_ns": 48237566,
+                "stream_ns": 107212056,
+                "total_ns": 228640349
+              },
+              {
+                "prep_ns": 73759455,
+                "restore_ns": 48065886,
+                "stream_ns": 109474069,
+                "total_ns": 231299410
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 88904213,
+                "restore_ns": 48560733,
+                "stream_ns": 107333470,
+                "total_ns": 244798416
+              },
+              {
+                "prep_ns": 89234391,
+                "restore_ns": 48184024,
+                "stream_ns": 107739030,
+                "total_ns": 245157445
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "prep_ns": 79724859,
+                "restore_ns": 48230384,
+                "stream_ns": 108921795,
+                "total_ns": 236877038
+              },
+              {
+                "prep_ns": 74638051,
+                "restore_ns": 48216373,
+                "stream_ns": 108617706,
+                "total_ns": 231472130
+              },
+              {
+                "prep_ns": 75040257,
+                "restore_ns": 48124835,
+                "stream_ns": 107057311,
+                "total_ns": 230222403
+              },
+              {
+                "prep_ns": 75037343,
+                "restore_ns": 48296203,
+                "stream_ns": 113886409,
+                "total_ns": 237219955
+              },
+              {
+                "prep_ns": 74201712,
+                "restore_ns": 48344867,
+                "stream_ns": 108952562,
+                "total_ns": 231499141
+              },
+              {
+                "prep_ns": 72976794,
+                "restore_ns": 47679102,
+                "stream_ns": 105840494,
+                "total_ns": 226496390
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 87187962,
+                "restore_ns": 50541582,
+                "stream_ns": 104322133,
+                "total_ns": 242051677
+              },
+              {
+                "prep_ns": 92056591,
+                "restore_ns": 55248401,
+                "stream_ns": 106938181,
+                "total_ns": 254243173
+              },
+              {
+                "prep_ns": 89861928,
+                "restore_ns": 49402032,
+                "stream_ns": 106144203,
+                "total_ns": 245408163
+              },
+              {
+                "prep_ns": 91033677,
+                "restore_ns": 49754584,
+                "stream_ns": 104197244,
+                "total_ns": 244985505
+              },
+              {
+                "prep_ns": 88839945,
+                "restore_ns": 47984433,
+                "stream_ns": 105708796,
+                "total_ns": 242533174
+              },
+              {
+                "prep_ns": 88350137,
+                "restore_ns": 47578580,
+                "stream_ns": 104288522,
+                "total_ns": 240217239
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                236877038,
+                231472130,
+                230222403,
+                237219955,
+                231499141,
+                226496390
+              ],
+              "median_ns": 231485635.5,
+              "min_ns": 226496390,
+              "max_ns": 237219955,
+              "median_absolute_deviation_ns": 3126239.0,
+              "median_steps_per_second": 276.4750385559021
+            },
+            "candidate": {
+              "samples_ns": [
+                242051677,
+                254243173,
+                245408163,
+                244985505,
+                242533174,
+                240217239
+              ],
+              "median_ns": 243759339.5,
+              "min_ns": 240217239,
+              "max_ns": 254243173,
+              "median_absolute_deviation_ns": 1678243.0,
+              "median_steps_per_second": 262.55404257033604
+            },
+            "paired_ratios": [
+              0.9786217593526526,
+              0.9104359706838618,
+              0.938120395775099,
+              0.9683020021939666,
+              0.9545050566979344,
+              0.9428814973599793
+            ],
+            "paired_median_ratio": 0.9486932770289569,
+            "candidate_wins": 0,
+            "candidate_slower": 6,
+            "ties": 0
+          }
+        },
+        "warmed": {
+          "warmup_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "retained_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "stream_ns": 105473831,
+                "total_ns": 105473831
+              },
+              {
+                "stream_ns": 106823187,
+                "total_ns": 106823187
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 104285478,
+                "total_ns": 104285478
+              },
+              {
+                "stream_ns": 104268222,
+                "total_ns": 104268222
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "stream_ns": 112155216,
+                "total_ns": 112155216
+              },
+              {
+                "stream_ns": 112532285,
+                "total_ns": 112532285
+              },
+              {
+                "stream_ns": 111211232,
+                "total_ns": 111211232
+              },
+              {
+                "stream_ns": 112384683,
+                "total_ns": 112384683
+              },
+              {
+                "stream_ns": 105868027,
+                "total_ns": 105868027
+              },
+              {
+                "stream_ns": 107171033,
+                "total_ns": 107171033
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 105772992,
+                "total_ns": 105772992
+              },
+              {
+                "stream_ns": 107250032,
+                "total_ns": 107250032
+              },
+              {
+                "stream_ns": 106529134,
+                "total_ns": 106529134
+              },
+              {
+                "stream_ns": 112026842,
+                "total_ns": 112026842
+              },
+              {
+                "stream_ns": 104977893,
+                "total_ns": 104977893
+              },
+              {
+                "stream_ns": 105174620,
+                "total_ns": 105174620
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                112155216,
+                112532285,
+                111211232,
+                112384683,
+                105868027,
+                107171033
+              ],
+              "median_ns": 111683224.0,
+              "min_ns": 105868027,
+              "max_ns": 112532285,
+              "median_absolute_deviation_ns": 775260.0,
+              "median_steps_per_second": 573.049359678227
+            },
+            "candidate": {
+              "samples_ns": [
+                105772992,
+                107250032,
+                106529134,
+                112026842,
+                104977893,
+                105174620
+              ],
+              "median_ns": 106151063.0,
+              "min_ns": 104977893,
+              "max_ns": 112026842,
+              "median_absolute_deviation_ns": 1037706.0,
+              "median_steps_per_second": 602.9143580031789
+            },
+            "paired_ratios": [
+              1.0603388812145922,
+              1.0492517615286119,
+              1.0439513382320371,
+              1.003194243393918,
+              1.0084792519125907,
+              1.018981889356957
+            ],
+            "paired_median_ratio": 1.031466613794497,
+            "candidate_wins": 6,
+            "candidate_slower": 0,
+            "ties": 0
+          }
+        }
+      }
+    },
+    {
+      "regime": "sparse",
+      "chunk": 8,
+      "steps": 2504,
+      "input_pins": {
+        "configuration_fingerprint": "76585a6e229bc0c1ec8c537aa8451e1f1513e4fa9dc2b4cc9c8e125d0ee7e143",
+        "full_stimulus_sha256": "08b814e92dd8e9a75d1f60faa1e8e01ee3eec9c23b3b86bdeb524fc49d25d864",
+        "full_reward_sha256": "4d096894fb2088a519582eb9240954c3a4bbbe4bb994ad1e5b4ec2655b4f8965",
+        "timed_stimulus_sha256": "710901774b4690e56c2b5c2c29d9cbc8a2fc22fdbeb3ed55ce88026604477f0c",
+        "timed_reward_sha256": "b9777890a01d77926219c3f6af07655addcfbd37bfda730c5f5aa38a958a8b26",
+        "start_checkpoint_sha256": "fdb72fb8854a4c0927e5075408837370d1e443ee7a8c7b818ae3aa45dbf4ab99"
+      },
+      "graph_digest": "aafdf0be17df8ecdc7d797ea0e184140f01e426c869e06e4a4c8551a35b86c30",
+      "storage": {
+        "baseline": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        },
+        "candidate": {
+          "group_projection": 0,
+          "global_projection": 270340,
+          "graph_guard_and_sign": 720896,
+          "canonical_graph": 688128,
+          "four_category_subtotal": 1679364
+        }
+      },
+      "parity": {
+        "full_exact": true,
+        "reference_tolerances": true,
+        "cross_restore": true,
+        "inhibitory_unchanged": true,
+        "every_sample_final_and_start_checkpoint_exact": true,
+        "boundary_hashes": {
+          "16": "109c6a30fb68b303b6dbfd7eaa035631b596bc3ea8b837fe36cbe2fcbdf2f2f5",
+          "24": "3f095e0a9bda21675bacbb0cc77db0992438371af841b7bb4eb6a46904c7c933",
+          "32": "81a4b35db4cfefd1b54fc72efa9aaddf4f4b09029d7748739a56672171f0278c",
+          "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+          "48": "024e2e741b146ffb25d48287fe029a98a71fa99ab4c17326e4054e96814a8741",
+          "56": "b9407780021538cb051385b25216da2e71f26eff1c09a4949c93d8ce9ee44b8f",
+          "64": "15d3540d3f57880a6d865d35d4f8993fe30e49030c15dd8739c610acf32ff96b",
+          "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+        },
+        "activity": {
+          "emitted_spikes": 441,
+          "changed_edges": 1469,
+          "arrival_nonzero": 7846,
+          "post_nonzero": 504,
+          "eligibility_nonzero": 1516,
+          "incoming_max": 24,
+          "budget_nS": 6.0,
+          "reward_indices": [
+            13,
+            21,
+            29,
+            37,
+            45,
+            53,
+            61,
+            69
+          ],
+          "reward_values": [
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1
+          ]
+        },
+        "spikes_compared": 131072,
+        "analogs_compared": 524288
+      },
+      "diagnostics": {
+        "baseline": {
+          "scans": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "hits": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 1572864,
+          "boundary_hashes": {
+            "16": "109c6a30fb68b303b6dbfd7eaa035631b596bc3ea8b837fe36cbe2fcbdf2f2f5",
+            "24": "3f095e0a9bda21675bacbb0cc77db0992438371af841b7bb4eb6a46904c7c933",
+            "32": "81a4b35db4cfefd1b54fc72efa9aaddf4f4b09029d7748739a56672171f0278c",
+            "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+            "48": "024e2e741b146ffb25d48287fe029a98a71fa99ab4c17326e4054e96814a8741",
+            "56": "b9407780021538cb051385b25216da2e71f26eff1c09a4949c93d8ce9ee44b8f",
+            "64": "15d3540d3f57880a6d865d35d4f8993fe30e49030c15dd8739c610acf32ff96b",
+            "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+          },
+          "graph_unchanged": true
+        },
+        "candidate": {
+          "scans": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hits": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "maxima": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "entries": 0,
+          "boundary_hashes": {
+            "16": "109c6a30fb68b303b6dbfd7eaa035631b596bc3ea8b837fe36cbe2fcbdf2f2f5",
+            "24": "3f095e0a9bda21675bacbb0cc77db0992438371af841b7bb4eb6a46904c7c933",
+            "32": "81a4b35db4cfefd1b54fc72efa9aaddf4f4b09029d7748739a56672171f0278c",
+            "40": "1f22b43513136905143cb1d8e6d29e0ed64e4871ef38b0d8170864bc58b8283f",
+            "48": "024e2e741b146ffb25d48287fe029a98a71fa99ab4c17326e4054e96814a8741",
+            "56": "b9407780021538cb051385b25216da2e71f26eff1c09a4949c93d8ce9ee44b8f",
+            "64": "15d3540d3f57880a6d865d35d4f8993fe30e49030c15dd8739c610acf32ff96b",
+            "72": "d031ed26fa1fed5aaad982e55a4e951519dd0b63b281edc9d3c814ec8ff94ef2"
+          },
+          "graph_unchanged": true
+        }
+      },
+      "phase_order": [
+        "fresh",
+        "warmed"
+      ],
+      "timing": {
+        "fresh": {
+          "warmup_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "retained_order": [
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "prep_ns": 73356577,
+                "restore_ns": 48210524,
+                "stream_ns": 117272310,
+                "total_ns": 238839411
+              },
+              {
+                "prep_ns": 75051855,
+                "restore_ns": 49660523,
+                "stream_ns": 117019799,
+                "total_ns": 241732177
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 91230133,
+                "restore_ns": 49389153,
+                "stream_ns": 109032313,
+                "total_ns": 249651599
+              },
+              {
+                "prep_ns": 91738141,
+                "restore_ns": 49090983,
+                "stream_ns": 108352797,
+                "total_ns": 249181921
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "prep_ns": 73137547,
+                "restore_ns": 51780773,
+                "stream_ns": 117844102,
+                "total_ns": 242762422
+              },
+              {
+                "prep_ns": 74723771,
+                "restore_ns": 54831468,
+                "stream_ns": 123399226,
+                "total_ns": 252954465
+              },
+              {
+                "prep_ns": 76969019,
+                "restore_ns": 49752302,
+                "stream_ns": 151954695,
+                "total_ns": 278676016
+              },
+              {
+                "prep_ns": 80713360,
+                "restore_ns": 50602324,
+                "stream_ns": 120661255,
+                "total_ns": 251976939
+              },
+              {
+                "prep_ns": 78102490,
+                "restore_ns": 49349694,
+                "stream_ns": 121210055,
+                "total_ns": 248662239
+              },
+              {
+                "prep_ns": 74502318,
+                "restore_ns": 50146407,
+                "stream_ns": 126790128,
+                "total_ns": 251438853
+              }
+            ],
+            "candidate": [
+              {
+                "prep_ns": 88805614,
+                "restore_ns": 50730448,
+                "stream_ns": 113083662,
+                "total_ns": 252619724
+              },
+              {
+                "prep_ns": 94824129,
+                "restore_ns": 49661524,
+                "stream_ns": 112532165,
+                "total_ns": 257017818
+              },
+              {
+                "prep_ns": 91173939,
+                "restore_ns": 48770239,
+                "stream_ns": 114300054,
+                "total_ns": 254244232
+              },
+              {
+                "prep_ns": 90310626,
+                "restore_ns": 57525033,
+                "stream_ns": 107242902,
+                "total_ns": 255078561
+              },
+              {
+                "prep_ns": 94995710,
+                "restore_ns": 50419529,
+                "stream_ns": 111825631,
+                "total_ns": 257240870
+              },
+              {
+                "prep_ns": 93248292,
+                "restore_ns": 55345644,
+                "stream_ns": 109823399,
+                "total_ns": 258417335
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                242762422,
+                252954465,
+                278676016,
+                251976939,
+                248662239,
+                251438853
+              ],
+              "median_ns": 251707896.0,
+              "min_ns": 242762422,
+              "max_ns": 278676016,
+              "median_absolute_deviation_ns": 2146113.0,
+              "median_steps_per_second": 254.26298108661638
+            },
+            "candidate": {
+              "samples_ns": [
+                252619724,
+                257017818,
+                254244232,
+                255078561,
+                257240870,
+                258417335
+              ],
+              "median_ns": 256048189.5,
+              "min_ns": 252619724,
+              "max_ns": 258417335,
+              "median_absolute_deviation_ns": 1498319.0,
+              "median_steps_per_second": 249.95294879833548
+            },
+            "paired_ratios": [
+              0.9609796818557208,
+              0.9841903840301064,
+              1.0960957257822863,
+              0.987840522590999,
+              0.9666513684236879,
+              0.9729953023468801
+            ],
+            "paired_median_ratio": 0.9785928431884933,
+            "candidate_wins": 1,
+            "candidate_slower": 5,
+            "ties": 0
+          }
+        },
+        "warmed": {
+          "warmup_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "retained_order": [
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ],
+            [
+              "candidate",
+              "baseline"
+            ],
+            [
+              "baseline",
+              "candidate"
+            ]
+          ],
+          "warmups": {
+            "baseline": [
+              {
+                "stream_ns": 123709759,
+                "total_ns": 123709759
+              },
+              {
+                "stream_ns": 122045586,
+                "total_ns": 122045586
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 113152894,
+                "total_ns": 113152894
+              },
+              {
+                "stream_ns": 110492479,
+                "total_ns": 110492479
+              }
+            ]
+          },
+          "retained": {
+            "baseline": [
+              {
+                "stream_ns": 124670468,
+                "total_ns": 124670468
+              },
+              {
+                "stream_ns": 123630419,
+                "total_ns": 123630419
+              },
+              {
+                "stream_ns": 118634017,
+                "total_ns": 118634017
+              },
+              {
+                "stream_ns": 119622319,
+                "total_ns": 119622319
+              },
+              {
+                "stream_ns": 118939468,
+                "total_ns": 118939468
+              },
+              {
+                "stream_ns": 122226340,
+                "total_ns": 122226340
+              }
+            ],
+            "candidate": [
+              {
+                "stream_ns": 110426790,
+                "total_ns": 110426790
+              },
+              {
+                "stream_ns": 111822125,
+                "total_ns": 111822125
+              },
+              {
+                "stream_ns": 111157342,
+                "total_ns": 111157342
+              },
+              {
+                "stream_ns": 110832642,
+                "total_ns": 110832642
+              },
+              {
+                "stream_ns": 107849460,
+                "total_ns": 107849460
+              },
+              {
+                "stream_ns": 111535311,
+                "total_ns": 111535311
+              }
+            ]
+          },
+          "distribution": {
+            "baseline": {
+              "samples_ns": [
+                124670468,
+                123630419,
+                118634017,
+                119622319,
+                118939468,
+                122226340
+              ],
+              "median_ns": 120924329.5,
+              "min_ns": 118634017,
+              "max_ns": 124670468,
+              "median_absolute_deviation_ns": 2137587.0,
+              "median_steps_per_second": 529.256604230334
+            },
+            "candidate": {
+              "samples_ns": [
+                110426790,
+                111822125,
+                111157342,
+                110832642,
+                107849460,
+                111535311
+              ],
+              "median_ns": 110994992.0,
+              "min_ns": 107849460,
+              "max_ns": 111822125,
+              "median_absolute_deviation_ns": 554260.5,
+              "median_steps_per_second": 576.6025912232149
+            },
+            "paired_ratios": [
+              1.1289875219591188,
+              1.1055989054044537,
+              1.0672620887246476,
+              1.079305851068677,
+              1.1028285908895603,
+              1.0958533123200778
+            ],
+            "paired_median_ratio": 1.0993409516048191,
+            "candidate_wins": 6,
+            "candidate_slower": 0,
+            "ties": 0
+          }
+        }
+      }
+    }
+  ]
+}
