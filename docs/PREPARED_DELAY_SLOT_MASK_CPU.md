@@ -18,8 +18,8 @@ The restricted constructor uses original owned preparation and learner
 superclass validation. Canonical prepared/default entry points are unchanged.
 
 Source reviewed against main a01b3ee3266c8db34fbb2c78f0987fe62a8efd52.
-The existing 28-source manifest has exact blob
-6592d7e7c55d7aa5f8ade4b70f9cdd02cf4b1a2e; all inputs and their scoped
+The existing 29-source manifest has exact blob
+6592d7e7c55d7aa5f8ade4b70f9cdd02cf4b1a2e; all 29 inputs and their scoped
 -text attributes were independently checked. The manifest test checks
 actual checkout byte identity on Linux, macOS and Windows, while AST
 comparison is independent of line-ending representation.

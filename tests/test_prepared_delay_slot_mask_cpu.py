@@ -27,7 +27,7 @@ class ManifestTests(unittest.TestCase):
         tree=ast.parse((ROOT/PLAN).read_text(encoding='utf-8'))
         values=[s.value for s in tree.body if isinstance(s,ast.Assign) and len(s.targets)==1
                 and isinstance(s.targets[0],ast.Name) and s.targets[0].id=='SOURCE_BLOBS']
-        self.assertEqual(len(values),1);pins=ast.literal_eval(values[0]);self.assertEqual(len(pins),28)
+        self.assertEqual(len(values),1);pins=ast.literal_eval(values[0]);self.assertEqual(len(pins),29)
         attrs=set((ROOT/'.gitattributes').read_text(encoding='utf-8').splitlines())
         self.assertIn(PLAN+' -text',attrs)
         for p,want in pins.items():
