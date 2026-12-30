@@ -76,7 +76,7 @@ def test_filter_can_find_unselected_dandi_catalog():
 
 def test_verified_human_pilot_not_claimed_as_integrated():
     records=filter_datasets(load_registry(),integration_status="acquired_verified_not_integrated")
-    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory", "allen-synphys-human-mouse", "flywire-shiu-v783-author-model", "osf-yw5vf-human-aal-probabilistic-tractography", "fish1-static-ten-hmi-analysis"}
+    assert {x["dataset_id"] for x in records}=={"dandi-000288-human-patchseq", "dandi-000337-human-neocortical-patchseq", "allen-brain-cell-atlas-human-whole-brain", "neuromorpho-human-allen-cng-pilot", "allen-human-l1-processed-patchseq-multimodal", "dandi-000630-human-l1-patchseq-raw", "dandi-001625-human-patchseq", "dandi-000142-human-patchseq", "dandi-000469-human-sternberg-working-memory", "allen-synphys-human-mouse", "flywire-shiu-v783-author-model", "osf-yw5vf-human-aal-probabilistic-tractography", "fish1-static-ten-hmi-analysis", "hemibrain-v12-traced-adjacencies"}
     flywire=next(x for x in records if x["dataset_id"]=="flywire-shiu-v783-author-model")
     assert flywire["species"]==["Drosophila melanogaster"]
     records=[x for x in records if x["dataset_id"]=="dandi-000288-human-patchseq"]
@@ -384,3 +384,15 @@ def test_bounded_actual_source_pilots_remain_distinct_and_not_integrated():
     assert b["hmi_unique_workbook_ids"] == 999
     assert b["hmi_direction_pair_overlap"] == 2
     assert all(not r["biological_validation_established"] and not r["model_promotion"] for r in (a, b))
+
+
+def test_hemibrain_static_connectome_is_not_biological_validation():
+    r = next(x for x in load_registry()["datasets"] if x["dataset_id"] == "hemibrain-v12-traced-adjacencies")
+    p, s = r["pilot_acquisition"], r["structural_transport"]
+    assert r["integration_status"] == "acquired_verified_not_integrated"
+    assert p["source_integrity_pass"] and p["structural_qc_pass"]
+    assert p["total_synapses"] == p["primary_roi_synapses"] == 14329229
+    assert p["duplicate_nodes_edges_roi"] == 0
+    assert s["kc_count"] * s["mbon_count"] == s["possible_each_direction"]
+    assert s["selected_nodes"] == 80 and s["topology_comparisons"] == 52480
+    assert not s["biological_validation_established"] and not s["model_promotion"]

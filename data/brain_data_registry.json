@@ -3531,6 +3531,96 @@
         "frozen_manifest": "data/empirical/fish1_static/frozen_manifest.json",
         "qc_report": "data/empirical/fish1_static/actual_structural_qc.json"
       }
+    },
+    {
+      "dataset_id": "hemibrain-v12-traced-adjacencies",
+      "display_name": "Hemibrain v1.2 — non-cropped traced neuron adjacency export",
+      "source_kind": "dataset",
+      "species": [
+        "Drosophila melanogaster"
+      ],
+      "brain_regions": [
+        "adult fly hemibrain; exported non-cropped traced neurons",
+        "mushroom body Kenyon cells and output neurons (source type prefixes)"
+      ],
+      "spatial_scale": "micro",
+      "modalities": [
+        "electron microscopy",
+        "static synaptic adjacency",
+        "cell-type annotations"
+      ],
+      "data_types": [
+        "directed neuron pairs",
+        "synapse counts",
+        "primary ROI counts",
+        "source neuron type and instance labels"
+      ],
+      "temporal_resolution": {
+        "available": false,
+        "description": "Static EM reconstruction; no neuronal activity, synaptic efficacy or delay."
+      },
+      "source_url": "https://www.janelia.org/project-team/flyem/hemibrain/",
+      "access_mode": "public_download",
+      "license": {
+        "status": "verified_for_release",
+        "label": "CC BY",
+        "notes": "Janelia's Hemibrain page explicitly identifies the data as CC-BY. Preserve attribution to Janelia FlyEM and Scheffer et al. (eLife 2020, DOI 10.7554/eLife.57443). No raw redistribution in this repository; check exact license version if needed."
+      },
+      "simulator_roles": [
+        "candidate insect structural microcircuit topology",
+        "observed directed adjacency and Boolean transport validation"
+      ],
+      "integration_status": "acquired_verified_not_integrated",
+      "priority": "high",
+      "limitations": [
+        "Non-cropped traced neuron export, not the entire fly brain and not human tissue.",
+        "Source type string prefixes KC and MBON are descriptive grouping rules; unknown types are not imputed.",
+        "Synapse multiplicity is an anatomical contact count, not a synaptic weight, E/I sign, delay or physiological measurement.",
+        "Selected 80-neuron induced circuit uses frozen hash ranking; Boolean transport and restore are synthetic numerical tests, not biological activity or learning.",
+        "No biological validation, runtime integration or model promotion."
+      ],
+      "source_release": "Hemibrain v1.2 static generation 1608664696223156, acquired 2026-12-30",
+      "pilot_acquisition": {
+        "source_archive": "https://storage.googleapis.com/hemibrain/v1.2/exported-traced-adjacencies-v1.2.tar.gz",
+        "generation": "1608664696223156",
+        "files_verified": 1,
+        "bytes": 45872577,
+        "md5": "ec1e076d15442f368fa5978b00f4a61c",
+        "sha256": "07d8946eb0c4e3a5cb23d5769c9817847494f9fcadbc0ca239eed7bbd5555cf7",
+        "crc32c_verified": true,
+        "source_integrity_pass": true,
+        "structural_qc_pass": true,
+        "neurons": 21739,
+        "directed_pairs": 3550403,
+        "total_synapses": 14329229,
+        "primary_roi_rows": 4259624,
+        "primary_roi_labels": 62,
+        "primary_roi_synapses": 14329229,
+        "duplicate_nodes_edges_roi": 0,
+        "unknown_type": 2016,
+        "unknown_instance": 416,
+        "biological_validation_established": false,
+        "model_promotion": false
+      },
+      "structural_transport": {
+        "kc_count": 1927,
+        "mbon_count": 68,
+        "possible_each_direction": 131036,
+        "kc_to_mbon_pairs": 30496,
+        "mbon_to_kc_pairs": 3698,
+        "kc_to_mbon_contacts": 317567,
+        "mbon_to_kc_contacts": 5307,
+        "selected_nodes": 80,
+        "selected_pairs": 757,
+        "selected_kc_to_mbon_pairs": 299,
+        "selected_mbon_to_kc_pairs": 16,
+        "topology_comparisons": 52480,
+        "reversed_control_comparisons": 52480,
+        "edge_free_control_comparisons": 52480,
+        "biological_validation_established": false,
+        "model_promotion": false,
+        "actual_report": "evaluation/results/hemibrain_kc_mbon_20261230.json"
+      }
     }
   ],
   "discovery_metadata": {
