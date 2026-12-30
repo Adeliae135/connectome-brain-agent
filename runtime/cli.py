@@ -5,7 +5,7 @@ import argparse
 import asyncio
 import logging
 
-from core.runtime import select_device
+from core.runtime_support.runtime import select_device
 from effectors.action_executor import MotorActionExecutor
 from evolution.neurogenesis import StructuralPlasticityManager
 from evolution.persistence import BrainPersistenceManager
