@@ -360,3 +360,6 @@ tests/test_human_trial_threshold_mixture.py -text
 docs/HUMAN_TRIAL_THRESHOLD_MIXTURE_TRAIN_PROTOCOL.md -text
 data/empirical/human_patchseq/additional_active.py -text
 scripts/human_multiprotocol_anchor_diagnostic.py -text
+evaluation/native_cuda_scaled_shard.py -text
+evaluation/native_learning_long_chunk_plan.py -text
+evaluation/results/native_cuda_target_major_learning_t4_qc_20261230.json -text
