@@ -1671,3 +1671,5 @@ Actual free Tesla T4 #436 exact HEAD `08961d2bfe86da730ebed0f62b72f5bb0c48be2f` 
 ### 131K horizon 1024 final chunk-length extension
 
 Explicit `--neurons 131072 --steps 1024` compares compiled512, active256, active512 with signed reward and the same native module. Full independent reference, analog traces and checkpoint/restoration retained. Larger conservative memory estimate before execution, unchanged 10M state cap. Prior 65K/131K experiments remain selectable. Five matched samples. If gain stalls, prioritize memory traffic and kernel engineering rather than indefinitely extending horizon. Actual free CUDA gate pending.
+
+The 131K/1024 candidate is now isolated in `evaluation.native_cuda_learning_131k1024_runner` (with its matching additive plan, benchmark and tests). The previously measured and pinned long-chunk implementation, test module and original native kernel remain unchanged. The archived 512-step evidence is historical; it does not qualify the new checkout or the 1024-step candidate. Only the existing external actual-GPU protocol can qualify the new candidate.
