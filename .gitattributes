@@ -365,3 +365,4 @@ evaluation/native_learning_long_chunk_plan.py -text
 evaluation/results/native_cuda_target_major_learning_t4_qc_20261230.json -text
 evaluation/page_bitmap_weight_storage.py -text
 evaluation/page_bitmap_checkpoint_boundary.py -text
+scripts/procedural_block_overlay.py -text
