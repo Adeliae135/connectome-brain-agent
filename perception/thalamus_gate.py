@@ -101,3 +101,20 @@ class ThalamusAttentionGate(nn.Module):
                 torch.linalg.vector_norm(fused - prev_state, dim=-1).mean().item()
             )
         return fused, weights, surprise
+
+    def forward_spiking(self, screen_emb, camera_emb, audio_emb, *,
+                        modality_mask, circuit_gate, session_id, initial_state=None):
+        """Explicit offline fixed-circuit research path; normal forward is unchanged.
+
+        Returns a separate SpikingGateResult with actual circuit-derived fusion
+        or an explicit abstention, plus caller-owned channel state. No default
+        agent, daemon, or action path selects this method automatically.
+        """
+        from perception.spiking_thalamic_gate import FixedSpikingThalamicGate
+
+        if not isinstance(circuit_gate, FixedSpikingThalamicGate):
+            raise TypeError("expected FixedSpikingThalamicGate")
+        return circuit_gate.advance(
+            self, (screen_emb, camera_emb, audio_emb), modality_mask,
+            session_id=session_id, initial_state=initial_state,
+        )

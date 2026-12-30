@@ -376,4 +376,24 @@ class SensoryAgentCoordinator(nn.Module):
         )
 
 
+    @torch.no_grad()
+    def project_signals_through_spiking_gate(
+        self, signals, *, circuit_gate, session_id, initial_state=None,
+    ):
+        """Explicit offline encoder-to-fixed-circuit fusion, never the live agent step.
+
+        Reuse existing provenance/shape checks and validity mask. Return the
+        actual spiking gate result without training, capturing sensors,
+        publishing predictions, or executing an agent action.
+        """
+        if self._plasticity_runtime is not None:
+            raise ValueError("fixed spiking fusion requires projection plasticity disabled")
+        channels, mask, _ = self.project_signals(signals)
+        return self._agent.thalamus.forward_spiking(
+            channels[:, 0, :], channels[:, 1, :], channels[:, 2, :],
+            modality_mask=mask, circuit_gate=circuit_gate, session_id=session_id,
+            initial_state=initial_state,
+        )
+
+
 __all__ = ["SensoryAgentCoordinator", "SensoryAgentStep"]
