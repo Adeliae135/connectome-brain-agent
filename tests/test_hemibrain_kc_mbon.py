@@ -1,7 +1,11 @@
-import unittest,tempfile
+import unittest,tempfile,sys
+from unittest.mock import patch
 from pathlib import Path
 import evaluation.hemibrain_kc_mbon as m
 class T(unittest.TestCase):
+ def test_offline_cli_fails_closed_without_posix_resource(self):
+  with patch.dict(sys.modules,{'resource':None}):
+   with self.assertRaisesRegex(RuntimeError,'offline screen requires POSIX resource limits'):m.main(None,None)
  def test_chain(self):
   p={(0,1),(1,2)};D,S=m.structures(3,p);expected=[(True,False,False),(False,True,False),(False,False,True),(False,False,False),(False,False,False)];self.assertEqual(m.trace(expected[0],m.dense,D),expected);self.assertEqual(m.trace(expected[0],m.sparse,S),expected);self.assertEqual(m.compare(3,p,{0}),120)
  def test_reverse_empty(self):

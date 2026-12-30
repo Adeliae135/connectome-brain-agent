@@ -58,3 +58,9 @@ The test suite operates on fabricated data only; no CI download. The offline
 source-screen CLI is research-only, expects the prior validated private local
 source directory and a separately frozen execution packet, and is not
 called by runtime code.
+
+Portability note: the measured offline screen ran on POSIX using the original
+worker blob `091b18fb5df5cf3ef64325548363e6e7c7eee1a2` from the first #615
+commit. The portable test-only module no longer imports POSIX `resource` at
+import time; the offline CLI fails closed without those resource limits. The
+actual screen was not repeated and its recorded source/result is unchanged.

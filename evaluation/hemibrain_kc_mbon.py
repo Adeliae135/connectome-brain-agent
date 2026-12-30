@@ -1,5 +1,5 @@
 """Observed Hemibrain v1.2 structural counts; synthetic Boolean transport only."""
-import csv,hashlib,json,sys,resource,time,socket
+import csv,hashlib,json,sys,time,socket
 from pathlib import Path
 N,E,W=21739,3550403,14329229
 SIZE=45872577;SHA='07d8946eb0c4e3a5cb23d5769c9817847494f9fcadbc0ca239eed7bbd5555cf7'
@@ -58,6 +58,9 @@ def graph(neurons,edges,n,e,w,budget):
  K={ix[i] for i in kc if i in ix};den=len(kc)*len(mb)
  return {'kc_count':len(kc),'mbon_count':len(mb),'possible_each_direction':den,'kc_to_mbon_pairs':fp,'mbon_to_kc_pairs':rp,'kc_to_mbon_contacts':fw,'mbon_to_kc_contacts':rw,'forward_pair_rate':fp/den if den else None,'reverse_pair_rate':rp/den if den else None,'selected_kc_count':len(K),'selected_mbon_count':len(selected)-len(K),'selected_nodes':len(selected),'selected_pairs':len(induced),'selected_kc_to_mbon_pairs':sum(a in K and b not in K for a,b in induced),'selected_mbon_to_kc_pairs':sum(a not in K and b in K for a,b in induced),'subgraph_sha256':h.hexdigest()},set(induced),K
 def main(root,freeze):
+ # The offline acquisition screen is POSIX-only; fabricated tests are portable.
+ try:import resource
+ except ImportError:raise RuntimeError('offline screen requires POSIX resource limits') from None
  f=json.loads(freeze.read_text());need(f['worker_sha256']==hashfile(Path(__file__).resolve()) and f['test_sha256']==hashfile(freeze.parent/'test_hemibrain_kc_mbon.py') and f['synthetic_sha256']==hashfile(freeze.parent/'synthetic.txt') and f['source_sha256']==SHA and f['source_bytes']==SIZE,'freeze')
  def deny(*a,**k):raise ValueError('network_denied')
  socket.socket.connect=deny;socket.socket.connect_ex=deny;socket.create_connection=deny;socket.getaddrinfo=deny;resource.setrlimit(resource.RLIMIT_CPU,(120,120));resource.setrlimit(resource.RLIMIT_CORE,(0,0));t0=time.monotonic()
