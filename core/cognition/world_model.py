@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -37,6 +39,29 @@ class LatentWorldModelAndACC(nn.Module):
         return best_act, best_next, best_val
 
     def compute_prediction_error(self, predicted_state: torch.Tensor, actual_next_state: torch.Tensor) -> float:
+        """Compare an observed latent with its exactly aligned prior prediction.
+
+        A missing pair supplies no prediction error, as before. Never allow a
+        stale batch/hidden shape or implicit dtype conversion to stand in for
+        an observed transition. The existing scalar MSE is also the only
+        device-to-host reduction: a nonfinite operand or an overflowing
+        squared difference cannot yield a finite nonempty MSE.
+        """
         if predicted_state is None or actual_next_state is None:
             return 0.0
-        return F.mse_loss(predicted_state, actual_next_state).item()
+        if not torch.is_tensor(predicted_state) or not torch.is_tensor(actual_next_state):
+            raise TypeError("prediction and observation must be tensors")
+        if not predicted_state.is_floating_point() or not actual_next_state.is_floating_point():
+            raise TypeError("prediction and observation must be floating-point tensors")
+        if predicted_state.shape != actual_next_state.shape:
+            raise ValueError("prediction and observation shapes must match exactly")
+        if predicted_state.device != actual_next_state.device:
+            raise ValueError("prediction and observation must be on the same device")
+        if predicted_state.dtype != actual_next_state.dtype:
+            raise ValueError("prediction and observation must have the same dtype")
+        if predicted_state.numel() == 0:
+            raise ValueError("prediction and observation must not be empty")
+        error = F.mse_loss(predicted_state, actual_next_state).item()
+        if not math.isfinite(error):
+            raise ValueError("prediction error must be finite")
+        return error
