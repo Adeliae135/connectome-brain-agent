@@ -336,7 +336,10 @@ def test_frozen_evaluation_uses_normal_fixed_trace_and_fresh_state_no_training_m
     ev=FrozenEvaluator(seal,c,spec,authority=auth)
     assert ev.descriptor==expected_descriptor and ev.phase=='IDLE'
     calls=spy_fixed(monkeypatch)
-    first=ev.run_case(queries[0],currents['case-0'],evaluation_token=tokens['case-0'])
+    first_token=tokens['case-0']
+    assert first_token is not None
+    first=ev.run_case(queries[0],currents['case-0'],evaluation_token=first_token)
+    assert tokens['case-0'] is None
     assert first.receipt.trace_digest==trace_payload_id(first.trace,4,3)
     pristine={k:v.clone() for k,v in first.trace.items()}
     first.trace['voltage_mV'][0,0,0]+=1.  # returned caller-owned copy only
@@ -352,8 +355,10 @@ def test_frozen_evaluation_uses_normal_fixed_trace_and_fresh_state_no_training_m
     assert set(asdict(second.receipt))=={'request_digest','descriptor_digest','trace_digest',
                                        'fixed_state_digest','steps','digest'}
     with pytest.raises(ValueError,match='frozen case replay or budget'):
-        ev.run_case(queries[0],currents['case-0'],evaluation_token=tokens['case-0'])
-    assert ev.phase=='TERMINAL' and len(calls)==2 and len(training)==3
+        ev.run_case(queries[0],currents['case-0'],evaluation_token=first_token)
+    assert ev.phase=='TERMINAL' and len(calls)==auth.admit_calls==auth.complete_calls==2 and len(training)==3
+    assert tokens['case-0'] is None and len(auth.completed)==2
+    assert exact(l.snapshot(),before) and exact((a.anchor,a.record),before)
 
 
 def test_wrong_role_observation_or_unauthorized_eval_refuse_before_simulation(monkeypatch):
