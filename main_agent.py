@@ -120,6 +120,20 @@ class FullConnectomeAGIAgent(nn.Module):
         result = (self.tokenizer.decode(gen_ids), h, ssm_state)
         return (*result, cortex_state) if return_cortex_state else result
 
+    def step_encoded_spiking(self, coordinator, signals, *, circuit_gate, session_id,
+                             continuation=None, initial_gate_state=None):
+        """Opt-in offline encoded-sensory to fixed-SNN to actual ANN cortex.
+
+        Separate proposal-free research boundary. Normal step(), text, daemon,
+        checkpoint schema and motor paths are unchanged.
+        """
+        from perception.spiking_cortex_bridge import advance_fixed_spiking_cortex
+        return advance_fixed_spiking_cortex(
+            self, coordinator, signals, circuit_gate=circuit_gate,
+            session_id=session_id, continuation=continuation,
+            initial_gate_state=initial_gate_state,
+        )
+
     @torch.no_grad()
     def step(
         self, s_emb, c_emb, a_emb, text_ctx=None, prev_s=None, prev_p=None,
