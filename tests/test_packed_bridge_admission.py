@@ -102,7 +102,13 @@ class PackedAdmissionTests(TestCase):
         for name, pin in PINS.items():
             with self.subTest(name=name):
                 raw = (root / name).read_bytes()
-                self.assertEqual(sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest(), pin)
+                # The unmarked packed reader may receive the exact CRLF checkout
+                # of its pinned LF blob on Windows. Other dependencies are -text.
+                digest = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+                allowed = (pin,)
+                if name == "scripts/packed_bridge_reader.py":
+                    allowed += ("8a7da968586e15c68a0b0f4c21b1d8b57450aa33",)
+                self.assertIn(digest, allowed)
 
     def test_valid_empty_reversion_and_exact_fp32_words(self):
         m = fixture()
