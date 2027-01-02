@@ -368,3 +368,17 @@ evaluation/page_bitmap_checkpoint_boundary.py -text
 scripts/procedural_block_overlay.py -text
 scripts/procedural_bridge_manifest.py -text
 evaluation/fixed_cpu_storage_inventory.py -text
+
+# Preserve exact byte-pinned paired OU MPS candidate inputs across checkouts.
+.github/workflows/native-sealed-ou-mps-paired-v1.yml -text
+evaluation/mps_paired_component/launch_paired.py -text
+evaluation/mps_paired_component/paired_ou.py -text
+evaluation/mps_paired_component/source_pins.py -text
+evaluation/mps_paired_component/test_launch_paired.py -text
+evaluation/mps_paired_component/test_paired_ou.py -text
+evaluation/mps_paired_component/wheels-darwin-arm64.txt -text
+
+# Preserve exact archived CUDA evidence source bytes across checkouts.
+evaluation/evidence/ce_t4_20270101/ce_active_projection.cu -text
+evaluation/evidence/ce_t4_20270101/ce_native_learning.cu -text
+evaluation/evidence/ce_t4_20270101/ce_snn_toy.cu -text

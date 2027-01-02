@@ -1,0 +1,109 @@
+name: Sealed OU resident eager paired MPS candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      dispatch_revision:
+        description: Exact independently reviewed main workflow commit
+        required: true
+        type: string
+      admission_json:
+        description: Canonical externally reserved one-use admission (public metadata only)
+        required: true
+        type: string
+      admission_sha256:
+        description: Exact SHA-256 of canonical admission JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sealed-ou-resident-eager-paired-v1
+  cancel-in-progress: false
+
+jobs:
+  paired-component:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'Adeliae135/connectome-brain-agent' && github.event.repository.visibility == 'public' && github.event.repository.private == false && github.run_attempt == 1 && inputs.dispatch_revision == github.sha }}
+    runs-on: macos-15
+    timeout-minutes: 8
+    env:
+      PYTORCH_ENABLE_MPS_FALLBACK: "0"
+      PYTORCH_MPS_FAST_MATH: "0"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      PYTHONPATH: ""
+      PYTHONOPTIMIZE: "0"
+      PYTHONNOUSERSITE: "1"
+      PIP_CONFIG_FILE: /dev/null
+    steps:
+      - name: Verify event and public standard scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == "Adeliae135/connectome-brain-agent" ]]
+          [[ "$GITHUB_REPOSITORY_ID" == "1499208929" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
+          [[ "$GITHUB_RUN_ATTEMPT" == "1" ]]
+          [[ "$RUNNER_OS" == "macOS" && "$RUNNER_ARCH" == "ARM64" ]]
+          jq -e --arg rev "$GITHUB_SHA" '.repository.id == 1499208929 and .repository.private == false and .repository.visibility == "public" and .inputs.dispatch_revision == $rev' "$GITHUB_EVENT_PATH" >/dev/null
+      - name: Checkout exact reviewed workflow revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: paired-current
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Checkout immutable original component
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 19ff95f1519c5ab039504d04bc201d691a461721
+          path: paired-reference
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Set up pinned ARM64 Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12.10"
+          architecture: arm64
+      - name: Verify source, launcher and external admission bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$GITHUB_WORKSPACE/paired-current/evaluation/mps_paired_component"
+          [[ "$(shasum -a 256 "$C/launch_paired.py" | cut -d' ' -f1)" == "43e6ccbacfd826a70e4ef7ece05c78760fc40fc4acb3bc0d61c46acb767ce821" ]]
+          python -I -S -B "$C/launch_paired.py" preflight
+      - name: Fresh isolated exact binary wheels
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          C="$GITHUB_WORKSPACE/paired-current/evaluation/mps_paired_component"
+          W="$RUNNER_TEMP/sealed-ou-paired-v1"
+          [[ ! -e "$W" ]]
+          mkdir "$W" "$W/wheelhouse"
+          python -I -B -m venv "$W/venv"
+          # One package-file limit as a download guard; exact total is checked before install.
+          # POSIX bash ulimit -f units are 1024-byte blocks on this shell.
+          (
+            ulimit -f 163840
+            "$W/venv/bin/python" -I -B -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir --retries 0 --timeout 30 --quiet download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --require-hashes --dest "$W/wheelhouse" -r "$C/wheels-darwin-arm64.txt"
+          )
+          python -I -S -B "$C/launch_paired.py" wheelhouse
+          "$W/venv/bin/python" -I -B -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir --quiet install --no-index --find-links "$W/wheelhouse" --no-deps --only-binary=:all: --require-hashes --force-reinstall -r "$C/wheels-darwin-arm64.txt"
+          "$W/venv/bin/python" -I -B -m pip --isolated --disable-pip-version-check check
+      - name: Single bounded paired CPU and MPS component receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$GITHUB_WORKSPACE/paired-current/evaluation/mps_paired_component"
+          python -I -S -B "$C/launch_paired.py" supervise
