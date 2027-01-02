@@ -20,14 +20,14 @@ def methods_for_steps(steps):
 
 
 def conditions(steps=STEPS,neurons=NEURONS):
-    if neurons!=NEURONS and (neurons,steps)!=(LARGE_NEURONS,EXTENDED_STEPS):
+    if neurons!=NEURONS and not (neurons==LARGE_NEURONS and steps in (EXTENDED_STEPS,LONGER_STEPS)):
         raise ValueError("outside bounded learning size/horizon")
     return {"neurons":neurons,"steps":steps,"edges":neurons*16,
             "activity_regime":"stress","learning":"competitive","method_chunks":methods_for_steps(steps)}
 
 
 def planning_bytes(neurons,steps,chunk,edges,delay):
-    if ((neurons!=NEURONS and (neurons,steps)!=(LARGE_NEURONS,EXTENDED_STEPS))
+    if ((neurons!=NEURONS and not (neurons==LARGE_NEURONS and steps in (EXTENDED_STEPS,LONGER_STEPS)))
             or (edges,delay)!=(neurons*16,4) or steps not in (STEPS,EXTENDED_STEPS,LONGER_STEPS)
             or chunk not in methods_for_steps(steps).values()):
         raise ValueError("outside bounded long learning chunk plan")
