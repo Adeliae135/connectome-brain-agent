@@ -190,6 +190,13 @@ def compare_thalamic_shadow(snapshot, thalamus, spec, *, shadow_session_id, prio
     The caller supplies a pristine fixed specification, not a prepared gate.
     Trusted serial execution only; no mutation or Python monkeypatching.
     """
+    return _compare_thalamic_shadow(snapshot, thalamus, spec, shadow_session_id=shadow_session_id,
+                                    prior_shadow=prior_shadow)
+
+
+@torch.no_grad()
+def _compare_thalamic_shadow(snapshot, thalamus, spec, *, shadow_session_id,
+                             prior_shadow=None, fixture=None):
     if (type(snapshot) is not ReplaySnapshot or type(spec) is not FixedReplaySpec
             or type(spec.configuration) is not HeterogeneousCircuitConfiguration):
         raise ValueError("explicit replay snapshot and pristine fixed specification required")
@@ -210,7 +217,10 @@ def compare_thalamic_shadow(snapshot, thalamus, spec, *, shadow_session_id, prio
     manifest, _ = _record(gate, fresh)
     if manifest["purpose"] != "manufactured_input_fixed_gate":
         raise ValueError("manufactured fixed gate required")
-    binding = _hash([sid, contract, param_sha, manifest, fresh.binding_fingerprint, precision])
+    binding_data = [sid, contract, param_sha, manifest, fresh.binding_fingerprint, precision]
+    if fixture is not None:
+        binding_data.append(fixture[0])
+    binding = _hash(binding_data)
     if prior_shadow is None:
         native = fresh
         latest = (None, None, None)
@@ -254,7 +264,12 @@ def compare_thalamic_shadow(snapshot, thalamus, spec, *, shadow_session_id, prio
             raise ValueError("nonfinite deployed ANN comparator")
     else:
         ann_fused = ann_w = None
-    result = gate.advance(ann, tuple(inputs), mask, session_id=sid, initial_state=native)
+    if fixture is None:
+        result = gate.advance(ann, tuple(inputs), mask, session_id=sid, initial_state=native)
+    else:
+        result, applied = gate._advance(ann, tuple(inputs), mask, session_id=sid,
+                                       initial_state=native, fixture_left_pA=fixture[1],
+                                       fixture_receipt=True)
     end = result.final_state.logical_steps
     if end != tuple(t + (manifest["window_steps"] if v else 0) for t,v in zip(start, valid)):
         raise ValueError("unexpected shadow clock")
@@ -269,4 +284,4 @@ def compare_thalamic_shadow(snapshot, thalamus, spec, *, shadow_session_id, prio
     receipt = ShadowReceipt(result.status, sid, binding, contract, _hash(observations), tuple(valid), float(manifest["dt_ms"]), manifest["substeps"], manifest["window_steps"], start, end, _tuple(result.rates_hz), _tuple(ann_w), _tuple(result.baseline_weights), _tuple(result.weights), delta)
     next_latest = tuple(next_latest)
     continuation = ShadowContinuation(sid, binding, next_latest, result.final_state, digest, _lineage(binding, next_latest, digest))
-    return receipt, continuation
+    return (receipt, continuation) if fixture is None else (receipt, continuation, applied)
