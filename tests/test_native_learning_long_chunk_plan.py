@@ -97,7 +97,7 @@ def test_longer_plan_and_counters():
     assert b["state_allowed"] and b["native_state_limit"]==10_000_000
 
 
-@pytest.mark.parametrize("args",[(131072,1024,512,2097152,4),(65536,1024,128,1048576,4),
+@pytest.mark.parametrize("args",[(262144,1024,512,4194304,4),(65536,1024,128,1048576,4),
     (65536,1024,1024,1048576,4),(65536,2048,512,1048576,4)])
 def test_reject_longer_outside_checked_plan(args):
     with pytest.raises(ValueError,match="outside bounded"):
@@ -137,12 +137,12 @@ def test_large_plan_and_counters():
     assert a["native_state_elements"]==b["native_state_elements"]==53*LARGE_NEURONS
     assert b["host_estimate_bytes"]>a["host_estimate_bytes"] and b["device_estimate_bytes"]>a["device_estimate_bytes"]
     assert b["state_allowed"] and b["native_state_limit"]==10_000_000
-    for horizon in (256,1024):
+    for horizon in (256,2048):
         with pytest.raises(ValueError,match="outside bounded"):
             conditions(horizon,LARGE_NEURONS)
 
 
-@pytest.mark.parametrize("args",[(262144,512,256,4194304,4),(131072,1024,256,2097152,4),
+@pytest.mark.parametrize("args",[(262144,512,256,4194304,4),(131072,2048,256,2097152,4),
     (131072,512,512,2097152,4),(131072,512,256,2097152,5)])
 def test_reject_large_outside_checked_plan(args):
     with pytest.raises(ValueError,match="outside bounded"):
@@ -168,3 +168,47 @@ def test_large_actual_same_workload_and_restored_checkpoint():
     assert len({x["spikes"] for x in result.values()})==1
     assert len({x["changed_batch_edges"] for x in result.values()})==1
     assert methods["active128"]._native_chunk.__name__==methods["active256"]._native_chunk.__name__
+
+
+def test_scale1024_plan_and_counters():
+    from evaluation.native_learning_long_chunk_plan import LARGE_NEURONS,LONGER_STEPS
+    c=conditions(LONGER_STEPS,LARGE_NEURONS)
+    assert c["neurons"]==131072 and c["steps"]==1024 and c["edges"]==2097152
+    assert c["method_chunks"]=={"compiled512":512,"active256":256,"active512":512}
+    assert expected_counts(LONGER_STEPS)=={"active256":{"steps":6144,"chunks":24},"active512":{"steps":6144,"chunks":12}}
+    a=planning_bytes(LARGE_NEURONS,LONGER_STEPS,256,LARGE_NEURONS*16,4)
+    b=planning_bytes(LARGE_NEURONS,LONGER_STEPS,512,LARGE_NEURONS*16,4)
+    assert a["native_state_elements"]==b["native_state_elements"]==53*LARGE_NEURONS
+    assert b["host_estimate_bytes"]>a["host_estimate_bytes"] and b["device_estimate_bytes"]>a["device_estimate_bytes"]
+    assert b["state_allowed"] and b["native_state_limit"]==10_000_000
+    for horizon in (256,2048):
+        with pytest.raises(ValueError,match="outside bounded"):
+            conditions(horizon,LARGE_NEURONS)
+
+
+@pytest.mark.parametrize("args",[(262144,1024,512,4194304,4),(131072,2048,512,2097152,4),
+    (131072,1024,1024,2097152,4),(131072,1024,512,2097152,5)])
+def test_reject_scale1024_outside_checked_plan(args):
+    with pytest.raises(ValueError,match="outside bounded"):
+        planning_bytes(*args)
+
+
+def test_scale1024_actual_same_workload_and_restored_checkpoint():
+    if os.environ.get("CONNECTOME_NATIVE_COMPILE_TESTS")!="1" or os.environ.get("CONNECTOME_NATIVE_TEST_DEVICE")!="cuda":
+        pytest.skip("dedicated actual CUDA job required")
+    if not torch.cuda.is_available():pytest.skip("actual CUDA unavailable")
+    from evaluation.native_cuda_learning_long_chunk_benchmark import make_methods
+    from evaluation.native_learning_long_chunk_plan import LONGER_STEPS,methods_for_steps
+    from evaluation.heterogeneous_learning_benchmark import learning_workload,condition
+    from evaluation.heterogeneous_learning_scaling import _check,_ref
+    cfg,drive,reward,budget=learning_workload(4096,LONGER_STEPS,torch.device("cuda"))
+    cfg,signal=condition(cfg,reward,budget,"competitive")
+    methods=make_methods(cfg,LONGER_STEPS);result={}
+    chunks=methods_for_steps(LONGER_STEPS)
+    for k,c in methods.items():
+        result[k]=_check(cfg,drive,signal,chunks[k],_ref(cfg),c.simulate)
+        assert result[k]["spike_mismatches"]==0 and result[k]["changed_batch_edges"]>0
+        assert result[k]["full_checkpoint_parity"]==result[k]["checkpoint_restore_continuation"]=="passed"
+    assert len({x["spikes"] for x in result.values()})==1
+    assert len({x["changed_batch_edges"] for x in result.values()})==1
+    assert methods["active256"]._native_chunk.__name__==methods["active512"]._native_chunk.__name__
