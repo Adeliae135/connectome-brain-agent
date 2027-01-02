@@ -1,0 +1,465 @@
+{
+  "evidence_kind": "historical_cuda_component_and_toy_receipt_summary",
+  "experiment_date_utc": "2027-01-01",
+  "experiments": {
+    "active_projection": {
+      "classification": "PASS_ACTIVE_EMISSION_COMPONENT_ONLY",
+      "compiler_asm_returncode": 0,
+      "compiler_build_returncode": 0,
+      "compiler_requested": "NVCC12.8.1",
+      "fixture": {
+        "delay_slots": 4,
+        "edges": 10,
+        "exact_ring_bits": true,
+        "full_pr_qualification": false,
+        "invalid_row": true,
+        "launches": 2,
+        "neurons": 35,
+        "prior_false_retained": true,
+        "timed": false
+      },
+      "flags": "-std=c++17 -O3 --fmad=false --prec-div=true --ftz=false -arch=sm_75 -Xcompiler=-ffp-contract=off,-fno-fast-math",
+      "hardware": {
+        "device_guard": "Tesla T4 / compute capability 7.5",
+        "runtime_version_reported": false
+      },
+      "program_returncode": 0,
+      "rerun_performed": false,
+      "source": {
+        "bytes": 9910,
+        "path": "evaluation/evidence/ce_t4_20270101/ce_active_projection.cu",
+        "sha256": "4ade9b50d7c9cc69cffa34f3b3977a9a43bfff6749df3e07e053c826fc46f1ea"
+      }
+    },
+    "native_learning": {
+      "classification": "PASS_COMPONENT_ONLY",
+      "compiler_asm_returncode": 0,
+      "compiler_build_returncode": 0,
+      "compiler_requested": "NVCC12.8.1",
+      "fixture": {
+        "budget_cases": 2,
+        "delay_slots": 2,
+        "edges": 5,
+        "exact_finite_fixture": true,
+        "invalid_source_and_inherited_false": true,
+        "neurons": 4,
+        "protected_pr_qualification": false,
+        "rule_steps": 7
+      },
+      "flags": "-O3 --fmad=false --prec-div=true --ftz=false -arch=sm_75 -Xcompiler=-ffp-contract=off,-fno-fast-math",
+      "hardware": {
+        "reported_cuda_runtime": 12080,
+        "reported_device": "Tesla T4",
+        "required_compute_capability": "7.5"
+      },
+      "program_returncode": 0,
+      "rerun_performed": false,
+      "source": {
+        "bytes": 10188,
+        "path": "evaluation/evidence/ce_t4_20270101/ce_native_learning.cu",
+        "sha256": "7d3c0a8badc7511f0751a0ea22ec3cd220954d9cce5d8da75ca48513255d101d"
+      }
+    },
+    "temporal_order_toy": {
+      "aggregate_advantage": {
+        "fixed": 80,
+        "shuffled": 32,
+        "zero": 80
+      },
+      "arms": [
+        "learned",
+        "fixed",
+        "zero",
+        "shuffled",
+        "raw",
+        "centroid"
+      ],
+      "classification": "TOY_SCREEN_NEGATIVE",
+      "compiler_asm_returncode": 0,
+      "compiler_build_returncode": 0,
+      "compiler_requested": "NVCC 12.8.1",
+      "fixture": {
+        "baseline_arms": 2,
+        "distinct_eval_examples_per_arm": 96,
+        "eval_per_arm_seed": 32,
+        "gpu_kernel_invocations": 1,
+        "independent_dataset_claim": false,
+        "scored_examples_total_across_arms": 576,
+        "seed_arm_rows": 18,
+        "seeds": 3,
+        "snn_arms": 4,
+        "train_per_snn_arm_seed": 64
+      },
+      "flags": "-O2 -std=c++17 -arch=sm_75",
+      "hardware": {
+        "reported_compute_capability": "7.5",
+        "reported_cuda_driver": 13000,
+        "reported_cuda_runtime": 12080,
+        "reported_device": "Tesla T4",
+        "reported_nvcc": "12.8.93"
+      },
+      "per_seed": [
+        {
+          "label_counts": [
+            16,
+            16
+          ],
+          "learned_minus_controls": {
+            "fixed": 32,
+            "shuffled": 32,
+            "zero": 32
+          },
+          "scores": {
+            "centroid": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "fixed": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                0,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 32,
+              "updates": 0
+            },
+            "learned": {
+              "changed_weights": 16,
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                65,
+                32
+              ],
+              "ties": 0,
+              "updates": 3
+            },
+            "raw": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "shuffled": {
+              "changed_weights": 8,
+              "correct_by_class": [
+                0,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                69,
+                48
+              ],
+              "ties": 16,
+              "updates": 53
+            },
+            "zero": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                0,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 32,
+              "updates": 0
+            }
+          },
+          "seed": 20270101,
+          "seed_positive_gate": true
+        },
+        {
+          "label_counts": [
+            16,
+            16
+          ],
+          "learned_minus_controls": {
+            "fixed": 32,
+            "shuffled": 0,
+            "zero": 32
+          },
+          "scores": {
+            "centroid": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "fixed": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                0,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                32,
+                16
+              ],
+              "ties": 16,
+              "updates": 0
+            },
+            "learned": {
+              "changed_weights": 16,
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                63,
+                32
+              ],
+              "ties": 0,
+              "updates": 2
+            },
+            "raw": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "shuffled": {
+              "changed_weights": 16,
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                52,
+                32
+              ],
+              "ties": 0,
+              "updates": 40
+            },
+            "zero": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                0,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                32,
+                16
+              ],
+              "ties": 16,
+              "updates": 0
+            }
+          },
+          "seed": 20270102,
+          "seed_positive_gate": false
+        },
+        {
+          "label_counts": [
+            16,
+            16
+          ],
+          "learned_minus_controls": {
+            "fixed": 16,
+            "shuffled": 0,
+            "zero": 16
+          },
+          "scores": {
+            "centroid": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "fixed": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                16,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 0,
+              "updates": 0
+            },
+            "learned": {
+              "changed_weights": 8,
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 0,
+              "updates": 2
+            },
+            "raw": {
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "ties": 0
+            },
+            "shuffled": {
+              "changed_weights": 8,
+              "correct_by_class": [
+                16,
+                16
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 0,
+              "updates": 32
+            },
+            "zero": {
+              "changed_weights": 0,
+              "correct_by_class": [
+                16,
+                0
+              ],
+              "eligible": 64,
+              "frozen_eval": true,
+              "hidden_spikes": [
+                256,
+                128
+              ],
+              "output_spikes": [
+                64,
+                32
+              ],
+              "ties": 0,
+              "updates": 0
+            }
+          },
+          "seed": 20270103,
+          "seed_positive_gate": false
+        }
+      ],
+      "positive_gate": {
+        "aggregate_advantages_pass": true,
+        "all_seed_gates_pass": false,
+        "learned_min_correct_per_seed": 24,
+        "learned_updates_changed_weights_and_outputs_required": true,
+        "min_advantage_per_seed_over_each_control": 2,
+        "min_aggregate_advantage_over_each_control": 10,
+        "positive_screen": false,
+        "technical_returncode_zero_required": true
+      },
+      "program_returncode": 0,
+      "rerun_performed": false,
+      "source": {
+        "bytes": 8150,
+        "path": "evaluation/evidence/ce_t4_20270101/ce_snn_toy.cu",
+        "sha256": "21d58b01f1ab81622d5b75fb4ecc5da47630dfbb5a698221aa50c56d747b5333"
+      },
+      "total_ties": {
+        "centroid": 0,
+        "fixed": 48,
+        "learned": 0,
+        "raw": 0,
+        "shuffled": 16,
+        "zero": 48
+      },
+      "totals_correct": {
+        "centroid": 96,
+        "fixed": 16,
+        "learned": 96,
+        "raw": 96,
+        "shuffled": 64,
+        "zero": 16
+      }
+    }
+  },
+  "integration_status": "evidence_only",
+  "new_cuda_run_performed": false,
+  "runs_are_historical_one_use": true,
+  "schema": "adelie-ce-t4-component-screen-evidence-v1",
+  "scope_boundaries": {
+    "biological_or_generalization_claim": false,
+    "hardware_comparison_claim": false,
+    "live_agent_qualified": false,
+    "protected_pr_qualified": false,
+    "speed_or_throughput_claim": false,
+    "whole_project_cuda_qualified": false
+  }
+}
