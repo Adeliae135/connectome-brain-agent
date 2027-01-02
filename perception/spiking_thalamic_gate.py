@@ -350,6 +350,15 @@ class FixedSpikingThalamicGate:
         means they are never inspected/projected/simulated. One batch row only.
         Zero valid firing abstains instead of silently choosing a baseline.
         """
+        return self._advance(thalamus, embeddings, mask, session_id=session_id,
+                             initial_state=initial_state)
+
+    @torch.no_grad()
+    def _advance(self, thalamus, embeddings, mask, *, session_id, initial_state=None,
+                 fixture_left_pA=None, fixture_receipt=False):
+        """Internal shared step; supplied left-current data is evaluation-only."""
+        if type(fixture_receipt) is not bool or (fixture_left_pA is not None and not fixture_receipt):
+            raise ValueError("invalid fixture receipt flag")
         from perception.thalamus_gate import ThalamusAttentionGate
         self._check_binding()
         if not isinstance(thalamus, ThalamusAttentionGate) or thalamus.training:
@@ -372,6 +381,24 @@ class FixedSpikingThalamicGate:
         if any(p.dtype != dtype or p.device.type != "cpu" or not bool(torch.isfinite(p).all())
                for p in thalamus.parameters()):
             raise ValueError("gate parameters must be finite CPU values matching circuit dtype")
+        if fixture_left_pA is not None:
+            if not fixture_receipt or type(fixture_left_pA) is not tuple or len(fixture_left_pA) != 3:
+                raise ValueError("invalid fixture left-current lanes")
+            staged = []
+            for i, tape in enumerate(fixture_left_pA):
+                if not bool(mask[0, i]):
+                    if tape is not None:
+                        raise ValueError("absent lane cannot consume current")
+                    staged.append(None)
+                    continue
+                if (type(tape) is not torch.Tensor or tape.device.type != "cpu"
+                        or tape.dtype != dtype or tape.layout != torch.strided
+                        or tape.shape != (self._steps, 1, configs[i].connectivity.n_pre)
+                        or tape.requires_grad or not bool(torch.isfinite(tape).all())):
+                    raise ValueError("invalid fixture left-current tensor")
+                staged.append(_copy_tensor(tape))
+            fixture_left_pA = tuple(staged)
+        applied = [None, None, None]
         rates = torch.zeros((1, 3), dtype=dtype)
         # Clone paused states as well; neither a successful result nor an
         # exception aliases the caller's checkpoint.
@@ -379,7 +406,8 @@ class FixedSpikingThalamicGate:
         def finish(status, fused=None, weights=None, baseline=None):
             next_state = SpikingGateState(session_id, self._binding, tuple(next_states))
             self._validate_state(next_state, session_id)
-            return SpikingGateResult(status, fused, weights, baseline, rates, mask, next_state)
+            result = SpikingGateResult(status, fused, weights, baseline, rates, mask, next_state)
+            return (result, tuple(applied)) if fixture_receipt else result
         if not bool(mask.any()):
             return finish("NO_VALID_MODALITY")
         projected = []
@@ -407,6 +435,13 @@ class FixedSpikingThalamicGate:
                 continue
             scalar = self._offset + self._gain * float(baseline[0, i])
             current = torch.full((self._steps, 1, config.connectivity.n_pre), scalar, dtype=dtype)
+            if fixture_left_pA is not None:
+                eta = fixture_left_pA[i]
+                current = torch.where(eta == 0, current, current + eta)
+                if not bool(torch.isfinite(current).all()):
+                    raise ValueError("nonfinite fixture applied current")
+            if fixture_receipt:
+                applied[i] = hashlib.sha256(bytes(current.contiguous().reshape(-1).view(torch.uint8).tolist())).hexdigest()
             native = next_states[i]
             start = 0 if native is None else native.neuron.logical_step
             if start > _MAX_LOGICAL_STEP - self._steps:
