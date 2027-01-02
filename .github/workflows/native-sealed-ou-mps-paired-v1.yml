@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           C="$GITHUB_WORKSPACE/paired-current/evaluation/mps_paired_component"
-          [[ "$(shasum -a 256 "$C/launch_paired.py" | cut -d' ' -f1)" == "3488f335d0de59df49408f95c766533b1f113d801feaa0e85d624d3a273b8693" ]]
+          [[ "$(shasum -a 256 "$C/launch_paired.py" | cut -d' ' -f1)" == "43e6ccbacfd826a70e4ef7ece05c78760fc40fc4acb3bc0d61c46acb767ce821" ]]
           python -I -S -B "$C/launch_paired.py" preflight
       - name: Fresh isolated exact binary wheels
         shell: bash

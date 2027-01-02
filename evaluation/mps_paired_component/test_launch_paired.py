@@ -114,6 +114,12 @@ class Launch(unittest.TestCase):
             stage=l.pristine_reference_copy(original,work,fake)
             self.assertFalse((stage/"unrelated.py").exists())
             l.verify_pristine_reference(stage,fake)
+            # All manifest keys remain POSIX even with a Windows host's
+            # generic Path flavor; concrete filesystem paths stay native.
+            from pathlib import PureWindowsPath
+            from unittest.mock import patch
+            with patch.object(l,"Path",PureWindowsPath):
+                l.verify_pristine_reference(stage,fake)
             (stage/"core/dynamics/__pycache__").mkdir()
             with self.assertRaisesRegex(RuntimeError,"isolated_reference_extra_or_missing"):
                 l.verify_pristine_reference(stage,fake)

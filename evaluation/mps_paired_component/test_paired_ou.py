@@ -43,6 +43,38 @@ class Contract(unittest.TestCase):
         for bad in (good[:-1],good+[good[0]], [dict(good[0],cpu_ns=True)]+good[1:],
                     [dict(good[0],mps_ns=0)]+good[1:], [dict(good[0],order="MPS_CPU")]+good[1:]):
             with self.assertRaises(RuntimeError): p.summary(bad)
+    def test_resource_missing_collection_and_worker_denial(self):
+        import builtins
+        import runpy
+        orig=builtins.__import__
+        def without_resource(name,*args,**kwargs):
+            if name=="resource":
+                raise ModuleNotFoundError("manufactured missing resource",name="resource")
+            return orig(name,*args,**kwargs)
+        # A Windows-like import environment can load all pure contracts.
+        with patch("builtins.__import__",side_effect=without_resource):
+            ns=runpy.run_path(str(pathlib.Path(p.__file__).resolve()),
+                              run_name="paired_ou_no_resource_fixture")
+            self.assertEqual(ns["T"],16)
+            with patch.object(p.sys,"platform","win32"):
+                with self.assertRaisesRegex(RuntimeError,"rss_unsupported_platform"):
+                    ns["rss"]()
+            # Missing resource on a supported worker is HOLD, never zero RSS.
+            with patch.object(p.sys,"platform","darwin"):
+                with self.assertRaisesRegex(RuntimeError,"rss_resource_unavailable"):
+                    ns["rss"]()
+    def test_rss_units_and_unsupported_worker(self):
+        from types import SimpleNamespace
+        fake=SimpleNamespace(RUSAGE_SELF=0,
+                             getrusage=lambda _:SimpleNamespace(ru_maxrss=1234))
+        with patch.dict(p.sys.modules,{"resource":fake}):
+            with patch.object(p.sys,"platform","darwin"):
+                self.assertEqual(p.rss(),1234)
+            with patch.object(p.sys,"platform","linux"):
+                self.assertEqual(p.rss(),1234*1024)
+            with patch.object(p.sys,"platform","win32"):
+                with self.assertRaisesRegex(RuntimeError,"rss_unsupported_platform"):
+                    p.rss()
     def test_budget(self):
         with patch.object(p,"rss",return_value=1):
             b=p.Budget(); b.guard("cpu",256)

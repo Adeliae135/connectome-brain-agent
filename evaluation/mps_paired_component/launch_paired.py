@@ -7,7 +7,7 @@ consume before the first dispatch, then reconcile exact run/job identity.
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import re
 import subprocess
@@ -24,10 +24,10 @@ REL="evaluation/mps_paired_component"
 LOCK="wheels-darwin-arm64.txt"
 LOCK_SHA="4f703ebe982ec62209d50a9e76d652e22f463d8b753192abd60119ebf247770b"
 CPU_RECEIPT="0b7bcbad308a0e2c4971d963e8bd87310ee87cd2d4c9ad5423715f033f07e004"
-PINS={"paired_ou.py":"f7396f11d14dca2b8cbf6031579f6f49b5ae063d7bfd9ffe9271a0db8f4f0902",
+PINS={"paired_ou.py":"be0fc4b673e5dda35a89db452791e9e6e7a00aca5c07cb61227a8c43493fed88",
       "source_pins.py":"9fe7cbc32f62bc07c0f08b7ebc434c14d40199842bbe92f21243c7c0938a6b19",
-      "test_paired_ou.py":"142b34b4d3e989fa82d41b4b67d0bfe6f27eb678c08140990a6f3b1c6e873beb",
-      "test_launch_paired.py":"051340e6537cf28d66e49f5d8a065aa57aae44e3e84f00c2b5b9fff329429ef8",LOCK:LOCK_SHA}
+      "test_paired_ou.py":"d13831459ecce7bd776edd432b366d855817430b2f7e87217f1bbb3cf4457b02",
+      "test_launch_paired.py":"980c93746c948efb216196c4525a8ed42d83eacdea30c1a666a89dadd3a1e20d",LOCK:LOCK_SHA}
 WHEEL_BYTES=143260952
 MAX_RECEIPT=16*1024
 HEX64=re.compile(r"[0-9a-f]{64}\Z")
@@ -144,13 +144,16 @@ def pristine_reference_copy(reference,work,paired):
 def verify_pristine_reference(root,paired):
     # Exact known directory/file graph of the 8-file import closure.
     expect_files=set(paired.PINS)
-    expect_dirs={str(parent) for name in expect_files for parent in Path(name).parents if str(parent)!="."}
+    # Manifest keys are Git/POSIX paths even on a Windows test host.
+    expect_dirs={parent.as_posix() for name in expect_files for parent in PurePosixPath(name).parents
+                 if parent.as_posix()!="."}
     need(root.is_dir() and root.resolve()==root and not root.is_symlink(),"isolated_reference_root")
     for directory in {".",*expect_dirs}:
         parent=root/directory
         need(parent.is_dir() and not parent.is_symlink() and parent.resolve()==parent,
              "isolated_reference_directory")
-        allowed={Path(x).name for x in expect_files|expect_dirs if str(Path(x).parent)==directory}
+        allowed={PurePosixPath(x).name for x in expect_files|expect_dirs
+                 if PurePosixPath(x).parent.as_posix()==directory}
         entries=list(parent.iterdir())
         need({x.name for x in entries}==allowed,"isolated_reference_extra_or_missing")
         for p in entries:

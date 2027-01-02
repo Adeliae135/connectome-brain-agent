@@ -6,7 +6,6 @@ import struct
 import math
 import statistics
 import time
-import resource
 import json
 from pathlib import Path
 from source_pins import PINS
@@ -146,6 +145,15 @@ def unchanged(torch,inputs,fixture,dev):
 
 
 def rss():
+    # Pure contract tests are collected on Windows, but measured RSS is
+    # available only on the explicitly supported Darwin/Linux workers.
+    need(sys.platform in ("darwin","linux"),"rss_unsupported_platform")
+    try:
+        import resource
+    except ModuleNotFoundError as exc:
+        if exc.name != "resource":
+            raise
+        raise RuntimeError("rss_resource_unavailable") from exc
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak if sys.platform=="darwin" else peak*1024
 
